@@ -1,9 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'parse5';
 import { defineConfig } from 'vite';
-import { PUBLISHED_LESSONS } from './elements-and-compounds/assets/lessons.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const simsDir = path.resolve(__dirname, 'elements-and-compounds/sims');
@@ -19,60 +17,15 @@ const simInputs = fs.existsSync(simsDir)
     )
   : {};
 
-const deckPaths = new Map(PUBLISHED_LESSONS.map((lesson) => [
-  lesson.id, path.resolve(__dirname, 'elements-and-compounds', lesson.href),
-]));
-
-function publishedActivityIds() {
-  return Object.fromEntries(Array.from(deckPaths, ([lessonId, source]) => {
-    const doc = parse(fs.readFileSync(source, 'utf8'));
-    const ids = new Set();
-
-    function visit(node) {
-      const attrs = Object.fromEntries((node.attrs || []).map(({ name, value }) => [name, value]));
-      if (attrs['data-activity']) {
-        const id = attrs['data-activity-id'];
-        if (!id || ids.has(id)) {
-          throw new Error(`${path.basename(source)}: missing or duplicate activity ID (${id || 'empty'})`);
-        }
-        if (attrs['data-activity'] === 'sim-slot') {
-          const src = attrs['data-sim-src'];
-          const simPath = src && path.resolve(path.dirname(source), src);
-          if (!simPath || !Object.values(simInputs).includes(simPath)) {
-            throw new Error(`${path.basename(source)}: simulation ${id} must link to a built HTML file in sims/`);
-          }
-        }
-        ids.add(id);
-      }
-      node.childNodes?.forEach(visit);
-    }
-
-    visit(doc);
-    return [lessonId, [...ids]];
-  }));
-}
-
-const activityManifestId = '\0virtual:lesson-activity-ids';
-const activityManifest = {
-  name: 'lesson-activity-manifest',
-  resolveId(id) {
-    if (id === 'virtual:lesson-activity-ids') return activityManifestId;
-  },
-  load(id) {
-    if (id !== activityManifestId) return;
-    for (const source of deckPaths.values()) this.addWatchFile(source);
-    return `export default ${JSON.stringify(publishedActivityIds())};`;
-  },
-  handleHotUpdate({ file, server, modules }) {
-    if (![...deckPaths.values()].includes(file)) return;
-    const manifest = server.moduleGraph.getModuleById(activityManifestId);
-    if (manifest) return [...modules, manifest];
-  },
-};
-
 export default defineConfig({
   base: './',
-  plugins: [activityManifest],
+  resolve: {
+    // GitHub Pages uses native browser modules. Vite builds use the locked SDK.
+    alias: Object.fromEntries(['app', 'auth', 'firestore'].map((module) => [
+      `https://www.gstatic.com/firebasejs/13.4.0/firebase-${module}.js`,
+      `firebase/${module}`,
+    ])),
+  },
   build: {
     rollupOptions: {
       input: {

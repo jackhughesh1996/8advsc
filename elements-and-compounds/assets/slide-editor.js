@@ -5,24 +5,23 @@
  * keeping students strictly read-only.
  */
 
-import { initializeApp } from 'firebase/app';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
   onAuthStateChanged,
-} from 'firebase/auth';
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore,
   doc,
   getDoc,
-  getDocFromServer,
   setDoc,
   deleteDoc,
   serverTimestamp,
-} from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 
 const AUTHORIZED_TEACHER_EMAIL = 'jackhughes.h@gmail.com';
 const OVERRIDE_CACHE_PREFIX = 'elements_compounds_slide_overrides_v1:';
