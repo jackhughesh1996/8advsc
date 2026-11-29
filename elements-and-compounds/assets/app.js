@@ -5507,6 +5507,14 @@ export async function initUnitApp() {
       console.error('Could not load Lesson 3 activities', error);
     }
   }
+  if (activityEls.some((el) => el.dataset.activity === 'formula-fixer')) {
+    try {
+      const { initFormulaFixer } = await import('./lesson-6-activities.js');
+      handlers.set('formula-fixer', initFormulaFixer);
+    } catch (error) {
+      console.error('Could not load Formula Fixer', error);
+    }
+  }
   activityEls.forEach((el) => {
     handlers.get(el.dataset.activity)?.(el, lessonId, totalActivities, context);
   });

@@ -78,16 +78,18 @@ export const LESSONS = [
   },
   {
     id: 'lesson-6',
-    status: 'draft',
+    status: 'published',
     number: 6,
     title: 'Chemical Bonding & Basic Formulas',
     href: './lesson-6.html',
+    planHref: './lesson-6-plan.html',
+    worksheetHref: './lesson-6-worksheet.html',
     summary:
-      'Predict ionic, covalent, and metallic bonds from electronegativity differences, and write and fix basic chemical formulas.',
+      'Compare what valence electrons do in ionic, covalent and metallic bonding, then interpret formulas and write formulas for simple ionic compounds.',
     successCriteria: [
-      'Predict whether two elements will form an ionic, covalent, or metallic bond using periodic table position and electronegativity.',
-      'Describe how electrons behave in ionic, covalent, and metallic bonding.',
-      'Write and interpret basic chemical formulas with correct capitalization and subscripts.',
+      'I can use periodic-table position to predict the likely bonding in familiar examples and use electronegativity to explain how strongly atoms attract shared electrons.',
+      'I can describe what happens to valence electrons in ionic, covalent and metallic bonding and identify the structure formed in each example.',
+      'I can read and write simple formulas using correct element symbols and subscripts and explain what those subscripts represent.',
     ],
   },
   {
