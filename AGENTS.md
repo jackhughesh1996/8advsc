@@ -9,17 +9,19 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
 1. **Multi-Page Vite Setup (`vite.config.js`)**
    - `base: './'` is configured for relative asset loading.
    - **Every new HTML page** (slideshows, lesson plans, and worksheets inside `elements-and-compounds/`) MUST be added to `build.rollupOptions.input` in `vite.config.js` so `npm run build` bundles it.
-2. **Unit Registry (`elements-and-compounds/assets/app.js`)**
+2. **Unit Registry (`elements-and-compounds/assets/lessons.js`)**
    - Register every lesson in the `LESSONS` array with:
      - `id`: `'lesson-N'`
      - `number`: `N`
+     - `status`: `'draft'` for authoring and teacher previews, or `'published'` when ready for students.
      - `title`: Lesson title
      - `href`: `'./lesson-N.html'`
      - `planHref`: `'./lesson-N-plan.html'` (automatically adds a **Lesson Plan** link to the Unit Hub card and the slideshow presenter topbar)
      - `worksheetHref`: `'./lesson-N-worksheet.html'` (when a worksheet exists; automatically adds a **Worksheet** link to the Unit Hub card and presenter topbar)
      - `summary`: 1–2 sentence overview
      - `successCriteria`: Array of concise success criteria strings
-     - Registering a lesson in `LESSONS` also automatically enables student-facing **Compass HTML** launcher export on the Unit Hub.
+     - The hub enables Compass exports and includes the lesson in progress totals when its status is `'published'`. The build reads activity IDs directly from published decks and requires mounted simulation slots to link to a built simulation.
+     - On a published deck, add `data-published-lesson-link="lesson-N" hidden` to links to an upcoming lesson. The shared app reveals the links when that lesson is published.
 3. **Shared Styles & Assets**
    - Shared stylesheet: `./assets/styles.css`
    - Shared script: `<script type="module" src="./assets/app.js"></script>`
@@ -45,6 +47,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
     2. **Remove all prompt-generation metadata** from every wired slide: delete `data-sim-goal`, `data-sim-controls`, `data-sim-constraints`, `data-sim-layout`, and any `<template data-sim-notes>` blocks. Keep only `data-activity="sim-slot"`, `data-activity-id`, `data-sim-src`, `data-sim-title`, and `data-sim-height`.
     3. **Remove placeholder / draft wording**: update `.slide-kicker` and `data-slide-title` from `"Simulation Slot ..."` or `"Pending Simulation ..."` to clean classroom labels (e.g., `Slide 03 · Interactive Simulation 1 of 4`), and ensure `.activity-prompt` instructs students how to use the simulation (never mentioning prompts or copy-pasting).
     4. Active mounted slots (`data-sim-src` populated) must never display any prompt text, prompt drawer, or `Inspect Prompt` button.
+- **Slide editor IDs**: For Lesson 6 and new decks with teacher editing, set a permanent `data-content-id` on the body, a unique `data-slide-id` on each slide, and a unique `data-edit-id` within that slide on each editable text block or SVG text label. Keep IDs stable when moving content. Only the marked blocks are editable on such decks. Preserve existing `data-legacy-edit-key` attributes when retaining their associated content. Older decks still use positional keys. Capture their existing key-to-content mapping before reordering slides or editable blocks.
 - **Stacked Nuclide Notation (`A` over `Z`)**: Whenever writing nuclide notation (`ᴬ_Z X`) in slides, quizzes, lesson plans, or worksheets, NEVER place `<sup>A</sup><sub>Z</sub>X` side-by-side. Always use the shared `.nuclide` component from `styles.css` (`<span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span>`) so `A` stacks directly above `Z`, right-aligned next to `X`.
 
 ---
@@ -91,6 +94,7 @@ When generating a worksheet alongside a lesson (use `elements-and-compounds/less
 
 ## 5. Verification Before Finishing
 
-After adding or modifying any files, run:
-1. `npm run lint` (TypeScript check)
-2. `npm run build` (Vite multi-page production build — confirms all HTML entry points in `vite.config.js` resolve and bundle without errors)
+Install the committed dependencies with `bun install --frozen-lockfile` (Bun 1.4.5). Run `bun run playwright install chromium` once to set up the browser tests. After adding or modifying files, run:
+1. `bun run lint` (TypeScript check)
+2. `bun run build` (Vite multi-page production build)
+3. `bun run test` (Chromium smoke tests against the production output)

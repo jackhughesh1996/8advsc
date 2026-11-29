@@ -3,134 +3,14 @@
  * for the "Elements and Compounds" 8-lesson unit.
  */
 
-import { createCosmicScenes } from './cosmic-scenes.js';
-import {
-  initCosmicTimeline as initLesson3CosmicTimeline,
-  initFusionBox,
-  initStarLayers,
-  initExtremeConditions,
-  initOriginsPeriodicTable,
-  initAbundanceChart as initLesson3AbundanceChart,
-  initNuclearStability,
-  initEarthCrustComparison,
-} from './lesson-3-sims.js';
 import { initSimSlot } from './sim-slot.js';
-import { initSlideEditor } from './slide-editor.js';
+import { LESSONS, PUBLISHED_LESSONS } from './lessons.js';
+import LESSON_ACTIVITY_IDS from 'virtual:lesson-activity-ids';
+
+export { LESSONS };
 
 export const STORAGE_KEY = 'elements_compounds_unit_v2';
 
-export const LESSONS = [
-  {
-    id: 'lesson-1',
-    number: 1,
-    title: 'What is an Element?',
-    href: './lesson-1.html',
-    planHref: './lesson-1-plan.html',
-    summary:
-      'Define elements as pure substances of one kind of atom, explore the first 20 elements, and preview single atoms, molecules, and lattices.',
-    successCriteria: [
-      'Define an element.',
-      'Distinguish between single atoms, molecules, and lattices (descriptive preview).',
-      'Identify the names and symbols of the first 20 elements.',
-    ],
-  },
-  {
-    id: 'lesson-2',
-    number: 2,
-    title: 'Inside the Atom & Fundamental Forces',
-    href: './lesson-2.html',
-    planHref: './lesson-2-plan.html',
-    worksheetHref: './lesson-2-worksheet.html',
-    summary:
-      'Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), and how the strong nuclear force and electrostatic force hold atoms together.',
-    successCriteria: [
-      'State the relative mass and charge of protons, neutrons, and electrons.',
-      'Use the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.',
-      'Explain how the strong nuclear force (with neutrons) and electrostatic force hold the atom together.',
-      'Calculate mass number, proton number, and net charge for atoms and ions.',
-    ],
-  },
-  {
-    id: 'lesson-3',
-    number: 3,
-    title: 'Where Elements Come From & Why Abundances Vary',
-    href: './lesson-3.html',
-    planHref: './lesson-3-plan.html',
-    worksheetHref: './lesson-3-worksheet.html',
-    summary:
-      'Trace elements from the Big Bang and gravity-formed stars to supernovae, then explain cosmic and Earth-crust abundances using fusion barriers, the alpha ladder, and nuclear stability.',
-    successCriteria: [
-      'Explain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.',
-      'Explain why light and even-atomic-number elements dominate cosmic abundances, and why oversized or imbalanced nuclei are unstable and rare.',
-      'Compare element abundances in the Universe and Earth’s crust and explain why they differ.',
-    ],
-  },
-  {
-    id: 'lesson-4',
-    number: 4,
-    title: 'Radiation: Alpha, Beta & Gamma Decay',
-    href: './lesson-4.html',
-    summary:
-      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
-    successCriteria: [
-      'Explain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.',
-      'Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β⁻, β⁺, and γ equations.',
-      'Compare the ionizing power, penetrating power, shielding, and safe uses of alpha, beta, and gamma radiation.',
-      'Interpret half-life as the time for half of the unstable nuclei in a sample to decay.',
-    ],
-  },
-  {
-    id: 'lesson-5',
-    number: 5,
-    title: 'Trends in the Periodic Table',
-    href: './lesson-5.html',
-    summary:
-      'Link Groups and Periods to valence electrons and shells, and explain periodic trends in mass, radius, electronegativity, and electron gain or loss.',
-    successCriteria: [
-      'Identify Groups (columns = valence electrons/similar properties) and Periods (rows = number of electron shells).',
-      'Describe and explain periodic trends in atomic mass, atomic radius, electronegativity, and tendency to gain or lose electrons.',
-      'Predict properties of elements based on their position in the Periodic Table.',
-    ],
-  },
-  {
-    id: 'lesson-6',
-    number: 6,
-    title: 'Chemical Bonding & Basic Formulas',
-    href: './lesson-6.html',
-    summary:
-      'Predict ionic, covalent, and metallic bonds from electronegativity differences, and write and fix basic chemical formulas.',
-    successCriteria: [
-      'Predict whether two elements will form an ionic, covalent, or metallic bond using periodic table position and electronegativity.',
-      'Describe how electrons behave in ionic, covalent, and metallic bonding.',
-      'Write and interpret basic chemical formulas with correct capitalization and subscripts.',
-    ],
-  },
-  {
-    id: 'lesson-7',
-    number: 7,
-    title: 'Macro-Scale Properties of Metals & Non-Metals',
-    href: './lesson-7.html',
-    summary:
-      'Explain conductivity, lustre, malleability, brittleness, and melting points using atomic structure, trends, and bonding models.',
-    successCriteria: [
-      'Describe the macro-scale properties of metals and non-metals (conductivity, lustre, malleability/brittleness, melting point).',
-      'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 5, and 6.',
-    ],
-  },
-  {
-    id: 'lesson-8',
-    number: 8,
-    title: 'Elements, Compounds, Mixtures & Chemical Reactions',
-    href: './lesson-8.html',
-    summary:
-      'Classify particle diagrams as elements, compounds, or mixtures, investigate Copper Sulfate reactions, and run Hydrogen and Oxygen gas tests.',
-    successCriteria: [
-      'Distinguish between elements, compounds, and mixtures using particle diagrams.',
-      'Describe a basic chemical reaction in terms of reactants, products, and changing properties.',
-      'Describe the laboratory tests for Hydrogen and Oxygen gas.',
-    ],
-  },
-];
 
 /**
  * Complete Periodic Table dataset: All 118 IUPAC elements (1–118)
@@ -490,6 +370,13 @@ export function updateLessonProgressBar(lessonId = getCurrentLessonId()) {
   });
 }
 
+function getPublishedProgress(lesson, state) {
+  const ids = LESSON_ACTIVITY_IDS[lesson.id] || [];
+  const saved = state.lessons?.[lesson.id]?.activities;
+  const acts = ids.map((id) => saved?.[id]).filter(Boolean);
+  return { acts, done: acts.filter((act) => act.completed).length, total: ids.length };
+}
+
 export function renderUnitHubCards() {
   const grid = document.getElementById('unit-lesson-grid');
   if (!grid) return;
@@ -497,28 +384,28 @@ export function renderUnitHubCards() {
   const state = loadProgress();
   let completedLessons = 0;
   let totalCompletedActivities = 0;
-  let totalKnownActivities = 0;
+  let totalPublishedActivities = 0;
 
   grid.innerHTML = '';
 
   LESSONS.forEach((lesson) => {
-    const saved = state.lessons?.[lesson.id];
-    const totalActs = saved?.totalActivities || 0;
-    const activitiesMap = saved?.activities || {};
-    const doneActs = Object.values(activitiesMap).filter((a) => a && a.completed).length;
+    const isDraft = lesson.status !== 'published';
+    const { total, done } = getPublishedProgress(lesson, state);
 
-    totalCompletedActivities += doneActs;
-    totalKnownActivities += totalActs;
+    totalCompletedActivities += done;
+    totalPublishedActivities += total;
 
     let statusClass = '';
     let statusText = '○ Not started';
-    if (totalActs > 0 && doneActs >= totalActs) {
+    if (isDraft) {
+      statusText = 'In preparation';
+    } else if (total > 0 && done === total) {
       statusClass = 'is-complete';
       statusText = '✓ Completed';
       completedLessons += 1;
-    } else if (doneActs > 0) {
+    } else if (done > 0) {
       statusClass = 'is-progress';
-      statusText = `◐ ${doneActs} of ${totalActs} done`;
+      statusText = `◐ ${done} of ${total} done`;
     }
 
     const card = document.createElement('article');
@@ -531,10 +418,7 @@ export function renderUnitHubCards() {
       )
       .join('');
 
-    const progressMeta =
-      totalActs > 0
-        ? `${doneActs}/${totalActs} activities`
-        : 'Ready to begin';
+    const progressMeta = isDraft ? 'Teacher preview' : `${done}/${total} activities`;
 
     card.innerHTML = `
       <div class="lesson-card-top">
@@ -550,10 +434,10 @@ export function renderUnitHubCards() {
       <div class="lesson-card-footer">
         <span class="lesson-card-progress-text">${progressMeta}</span>
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          ${lesson.planHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.planHref}">Lesson Plan</a>` : ''}
-          ${lesson.worksheetHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.worksheetHref}">Worksheet</a>` : ''}
-          <button type="button" class="btn btn-secondary btn-sm" data-compass-download="${lesson.id}" title="Download student-facing Compass HTML launcher">Compass HTML</button>
-          <a class="btn btn-primary btn-sm" href="${lesson.href}">Open Lesson ${lesson.number}</a>
+          ${!isDraft && lesson.planHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.planHref}">Lesson Plan</a>` : ''}
+          ${!isDraft && lesson.worksheetHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.worksheetHref}">Worksheet</a>` : ''}
+          ${isDraft ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-compass-download="${lesson.id}" title="Download student-facing Compass HTML launcher">Compass HTML</button>`}
+          <a class="btn btn-primary btn-sm" href="${lesson.href}">${isDraft ? 'Preview' : 'Open'} Lesson ${lesson.number}</a>
         </div>
       </div>
     `;
@@ -563,7 +447,7 @@ export function renderUnitHubCards() {
 
   grid.querySelectorAll('[data-compass-download]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const targetLesson = LESSONS.find((l) => l.id === btn.dataset.compassDownload);
+      const targetLesson = PUBLISHED_LESSONS.find((l) => l.id === btn.dataset.compassDownload);
       if (!targetLesson) return;
       downloadLessonCompassHtml(targetLesson);
       const prevLabel = btn.textContent;
@@ -580,21 +464,17 @@ export function renderUnitHubCards() {
   const lessonsCountEl = document.getElementById('hub-lessons-count');
   const actsCountEl = document.getElementById('hub-activities-count');
 
-  const unitPct =
-    totalKnownActivities > 0
-      ? Math.round((totalCompletedActivities / totalKnownActivities) * 100)
-      : Math.round((completedLessons / LESSONS.length) * 100);
+  const unitPct = totalPublishedActivities > 0
+    ? Math.round(100 * totalCompletedActivities / totalPublishedActivities)
+    : 0;
 
   if (pctEl) pctEl.textContent = `${unitPct}%`;
   if (fillEl) fillEl.style.width = `${unitPct}%`;
   if (lessonsCountEl) {
-    lessonsCountEl.textContent = `${completedLessons} of ${LESSONS.length} lessons complete`;
+    lessonsCountEl.textContent = `${completedLessons} of ${PUBLISHED_LESSONS.length} published lessons complete`;
   }
   if (actsCountEl) {
-    actsCountEl.textContent =
-      totalKnownActivities > 0
-        ? `${totalCompletedActivities} / ${totalKnownActivities} activities saved`
-        : 'Progress auto-saves locally';
+    actsCountEl.textContent = `${totalCompletedActivities} / ${totalPublishedActivities} activities complete`;
   }
 }
 
@@ -1385,11 +1265,8 @@ function buildSummaryText() {
     '',
   ];
 
-  LESSONS.forEach((lesson) => {
-    const saved = state.lessons?.[lesson.id];
-    const acts = Object.values(saved?.activities || {});
-    const done = acts.filter((a) => a.completed).length;
-    const total = saved?.totalActivities || 0;
+  PUBLISHED_LESSONS.forEach((lesson) => {
+    const { acts, done, total } = getPublishedProgress(lesson, state);
 
     lines.push(`Lesson ${lesson.number}: ${lesson.title}`);
     lines.push(`Progress: ${done}/${total} activities completed`);
@@ -1469,11 +1346,8 @@ function populateExportModal(modal) {
   const state = loadProgress();
   listEl.innerHTML = '';
 
-  LESSONS.forEach((lesson) => {
-    const saved = state.lessons?.[lesson.id];
-    const acts = Object.values(saved?.activities || {});
-    const done = acts.filter((a) => a.completed).length;
-    const total = saved?.totalActivities || 0;
+  PUBLISHED_LESSONS.forEach((lesson) => {
+    const { acts, done, total } = getPublishedProgress(lesson, state);
 
     const block = document.createElement('div');
     block.className = 'summary-lesson-block';
@@ -1501,7 +1375,7 @@ function populateExportModal(modal) {
 
 const AI_LESSON_PROMPT_TEMPLATE = `Create a complete classroom lesson package for this repository using the South Oakleigh College LEARN lesson plan format, interactive slideshow, and printable A4 worksheet.
 
-Before writing any code, read AGENTS.md in full and follow every convention in it (including vite.config.js entry registration and LESSONS registration in elements-and-compounds/assets/app.js).
+Before writing any code, read AGENTS.md in full and follow every convention in it (including vite.config.js entry registration and LESSONS registration in elements-and-compounds/assets/lessons.js).
 
 Token-Saving Rule for Heavy Simulations & Complex Visuals:
 - Do NOT write token-heavy inline Canvas/Three.js/complex interactive simulations inside the lesson JS.
@@ -1536,7 +1410,7 @@ Required Deliverables:
 3. Printable A4 Worksheet & Teacher Answer Key (elements-and-compounds/lesson-N-worksheet.html):
    - Format as 1 double-sided A4 page (.ws-sheet-front and .ws-sheet-back) with Name/Class/Date fields and working Student Worksheet / Teacher Answer Key toggle.
 4. Wiring & Verification:
-   - Add planHref and worksheetHref to LESSONS in elements-and-compounds/assets/app.js.
+   - Add planHref and worksheetHref to LESSONS in elements-and-compounds/assets/lessons.js.
    - Register every new HTML file in vite.config.js build.rollupOptions.input.
    - Run npm run lint and npm run build to verify everything compiles cleanly.`;
 
@@ -1968,7 +1842,7 @@ function ensureCompassExportModal() {
       <div class="modal-footer">
         <span class="ai-copy-status" id="compass-export-status" aria-live="polite" style="margin-right: auto;"></span>
         <button type="button" class="btn btn-primary" id="compass-download-all-btn">
-          Download All (${LESSONS.length} Files as ZIP)
+          Download All (${PUBLISHED_LESSONS.length} Files as ZIP)
         </button>
       </div>
     </div>
@@ -1990,12 +1864,12 @@ function ensureCompassExportModal() {
     const valid = Boolean(normalized);
 
     if (errorEl) errorEl.hidden = valid;
-    if (downloadAllBtn) downloadAllBtn.disabled = !valid;
+    if (downloadAllBtn) downloadAllBtn.disabled = !valid || !PUBLISHED_LESSONS.length;
 
     if (valid && normalized) {
       saveCompassBaseUrl(normalized);
-      if (previewEl) {
-        previewEl.innerHTML = `Lesson 1 link: <code class="tabular-nums">${escapeHtml(resolveLessonSlidesUrl(LESSONS[0], normalized))}</code>`;
+      if (previewEl && PUBLISHED_LESSONS.length) {
+        previewEl.innerHTML = `Lesson ${PUBLISHED_LESSONS[0].number} link: <code class="tabular-nums">${escapeHtml(resolveLessonSlidesUrl(PUBLISHED_LESSONS[0], normalized))}</code>`;
       }
       if (warningEl) {
         warningEl.hidden = !normalized.includes('ais-dev-');
@@ -2011,7 +1885,7 @@ function ensureCompassExportModal() {
   }
 
   if (listEl) {
-    listEl.innerHTML = LESSONS.map(
+    listEl.innerHTML = PUBLISHED_LESSONS.map(
       (lesson) => `
       <div class="compass-lesson-row">
         <div class="compass-lesson-info">
@@ -2032,7 +1906,7 @@ function ensureCompassExportModal() {
           syncUrlState();
           return;
         }
-        const lesson = LESSONS.find((l) => l.id === btn.dataset.compassModalDownload);
+        const lesson = PUBLISHED_LESSONS.find((l) => l.id === btn.dataset.compassModalDownload);
         if (!lesson) return;
         downloadLessonCompassHtml(lesson, normalized);
         if (statusEl) {
@@ -2060,14 +1934,14 @@ function ensureCompassExportModal() {
       syncUrlState();
       return;
     }
-    const entries = LESSONS.map((lesson) => ({
+    const entries = PUBLISHED_LESSONS.map((lesson) => ({
       name: `lesson-${lesson.number}-compass.html`,
       content: buildCompassHtml(lesson, normalized),
     }));
     const zipBytes = buildStoreZip(entries);
     triggerFileDownload('elements-and-compounds-compass-html.zip', zipBytes, 'application/zip');
     if (statusEl) {
-      statusEl.textContent = `Downloaded ZIP with all ${LESSONS.length} student Compass HTML files.`;
+      statusEl.textContent = `Downloaded ZIP with all ${PUBLISHED_LESSONS.length} student Compass HTML files.`;
     }
   });
 
@@ -5539,21 +5413,25 @@ export function initSlideshow(lessonId) {
     }
   });
 
-  slideEditorController = initSlideEditor({
-    lessonId,
-    workspace,
-    topBar,
-    bottomBar,
-    slides,
-    escapeHtml,
-    getCurrentSlideIndex: () => currentIndex,
-    setRevealEditOverride: (active) => {
-      revealEditOverride = Boolean(active);
-      slides.forEach((_, idx) => applyRevealsForSlide(idx));
-    },
-    getViewMode: () => viewMode,
-    switchToSlideshowView,
-  });
+  import('./slide-editor.js').then(({ initSlideEditor }) => {
+    slideEditorController = initSlideEditor({
+      lessonId,
+      contentId: document.body.dataset.contentId,
+      legacyContentId: document.body.dataset.legacyContentId,
+      workspace,
+      topBar,
+      bottomBar,
+      slides,
+      escapeHtml,
+      getCurrentSlideIndex: () => currentIndex,
+      setRevealEditOverride: (active) => {
+        revealEditOverride = Boolean(active);
+        slides.forEach((_, idx) => applyRevealsForSlide(idx));
+      },
+      getViewMode: () => viewMode,
+      switchToSlideshowView,
+    });
+  }).catch((error) => console.error('Could not load the slide editor', error));
 
   applyViewMode();
   goToSlide(currentIndex, false);
@@ -5564,7 +5442,42 @@ export function initSlideshow(lessonId) {
    App Bootstrapping
    ========================================================================== */
 
-export function initUnitApp() {
+const sharedActivityHandlers = new Map(Object.entries({
+  'mcq': initMCQ,
+  'classify': initClassify,
+  'table': initEditableTable,
+  'first20': initFirst20Explorer,
+  'particle-match': initParticleMatch,
+  'symbol-speller': initSymbolSpeller,
+  'symbol-quiz': initQuickCheckGrid,
+  'reflection': initReflection,
+  'pt-class-map': initPtClassMap,
+  'detective': initDetective,
+  'metal-poster': initMetalPoster,
+  'atom-sea-builder': initAtomSeaBuilder,
+  'atom-label': initAtomLabeler,
+  'subatomic-table': initSubatomicTable,
+  'shell-builder': initShellBuilder,
+  'problem-set': initProblemSet,
+  'rubric-explain': initRubricExplain,
+  'multi-quiz': initMultiQuiz,
+  'trend-visualizer': initTrendVisualizer,
+  'trend-challenge': initTrendChallenge,
+  'sim-slot': initSimSlot,
+}));
+
+const cosmicActivityExports = new Map(Object.entries({
+  'cosmic-timeline': 'initCosmicTimeline',
+  'fusion-box': 'initFusionBox',
+  'star-layers': 'initStarLayers',
+  'extreme-conditions': 'initExtremeConditions',
+  'origins-periodic-table': 'initOriginsPeriodicTable',
+  'abundance-chart': 'initAbundanceChart',
+  'nuclear-stability': 'initNuclearStability',
+  'earth-crust': 'initEarthCrustComparison',
+}));
+
+export async function initUnitApp() {
   const lessonId = getCurrentLessonId();
   const activityEls = Array.from(document.querySelectorAll('[data-activity]'));
   const totalActivities = activityEls.length;
@@ -5573,68 +5486,33 @@ export function initUnitApp() {
     registerLessonActivityCount(lessonId, totalActivities);
   }
 
-  activityEls.forEach((el) => {
-    const type = el.dataset.activity;
-    if (type === 'mcq') initMCQ(el, lessonId, totalActivities);
-    else if (type === 'classify') initClassify(el, lessonId, totalActivities);
-    else if (type === 'table') initEditableTable(el, lessonId, totalActivities);
-    else if (type === 'first20') initFirst20Explorer(el, lessonId, totalActivities);
-    else if (type === 'particle-match') initParticleMatch(el, lessonId, totalActivities);
-    else if (type === 'symbol-speller') initSymbolSpeller(el, lessonId, totalActivities);
-    else if (type === 'symbol-quiz') initQuickCheckGrid(el, lessonId, totalActivities);
-    else if (type === 'reflection') initReflection(el, lessonId, totalActivities);
-    else if (type === 'pt-class-map') initPtClassMap(el, lessonId, totalActivities);
-    else if (type === 'detective') initDetective(el, lessonId, totalActivities);
-    else if (type === 'metal-poster') initMetalPoster(el, lessonId, totalActivities);
-    else if (type === 'atom-sea-builder') initAtomSeaBuilder(el, lessonId, totalActivities);
-    else if (type === 'atom-label') initAtomLabeler(el, lessonId, totalActivities);
-    else if (type === 'subatomic-table') initSubatomicTable(el, lessonId, totalActivities);
-    else if (type === 'shell-builder') initShellBuilder(el, lessonId, totalActivities);
-    else if (type === 'problem-set') initProblemSet(el, lessonId, totalActivities);
-    else if (type === 'rubric-explain') initRubricExplain(el, lessonId, totalActivities);
-    else if (type === 'cosmic-timeline') {
-      initLesson3CosmicTimeline(el, lessonId, totalActivities, {
-        getLessonState,
-        setActivityResult,
-        slideAdvanceHandlers,
-        slideRetreatHandlers,
-        createCosmicScenes,
-        escapeHtml,
-      });
-    } else if (type === 'fusion-box') {
-      initFusionBox(el, lessonId, totalActivities, { getLessonState, setActivityResult });
-    } else if (type === 'star-layers') {
-      initStarLayers(el, lessonId, totalActivities, { getLessonState, setActivityResult });
-    } else if (type === 'extreme-conditions') {
-      initExtremeConditions(el, lessonId, totalActivities, { getLessonState, setActivityResult });
-    } else if (type === 'origins-periodic-table') {
-      initOriginsPeriodicTable(el, lessonId, totalActivities, {
-        ELEMENTS,
-        getLessonState,
-        setActivityResult,
-        escapeHtml,
-      });
-    } else if (type === 'abundance-chart') {
-      initLesson3AbundanceChart(el, lessonId, totalActivities, {
-        getLessonState,
-        setActivityResult,
-        slideAdvanceHandlers,
-        slideRetreatHandlers,
-      });
-    } else if (type === 'nuclear-stability') {
-      initNuclearStability(el, lessonId, totalActivities, { getLessonState, setActivityResult });
-    } else if (type === 'earth-crust') {
-      initEarthCrustComparison(el, lessonId, totalActivities, { getLessonState, setActivityResult });
-    } else if (type === 'multi-quiz') initMultiQuiz(el, lessonId, totalActivities);
-    else if (type === 'trend-visualizer') initTrendVisualizer(el, lessonId, totalActivities);
-    else if (type === 'trend-challenge') initTrendChallenge(el, lessonId, totalActivities);
-    else if (type === 'sim-slot') {
-      initSimSlot(el, lessonId, totalActivities, {
-        getLessonState,
-        setActivityResult,
-        escapeHtml,
-      });
+  const context = {
+    ELEMENTS,
+    getLessonState,
+    setActivityResult,
+    escapeHtml,
+    slideAdvanceHandlers,
+    slideRetreatHandlers,
+  };
+  const handlers = new Map(sharedActivityHandlers);
+  if (activityEls.some((el) => cosmicActivityExports.has(el.dataset.activity))) {
+    try {
+      const [simulations, scenes] = await Promise.all([
+        import('./lesson-3-sims.js'),
+        import('./cosmic-scenes.js'),
+      ]);
+      context.createCosmicScenes = scenes.createCosmicScenes;
+      cosmicActivityExports.forEach((name, type) => handlers.set(type, simulations[name]));
+    } catch (error) {
+      console.error('Could not load Lesson 3 activities', error);
     }
+  }
+  activityEls.forEach((el) => {
+    handlers.get(el.dataset.activity)?.(el, lessonId, totalActivities, context);
+  });
+
+  document.querySelectorAll('[data-published-lesson-link]').forEach((link) => {
+    link.hidden = !PUBLISHED_LESSONS.some((lesson) => lesson.id === link.dataset.publishedLessonLink);
   });
 
   initSlideshow(lessonId);

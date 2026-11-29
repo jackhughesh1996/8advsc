@@ -65,18 +65,6 @@ function handleFirestoreError(error, operationType, path) {
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration: the client is offline.');
-    }
-  }
-}
-
-testConnection();
-
 /* ==========================================================================
    Strict Allowlist HTML Sanitizer (Preserves Bold, Italic, Sub/Sup, Nuclide)
    ========================================================================== */
@@ -328,6 +316,22 @@ function resolveEditableTarget(el, slide) {
   return el;
 }
 
+function editableBlock(el, key, slideIdx) {
+  const baselineHtml = sanitizeEditableHtml(el.innerHTML);
+  const isKeyIdeasOrReflection =
+    el.closest('.key-ideas-list') !== null || el.classList.contains('reflection-label');
+  const isCompactDivHeading =
+    el.tagName === 'DIV' &&
+    (Boolean(el.style.fontWeight) || (el.textContent || '').trim().length < 100);
+  const singleLine =
+    !isKeyIdeasOrReflection &&
+    (el.matches(SINGLE_LINE_SELECTOR) ||
+      el.matches('strong, span, label') ||
+      isCompactDivHeading ||
+      el.closest('.criteria-list') !== null);
+  return { key, el, slideIdx, baselineHtml, singleLine };
+}
+
 function indexEditableBlocks(slides) {
   const blocks = new Map();
 
@@ -382,25 +386,7 @@ function indexEditableBlocks(slides) {
     combinedTargets.forEach((el, blockIdx) => {
       const key = `s${slideIdx}-b${blockIdx}`;
       el.dataset.editKey = key;
-      const baselineHtml = sanitizeEditableHtml(el.innerHTML);
-      const isKeyIdeasOrReflection =
-        el.closest('.key-ideas-list') !== null || el.classList.contains('reflection-label');
-      const isCompactDivHeading =
-        el.tagName === 'DIV' &&
-        (Boolean(el.style.fontWeight) || (el.textContent || '').trim().length < 100);
-      const singleLine =
-        !isKeyIdeasOrReflection &&
-        (el.matches(SINGLE_LINE_SELECTOR) ||
-          el.matches('strong, span, label') ||
-          isCompactDivHeading ||
-          el.closest('.criteria-list') !== null);
-      blocks.set(key, {
-        key,
-        el,
-        slideIdx,
-        baselineHtml,
-        singleLine,
-      });
+      blocks.set(key, editableBlock(el, key, slideIdx));
     });
   });
 
@@ -455,6 +441,34 @@ function indexEditableSvgCaptions(slides) {
   return svgCaptions;
 }
 
+function indexStableOverrides(slides) {
+  const blocks = new Map();
+  const svgCaptions = new Map();
+  const legacyKeys = new Map();
+  const keys = new Set();
+
+  slides.forEach((slide, slideIdx) => {
+    const slideId = slide.dataset.slideId;
+    slide.querySelectorAll('[data-edit-id]').forEach((el) => {
+      const key = `${slideId}:${el.dataset.editId}`;
+      if (!slideId || !el.dataset.editId || keys.has(key)) {
+        throw new Error(`Missing or duplicate slide editor ID: ${key}`);
+      }
+      keys.add(key);
+      if (el.matches('svg text')) {
+        el.dataset.editSvgKey = key;
+        svgCaptions.set(key, { key, el, slideIdx, baselineText: sanitizeSvgCaptionText(el.textContent) });
+      } else {
+        el.dataset.editKey = key;
+        blocks.set(key, editableBlock(el, key, slideIdx));
+      }
+      if (el.dataset.legacyEditKey) legacyKeys.set(el.dataset.legacyEditKey, key);
+    });
+  });
+
+  return { blocks, svgCaptions, legacyKeys };
+}
+
 function readLocalOverrideCache(lessonId) {
   if (!lessonId) return null;
   try {
@@ -467,10 +481,10 @@ function readLocalOverrideCache(lessonId) {
   }
 }
 
-function writeLocalOverrideCache(lessonId, overrideBlocks) {
+function writeLocalOverrideCache(lessonId, overrideBlocks, keepEmpty) {
   if (!lessonId) return;
   try {
-    if (!overrideBlocks || Object.keys(overrideBlocks).length === 0) {
+    if (!keepEmpty && Object.keys(overrideBlocks).length === 0) {
       window.localStorage.removeItem(`${OVERRIDE_CACHE_PREFIX}${lessonId}`);
     } else {
       window.localStorage.setItem(`${OVERRIDE_CACHE_PREFIX}${lessonId}`, JSON.stringify(overrideBlocks));
@@ -486,6 +500,8 @@ function writeLocalOverrideCache(lessonId, overrideBlocks) {
 
 export function initSlideEditor({
   lessonId,
+  contentId,
+  legacyContentId,
   workspace,
   topBar,
   bottomBar,
@@ -498,8 +514,17 @@ export function initSlideEditor({
 }) {
   if (!lessonId || !workspace || !topBar || !slides || slides.length === 0) return null;
 
-  const blocks = indexEditableBlocks(slides);
-  const svgCaptions = indexEditableSvgCaptions(slides);
+  const storageId = contentId || lessonId;
+  const { blocks, svgCaptions, legacyKeys } = contentId
+    ? indexStableOverrides(slides)
+    : { blocks: indexEditableBlocks(slides), svgCaptions: indexEditableSvgCaptions(slides) };
+
+  function mapLegacyOverrides(legacy) {
+    return Object.fromEntries(
+      [...legacyKeys].filter(([key]) => typeof legacy?.[key] === 'string')
+        .map(([key, stableKey]) => [stableKey, legacy[key]])
+    );
+  }
   const topBarRight = topBar.querySelector('.projector-topbar-right');
   if (!topBarRight) return null;
 
@@ -732,7 +757,8 @@ export function initSlideEditor({
   });
 
   // Load saved overrides immediately from cache, then sync from Firestore
-  const cached = readLocalOverrideCache(lessonId);
+  const cached = readLocalOverrideCache(storageId)
+    ?? (legacyContentId ? mapLegacyOverrides(readLocalOverrideCache(legacyContentId)) : null);
   if (cached) {
     savedOverrides = cached;
     workingOverrides = { ...cached };
@@ -740,43 +766,33 @@ export function initSlideEditor({
   }
 
   async function hydrateFromFirestore() {
-    const docPath = `lessonOverrides/${lessonId}`;
+    const docPath = `lessonOverrides/${storageId}`;
     try {
       const snap = await getDoc(doc(db, docPath));
-      if (snap.exists()) {
-        const data = snap.data();
-        const remoteBlocks =
-          data?.blocks && typeof data.blocks === 'object' ? data.blocks : {};
-        const cleanRemote = {};
-        Object.entries(remoteBlocks).forEach(([key, val]) => {
-          if (typeof val !== 'string') return;
-          if (blocks.has(key)) {
-            const sanitized = sanitizeEditableHtml(val);
-            if (sanitized !== blocks.get(key).baselineHtml) {
-              cleanRemote[key] = sanitized;
-            }
-          } else if (svgCaptions.has(key)) {
-            const sanitized = sanitizeSvgCaptionText(val);
-            if (sanitized && sanitized !== svgCaptions.get(key).baselineText) {
-              cleanRemote[key] = sanitized;
-            }
-          }
-        });
-        savedOverrides = cleanRemote;
-        writeLocalOverrideCache(lessonId, savedOverrides);
-        if (!isEditMode || !hasUnsavedChanges) {
-          workingOverrides = { ...savedOverrides };
-          applyOverridesMap(savedOverrides);
-          updateToolbarControls();
+      let remoteBlocks = snap.data()?.blocks;
+      if (!snap.exists() && legacyContentId) {
+        const legacySnap = await getDoc(doc(db, 'lessonOverrides', legacyContentId));
+        remoteBlocks = mapLegacyOverrides(legacySnap.data()?.blocks);
+      }
+
+      const cleanRemote = {};
+      Object.entries(remoteBlocks || {}).forEach(([key, val]) => {
+        if (typeof val !== 'string') return;
+        if (blocks.has(key)) {
+          const sanitized = sanitizeEditableHtml(val);
+          if (sanitized !== blocks.get(key).baselineHtml) cleanRemote[key] = sanitized;
+        } else if (svgCaptions.has(key)) {
+          const sanitized = sanitizeSvgCaptionText(val);
+          if (sanitized && sanitized !== svgCaptions.get(key).baselineText) cleanRemote[key] = sanitized;
         }
-      } else {
-        savedOverrides = {};
-        writeLocalOverrideCache(lessonId, {});
-        if (!isEditMode || !hasUnsavedChanges) {
-          workingOverrides = {};
-          applyOverridesMap({});
-          updateToolbarControls();
-        }
+      });
+
+      savedOverrides = cleanRemote;
+      writeLocalOverrideCache(storageId, savedOverrides, Boolean(legacyContentId));
+      if (!isEditMode || !hasUnsavedChanges) {
+        workingOverrides = { ...savedOverrides };
+        applyOverridesMap(savedOverrides);
+        updateToolbarControls();
       }
     } catch (error) {
       // Surface structured Firestore diagnostics in console without crashing student playback
@@ -1112,16 +1128,16 @@ export function initSlideEditor({
     updateToolbarControls();
     setStatus('Saving to live website…', 'saving');
 
-    const docPath = `lessonOverrides/${lessonId}`;
+    const docPath = `lessonOverrides/${storageId}`;
     const docRef = doc(db, docPath);
 
     try {
-      if (diffKeys.length === 0) {
+      if (diffKeys.length === 0 && !legacyContentId) {
         await deleteDoc(docRef);
         savedOverrides = {};
       } else {
         await setDoc(docRef, {
-          lessonId,
+          lessonId: storageId,
           blocks: diff,
           updatedBy: auth.currentUser.email || AUTHORIZED_TEACHER_EMAIL,
           updatedAt: serverTimestamp(),
@@ -1130,7 +1146,7 @@ export function initSlideEditor({
       }
 
       workingOverrides = { ...savedOverrides };
-      writeLocalOverrideCache(lessonId, savedOverrides);
+      writeLocalOverrideCache(storageId, savedOverrides, Boolean(legacyContentId));
       hasUnsavedChanges = false;
       isSaving = false;
       updateToolbarControls();
