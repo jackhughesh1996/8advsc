@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLessonId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isTeacher() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'jackhughes.h@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLessonOverride(data, lessonId) {
+      return data.keys().hasAll(['lessonId', 'blocks', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['lessonId', 'blocks', 'updatedBy', 'updatedAt'])
+        && isValidLessonId(data.lessonId)
+        && data.lessonId == lessonId
+        && data.blocks is map
+        && data.blocks.size() <= 150
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 3
+        && data.updatedBy.size() <= 254
+        && data.updatedBy == request.auth.token.email
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Connection check document (read-only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Optional teacher allowlist (self-readable only, no client writes)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Lesson slideshow text overrides: anyone can read published edits, only verified teacher can write
+    match /lessonOverrides/{lessonId} {
+      allow get: if isValidLessonId(lessonId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidLessonId(lessonId)
+        && isValidLessonOverride(incoming(), lessonId)
+        && isTeacher();
+      allow update: if isVerifiedUser()
+        && isValidLessonId(lessonId)
+        && isValidLessonOverride(incoming(), lessonId)
+        && incoming().lessonId == existing().lessonId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['blocks', 'updatedBy', 'updatedAt'])
+        && isTeacher();
+      allow delete: if isVerifiedUser()
+        && isValidLessonId(lessonId)
+        && isTeacher();
+    }
+  }
+}

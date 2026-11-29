@@ -1,0 +1,2174 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nuclear Decay Explorer (α, β⁻, β⁺ &amp; γ)</title>
+<style>
+:root {
+--bg-canvas: #f8fafc;
+--bg-surface: #ffffff;
+--bg-tray: #f1f5f9;
+--border-hairline: #e2e8f0;
+--border-strong: #cbd5e1;
+--text-heading: #0f172a;
+--text-body: #374151;
+--text-muted: #64748b;
+--text-tray-muted: #475569;
+--accent-primary: #c93336;
+--accent-primary-hover: #ad2629;
+--accent-success: #047857;
+--bg-success: #ecfdf5;
+--border-success: #a7f3d0;
+--accent-warn: #b45309;
+--bg-warn: #fffbeb;
+--border-warn: #fde68a;
+--font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+--font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+--radius-md: 10px;
+--radius-sm: 8px;
+}
+Code
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--text-body);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100vh;
+}
+
+@media (min-width: 860px) and (min-height: 460px) {
+  .app-shell {
+    height: 100vh;
+    min-height: 480px;
+    max-height: 760px;
+  }
+}
+
+/* Header & Mode Tabs */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.015em;
+}
+
+.brand-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, auto));
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.mode-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-tray-muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.mode-tab:hover {
+  color: var(--text-heading);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.mode-tab[aria-selected="true"] {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+}
+
+.mode-tab:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--text-heading);
+  outline-offset: 2px;
+}
+
+.tab-sym {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.92em;
+}
+
+.tab-check {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Two-zone main layout: 65% stage / 35% controls */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Left Zone: Interactive Stage */
+.stage-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.eq-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.equation-display {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.nuclide {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.nuclide .az {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 0.66em;
+  line-height: 1.05;
+  margin-right: 2px;
+  font-weight: 700;
+}
+
+.nuclide .mass {
+  color: var(--text-heading);
+}
+
+.nuclide .atomic {
+  color: var(--accent-primary);
+}
+
+.nuclide .sym {
+  font-size: 1.08em;
+  font-weight: 700;
+}
+
+.nuclide.mystery .mass,
+.nuclide.mystery .atomic,
+.nuclide.mystery .sym {
+  color: var(--accent-warn);
+}
+
+.eq-op {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.conservation-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cons-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-tray);
+  color: var(--text-tray-muted);
+  border: 1px solid var(--border-hairline);
+  white-space: nowrap;
+}
+
+.cons-pill.ok {
+  background: var(--bg-success);
+  color: var(--accent-success);
+  border-color: var(--border-success);
+}
+
+.cons-pill.pending {
+  background: var(--bg-warn);
+  color: var(--accent-warn);
+  border-color: var(--border-warn);
+}
+
+.canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 225px;
+  background: var(--bg-canvas);
+}
+
+#decay-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-legend {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.73rem;
+  color: var(--text-body);
+  pointer-events: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.swatch.proton {
+  background: #c93336;
+  border: 1px solid #7f1d1d;
+}
+
+.swatch.neutron {
+  background: #94a3b8;
+  border: 1px solid #475569;
+}
+
+.swatch.beta-minus {
+  background: #2563eb;
+  border: 1px solid #1e40af;
+}
+
+.swatch.beta-plus {
+  background: #d97706;
+  border: 1px solid #92400e;
+}
+
+.swatch.gamma {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: #b45309;
+}
+
+.transport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.transport-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-tray);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.btn-dark {
+  background: var(--text-heading);
+  border-color: var(--text-heading);
+  color: #ffffff;
+}
+
+.btn-dark:hover:not(:disabled) {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+
+.btn-verified {
+  background: var(--accent-success);
+  border-color: var(--accent-success);
+  color: #ffffff;
+}
+
+.btn-verified:hover:not(:disabled) {
+  background: #065f46;
+  border-color: #065f46;
+}
+
+.stage-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 170px;
+  flex: 1 1 180px;
+  justify-content: flex-end;
+}
+
+.progress-track {
+  width: 90px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent-primary);
+  transition: width 120ms linear;
+}
+
+.stage-status-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Right Zone: Controls & Readouts */
+.controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.verified-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg-tray);
+  color: var(--text-tray-muted);
+  border: 1px solid var(--border-hairline);
+}
+
+.verified-badge.complete {
+  background: var(--bg-success);
+  color: var(--accent-success);
+  border-color: var(--border-success);
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.select-control {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Compact Readout Table */
+.tally-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+}
+
+.tally-table th {
+  text-align: left;
+  font-family: var(--font-body);
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.tally-table th.num,
+.tally-table td.num {
+  text-align: right;
+}
+
+.tally-table td {
+  padding: 4px 4px;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-heading);
+  font-weight: 600;
+}
+
+.tally-table tr:last-child td {
+  border-bottom: none;
+}
+
+.tally-role {
+  font-family: var(--font-body);
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.mechanism-note {
+  margin: 0;
+  font-size: 0.77rem;
+  line-height: 1.35;
+  color: var(--text-tray-muted);
+  background: var(--bg-tray);
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Prediction Check Panel */
+.predict-panel {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+
+.predict-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.num-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.num-input::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.predict-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.predict-actions .btn {
+  width: 100%;
+}
+
+.feedback-box {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-tray);
+  color: var(--text-tray-muted);
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+}
+
+.feedback-box.success {
+  background: var(--bg-success);
+  border-color: var(--border-success);
+  color: var(--accent-success);
+  font-weight: 600;
+}
+
+.feedback-box.warn {
+  background: var(--bg-warn);
+  border-color: var(--border-warn);
+  color: var(--accent-warn);
+  font-weight: 600;
+}
+
+.fb-icon {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 859px) {
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+    padding: 10px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mode-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .canvas-wrap {
+    min-height: 255px;
+  }
+
+  .stage-progress {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .mode-tab {
+    font-size: 0.78rem;
+    padding: 6px 8px;
+  }
+
+  .transport-btns {
+    width: 100%;
+  }
+
+  .transport-btns .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+<div class="brand">
+<h1>Nuclear Decay Explorer</h1>
+<span class="brand-sub">(α, β⁻, β⁺ &amp; γ)</span>
+</div>
+<nav class="mode-tabs" role="tablist" aria-label="Nuclear Decay Modes">
+<button class="mode-tab" role="tab" id="tab-alpha" data-mode="alpha" aria-selected="true">
+<span class="tab-sym">α</span> Alpha <span class="tab-check" aria-hidden="true"></span>
+</button>
+<button class="mode-tab" role="tab" id="tab-betaMinus" data-mode="betaMinus" aria-selected="false">
+<span class="tab-sym">β⁻</span> Beta-Minus <span class="tab-check" aria-hidden="true"></span>
+</button>
+<button class="mode-tab" role="tab" id="tab-betaPlus" data-mode="betaPlus" aria-selected="false">
+<span class="tab-sym">β⁺</span> Beta-Plus <span class="tab-check" aria-hidden="true"></span>
+</button>
+<button class="mode-tab" role="tab" id="tab-gamma" data-mode="gamma" aria-selected="false">
+<span class="tab-sym">γ</span> Gamma <span class="tab-check" aria-hidden="true"></span>
+</button>
+</nav>
+</header>
+Code
+<main class="main-grid">
+  <!-- Left Zone (65%): Nuclear Stage -->
+  <section class="stage-card" aria-label="Nuclear Decay Animation Stage">
+    <div class="eq-bar">
+      <div class="equation-display" id="equation-display" aria-live="polite"></div>
+      <div class="conservation-pills" id="conservation-pills"></div>
+    </div>
+
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="decay-canvas" role="img" aria-label="Interactive visualization of nuclear decay inside the nucleus"></canvas>
+      <div class="stage-legend" id="stage-legend"></div>
+    </div>
+
+    <div class="transport-bar">
+      <div class="transport-btns">
+        <button type="button" class="btn btn-primary" id="btn-play">Play Decay</button>
+        <button type="button" class="btn" id="btn-step">Step</button>
+        <button type="button" class="btn" id="btn-reset">Reset</button>
+      </div>
+      <div class="stage-progress">
+        <span class="stage-status-label" id="stage-status-label">Stage 1/4: Parent Nucleus</span>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Zone (35%): Controls & Prediction Check -->
+  <aside class="controls-col" aria-label="Isotope Controls and Prediction Check">
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Parent Isotope &amp; Nucleon Count</h2>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="preset-select">Parent Isotope Preset</label>
+        <select id="preset-select" class="select-control"></select>
+      </div>
+
+      <table class="tally-table" aria-label="Mass number, charge, and neutron conservation table">
+        <thead>
+          <tr>
+            <th>Nuclide</th>
+            <th class="num">A (Mass)</th>
+            <th class="num">Z (Charge)</th>
+            <th class="num">N (Neutrons)</th>
+          </tr>
+        </thead>
+        <tbody id="tally-tbody"></tbody>
+      </table>
+
+      <p class="mechanism-note" id="mechanism-note"></p>
+    </section>
+
+    <section class="panel predict-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Daughter Nucleus Check</h2>
+        <span class="verified-badge" id="verified-badge">0/4 Modes Verified</span>
+      </div>
+
+      <div class="predict-grid">
+        <div class="field-group">
+          <label class="field-label" for="input-daughter-a">Daughter Mass (A)</label>
+          <input id="input-daughter-a" class="num-input" type="number" inputmode="numeric" step="1" min="0" max="300" placeholder="e.g. 234" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="input-daughter-z">Daughter Charge (Z)</label>
+          <input id="input-daughter-z" class="num-input" type="number" inputmode="numeric" step="1" min="0" max="130" placeholder="e.g. 90" />
+        </div>
+      </div>
+
+      <div class="predict-actions">
+        <button type="button" class="btn btn-dark" id="btn-check">Check &amp; Log Result</button>
+      </div>
+
+      <div class="feedback-box" id="feedback-box" aria-live="polite">
+        <span class="fb-icon" aria-hidden="true">i</span>
+        <span id="feedback-text">Predict daughter A &amp; Z using conservation, or press Play Decay to inspect.</span>
+      </div>
+    </section>
+  </aside>
+</main>
+</div>
+<script>
+(function () {
+'use strict';
+
+const DECAY_MODES = {
+alpha: {
+id: 'alpha',
+name: 'Alpha Decay',
+shortLabel: 'α',
+emitSym: 'α',
+emitDisplay: 'α (⁴₂He)',
+emitA: 4,
+emitZ: 2,
+emitN: 2,
+mechanism: 'A tightly bound cluster of 2 protons and 2 neutrons (α) detaches from the nucleus. Mass drops by 4; charge drops by 2.',
+stepLabels: [
+'Stage 1/4: Parent Nucleus',
+'Stage 2/4: α Cluster Forms',
+'Stage 3/4: α Emission & Recoil',
+'Stage 4/4: Conserved Products'
+],
+presets: [
+{
+id: 'u238',
+label: '²³⁸₉₂U — Uranium-238',
+parentSym: 'U',
+parentA: 238,
+parentZ: 92,
+daughterSym: 'Th',
+daughterName: 'Thorium-234',
+daughterA: 234,
+daughterZ: 90,
+excited: false
+},
+{
+id: 'ra226',
+label: '²²⁶₈₈Ra — Radium-226',
+parentSym: 'Ra',
+parentA: 226,
+parentZ: 88,
+daughterSym: 'Rn',
+daughterName: 'Radon-222',
+daughterA: 222,
+daughterZ: 86,
+excited: false
+},
+{
+id: 'po210',
+label: '²¹⁰₈₄Po — Polonium-210',
+parentSym: 'Po',
+parentA: 210,
+parentZ: 84,
+daughterSym: 'Pb',
+daughterName: 'Lead-206',
+daughterA: 206,
+daughterZ: 82,
+excited: false
+}
+]
+},
+betaMinus: {
+id: 'betaMinus',
+name: 'Beta-Minus Decay',
+shortLabel: 'β⁻',
+emitSym: 'β⁻',
+emitDisplay: 'β⁻ (e⁻)',
+emitA: 0,
+emitZ: -1,
+emitN: 0,
+mechanism: 'A neutron transforms into a proton and emits a high-speed β⁻ particle. Mass number A stays constant; charge Z rises by +1.',
+stepLabels: [
+'Stage 1/4: Parent Nucleus',
+'Stage 2/4: n⁰ → p⁺ Transformation',
+'Stage 3/4: β⁻ Emitted',
+'Stage 4/4: Conserved Products'
+],
+presets: [
+{
+id: 'c14',
+label: '¹⁴₆C — Carbon-14',
+parentSym: 'C',
+parentA: 14,
+parentZ: 6,
+daughterSym: 'N',
+daughterName: 'Nitrogen-14',
+daughterA: 14,
+daughterZ: 7,
+excited: false
+},
+{
+id: 'h3',
+label: '³₁H — Hydrogen-3 (Tritium)',
+parentSym: 'H',
+parentA: 3,
+parentZ: 1,
+daughterSym: 'He',
+daughterName: 'Helium-3',
+daughterA: 3,
+daughterZ: 2,
+excited: false
+},
+{
+id: 'i131',
+label: '¹³¹₅₃I — Iodine-131',
+parentSym: 'I',
+parentA: 131,
+parentZ: 53,
+daughterSym: 'Xe',
+daughterName: 'Xenon-131',
+daughterA: 131,
+daughterZ: 54,
+excited: false
+}
+]
+},
+betaPlus: {
+id: 'betaPlus',
+name: 'Beta-Plus Decay',
+shortLabel: 'β⁺',
+emitSym: 'β⁺',
+emitDisplay: 'β⁺ (e⁺)',
+emitA: 0,
+emitZ: 1,
+emitN: 0,
+mechanism: 'A proton transforms into a neutron and emits a β⁺ particle (positron). Mass number A stays constant; charge Z drops by 1.',
+stepLabels: [
+'Stage 1/4: Parent Nucleus',
+'Stage 2/4: p⁺ → n⁰ Transformation',
+'Stage 3/4: β⁺ Emitted',
+'Stage 4/4: Conserved Products'
+],
+presets: [
+{
+id: 'c11',
+label: '¹¹₆C — Carbon-11',
+parentSym: 'C',
+parentA: 11,
+parentZ: 6,
+daughterSym: 'B',
+daughterName: 'Boron-11',
+daughterA: 11,
+daughterZ: 5,
+excited: false
+},
+{
+id: 'f18',
+label: '¹⁸₉F — Fluorine-18',
+parentSym: 'F',
+parentA: 18,
+parentZ: 9,
+daughterSym: 'O',
+daughterName: 'Oxygen-18',
+daughterA: 18,
+daughterZ: 8,
+excited: false
+},
+{
+id: 'o15',
+label: '¹⁵₈O — Oxygen-15',
+parentSym: 'O',
+parentA: 15,
+parentZ: 8,
+daughterSym: 'N',
+daughterName: 'Nitrogen-15',
+daughterA: 15,
+daughterZ: 7,
+excited: false
+}
+]
+},
+gamma: {
+id: 'gamma',
+name: 'Gamma Decay',
+shortLabel: 'γ',
+emitSym: 'γ',
+emitDisplay: 'γ (photon)',
+emitA: 0,
+emitZ: 0,
+emitN: 0,
+mechanism: 'An excited nucleus (*) releases excess energy as a gamma photon (γ) and relaxes to ground state. Both A and Z stay unchanged.',
+stepLabels: [
+'Stage 1/4: Excited Parent (*)',
+'Stage 2/4: Energy Release',
+'Stage 3/4: γ Photon Emitted',
+'Stage 4/4: Ground State Conserved'
+],
+presets: [
+{
+id: 'co60',
+label: '⁶⁰₂₇Co* — Cobalt-60 (Excited)',
+parentSym: 'Co',
+parentA: 60,
+parentZ: 27,
+daughterSym: 'Co',
+daughterName: 'Cobalt-60',
+daughterA: 60,
+daughterZ: 27,
+excited: true
+},
+{
+id: 'tc99',
+label: '⁹⁹₄₃Tc* — Technetium-99m',
+parentSym: 'Tc',
+parentA: 99,
+parentZ: 43,
+daughterSym: 'Tc',
+daughterName: 'Technetium-99',
+daughterA: 99,
+daughterZ: 43,
+excited: true
+},
+{
+id: 'ba137',
+label: '¹³⁷₅₆Ba* — Barium-137m',
+parentSym: 'Ba',
+parentA: 137,
+parentZ: 56,
+daughterSym: 'Ba',
+daughterName: 'Barium-137',
+daughterA: 137,
+daughterZ: 56,
+excited: true
+}
+]
+}
+};
+
+const MILESTONES = [0, 0.33, 0.67, 1];
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const state = {
+modeKey: 'alpha',
+presetIndex: 0,
+t: 0,
+targetT: null,
+playing: false,
+revealed: false,
+verifiedModes: new Set(),
+presetChecked: false,
+feedback: {
+type: 'neutral',
+text: 'Predict daughter A & Z using conservation, or press Play Decay to inspect.'
+},
+nucleons: [],
+alphaIds: new Set(),
+transformId: -1,
+rafId: null,
+lastTs: 0,
+pulseTime: 0
+};
+
+// DOM elements
+const tabEls = Array.from(document.querySelectorAll('.mode-tab'));
+const presetSelect = document.getElementById('preset-select');
+const eqDisplay = document.getElementById('equation-display');
+const consPills = document.getElementById('conservation-pills');
+const stageLegend = document.getElementById('stage-legend');
+const canvasWrap = document.getElementById('canvas-wrap');
+const canvas = document.getElementById('decay-canvas');
+const ctx = canvas.getContext('2d');
+const btnPlay = document.getElementById('btn-play');
+const btnStep = document.getElementById('btn-step');
+const btnReset = document.getElementById('btn-reset');
+const progressFill = document.getElementById('progress-fill');
+const stageStatusLabel = document.getElementById('stage-status-label');
+const tallyTbody = document.getElementById('tally-tbody');
+const mechanismNote = document.getElementById('mechanism-note');
+const verifiedBadge = document.getElementById('verified-badge');
+const inputA = document.getElementById('input-daughter-a');
+const inputZ = document.getElementById('input-daughter-z');
+const btnCheck = document.getElementById('btn-check');
+const feedbackBox = document.getElementById('feedback-box');
+const feedbackText = document.getElementById('feedback-text');
+
+function getMode() {
+return DECAY_MODES[state.modeKey];
+}
+
+function getPreset() {
+const mode = getMode();
+return mode.presets[state.presetIndex] || mode.presets[0];
+}
+
+// Deterministic PRNG so each isotope always builds the same crisp 3D cluster
+function mulberry32(seed) {
+let a = seed >>> 0;
+return function () {
+a |= 0;
+a = (a + 0x6D2B79F5) | 0;
+let t = Math.imul(a ^ (a >>> 15), 1 | a);
+t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+}
+
+function buildNucleusGeometry() {
+const mode = getMode();
+const preset = getPreset();
+const A = preset.parentA;
+const Z = preset.parentZ;
+const rand = mulberry32(A * 997 + Z * 37 + mode.id.length * 13);
+
+// Build concentric spherical shells with golden-angle spread
+const points = [];
+if (A === 3) {
+// Crisp triangle cluster for Tritium
+points.push({ x: -0.45, y: -0.25, z: 0.25 });
+points.push({ x: 0.45, y: -0.25, z: 0.35 });
+points.push({ x: 0.0, y: 0.46, z: 0.15 });
+} else {
+// Distribute across concentric shells
+let placed = 0;
+let shellIdx = 0;
+const shellCounts = [];
+while (placed < A) {
+const cap = shellIdx === 0 ? (A <= 16 ? 2 : 1) : Math.round(4 * Math.PI * Math.pow(shellIdx * 1.12, 2));
+const count = Math.min(A - placed, Math.max(1, cap));
+shellCounts.push(count);
+placed += count;
+shellIdx++;
+}
+
+const maxShell = Math.max(1, shellCounts.length - 1);
+const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+for (let s = 0; s < shellCounts.length; s++) {
+const count = shellCounts[s];
+const rBase = shellCounts.length === 1 ? 0.5 : (s === 0 && count === 1 ? 0 : (s / maxShell) * 0.92 + (A <= 16 ? 0.1 : 0.04));
+for (let k = 0; k < count; k++) {
+if (count === 1 && s === 0) {
+points.push({ x: 0, y: 0, z: 0 });
+continue;
+}
+const y = count === 1 ? 0 : 1 - (2 * (k + 0.5)) / count;
+const radialXY = Math.sqrt(Math.max(0, 1 - y * y));
+const theta = k * goldenAngle + s * 1.15;
+const jitter = 0.04 * (rand() - 0.5);
+const r = Math.min(0.98, Math.max(0.05, rBase + jitter));
+points.push({
+x: Math.cos(theta) * radialXY * r,
+y: y * r,
+z: Math.sin(theta) * radialXY * r
+});
+}
+}
+
+// Light 3D relaxation for even spacing
+const steps = A > 120 ? 6 : 12;
+const minDist = 1.65 / Math.cbrt(A);
+for (let iter = 0; iter < steps; iter++) {
+for (let i = 0; i < A; i++) {
+let fx = -points[i].x * 0.08;
+let fy = -points[i].y * 0.08;
+let fz = -points[i].z * 0.08;
+for (let j = 0; j < A; j++) {
+if (i === j) continue;
+const dx = points[i].x - points[j].x;
+const dy = points[i].y - points[j].y;
+const dz = points[i].z - points[j].z;
+const d2 = dx * dx + dy * dy + dz * dz;
+if (d2 > 0.00001 && d2 < minDist * minDist) {
+const d = Math.sqrt(d2);
+const push = (minDist - d) * 0.18;
+fx += (dx / d) * push;
+fy += (dy / d) * push;
+fz += (dz / d) * push;
+}
+}
+points[i].x += fx;
+points[i].y += fy;
+points[i].z += fz;
+const mag = Math.hypot(points[i].x, points[i].y, points[i].z);
+if (mag > 0.96) {
+points[i].x = (points[i].x / mag) * 0.96;
+points[i].y = (points[i].y / mag) * 0.96;
+points[i].z = (points[i].z / mag) * 0.96;
+}
+}
+}
+}
+
+// Assign protons & neutrons evenly across the cluster using deterministic Bresenham-like interleaving
+// Sort indices by a mixed spatial hash so protons & neutrons distribute naturally
+const indices = points.map((_, idx) => idx);
+indices.sort((a, b) => {
+const scoreA = points[a].x * 1.3 + points[a].y * 0.7 - points[a].z * 0.9 + rand() * 0.4;
+const scoreB = points[b].x * 1.3 + points[b].y * 0.7 - points[b].z * 0.9 + rand() * 0.4;
+return scoreA - scoreB;
+});
+
+const isProtonArr = new Array(A).fill(false);
+let acc = 0;
+for (let i = 0; i < A; i++) {
+acc += Z;
+if (acc >= A) {
+acc -= A;
+isProtonArr[indices[i]] = true;
+}
+}
+
+state.nucleons = points.map((p, idx) => ({
+id: idx,
+x: p.x,
+y: p.y,
+z: p.z,
+isProton: isProtonArr[idx]
+}));
+
+state.alphaIds.clear();
+state.transformId = -1;
+
+// Pick specific front-right surface nucleons to participate in the decay
+if (mode.id === 'alpha') {
+const scoreForAlpha = (n) => n.x * 1.2 + n.z * 0.9 - Math.abs(n.y) * 0.45;
+const protons = state.nucleons.filter(n => n.isProton).sort((a, b) => scoreForAlpha(b) - scoreForAlpha(a));
+const neutrons = state.nucleons.filter(n => !n.isProton).sort((a, b) => scoreForAlpha(b) - scoreForAlpha(a));
+protons.slice(0, 2).forEach(n => state.alphaIds.add(n.id));
+neutrons.slice(0, 2).forEach(n => state.alphaIds.add(n.id));
+} else if (mode.id === 'betaMinus') {
+// Pick best front-right neutron
+const neutrons = state.nucleons.filter(n => !n.isProton);
+neutrons.sort((a, b) => (b.x * 1.0 + b.z * 1.15 - Math.abs(b.y) * 0.4) - (a.x * 1.0 + a.z * 1.15 - Math.abs(a.y) * 0.4));
+if (neutrons.length > 0) state.transformId = neutrons[0].id;
+} else if (mode.id === 'betaPlus') {
+// Pick best front-right proton
+const protons = state.nucleons.filter(n => n.isProton);
+protons.sort((a, b) => (b.x * 1.0 + b.z * 1.15 - Math.abs(b.y) * 0.4) - (a.x * 1.0 + a.z * 1.15 - Math.abs(a.y) * 0.4));
+if (protons.length > 0) state.transformId = protons[0].id;
+}
+}
+
+// Markup helpers
+function nuclideHTML(A, Z, sym, opts = {}) {
+const cls = opts.mystery ? 'nuclide mystery' : 'nuclide';
+const star = opts.excited ? '<sup>*</sup>' : '';
+const zStr = opts.plusSign && Number(Z) > 0 ? `+${Z}` : String(Z);
+return `<span class="${cls}"><span class="az"><span class="mass">${A}</span><span class="atomic">${zStr}</span></span><span class="sym">${sym}${star}</span></span>`;
+}
+
+function renderEquationAndPills() {
+const mode = getMode();
+const preset = getPreset();
+const showDaughter = state.revealed || state.t >= 0.45;
+
+const parentHtml = nuclideHTML(preset.parentA, preset.parentZ, preset.parentSym, { excited: preset.excited });
+const daughterHtml = showDaughter
+? nuclideHTML(preset.daughterA, preset.daughterZ, preset.daughterSym)
+: nuclideHTML('?', '?', preset.daughterSym, { mystery: true });
+
+let emitHtml = '';
+if (mode.id === 'alpha') {
+emitHtml = nuclideHTML(4, 2, 'α');
+} else if (mode.id === 'betaMinus') {
+emitHtml = nuclideHTML(0, '−1', 'β⁻');
+} else if (mode.id === 'betaPlus') {
+emitHtml = nuclideHTML(0, '+1', 'β⁺');
+} else {
+emitHtml = nuclideHTML(0, 0, 'γ');
+}
+
+eqDisplay.innerHTML = `${parentHtml}<span class="eq-op">→</span>${daughterHtml}<span class="eq-op">+</span>${emitHtml}`;
+
+const emitZDisplay = mode.emitZ < 0 ? `(−1)` : (mode.emitZ > 0 && mode.id === 'betaPlus' ? `(+1)` : `${mode.emitZ}`);
+if (showDaughter) {
+consPills.innerHTML = `
+<span class="cons-pill ok">A: ${preset.parentA} = ${preset.daughterA} + ${mode.emitA} ✓</span>
+<span class="cons-pill ok">Z: ${preset.parentZ} = ${preset.daughterZ} + ${emitZDisplay} ✓</span>
+`;
+} else {
+consPills.innerHTML = `
+<span class="cons-pill pending">A: ${preset.parentA} = ? + ${mode.emitA}</span>
+<span class="cons-pill pending">Z: ${preset.parentZ} = ? + ${emitZDisplay}</span>
+`;
+}
+}
+
+function renderLegend() {
+const mode = getMode();
+let emitLegend = '';
+if (mode.id === 'alpha') {
+emitLegend = `<span class="legend-item"><span class="swatch proton"></span><span class="swatch neutron"></span> α Cluster (2p⁺ + 2n⁰)</span>`;
+} else if (mode.id === 'betaMinus') {
+emitLegend = `<span class="legend-item"><span class="swatch beta-minus"></span> Emitted β⁻ (−1)</span>`;
+} else if (mode.id === 'betaPlus') {
+emitLegend = `<span class="legend-item"><span class="swatch beta-plus"></span> Emitted β⁺ (+1)</span>`;
+} else {
+emitLegend = `<span class="legend-item"><span class="swatch gamma"></span> Emitted γ Photon</span>`;
+}
+
+stageLegend.innerHTML = `
+<span class="legend-item"><span class="swatch proton"></span> Proton (+1)</span>
+<span class="legend-item"><span class="swatch neutron"></span> Neutron (0)</span>
+${emitLegend}
+`;
+}
+
+function renderTallyTable() {
+const mode = getMode();
+const preset = getPreset();
+const showDaughter = state.revealed || state.t >= 0.45;
+const parentN = preset.parentA - preset.parentZ;
+const daughterN = preset.daughterA - preset.daughterZ;
+const emitZStr = mode.emitZ < 0 ? '−1' : (mode.id === 'betaPlus' ? '+1' : String(mode.emitZ));
+
+tallyTbody.innerHTML = `
+<tr>
+<td class="tally-role">Parent (${preset.parentSym}${preset.excited ? '*' : ''})</td>
+<td class="num">${preset.parentA}</td>
+<td class="num">${preset.parentZ}</td>
+<td class="num">${parentN}</td>
+</tr>
+<tr>
+<td class="tally-role">Emitted (${mode.emitSym})</td>
+<td class="num">${mode.emitA}</td>
+<td class="num">${emitZStr}</td>
+<td class="num">${mode.emitN}</td>
+</tr>
+<tr>
+<td class="tally-role">Daughter (${preset.daughterSym})</td>
+<td class="num">${showDaughter ? preset.daughterA : '?'}</td>
+<td class="num">${showDaughter ? preset.daughterZ : '?'}</td>
+<td class="num">${showDaughter ? daughterN : '?'}</td>
+</tr>
+`;
+
+mechanismNote.textContent = mode.mechanism;
+}
+
+function renderTransportUI() {
+const mode = getMode();
+const pct = Math.round(state.t * 100);
+progressFill.style.width = `${pct}%`;
+
+let stageIdx = 0;
+if (state.t >= 0.99) stageIdx = 3;
+else if (state.t >= 0.65) stageIdx = 2;
+else if (state.t >= 0.25) stageIdx = 1;
+stageStatusLabel.textContent = mode.stepLabels[stageIdx];
+
+if (state.playing) {
+btnPlay.textContent = 'Pause';
+} else if (state.t >= 0.99) {
+btnPlay.textContent = 'Replay Decay';
+} else {
+btnPlay.textContent = 'Play Decay';
+}
+
+btnStep.disabled = state.t >= 0.99;
+}
+
+function renderPresetsSelect() {
+const mode = getMode();
+presetSelect.innerHTML = mode.presets
+.map((p, idx) => `<option value="${idx}" ${idx === state.presetIndex ? 'selected' : ''}>${p.label}</option>`)
+.join('');
+}
+
+function renderTabsAndBadge() {
+tabEls.forEach(tab => {
+const m = tab.dataset.mode;
+tab.setAttribute('aria-selected', m === state.modeKey ? 'true' : 'false');
+const checkSpan = tab.querySelector('.tab-check');
+checkSpan.textContent = state.verifiedModes.has(m) ? '✓' : '';
+});
+
+const count = state.verifiedModes.size;
+verifiedBadge.textContent = `${count}/4 Modes Verified`;
+verifiedBadge.classList.toggle('complete', count === 4);
+
+if (state.presetChecked) {
+btnCheck.className = 'btn btn-verified';
+btnCheck.textContent = 'Logged ✓ (Re-check)';
+} else {
+btnCheck.className = 'btn btn-dark';
+btnCheck.textContent = 'Check & Log Result';
+}
+}
+
+function renderFeedback() {
+const fb = state.feedback;
+feedbackBox.className = 'feedback-box' + (fb.type === 'success' ? ' success' : fb.type === 'warn' ? ' warn' : '');
+const iconEl = feedbackBox.querySelector('.fb-icon');
+iconEl.textContent = fb.type === 'success' ? '✓' : fb.type === 'warn' ? '!' : 'i';
+feedbackText.textContent = fb.text;
+}
+
+function syncAllUI() {
+renderEquationAndPills();
+renderLegend();
+renderTallyTable();
+renderTransportUI();
+renderTabsAndBadge();
+renderFeedback();
+}
+
+// Easing utilities
+function clamp(v, lo, hi) {
+return Math.max(lo, Math.min(hi, v));
+}
+
+function smoothstep(edge0, edge1, x) {
+const u = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+return u * u * (3 - 2 * u);
+}
+
+function lerp(a, b, u) {
+return a + (b - a) * u;
+}
+
+function lerpRGB(c1, c2, u) {
+const r = Math.round(lerp(c1[0], c2[0], u));
+const g = Math.round(lerp(c1[1], c2[1], u));
+const b = Math.round(lerp(c1[2], c2[2], u));
+return [r, g, b];
+}
+
+// Draw a crisp 3D-shaded spherical nucleon
+function drawNucleon(cx, cy, r, isProton, depthNorm, options = {}) {
+const highlightU = options.highlightU || 0;
+const colorMix = options.colorMix !== undefined ? options.colorMix : (isProton ? 1 : 0);
+
+// Colors: 0 = Neutron (cool silver-slate), 1 = Proton (crimson red)
+const baseColor = lerpRGB([148, 163, 184], [201, 51, 54], colorMix);
+const hiColor = lerpRGB([241, 245, 249], [252, 165, 165], colorMix);
+const rimColor = lerpRGB([71, 85, 105], [127, 29, 29], colorMix);
+
+// Depth shading factor (front = brighter, back = slightly dimmed)
+const shade = lerp(0.76, 1.0, clamp((depthNorm + 1) * 0.5, 0, 1));
+const grad = ctx.createRadialGradient(
+cx - r * 0.32, cy - r * 0.32, r * 0.08,
+cx, cy, r
+);
+grad.addColorStop(0, `rgb(${Math.round(hiColor[0] * shade)}, ${Math.round(hiColor[1] * shade)}, ${Math.round(hiColor[2] * shade)})`);
+grad.addColorStop(0.55, `rgb(${Math.round(baseColor[0] * shade)}, ${Math.round(baseColor[1] * shade)}, ${Math.round(baseColor[2] * shade)})`);
+grad.addColorStop(1, `rgb(${Math.round(rimColor[0] * shade)}, ${Math.round(rimColor[1] * shade)}, ${Math.round(rimColor[2] * shade)})`);
+
+ctx.beginPath();
+ctx.arc(cx, cy, r, 0, Math.PI * 2);
+ctx.fillStyle = grad;
+ctx.fill();
+
+ctx.lineWidth = Math.max(0.8, r * 0.12);
+ctx.strokeStyle = `rgba(${rimColor[0]}, ${rimColor[1]}, ${rimColor[2]}, 0.85)`;
+ctx.stroke();
+
+// Focus ring for active transforming nucleon or selected cluster
+if (highlightU > 0.01) {
+ctx.save();
+ctx.beginPath();
+ctx.arc(cx, cy, r + 3.5, 0, Math.PI * 2);
+ctx.strokeStyle = options.ringColor || `rgba(180, 83, 9, ${0.9 * highlightU})`;
+ctx.lineWidth = 2.4;
+ctx.stroke();
+ctx.restore();
+}
+
+// Draw '+' on protons or '0' on highlighted neutron when large enough to stay crisp
+if (r >= 7.5 || options.forceSymbol) {
+const symbolAlpha = colorMix >= 0.5 ? (colorMix - 0.5) * 2 : (0.5 - colorMix) * 2;
+if (colorMix >= 0.5) {
+ctx.save();
+ctx.strokeStyle = `rgba(255, 255, 255, ${0.92 * symbolAlpha})`;
+ctx.lineWidth = Math.max(1.5, r * 0.22);
+ctx.lineCap = 'round';
+const s = r * 0.36;
+ctx.beginPath();
+ctx.moveTo(cx - s, cy);
+ctx.lineTo(cx + s, cy);
+ctx.moveTo(cx, cy - s);
+ctx.lineTo(cx, cy + s);
+ctx.stroke();
+ctx.restore();
+} else if (options.forceSymbol) {
+ctx.save();
+ctx.fillStyle = `rgba(15, 23, 42, ${0.85 * symbolAlpha})`;
+ctx.font = `700 ${Math.round(r * 0.85)}px "IBM Plex Mono", monospace`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText('n', cx, cy + 0.5);
+ctx.restore();
+}
+}
+}
+
+function drawPillLabel(x, y, title, sub, opts = {}) {
+ctx.save();
+ctx.font = '700 12.5px "IBM Plex Mono", ui-monospace, monospace';
+const w1 = ctx.measureText(title).width;
+ctx.font = '500 11px "DM Sans", system-ui, sans-serif';
+const w2 = sub ? ctx.measureText(sub).width : 0;
+const boxW = Math.max(w1, w2) + 18;
+const boxH = sub ? 36 : 24;
+const left = x - boxW / 2;
+const top = y - boxH / 2;
+
+ctx.fillStyle = opts.bg || 'rgba(255, 255, 255, 0.94)';
+ctx.strokeStyle = opts.border || '#cbd5e1';
+ctx.lineWidth = 1;
+ctx.beginPath();
+ctx.roundRect(left, top, boxW, boxH, 7);
+ctx.fill();
+ctx.stroke();
+
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillStyle = opts.titleColor || '#0f172a';
+ctx.font = '700 12.5px "IBM Plex Mono", ui-monospace, monospace';
+ctx.fillText(title, x, sub ? y - 7 : y);
+
+if (sub) {
+ctx.fillStyle = opts.subColor || '#475569';
+ctx.font = '500 11px "DM Sans", system-ui, sans-serif';
+ctx.fillText(sub, x, y + 8);
+}
+ctx.restore();
+}
+
+function drawBetaParticle(x, y, isMinus, alpha) {
+if (alpha <= 0.02) return;
+ctx.save();
+ctx.globalAlpha = alpha;
+const r = 13;
+const base = isMinus ? '#2563eb' : '#d97706';
+const light = isMinus ? '#93c5fd' : '#fde68a';
+const rim = isMinus ? '#1e3a8a' : '#92400e';
+
+// Soft halo
+ctx.beginPath();
+ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+ctx.fillStyle = isMinus ? 'rgba(37, 99, 235, 0.16)' : 'rgba(217, 119, 6, 0.18)';
+ctx.fill();
+
+const grad = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, r);
+grad.addColorStop(0, light);
+grad.addColorStop(0.55, base);
+grad.addColorStop(1, rim);
+
+ctx.beginPath();
+ctx.arc(x, y, r, 0, Math.PI * 2);
+ctx.fillStyle = grad;
+ctx.fill();
+ctx.lineWidth = 1.5;
+ctx.strokeStyle = rim;
+ctx.stroke();
+
+ctx.fillStyle = '#ffffff';
+ctx.font = '700 12px "IBM Plex Mono", ui-monospace, monospace';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(isMinus ? 'β⁻' : 'β⁺', x, y + 0.5);
+ctx.restore();
+}
+
+function drawGammaWave(startX, endX, y, progress, reducedMotion) {
+if (progress <= 0.01) return;
+ctx.save();
+const span = Math.max(40, endX - startX);
+const headX = lerp(startX, endX, progress);
+const tailX = Math.max(startX, headX - Math.min(span * 0.65, 130));
+const len = headX - tailX;
+if (len < 6) {
+ctx.restore();
+return;
+}
+
+// Faint beam line back to nucleus
+ctx.beginPath();
+ctx.setLineDash([4, 4]);
+ctx.moveTo(startX, y);
+ctx.lineTo(tailX, y);
+ctx.strokeStyle = 'rgba(180, 83, 9, 0.35)';
+ctx.lineWidth = 1.5;
+ctx.stroke();
+ctx.setLineDash([]);
+
+// Sinusoidal high-frequency photon wave packet
+const phaseShift = reducedMotion ? 0 : state.pulseTime * 8;
+ctx.beginPath();
+const samples = 80;
+for (let i = 0; i <= samples; i++) {
+const u = i / samples;
+const px = lerp(tailX, headX, u);
+const env = Math.sin(Math.PI * u);
+const py = y + Math.sin(u * Math.PI * 10 - phaseShift) * 14 * env;
+if (i === 0) ctx.moveTo(px, py);
+else ctx.lineTo(px, py);
+}
+ctx.strokeStyle = '#b45309';
+ctx.lineWidth = 2.6;
+ctx.lineCap = 'round';
+ctx.stroke();
+
+// Arrowhead at wave front
+ctx.beginPath();
+ctx.moveTo(headX + 8, y);
+ctx.lineTo(headX - 3, y - 5.5);
+ctx.lineTo(headX - 3, y + 5.5);
+ctx.closePath();
+ctx.fillStyle = '#b45309';
+ctx.fill();
+
+// Gamma badge right above wave front
+drawPillLabel(headX - Math.min(34, len * 0.28), y - 26, 'γ photon', 'A = 0, Z = 0', {
+bg: '#fffbeb',
+border: '#f59e0b',
+titleColor: '#92400e',
+subColor: '#b45309'
+});
+ctx.restore();
+}
+
+function drawCanvas() {
+const rect = canvasWrap.getBoundingClientRect();
+const width = Math.max(280, rect.width);
+const height = Math.max(200, rect.height);
+const dpr = window.devicePixelRatio || 1;
+
+if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+canvas.width = Math.round(width * dpr);
+canvas.height = Math.round(height * dpr);
+}
+
+ctx.save();
+ctx.scale(dpr, dpr);
+ctx.clearRect(0, 0, width, height);
+
+// Subtle engineering grid backdrop
+ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+ctx.lineWidth = 1;
+const gridStep = 28;
+for (let gx = (width % gridStep) * 0.5; gx < width; gx += gridStep) {
+ctx.beginPath();
+ctx.moveTo(gx, 0);
+ctx.lineTo(gx, height);
+ctx.stroke();
+}
+for (let gy = (height % gridStep) * 0.5; gy < height; gy += gridStep) {
+ctx.beginPath();
+ctx.moveTo(0, gy);
+ctx.lineTo(width, gy);
+ctx.stroke();
+}
+
+const mode = getMode();
+const preset = getPreset();
+const t = state.t;
+const reducedMotion = reducedMotionQuery.matches;
+
+// Compute nuclear cluster scale proportionally to viewport & mass number
+const A = preset.parentA;
+const sizeFactor = clamp(Math.pow(A / 60, 0.19), 0.58, 1.25);
+const minDim = Math.min(width * 0.48, height * 0.72);
+const R_nuc = clamp(minDim * 0.34 * sizeFactor, 26, 74);
+
+// Nucleon sphere radius scales smoothly so small nuclei show huge clear nucleons and heavy nuclei remain packed
+const r_nuc = clamp(R_nuc * (1.28 / Math.pow(A, 0.34)), 5.8, 16.5);
+
+// Positioning: parent/daughter nucleus on left-center, emitted product travels to right
+const baseNucX = width < 420 ? width * 0.30 : width * 0.32;
+const baseNucY = height * 0.54;
+const targetEmitX = width < 420 ? width * 0.78 : width * 0.76;
+const targetEmitY = baseNucY;
+
+// Subtle recoil for alpha & beta emission
+const emitEase = smoothstep(0.32, 0.92, t);
+const recoilX = mode.id === 'alpha' ? -14 * emitEase : (mode.id === 'gamma' ? 0 : -4 * emitEase);
+const nucCenterX = baseNucX + recoilX;
+const nucCenterY = baseNucY;
+
+// Gamma excitation aura around nucleus before energy release
+if (mode.id === 'gamma') {
+const exciteStrength = 1 - smoothstep(0.18, 0.65, t);
+if (exciteStrength > 0.02) {
+const pulse = reducedMotion ? 0 : Math.sin(state.pulseTime * 5) * 3.5;
+for (let ring = 1; ring <= 2; ring++) {
+ctx.save();
+ctx.beginPath();
+ctx.arc(nucCenterX, nucCenterY, R_nuc + 10 * ring + pulse * ring * 0.4, 0, Math.PI * 2);
+ctx.strokeStyle = `rgba(217, 119, 6, ${0.42 * exciteStrength / ring})`;
+ctx.lineWidth = 2;
+ctx.setLineDash([6, 5]);
+ctx.stroke();
+ctx.restore();
+}
+}
+}
+
+// Draw emission path guide once transformation begins
+if (t > 0.18) {
+ctx.save();
+ctx.beginPath();
+ctx.setLineDash([5, 5]);
+ctx.moveTo(nucCenterX + R_nuc * 0.7, nucCenterY);
+ctx.lineTo(targetEmitX, targetEmitY);
+ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
+ctx.lineWidth = 1.5;
+ctx.stroke();
+ctx.restore();
+}
+
+// Prepare render list of all nucleons with live positions & color states
+const alphaDetach = smoothstep(0.16, 0.88, t);
+const alphaClusterStart = {
+x: nucCenterX + R_nuc * 0.55,
+y: nucCenterY
+};
+const alphaClusterCenter = {
+x: lerp(alphaClusterStart.x, targetEmitX, alphaDetach),
+y: nucCenterY
+};
+const alphaOffsets = [
+{ dx: -0.58, dy: -0.45, dz: 0.4 },
+{ dx: 0.58, dy: 0.45, dz: 0.4 },
+{ dx: -0.45, dy: 0.55, dz: -0.25 },
+{ dx: 0.45, dy: -0.55, dz: -0.25 }
+];
+let alphaIdx = 0;
+
+// Sort alpha nucleons cleanly so the 2 protons and 2 neutrons form a symmetric tetrahedron
+const alphaNucleonList = state.nucleons.filter(n => state.alphaIds.has(n.id));
+alphaNucleonList.sort((a, b) => Number(b.isProton) - Number(a.isProton));
+const alphaSlotMap = new Map();
+alphaNucleonList.forEach((n, idx) => alphaSlotMap.set(n.id, idx));
+
+const renderList = [];
+let transformScreenPos = null;
+
+for (const n of state.nucleons) {
+let sx = nucCenterX + n.x * R_nuc;
+let sy = nucCenterY + n.y * R_nuc;
+let sz = n.z;
+let r = r_nuc;
+let colorMix = n.isProton ? 1 : 0;
+let highlightU = 0;
+let ringColor = null;
+let forceSymbol = false;
+
+if (mode.id === 'alpha' && state.alphaIds.has(n.id)) {
+const slot = alphaSlotMap.get(n.id) || 0;
+const off = alphaOffsets[slot];
+const rAlpha = Math.max(r_nuc, 9.5);
+const targetR = lerp(r_nuc, rAlpha, alphaDetach);
+const clusterSep = targetR * 1.05;
+const targetSx = alphaClusterCenter.x + off.dx * clusterSep;
+const targetSy = alphaClusterCenter.y + off.dy * clusterSep;
+sx = lerp(sx, targetSx, alphaDetach);
+sy = lerp(sy, targetSy, alphaDetach);
+sz = lerp(sz, off.dz, alphaDetach);
+r = targetR;
+if (t > 0.06 && t < 0.75) {
+highlightU = smoothstep(0.06, 0.2, t) * (1 - smoothstep(0.55, 0.8, t));
+ringColor = `rgba(201, 51, 54, ${0.85 * highlightU})`;
+}
+} else if (n.id === state.transformId) {
+const transU = smoothstep(0.18, 0.58, t);
+if (mode.id === 'betaMinus') {
+// Neutron (0) -> Proton (1)
+colorMix = transU;
+} else if (mode.id === 'betaPlus') {
+// Proton (1) -> Neutron (0)
+colorMix = 1 - transU;
+}
+const focusEnvelope = smoothstep(0.05, 0.2, t) * (1 - smoothstep(0.75, 0.98, t));
+highlightU = Math.max(focusEnvelope, t > 0.02 && t < 0.99 ? 0.55 : 0);
+r = r_nuc * (1 + 0.22 * focusEnvelope);
+sz = Math.max(sz, 1.05); // Keep transforming nucleon on top
+ringColor = mode.id === 'betaMinus'
+? `rgba(37, 99, 235, ${0.95 * Math.max(0.45, highlightU)})`
+: `rgba(217, 119, 6, ${0.95 * Math.max(0.45, highlightU)})`;
+forceSymbol = true;
+transformScreenPos = { x: sx, y: sy, r, transU };
+}
+
+renderList.push({
+sx,
+sy,
+sz,
+r,
+isProton: n.isProton,
+colorMix,
+highlightU,
+ringColor,
+forceSymbol
+});
+}
+
+// Depth sort back-to-front
+renderList.sort((a, b) => a.sz - b.sz);
+
+for (const item of renderList) {
+drawNucleon(item.sx, item.sy, item.r, item.isProton, item.sz, {
+colorMix: item.colorMix,
+highlightU: item.highlightU,
+ringColor: item.ringColor,
+forceSymbol: item.forceSymbol
+});
+}
+
+// Alpha cluster halo & label when detaching
+if (mode.id === 'alpha' && t > 0.18) {
+const haloAlpha = smoothstep(0.18, 0.45, t);
+const rAlpha = Math.max(r_nuc, 9.5);
+ctx.save();
+ctx.globalAlpha = haloAlpha;
+ctx.beginPath();
+ctx.arc(alphaClusterCenter.x, alphaClusterCenter.y, rAlpha * 2.15, 0, Math.PI * 2);
+ctx.strokeStyle = '#c93336';
+ctx.lineWidth = 1.6;
+ctx.setLineDash([4, 4]);
+ctx.stroke();
+ctx.restore();
+
+if (t > 0.52) {
+drawPillLabel(
+alphaClusterCenter.x,
+alphaClusterCenter.y + rAlpha * 2.15 + 24,
+'α (⁴₂He)',
+'2 p⁺, 2 n⁰',
+{ border: '#fca5a5', titleColor: '#991b1b' }
+);
+}
+}
+
+// Emitted Beta-Minus / Beta-Plus particle + transformation callout
+if ((mode.id === 'betaMinus' || mode.id === 'betaPlus') && transformScreenPos) {
+const emitStartT = 0.34;
+const emitU = smoothstep(emitStartT, 0.92, t);
+if (t > emitStartT) {
+const bx = lerp(transformScreenPos.x + 8, targetEmitX, emitU);
+const by = lerp(transformScreenPos.y, targetEmitY, emitU);
+const isMinus = mode.id === 'betaMinus';
+drawBetaParticle(bx, by, isMinus, smoothstep(emitStartT, emitStartT + 0.1, t));
+
+if (t > 0.72) {
+drawPillLabel(
+bx,
+by + 34,
+isMinus ? 'β⁻ (⁰₋₁e)' : 'β⁺ (⁰₊₁e)',
+isMinus ? 'Charge −1, Mass 0' : 'Charge +1, Mass 0',
+{
+border: isMinus ? '#93c5fd' : '#fcd34d',
+titleColor: isMinus ? '#1e40af' : '#92400e'
+}
+);
+}
+}
+
+// Micro-process callout pill directly above the transforming nucleon
+if (t > 0.08 && t < 0.95) {
+const calloutText = mode.id === 'betaMinus' ? 'n⁰ → p⁺ + β⁻' : 'p⁺ → n⁰ + β⁺';
+const calloutSub = mode.id === 'betaMinus' ? 'Neutron turns into proton' : 'Proton turns into neutron';
+const cxLabel = clamp(transformScreenPos.x + 28, 95, width - 95);
+const cyLabel = Math.max(46, nucCenterY - R_nuc - 28);
+drawPillLabel(cxLabel, cyLabel, calloutText, calloutSub, {
+bg: '#fffbeb',
+border: '#f59e0b',
+titleColor: '#92400e',
+subColor: '#b45309'
+});
+}
+}
+
+// Emitted Gamma wave packet
+if (mode.id === 'gamma' && t > 0.25) {
+const waveProg = smoothstep(0.25, 0.94, t);
+drawGammaWave(nucCenterX + R_nuc * 0.85, targetEmitX + 20, targetEmitY, waveProg, reducedMotion);
+}
+
+// Parent / Daughter nucleus identity label underneath
+const showDaughter = state.revealed || t >= 0.45;
+const isPostDecay = t >= 0.45;
+const labelY = Math.min(height - 24, nucCenterY + R_nuc + 28);
+
+if (!isPostDecay) {
+const pN = preset.parentA - preset.parentZ;
+const pSym = `${preset.parentA}/${preset.parentZ} ${preset.parentSym}${preset.excited ? '*' : ''}`;
+drawPillLabel(
+nucCenterX,
+labelY,
+`Parent: ${pSym}`,
+`${preset.parentZ} p⁺ · ${pN} n⁰`
+);
+} else {
+const dN = preset.daughterA - preset.daughterZ;
+const dTitle = showDaughter
+? `Daughter: ${preset.daughterA}/${preset.daughterZ} ${preset.daughterSym}`
+: `Daughter: ?/? ${preset.daughterSym}`;
+drawPillLabel(
+nucCenterX,
+labelY,
+dTitle,
+`${preset.daughterZ} p⁺ · ${dN} n⁰`,
+{ border: '#a7f3d0', titleColor: '#065f46' }
+);
+}
+
+ctx.restore();
+}
+
+// Animation Loop
+function tick(ts) {
+if (!state.lastTs) state.lastTs = ts;
+const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+state.lastTs = ts;
+state.pulseTime += dt;
+
+const reducedMotion = reducedMotionQuery.matches;
+let needsRedraw = false;
+
+if (state.playing) {
+if (reducedMotion) {
+state.t = 1;
+state.playing = false;
+state.revealed = true;
+syncAllUI();
+} else {
+const prevHalf = state.t >= 0.45;
+state.t = Math.min(1, state.t + dt / 3.1);
+if (!prevHalf && state.t >= 0.45) {
+state.revealed = true;
+renderEquationAndPills();
+renderTallyTable();
+}
+if (state.t >= 1) {
+state.playing = false;
+state.revealed = true;
+syncAllUI();
+} else {
+renderTransportUI();
+}
+}
+needsRedraw = true;
+} else if (state.targetT !== null) {
+if (reducedMotion) {
+state.t = state.targetT;
+state.targetT = null;
+} else {
+const diff = state.targetT - state.t;
+if (Math.abs(diff) <= 0.01) {
+state.t = state.targetT;
+state.targetT = null;
+} else {
+state.t += diff * Math.min(1, dt * 10);
+}
+}
+if (state.t >= 0.45 && !state.revealed) {
+state.revealed = true;
+renderEquationAndPills();
+renderTallyTable();
+}
+renderTransportUI();
+needsRedraw = true;
+} else if (!reducedMotion && (state.modeKey === 'gamma' && state.t < 0.75 || state.modeKey === 'gamma' && state.t > 0.25)) {
+// Gentle wave / excitation phase animation
+needsRedraw = true;
+}
+
+if (needsRedraw) {
+drawCanvas();
+}
+
+state.rafId = requestAnimationFrame(tick);
+}
+
+// Actions
+function selectMode(modeKey) {
+if (!DECAY_MODES[modeKey]) return;
+state.modeKey = modeKey;
+state.presetIndex = 0;
+resetSimulation(true);
+renderPresetsSelect();
+buildNucleusGeometry();
+syncAllUI();
+drawCanvas();
+}
+
+function selectPreset(index) {
+state.presetIndex = index;
+resetSimulation(true);
+buildNucleusGeometry();
+syncAllUI();
+drawCanvas();
+}
+
+function resetSimulation(clearInputs = false) {
+state.playing = false;
+state.targetT = null;
+state.t = 0;
+state.revealed = false;
+state.presetChecked = false;
+if (clearInputs) {
+inputA.value = '';
+inputZ.value = '';
+}
+state.feedback = {
+type: 'neutral',
+text: 'Predict daughter A & Z using conservation, or press Play Decay to inspect.'
+};
+syncAllUI();
+drawCanvas();
+}
+
+function handlePlay() {
+if (state.playing) {
+state.playing = false;
+renderTransportUI();
+return;
+}
+if (state.t >= 0.99) {
+state.t = 0;
+}
+state.targetT = null;
+state.playing = true;
+if (reducedMotionQuery.matches) {
+state.t = 1;
+state.playing = false;
+state.revealed = true;
+}
+syncAllUI();
+drawCanvas();
+}
+
+function handleStep() {
+state.playing = false;
+const cur = state.targetT !== null ? state.targetT : state.t;
+const nextMilestone = MILESTONES.find(m => m > cur + 0.04);
+if (nextMilestone !== undefined) {
+state.targetT = nextMilestone;
+if (nextMilestone >= 0.45) {
+state.revealed = true;
+}
+if (reducedMotionQuery.matches) {
+state.t = nextMilestone;
+state.targetT = null;
+}
+}
+syncAllUI();
+drawCanvas();
+}
+
+function handleCheckPrediction() {
+const mode = getMode();
+const preset = getPreset();
+const rawA = inputA.value.trim();
+const rawZ = inputZ.value.trim();
+
+if (rawA === '' || rawZ === '' || !Number.isInteger(Number(rawA)) || !Number.isInteger(Number(rawZ))) {
+state.feedback = {
+type: 'warn',
+text: 'Enter whole integers for both Daughter A (mass) and Daughter Z (charge).'
+};
+renderFeedback();
+return;
+}
+
+const guessA = parseInt(rawA, 10);
+const guessZ = parseInt(rawZ, 10);
+const rightA = guessA === preset.daughterA;
+const rightZ = guessZ === preset.daughterZ;
+
+if (rightA && rightZ) {
+state.revealed = true;
+state.presetChecked = true;
+state.verifiedModes.add(mode.id);
+
+const emitZLabel = mode.emitZ < 0 ? '(−1)' : (mode.id === 'betaPlus' ? '(+1)' : `${mode.emitZ}`);
+state.feedback = {
+type: 'success',
+text: `Correct! ${preset.parentA} = ${preset.daughterA} + ${mode.emitA} (A) and ${preset.parentZ} = ${preset.daughterZ} + ${emitZLabel} (Z). Result logged!`
+};
+
+const summary = `Verified ${mode.name} (${preset.label} → ${preset.daughterA}/${preset.daughterZ} ${preset.daughterSym} + ${mode.emitSym}); ${state.verifiedModes.size}/4 modes checked.`;
+window.parent?.postMessage({
+type: 'sim-complete',
+activityId: 'l4-sim-decay-explorer',
+summary
+}, '*');
+
+syncAllUI();
+drawCanvas();
+return;
+}
+
+// Constructive diagnostic feedback
+const emitZDisplay = mode.emitZ < 0 ? '−1' : (mode.id === 'betaPlus' ? '+1' : String(mode.emitZ));
+if (!rightA && rightZ) {
+state.feedback = {
+type: 'warn',
+text: `Charge Z = ${guessZ} is right, but check mass A: ${preset.parentA} = Daughter A + ${mode.emitA}.`
+};
+} else if (rightA && !rightZ) {
+state.feedback = {
+type: 'warn',
+text: `Mass A = ${guessA} is right, but check charge Z: ${preset.parentZ} = Daughter Z + (${emitZDisplay}).`
+};
+} else {
+state.feedback = {
+type: 'warn',
+text: `Keep A and Z balanced: ${preset.parentA} = A + ${mode.emitA}, and ${preset.parentZ} = Z + (${emitZDisplay}).`
+};
+}
+renderFeedback();
+}
+
+// Event Listeners
+tabEls.forEach(tab => {
+tab.addEventListener('click', () => selectMode(tab.dataset.mode));
+});
+
+presetSelect.addEventListener('change', (e) => {
+selectPreset(parseInt(e.target.value, 10) || 0);
+});
+
+btnPlay.addEventListener('click', handlePlay);
+btnStep.addEventListener('click', handleStep);
+btnReset.addEventListener('click', () => resetSimulation(true));
+btnCheck.addEventListener('click', handleCheckPrediction);
+
+[inputA, inputZ].forEach(inp => {
+inp.addEventListener('keydown', (e) => {
+if (e.key === 'Enter') {
+e.preventDefault();
+handleCheckPrediction();
+}
+});
+});
+
+if (typeof ResizeObserver !== 'undefined') {
+const ro = new ResizeObserver(() => drawCanvas());
+ro.observe(canvasWrap);
+} else {
+window.addEventListener('resize', drawCanvas);
+}
+
+// Initialize
+renderPresetsSelect();
+buildNucleusGeometry();
+syncAllUI();
+drawCanvas();
+state.rafId = requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

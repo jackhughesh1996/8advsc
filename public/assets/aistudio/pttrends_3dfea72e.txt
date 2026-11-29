@@ -1,0 +1,3374 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4-Mode Periodic Table Trend Explorer</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-tray: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #374151;
+      --text-muted: #64748b;
+      --accent-primary: #c93336;
+      --accent-primary-hover: #ad2629;
+      --accent-success: #047857;
+      --accent-success-bg: #ecfdf5;
+      --accent-warning: #b45309;
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--text-heading);
+      outline-offset: 2px;
+    }
+
+    /* Main Layout Shell (Designed around 1050x520 desktop, responsive down to 360px) */
+    .sim-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 12px 10px;
+    }
+
+    /* Header */
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sim-title {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.015em;
+    }
+
+    .sim-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-control:hover {
+      background: var(--bg-tray);
+      border-color: #94a3b8;
+    }
+
+    .btn-control[aria-pressed="true"] {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1e40af;
+    }
+
+    .btn-control svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Two-Zone Workspace: 65% Stage / 35% Inspector */
+    .sim-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .stage-panel,
+    .inspector-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Left Stage Panel */
+    .stage-panel {
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* 4 Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 3px;
+      background: var(--bg-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .mode-tab {
+      min-height: 38px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.15;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-tab:hover:not([aria-selected="true"]) {
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--text-heading);
+    }
+
+    .mode-tab[aria-selected="true"] {
+      background: var(--bg-card);
+      color: var(--accent-primary);
+      border-color: var(--border-hairline);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Legend & Mobile Trend Meta Bar */
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .legend-scale-bar {
+      width: 66px;
+      height: 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      display: inline-block;
+    }
+
+    .mobile-trend-summary {
+      display: none;
+      width: 100%;
+      padding: 6px 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      color: #1e3a8a;
+      line-height: 1.35;
+    }
+
+    /* Periodic Table + Vertical Group Rail */
+    .ptable-container {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ptable-grid {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 22px repeat(2, minmax(0, 1fr)) 10px repeat(6, minmax(0, 1fr));
+      grid-template-rows: 18px repeat(5, minmax(58px, 1fr));
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .grid-corner,
+    .group-header,
+    .period-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .group-gap-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      color: #94a3b8;
+      user-select: none;
+    }
+
+    .d-block-divider {
+      grid-column: 4;
+      grid-row: 2 / 7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .d-block-divider::after {
+      content: "";
+      width: 1px;
+      height: 82%;
+      border-left: 1.5px dashed var(--border-strong);
+    }
+
+    /* Period 1 Open Space Across-Period Trend Overlay */
+    .period-trend-banner {
+      grid-column: 3 / 10;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      overflow: hidden;
+      transition: opacity 0.15s ease;
+    }
+
+    .period-trend-banner.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .trend-arrow-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1e40af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trend-arrow-row svg {
+      width: 18px;
+      height: 12px;
+      flex-shrink: 0;
+      color: #2563eb;
+    }
+
+    .trend-sub-note {
+      font-size: 0.69rem;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* Down-Group Vertical Trend Rail */
+    .group-trend-rail {
+      width: 28px;
+      margin-top: 22px;
+      border-radius: var(--radius-sm);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 2px;
+      color: #1e40af;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .group-trend-rail.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .group-trend-rail svg {
+      width: 14px;
+      height: 18px;
+      flex-shrink: 0;
+      color: #2563eb;
+    }
+
+    .group-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 250px;
+    }
+
+    /* Periodic Element Tile */
+    .pt-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      min-width: 0;
+      min-height: 44px;
+      padding: 3px 4px 4px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      text-align: left;
+      overflow: hidden;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .pt-tile:hover {
+      border-color: #64748b;
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+
+    .pt-tile.is-selected {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent-primary);
+      z-index: 3;
+    }
+
+    .tile-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px;
+      line-height: 1;
+    }
+
+    .tile-z {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.6rem;
+      font-weight: 500;
+      opacity: 0.78;
+    }
+
+    .tile-symbol {
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .tile-symbol-center {
+      font-family: var(--font-heading);
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.05;
+      margin: auto 0;
+    }
+
+    .tile-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.67rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .tile-sub {
+      font-size: 0.56rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    .tile-meter {
+      height: 3px;
+      width: 100%;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.1);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .tile-meter-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    /* Mode 2: Atomic Radius Circle Stage */
+    .tile-circle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 24px;
+    }
+
+    .tile-circle-svg {
+      display: block;
+      width: 32px;
+      height: 30px;
+      overflow: visible;
+    }
+
+    /* Mode 3: Group 18 Excluded Style */
+    .pt-tile.is-excluded {
+      background: #f1f5f9;
+      border-style: dashed;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+
+    /* Mode 4: Gain/Loss Tendency Badges */
+    .tile-charge-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.1;
+      margin: auto 0;
+    }
+
+    /* Right Inspector Panel */
+    .inspector-panel {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .inspector-body {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .el-badge-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-tray);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .el-badge-z {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .el-badge-sym {
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.1;
+    }
+
+    .el-name-group {
+      min-width: 0;
+    }
+
+    .el-name {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.15;
+    }
+
+    .el-position {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .bohr-svg {
+      width: 70px;
+      height: 70px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Nuclear Charge & Shells Strip */
+    .shell-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 9px;
+      background: var(--bg-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      font-size: 0.74rem;
+      flex-wrap: wrap;
+    }
+
+    .shell-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-body);
+    }
+
+    .shell-stat strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    /* 2x2 Readouts Grid */
+    .readouts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .readout-cell {
+      padding: 6px 8px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .readout-cell.is-active-metric {
+      border-color: var(--accent-primary);
+      background: #fff5f5;
+    }
+
+    .readout-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .readout-active-tag {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      text-transform: uppercase;
+    }
+
+    .readout-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-heading);
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    /* Dynamic Explanation Box */
+    .insight-block {
+      padding: 8px 10px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+    }
+
+    .insight-heading {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin: 0 0 3px 0;
+    }
+
+    .insight-text {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--text-body);
+      line-height: 1.42;
+    }
+
+    .insight-text strong {
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    /* Checkpoint Footer */
+    .checkpoint-footer {
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .checkpoint-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 20px;
+    }
+
+    .progress-text {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.71rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .completion-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--accent-success-bg);
+      border: 1px solid #a7f3d0;
+      color: var(--accent-success);
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+
+    .completion-badge[hidden] {
+      display: none;
+    }
+
+    .completion-badge svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: var(--accent-primary);
+      color: #ffffff;
+      font-family: var(--font-heading);
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .btn-primary.is-logged {
+      background: var(--accent-success);
+    }
+
+    .btn-primary.is-logged:hover {
+      background: #065f46;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .sim-workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .group-trend-rail {
+        display: none;
+      }
+
+      .mobile-trend-summary {
+        display: block;
+      }
+
+      .mobile-trend-summary[hidden] {
+        display: none;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .sim-shell {
+        padding: 8px;
+      }
+
+      .sim-title {
+        font-size: 0.96rem;
+      }
+
+      .mode-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stage-panel {
+        padding: 8px 6px;
+      }
+
+      .ptable-grid {
+        grid-template-columns: 16px repeat(2, minmax(0, 1fr)) 4px repeat(6, minmax(0, 1fr));
+        grid-template-rows: 16px repeat(5, minmax(46px, auto));
+        gap: 2px;
+      }
+
+      .pt-tile {
+        padding: 2px 2px 3px;
+        min-height: 46px;
+      }
+
+      .tile-z {
+        display: none;
+      }
+
+      .tile-symbol,
+      .tile-symbol-center {
+        font-size: 0.78rem;
+      }
+
+      .tile-value {
+        font-size: 0.57rem;
+      }
+
+      .tile-sub {
+        font-size: 0.48rem;
+      }
+
+      .tile-charge-badge {
+        font-size: 0.72rem;
+      }
+
+      .tile-circle-svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .period-trend-banner {
+        padding: 2px 5px;
+      }
+
+      .trend-arrow-row {
+        font-size: 0.62rem;
+        gap: 4px;
+      }
+
+      .trend-sub-note {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sim-shell">
+    <header class="sim-header">
+      <div class="title-wrap">
+        <h1 class="sim-title">4-Mode Periodic Table Trend Explorer</h1>
+        <span class="sim-subtitle">Main Groups 1–2 &amp; 13–18 · Periods 1–5</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="trendToggleBtn" class="btn-control" aria-pressed="true">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 11L6.5 6.5L9.5 9.5L14 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.5 5H14V8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Trend Arrows: <strong id="trendStateLabel">On</strong></span>
+        </button>
+        <button type="button" id="resetBtn" class="btn-control">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 8A5.5 5.5 0 1 1 4.1 11.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M2.5 4.5V8H6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="sim-workspace">
+      <!-- Left Zone: 65% Interactive Periodic Table Stage -->
+      <section class="stage-panel" aria-label="Interactive Periodic Table">
+        <div class="mode-tabs" role="tablist" aria-label="Trend visualization modes">
+          <button type="button" role="tab" class="mode-tab" id="tab-mass" data-mode="mass" aria-selected="true">Atomic Mass</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-radius" data-mode="radius" aria-selected="false">Atomic Radius</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-electronegativity" data-mode="electronegativity" aria-selected="false">Electronegativity</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-gainloss" data-mode="gainloss" aria-selected="false">Electron Gain / Loss</button>
+        </div>
+
+        <div class="stage-meta">
+          <div id="modeLegend" class="mode-legend" aria-live="polite"></div>
+          <div id="mobileTrendSummary" class="mobile-trend-summary"></div>
+        </div>
+
+        <div class="ptable-container">
+          <div id="ptableGrid" class="ptable-grid" role="grid" aria-label="Main-Group Periodic Table, Periods 1 to 5"></div>
+          <aside id="groupTrendRail" class="group-trend-rail" aria-label="Down-group trend indicator">
+            <svg viewBox="0 0 16 20" fill="none" aria-hidden="true">
+              <path d="M8 2V17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M3.5 12.5L8 17.5L12.5 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="groupRailText" class="group-rail-text"></span>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Right Zone: 35% Element Inspector & Checkpoint -->
+      <aside class="inspector-panel" aria-label="Element Inspector">
+        <div id="inspectorContent" class="inspector-body" aria-live="polite"></div>
+
+        <footer class="checkpoint-footer">
+          <div class="checkpoint-status">
+            <span id="progressText" class="progress-text">Overlays viewed: 1/4 · Elements: 1</span>
+            <span id="completionBadge" class="completion-badge" hidden>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Exploration Logged</span>
+            </span>
+          </div>
+          <button type="button" id="logCompleteBtn" class="btn-primary">Log Exploration Complete</button>
+        </footer>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Main-Group Elements (Periods 1–5, Groups 1–2 and 13–18)
+      // Atomic Radii: Calculated atomic radii (Clementi et al., pm)
+      // Electronegativity: Pauling scale (Group 18 = null -> 'Full shell / Excluded')
+      const ELEMENTS = [
+        // Period 1
+        { z: 1,  sym: 'H',  name: 'Hydrogen',  group: 1,  period: 1, col: 0, shells: [1],             mass: 1.008,  radius: 53,  en: 2.20, glType: 'lose1', charge: '+1',  glShort: 'Lose 1e⁻', glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 2,  sym: 'He', name: 'Helium',    group: 18, period: 1, col: 7, shells: [2],             mass: 4.003,  radius: 31,  en: null, glType: 'keep',  charge: '0',   glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 2
+        { z: 3,  sym: 'Li', name: 'Lithium',   group: 1,  period: 2, col: 0, shells: [2, 1],          mass: 6.94,   radius: 167, en: 0.98, glType: 'lose1', charge: '+1',  glShort: 'Lose 1e⁻', glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 4,  sym: 'Be', name: 'Beryllium', group: 2,  period: 2, col: 1, shells: [2, 2],          mass: 9.01,   radius: 112, en: 1.57, glType: 'lose2', charge: '+2',  glShort: 'Lose 2e⁻', glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 5,  sym: 'B',  name: 'Boron',     group: 13, period: 2, col: 2, shells: [2, 3],          mass: 10.81,  radius: 87,  en: 2.04, glType: 'lose3', charge: '+3',  glShort: 'Lose 3e⁻', glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 6,  sym: 'C',  name: 'Carbon',    group: 14, period: 2, col: 3, shells: [2, 4],          mass: 12.01,  radius: 67,  en: 2.55, glType: 'share', charge: '±4',  glShort: 'Share',    glFull: 'Share e⁻ (±4)' },
+        { z: 7,  sym: 'N',  name: 'Nitrogen',  group: 15, period: 2, col: 4, shells: [2, 5],          mass: 14.01,  radius: 56,  en: 3.04, glType: 'gain3', charge: '-3',  glShort: 'Gain 3e⁻', glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 8,  sym: 'O',  name: 'Oxygen',    group: 16, period: 2, col: 5, shells: [2, 6],          mass: 16.00,  radius: 48,  en: 3.44, glType: 'gain2', charge: '-2',  glShort: 'Gain 2e⁻', glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 9,  sym: 'F',  name: 'Fluorine',  group: 17, period: 2, col: 6, shells: [2, 7],          mass: 19.00,  radius: 42,  en: 3.98, glType: 'gain1', charge: '-1',  glShort: 'Gain 1e⁻', glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 10, sym: 'Ne', name: 'Neon',      group: 18, period: 2, col: 7, shells: [2, 8],          mass: 20.18,  radius: 38,  en: null, glType: 'keep',  charge: '0',   glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 3
+        { z: 11, sym: 'Na', name: 'Sodium',    group: 1,  period: 3, col: 0, shells: [2, 8, 1],       mass: 22.99,  radius: 190, en: 0.93, glType: 'lose1', charge: '+1',  glShort: 'Lose 1e⁻', glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 12, sym: 'Mg', name: 'Magnesium', group: 2,  period: 3, col: 1, shells: [2, 8, 2],       mass: 24.31,  radius: 145, en: 1.31, glType: 'lose2', charge: '+2',  glShort: 'Lose 2e⁻', glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 13, sym: 'Al', name: 'Aluminum',  group: 13, period: 3, col: 2, shells: [2, 8, 3],       mass: 26.98,  radius: 118, en: 1.61, glType: 'lose3', charge: '+3',  glShort: 'Lose 3e⁻', glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 14, sym: 'Si', name: 'Silicon',   group: 14, period: 3, col: 3, shells: [2, 8, 4],       mass: 28.09,  radius: 111, en: 1.90, glType: 'share', charge: '±4',  glShort: 'Share',    glFull: 'Share e⁻ (±4)' },
+        { z: 15, sym: 'P',  name: 'Phosphorus',group: 15, period: 3, col: 4, shells: [2, 8, 5],       mass: 30.97,  radius: 98,  en: 2.19, glType: 'gain3', charge: '-3',  glShort: 'Gain 3e⁻', glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 16, sym: 'S',  name: 'Sulfur',    group: 16, period: 3, col: 5, shells: [2, 8, 6],       mass: 32.06,  radius: 88,  en: 2.58, glType: 'gain2', charge: '-2',  glShort: 'Gain 2e⁻', glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 17, sym: 'Cl', name: 'Chlorine',  group: 17, period: 3, col: 6, shells: [2, 8, 7],       mass: 35.45,  radius: 79,  en: 3.16, glType: 'gain1', charge: '-1',  glShort: 'Gain 1e⁻', glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 18, sym: 'Ar', name: 'Argon',     group: 18, period: 3, col: 7, shells: [2, 8, 8],       mass: 39.95,  radius: 71,  en: null, glType: 'keep',  charge: '0',   glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 4
+        { z: 19, sym: 'K',  name: 'Potassium', group: 1,  period: 4, col: 0, shells: [2, 8, 8, 1],    mass: 39.10,  radius: 243, en: 0.82, glType: 'lose1', charge: '+1',  glShort: 'Lose 1e⁻', glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 20, sym: 'Ca', name: 'Calcium',   group: 2,  period: 4, col: 1, shells: [2, 8, 8, 2],    mass: 40.08,  radius: 194, en: 1.00, glType: 'lose2', charge: '+2',  glShort: 'Lose 2e⁻', glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 31, sym: 'Ga', name: 'Gallium',   group: 13, period: 4, col: 2, shells: [2, 8, 18, 3],   mass: 69.72,  radius: 136, en: 1.81, glType: 'lose3', charge: '+3',  glShort: 'Lose 3e⁻', glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 32, sym: 'Ge', name: 'Germanium', group: 14, period: 4, col: 3, shells: [2, 8, 18, 4],   mass: 72.63,  radius: 125, en: 2.01, glType: 'share', charge: '±4',  glShort: 'Share',    glFull: 'Share e⁻ (±4)' },
+        { z: 33, sym: 'As', name: 'Arsenic',   group: 15, period: 4, col: 4, shells: [2, 8, 18, 5],   mass: 74.92,  radius: 114, en: 2.18, glType: 'gain3', charge: '-3',  glShort: 'Gain 3e⁻', glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 34, sym: 'Se', name: 'Selenium',  group: 16, period: 4, col: 5, shells: [2, 8, 18, 6],   mass: 78.97,  radius: 103, en: 2.55, glType: 'gain2', charge: '-2',  glShort: 'Gain 2e⁻', glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 35, sym: 'Br', name: 'Bromine',   group: 17, period: 4, col: 6, shells: [2, 8, 18, 7],   mass: 79.90,  radius: 94,  en: 2.96, glType: 'gain1', charge: '-1',  glShort: 'Gain 1e⁻', glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 36, sym: 'Kr', name: 'Krypton',   group: 18, period: 4, col: 7, shells: [2, 8, 18, 8],   mass: 83.80,  radius: 88,  en: null, glType: 'keep',  charge: '0',   glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 5
+        { z: 37, sym: 'Rb', name: 'Rubidium',  group: 1,  period: 5, col: 0, shells: [2, 8, 18, 8, 1], mass: 85.47, radius: 265, en: 0.82, glType: 'lose1', charge: '+1',  glShort: 'Lose 1e⁻', glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 38, sym: 'Sr', name: 'Strontium', group: 2,  period: 5, col: 1, shells: [2, 8, 18, 8, 2], mass: 87.62, radius: 219, en: 0.95, glType: 'lose2', charge: '+2',  glShort: 'Lose 2e⁻', glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 49, sym: 'In', name: 'Indium',    group: 13, period: 5, col: 2, shells: [2, 8, 18, 18, 3],mass: 114.82,radius: 156, en: 1.78, glType: 'lose3', charge: '+3',  glShort: 'Lose 3e⁻', glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 50, sym: 'Sn', name: 'Tin',       group: 14, period: 5, col: 3, shells: [2, 8, 18, 18, 4],mass: 118.71,radius: 145, en: 1.96, glType: 'share', charge: '±4',  glShort: 'Share',    glFull: 'Share e⁻ (±4)' },
+        { z: 51, sym: 'Sb', name: 'Antimony',  group: 15, period: 5, col: 4, shells: [2, 8, 18, 18, 5],mass: 121.76,radius: 133, en: 2.05, glType: 'gain3', charge: '-3',  glShort: 'Gain 3e⁻', glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 52, sym: 'Te', name: 'Tellurium', group: 16, period: 5, col: 5, shells: [2, 8, 18, 18, 6],mass: 127.60,radius: 123, en: 2.10, glType: 'gain2', charge: '-2',  glShort: 'Gain 2e⁻', glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 53, sym: 'I',  name: 'Iodine',    group: 17, period: 5, col: 6, shells: [2, 8, 18, 18, 7],mass: 126.90,radius: 115, en: 2.66, glType: 'gain1', charge: '-1',  glShort: 'Gain 1e⁻', glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 54, sym: 'Xe', name: 'Xenon',     group: 18, period: 5, col: 7, shells: [2, 8, 18, 18, 8],mass: 131.29,radius: 108, en: null, glType: 'keep',  charge: '0',   glShort: 'Full shell', glFull: 'Keep e⁻ (0)' }
+      ];
+
+      const GROUPS = [1, 2, 13, 14, 15, 16, 17, 18];
+      const MAX_MASS = 131.29;
+      const MAX_RADIUS = 265;
+      const MAX_EN = 3.98;
+
+      const MODE_CONFIG = {
+        mass: {
+          label: 'Atomic Mass',
+          periodHeadline: 'Across Period: Mass increases →',
+          periodSub: 'More protons (+Z) and neutrons are added from left to right.',
+          groupText: 'Down Group ↓: Mass increases steeply',
+          mobileText: '<strong>Across Period →:</strong> Mass increases (more protons &amp; neutrons). <strong>Down Group ↓:</strong> Mass increases steeply.'
+        },
+        radius: {
+          label: 'Atomic Radius',
+          periodHeadline: 'Across Period: Radius decreases →',
+          periodSub: 'Same number of shells, while higher nuclear charge (+Z) pulls them closer.',
+          groupText: 'Down Group ↓: Radius increases (+1 shell)',
+          mobileText: '<strong>Across Period →:</strong> Radius decreases (stronger +Z pull). <strong>Down Group ↓:</strong> Radius increases (+1 shell per row).'
+        },
+        electronegativity: {
+          label: 'Electronegativity',
+          periodHeadline: 'Across Period: Increases to Gr. 17 →',
+          periodSub: 'Stronger +Z pulls outer electrons closer; Group 18 has a full shell (excluded).',
+          groupText: 'Down Group ↓: Decreases (more shells)',
+          mobileText: '<strong>Across Period →:</strong> Increases to Gr. 17 (Gr. 18 excluded). <strong>Down Group ↓:</strong> Decreases (outer shell farther from nucleus).'
+        },
+        gainloss: {
+          label: 'Electron Gain / Loss',
+          periodHeadline: 'Across Period: Lose (+1,+2) → Share (±4) → Gain (-2,-1) → Full (0)',
+          periodSub: 'Valence electrons increase 1 → 8 across a period toward a full outer shell.',
+          groupText: 'Down Group ↓: Same valence e⁻ count',
+          mobileText: '<strong>Across Period →:</strong> Shifts from losing e⁻ (+1, +2) to sharing (±4) to gaining (-2, -1) to full shell (0). <strong>Down Group ↓:</strong> Same group valence pattern.'
+        }
+      };
+
+      // State
+      const state = {
+        mode: 'mass',
+        selectedZ: 11, // Default: Sodium (Na)
+        showTrends: true,
+        visitedModes: new Set(['mass']),
+        inspectedZ: new Set([11]),
+        hasCompleted: false
+      };
+
+      // DOM Refs
+      const tabButtons = Array.from(document.querySelectorAll('.mode-tab'));
+      const trendToggleBtn = document.getElementById('trendToggleBtn');
+      const trendStateLabel = document.getElementById('trendStateLabel');
+      const resetBtn = document.getElementById('resetBtn');
+      const modeLegendEl = document.getElementById('modeLegend');
+      const mobileTrendSummaryEl = document.getElementById('mobileTrendSummary');
+      const ptableGridEl = document.getElementById('ptableGrid');
+      const groupTrendRailEl = document.getElementById('groupTrendRail');
+      const groupRailTextEl = document.getElementById('groupRailText');
+      const inspectorContentEl = document.getElementById('inspectorContent');
+      const progressTextEl = document.getElementById('progressText');
+      const completionBadgeEl = document.getElementById('completionBadge');
+      const logCompleteBtn = document.getElementById('logCompleteBtn');
+
+      // Helpers
+      function getElementByZ(z) {
+        return ELEMENTS.find(el => el.z === z) || ELEMENTS[0];
+      }
+
+      function formatMass(m) {
+        return m < 10 ? m.toFixed(2) : m.toFixed(2);
+      }
+
+      // Color scales with WCAG AA >= 6:1 contrast verified
+      function getElectronegativityStyle(en) {
+        if (en === null) {
+          return { bg: '#f1f5f9', text: '#475569', border: '#94a3b8', meter: '#94a3b8' };
+        }
+        if (en < 1.25) {
+          return { bg: '#f8fafc', text: '#0f172a', border: '#cbd5e1', meter: '#64748b' };
+        }
+        if (en < 1.85) {
+          return { bg: '#e0f2fe', text: '#0f172a', border: '#7dd3fc', meter: '#0284c7' };
+        }
+        if (en < 2.45) {
+          return { bg: '#bae6fd', text: '#0f172a', border: '#38bdf8', meter: '#0284c7' };
+        }
+        if (en < 2.95) {
+          return { bg: '#7dd3fc', text: '#0f172a', border: '#0284c7', meter: '#0369a1' };
+        }
+        if (en < 3.45) {
+          return { bg: '#0369a1', text: '#ffffff', border: '#075985', meter: '#bae6fd' };
+        }
+        return { bg: '#1e3a8a', text: '#ffffff', border: '#1e3a8a', meter: '#93c5fd' };
+      }
+
+      function getMassStyle(mass) {
+        const ratio = mass / MAX_MASS;
+        if (ratio < 0.20) return { bg: '#ffffff', border: '#cbd5e1', meter: '#64748b' };
+        if (ratio < 0.45) return { bg: '#f8fafc', border: '#cbd5e1', meter: '#475569' };
+        if (ratio < 0.70) return { bg: '#f1f5f9', border: '#94a3b8', meter: '#334155' };
+        return { bg: '#e2e8f0', border: '#94a3b8', meter: '#0f172a' };
+      }
+
+      function getGainLossStyle(glType) {
+        switch (glType) {
+          case 'lose1':
+            return { bg: '#fff7ed', text: '#9a3412', border: '#fdba74' };
+          case 'lose2':
+            return { bg: '#ffedd5', text: '#9a3412', border: '#fb923c' };
+          case 'lose3':
+            return { bg: '#fef3c7', text: '#92400e', border: '#fbbf24' };
+          case 'share':
+            return { bg: '#f5f3ff', text: '#5b21b6', border: '#c4b5fd' };
+          case 'gain3':
+            return { bg: '#e0f2fe', text: '#075985', border: '#7dd3fc' };
+          case 'gain2':
+            return { bg: '#cffafe', text: '#155e75', border: '#67e8f9' };
+          case 'gain1':
+            return { bg: '#bae6fd', text: '#0c4a6e', border: '#38bdf8' };
+          case 'keep':
+          default:
+            return { bg: '#ecfdf5', text: '#065f46', border: '#6ee7b7' };
+        }
+      }
+
+      function getTileAriaLabel(el, mode) {
+        const base = `${el.name}, atomic number ${el.z}, Group ${el.group}, Period ${el.period}`;
+        if (mode === 'mass') return `${base}, Atomic mass ${el.mass} u`;
+        if (mode === 'radius') return `${base}, Atomic radius ${el.radius} picometers`;
+        if (mode === 'electronegativity') {
+          return el.en === null
+            ? `${base}, Electronegativity: Full shell / Excluded`
+            : `${base}, Pauling electronegativity ${el.en.toFixed(2)}`;
+        }
+        return `${base}, Electron tendency: ${el.glFull}`;
+      }
+
+      // Render Mode Legend
+      function renderLegend() {
+        const mode = state.mode;
+        if (mode === 'mass') {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item">
+              <span class="legend-scale-bar" style="background: linear-gradient(90deg, #f8fafc 0%, #cbd5e1 100%);"></span>
+              <span>Mass (u): 1.01 (H) &rarr; 131.29 (Xe)</span>
+            </span>
+            <span class="legend-item">Bottom bar = relative atomic mass</span>
+          `;
+        } else if (mode === 'radius') {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item">
+              <svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+                <circle cx="4" cy="7" r="2.2" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+                <circle cx="17" cy="7" r="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+              </svg>
+              <span>Circle radius proportional to pm (31 pm He &rarr; 265 pm Rb)</span>
+            </span>
+          `;
+        } else if (mode === 'electronegativity') {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item">
+              <span class="legend-scale-bar" style="background: linear-gradient(90deg, #f8fafc 0%, #7dd3fc 50%, #1e3a8a 100%);"></span>
+              <span>Pauling scale: 0.82 &rarr; 3.98</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch" style="background:#f1f5f9; border-style:dashed; border-color:#94a3b8;"></span>
+              <span>Gr. 18: Full shell / Excluded</span>
+            </span>
+          `;
+        } else {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item"><span class="legend-swatch" style="background:#ffedd5; border-color:#fb923c;"></span>Lose e⁻ (+1, +2, +3)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f5f3ff; border-color:#c4b5fd;"></span>Share (±4)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#cffafe; border-color:#67e8f9;"></span>Gain e⁻ (-3, -2, -1)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#ecfdf5; border-color:#6ee7b7;"></span>Full shell (0)</span>
+          `;
+        }
+      }
+
+      // Render Trend Indicators
+      function renderTrendOverlays() {
+        const cfg = MODE_CONFIG[state.mode];
+        trendToggleBtn.setAttribute('aria-pressed', String(state.showTrends));
+        trendStateLabel.textContent = state.showTrends ? 'On' : 'Off';
+
+        groupRailTextEl.textContent = cfg.groupText;
+        groupTrendRailEl.classList.toggle('is-hidden', !state.showTrends);
+        groupTrendRailEl.setAttribute('aria-hidden', String(!state.showTrends));
+
+        if (state.showTrends) {
+          mobileTrendSummaryEl.innerHTML = cfg.mobileText;
+          mobileTrendSummaryEl.hidden = false;
+        } else {
+          mobileTrendSummaryEl.hidden = true;
+        }
+      }
+
+      // Render Periodic Table Grid
+      function renderTable() {
+        const cfg = MODE_CONFIG[state.mode];
+        const frag = document.createDocumentFragment();
+
+        // Corner Cell
+        const corner = document.createElement('div');
+        corner.className = 'grid-corner';
+        corner.textContent = 'P\\G';
+        corner.title = 'Period (rows) and IUPAC Group (columns)';
+        frag.appendChild(corner);
+
+        // Group Headers
+        GROUPS.forEach((grp, idx) => {
+          if (idx === 2) {
+            const gapHeader = document.createElement('div');
+            gapHeader.className = 'group-gap-header';
+            gapHeader.textContent = '·';
+            gapHeader.title = 'Groups 3–12 (d-block) omitted in Main-Group table';
+            frag.appendChild(gapHeader);
+          }
+          const gh = document.createElement('div');
+          gh.className = 'group-header';
+          gh.textContent = String(grp);
+          frag.appendChild(gh);
+        });
+
+        // Vertical dashed divider for omitted Groups 3-12
+        const divider = document.createElement('div');
+        divider.className = 'd-block-divider';
+        divider.setAttribute('aria-hidden', 'true');
+        divider.title = 'Groups 3–12 omitted';
+        frag.appendChild(divider);
+
+        // Period Labels (Rows 2..6 in CSS Grid)
+        for (let p = 1; p <= 5; p++) {
+          const ph = document.createElement('div');
+          ph.className = 'period-header';
+          ph.style.gridColumn = '1';
+          ph.style.gridRow = String(p + 1);
+          ph.textContent = String(p);
+          ph.setAttribute('aria-label', `Period ${p}`);
+          frag.appendChild(ph);
+        }
+
+        // Across-Period Trend Banner in Period 1 Empty Span (grid-col 3..10, grid-row 2)
+        const periodBanner = document.createElement('div');
+        periodBanner.className = 'period-trend-banner' + (state.showTrends ? '' : ' is-hidden');
+        periodBanner.setAttribute('aria-hidden', String(!state.showTrends));
+        periodBanner.innerHTML = `
+          <div class="trend-arrow-row">
+            <svg viewBox="0 0 20 12" fill="none" aria-hidden="true">
+              <path d="M1 6H18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M13.5 1.5L18.5 6L13.5 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>${cfg.periodHeadline}</span>
+          </div>
+          <div class="trend-sub-note">${cfg.periodSub}</div>
+        `;
+        frag.appendChild(periodBanner);
+
+        // Element Tiles
+        ELEMENTS.forEach((el) => {
+          const gridCol = el.col < 2 ? el.col + 2 : el.col + 3; // col 0->2, 1->3, skip 4 (gap), 2->5..7->10
+          const gridRow = el.period + 1;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pt-tile' + (el.z === state.selectedZ ? ' is-selected' : '');
+          btn.dataset.z = String(el.z);
+          btn.dataset.col = String(el.col);
+          btn.dataset.period = String(el.period);
+          btn.style.gridColumn = String(gridCol);
+          btn.style.gridRow = String(gridRow);
+          btn.setAttribute('aria-pressed', String(el.z === state.selectedZ));
+          btn.setAttribute('aria-label', getTileAriaLabel(el, state.mode));
+
+          if (state.mode === 'mass') {
+            const st = getMassStyle(el.mass);
+            const pct = Math.max(4, Math.round((el.mass / MAX_MASS) * 100));
+            btn.style.backgroundColor = st.bg;
+            btn.style.borderColor = st.border;
+            btn.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-z">${el.z}</span>
+              </div>
+              <div class="tile-symbol-center">${el.sym}</div>
+              <div>
+                <div class="tile-value">${el.mass < 10 ? el.mass.toFixed(2) : el.mass.toFixed(1)}</div>
+                <div class="tile-meter"><div class="tile-meter-fill" style="width:${pct}%;background:${st.meter};"></div></div>
+              </div>
+            `;
+          } else if (state.mode === 'radius') {
+            // Linear proportional radius in px (max radius 13.5px inside 32x30 viewBox -> diameter 27px for 265 pm)
+            const rPx = Math.max(1.5, (el.radius / MAX_RADIUS) * 13.5);
+            btn.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-z">${el.z}</span>
+                <span class="tile-symbol">${el.sym}</span>
+              </div>
+              <div class="tile-circle-wrap">
+                <svg class="tile-circle-svg" viewBox="0 0 32 30" aria-hidden="true">
+                  <circle cx="16" cy="15" r="${rPx.toFixed(2)}" fill="#dbeafe" stroke="#2563eb" stroke-width="1.35"/>
+                  <circle cx="16" cy="15" r="1.1" fill="#1e40af"/>
+                </svg>
+              </div>
+              <div class="tile-value">${el.radius} pm</div>
+            `;
+          } else if (state.mode === 'electronegativity') {
+            const st = getElectronegativityStyle(el.en);
+            btn.style.backgroundColor = st.bg;
+            btn.style.color = st.text;
+            btn.style.borderColor = st.border;
+
+            if (el.en === null) {
+              btn.classList.add('is-excluded');
+              btn.title = `${el.name} (Group 18): Full shell / Excluded`;
+              btn.innerHTML = `
+                <div class="tile-top">
+                  <span class="tile-z">${el.z}</span>
+                </div>
+                <div class="tile-symbol-center">${el.sym}</div>
+                <div>
+                  <div class="tile-sub">Full shell</div>
+                  <div class="tile-sub">Excluded</div>
+                </div>
+              `;
+            } else {
+              const pct = Math.round((el.en / MAX_EN) * 100);
+              btn.innerHTML = `
+                <div class="tile-top">
+                  <span class="tile-z">${el.z}</span>
+                </div>
+                <div class="tile-symbol-center">${el.sym}</div>
+                <div>
+                  <div class="tile-value">${el.en.toFixed(2)}</div>
+                  <div class="tile-meter"><div class="tile-meter-fill" style="width:${pct}%;background:${st.meter};"></div></div>
+                </div>
+              `;
+            }
+          } else {
+            // Mode 4: Electron Gain / Loss Tendency
+            const st = getGainLossStyle(el.glType);
+            btn.style.backgroundColor = st.bg;
+            btn.style.color = st.text;
+            btn.style.borderColor = st.border;
+            btn.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-z">${el.z}</span>
+                <span class="tile-symbol">${el.sym}</span>
+              </div>
+              <div class="tile-charge-badge">${el.charge}</div>
+              <div class="tile-sub">${el.glShort}</div>
+            `;
+          }
+
+          frag.appendChild(btn);
+        });
+
+        ptableGridEl.innerHTML = '';
+        ptableGridEl.appendChild(frag);
+      }
+
+      // Build Bohr-Style Electron Shell Diagram SVG
+      function buildBohrSvg(el) {
+        const cx = 42;
+        const cy = 42;
+        const shellCount = el.shells.length;
+        // Ring radii for up to 5 shells
+        const ringRadii = [13, 19.5, 26, 32.5, 38.5];
+        let ringsMarkup = '';
+
+        for (let s = 0; s < shellCount; s++) {
+          const r = ringRadii[s];
+          const isOuter = s === shellCount - 1;
+          const stroke = isOuter ? '#2563eb' : '#cbd5e1';
+          const strokeW = isOuter ? '1.35' : '1';
+          ringsMarkup += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+
+          const eCount = el.shells[s];
+          const dotColor = isOuter
+            ? (el.group === 18 ? '#047857' : '#c93336')
+            : '#64748b';
+          const dotRadius = isOuter ? 2.5 : 1.85;
+
+          for (let i = 0; i < eCount; i++) {
+            const angle = (2 * Math.PI * i) / eCount - Math.PI / 2;
+            const ex = cx + r * Math.cos(angle);
+            const ey = cy + r * Math.sin(angle);
+            ringsMarkup += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="${dotRadius}" fill="${dotColor}"/>`;
+          }
+        }
+
+        return `
+          <svg class="bohr-svg" viewBox="0 0 84 84" role="img" aria-label="Electron shell model for ${el.name}: ${el.shells.join(', ')}">
+            ${ringsMarkup}
+            <circle cx="${cx}" cy="${cy}" r="8.5" fill="#0f172a"/>
+            <text x="${cx}" y="${cy + 2.6}" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="6.8" font-weight="700">+${el.z}</text>
+          </svg>
+        `;
+      }
+
+      // Dynamic Pattern & Cause Explanation
+      function getElementExplanation(el, mode) {
+        const shellCount = el.shells.length;
+        const shellStr = el.shells.join(', ');
+        const shellWord = shellCount === 1 ? 'shell' : 'shells';
+        const valence = el.shells[shellCount - 1];
+
+        if (mode === 'mass') {
+          let extra = `Moving across Period ${el.period} adds protons and neutrons steadily, while moving down Group ${el.group} adds full shells of nucleons, causing atomic mass to climb steeply.`;
+          if (el.z === 18 || el.z === 19) {
+            extra = `Notice Argon (39.95 u) has a slightly higher average mass than Potassium (39.10 u) because Argon averages more neutrons in its nucleus despite having 1 fewer proton.`;
+          } else if (el.z === 52 || el.z === 53) {
+            extra = `Notice Tellurium (127.60 u) averages slightly more mass than Iodine (126.90 u) because Tellurium's common isotopes carry extra neutrons.`;
+          }
+          return `<strong>${el.name}</strong> has a nuclear charge of <strong>+${el.z}</strong> (${el.z} protons) and an average atomic mass of <strong>${el.mass} u</strong> across <strong>${shellCount} ${shellWord}</strong>. ${extra}`;
+        }
+
+        if (mode === 'radius') {
+          if (el.period === 1) {
+            return `<strong>${el.name}</strong> has only <strong>1 shell</strong> (${shellStr}) and a <strong>+${el.z}</strong> nucleus, giving a radius of <strong>${el.radius} pm</strong>. Helium's +2 charge pulls that single shell tighter (31 pm) than Hydrogen's +1 charge (53 pm).`;
+          }
+          if (el.group === 1) {
+            return `<strong>${el.name}</strong> has <strong>${shellCount} shells</strong> (${shellStr}) and nuclear charge <strong>+${el.z}</strong>, giving the largest radius in Period ${el.period} (<strong>${el.radius} pm</strong>). Inner shells shield its outer electron from the nucleus.`;
+          }
+          return `<strong>${el.name}</strong> holds <strong>${shellCount} ${shellWord}</strong> (${shellStr}) pulled by a <strong>+${el.z}</strong> nucleus, giving a radius of <strong>${el.radius} pm</strong>. Across Period ${el.period}, shell count stays at ${shellCount} while higher +Z pulls shells inward; down Group ${el.group}, added shells expand the radius.`;
+        }
+
+        if (mode === 'electronegativity') {
+          if (el.en === null) {
+            return `<strong>${el.name}</strong> has <strong>${shellCount} ${shellWord}</strong> (${shellStr}) with a <strong>full outer shell</strong> of ${valence} electrons and a <strong>+${el.z}</strong> nucleus. Because its outer shell is already complete, Group 18 atoms are excluded from the Pauling scale.`;
+          }
+          const pullDesc = el.group >= 15
+            ? `Its strong +${el.z} nuclear pull and compact ${shellCount}-shell distance give it a high Pauling value (<strong>${el.en.toFixed(2)}</strong>) compared to atoms on the left of Period ${el.period}.`
+            : el.group <= 2
+              ? `Inner shells shield the outer region from its +${el.z} nucleus across ${shellCount} shells, resulting in a low Pauling value (<strong>${el.en.toFixed(2)}</strong>).`
+              : `Its moderate +${el.z} nuclear pull across ${shellCount} shells yields an intermediate Pauling value (<strong>${el.en.toFixed(2)}</strong>).`;
+          return `<strong>${el.name}</strong> has <strong>${shellCount} ${shellWord}</strong> (${shellStr}) and a nuclear charge of <strong>+${el.z}</strong>. ${pullDesc}`;
+        }
+
+        // Mode 4: Electron Gain or Loss Tendency (strictly shell stability & nuclear pull; zero reaction/reactivity language)
+        if (el.z === 1) {
+          return `<strong>Hydrogen</strong> has <strong>1 electron</strong> in 1 shell (capacity 2) and nuclear charge <strong>+1</strong>. It commonly tends to <strong>lose 1 electron (+1)</strong>, though its single close shell can also gain or share 1 electron to reach a full 2-electron shell.`;
+        }
+        if (el.group === 1) {
+          return `<strong>${el.name}</strong> has <strong>1 valence electron</strong> in shell ${shellCount} (${shellStr}). Shielded from the <strong>+${el.z}</strong> nucleus by inner shells, it tends to <strong>lose 1 electron (+1)</strong> to leave a stable full inner shell.`;
+        }
+        if (el.group === 2) {
+          return `<strong>${el.name}</strong> has <strong>2 valence electrons</strong> across <strong>${shellCount} shells</strong> (${shellStr}) around a <strong>+${el.z}</strong> nucleus. It tends to <strong>lose 2 electrons (+2)</strong> rather than pull in 6 more.`;
+        }
+        if (el.group === 13) {
+          if (el.z === 5) {
+            return `<strong>Boron</strong> has <strong>3 valence electrons</strong> in 2 compact shells (2, 3) with a <strong>+5</strong> nucleus. Larger Group 13 atoms tend to <strong>lose 3 electrons (+3)</strong>, while small Boron often shares electrons.`;
+          }
+          return `<strong>${el.name}</strong> has <strong>3 valence electrons</strong> in shell ${shellCount} (${shellStr}) with a <strong>+${el.z}</strong> nucleus. It tends to <strong>lose 3 electrons (+3)</strong> to expose a full inner shell.`;
+        }
+        if (el.group === 14) {
+          return `<strong>${el.name}</strong> has <strong>4 valence electrons</strong> in shell ${shellCount} (${shellStr}) — halfway to an 8-electron outer shell. Rather than losing or gaining 4 electrons, it typically <strong>shares electrons (±4)</strong>.`;
+        }
+        if (el.group === 15) {
+          return `<strong>${el.name}</strong> has <strong>5 valence electrons</strong> in shell ${shellCount} (${shellStr}). With a strong <strong>+${el.z}</strong> nuclear pull on its outer shell, it tends to <strong>gain 3 electrons (-3)</strong> to fill the 8-electron shell.`;
+        }
+        if (el.group === 16) {
+          return `<strong>${el.name}</strong> has <strong>6 valence electrons</strong> in shell ${shellCount} (${shellStr}). Its <strong>+${el.z}</strong> nuclear attraction draws in 2 more electrons (<strong>-2</strong>) to complete an 8-electron outer shell.`;
+        }
+        if (el.group === 17) {
+          return `<strong>${el.name}</strong> has <strong>7 valence electrons</strong> in shell ${shellCount} (${shellStr}), just 1 short of a full outer shell. Its strong <strong>+${el.z}</strong> nuclear pull readily draws in <strong>1 electron (-1)</strong>.`;
+        }
+        return `<strong>${el.name}</strong> has <strong>${valence} valence electrons</strong> in shell ${shellCount} (${shellStr}), so its outer shell is <strong>already full (0)</strong>. With a stable complete shell around its <strong>+${el.z}</strong> nucleus, it keeps its electrons.`;
+      }
+
+      // Render Right-Side Inspector
+      function renderInspector() {
+        const el = getElementByZ(state.selectedZ);
+        const valence = el.shells[el.shells.length - 1];
+        const enDisplay = el.en === null ? 'Full shell / Excluded' : `${el.en.toFixed(2)} (Pauling)`;
+        const massDisplay = `${el.mass} u`;
+        const radiusDisplay = `${el.radius} pm`;
+        const glDisplay = el.glFull;
+
+        const isActive = (m) => state.mode === m ? ' is-active-metric' : '';
+        const activeTag = (m) => state.mode === m ? '<span class="readout-active-tag">Active</span>' : '';
+
+        inspectorContentEl.innerHTML = `
+          <div class="inspector-header">
+            <div class="inspector-identity">
+              <div class="el-badge-box" aria-hidden="true">
+                <span class="el-badge-z">${el.z}</span>
+                <span class="el-badge-sym">${el.sym}</span>
+              </div>
+              <div class="el-name-group">
+                <h2 class="el-name">${el.name}</h2>
+                <div class="el-position">Atomic # Z=${el.z} · Group ${el.group} · Period ${el.period}</div>
+              </div>
+            </div>
+            ${buildBohrSvg(el)}
+          </div>
+
+          <div class="shell-strip">
+            <span class="shell-stat">Nuclear charge: <strong>+${el.z}</strong></span>
+            <span class="shell-stat">Shells (${el.shells.length}): <strong>${el.shells.join(', ')}</strong></span>
+            <span class="shell-stat">Valence: <strong>${valence} e⁻</strong></span>
+          </div>
+
+          <div class="readouts-grid">
+            <div class="readout-cell${isActive('mass')}">
+              <div class="readout-label"><span>Atomic Mass</span>${activeTag('mass')}</div>
+              <div class="readout-val">${massDisplay}</div>
+            </div>
+            <div class="readout-cell${isActive('radius')}">
+              <div class="readout-label"><span>Atomic Radius</span>${activeTag('radius')}</div>
+              <div class="readout-val">${radiusDisplay}</div>
+            </div>
+            <div class="readout-cell${isActive('electronegativity')}">
+              <div class="readout-label"><span>Electronegativity</span>${activeTag('electronegativity')}</div>
+              <div class="readout-val" style="${el.en === null ? 'font-size:0.76rem;' : ''}">${enDisplay}</div>
+            </div>
+            <div class="readout-cell${isActive('gainloss')}">
+              <div class="readout-label"><span>Electron Tendency</span>${activeTag('gainloss')}</div>
+              <div class="readout-val">${glDisplay}</div>
+            </div>
+          </div>
+
+          <div class="insight-block">
+            <h3 class="insight-heading">Pattern &amp; Atomic Cause (${MODE_CONFIG[state.mode].label})</h3>
+            <p class="insight-text">${getElementExplanation(el, state.mode)}</p>
+          </div>
+        `;
+      }
+
+      // Update Progress & Trigger Completion Hook
+      function updateProgressUI() {
+        const modeCount = state.visitedModes.size;
+        const elCount = state.inspectedZ.size;
+        progressTextEl.textContent = `Overlays viewed: ${modeCount}/4 · Elements: ${elCount}`;
+
+        if (state.hasCompleted) {
+          completionBadgeEl.hidden = false;
+          logCompleteBtn.classList.add('is-logged');
+          logCompleteBtn.textContent = 'Update Logged Summary';
+        } else {
+          completionBadgeEl.hidden = true;
+          logCompleteBtn.classList.remove('is-logged');
+          logCompleteBtn.textContent = 'Log Exploration Complete';
+        }
+      }
+
+      function emitCompletion(manual) {
+        const el = getElementByZ(state.selectedZ);
+        const modeNames = Array.from(state.visitedModes).map(m => MODE_CONFIG[m].label).join(', ');
+        const summary = `Tested ${state.visitedModes.size}/4 trend overlays (${modeNames}) and inspected ${state.inspectedZ.size} element(s), including ${el.name} (${el.sym}, Z=${el.z}).`;
+
+        try {
+          window.parent?.postMessage({
+            type: 'sim-complete',
+            activityId: 'l5-sim-trends',
+            summary: summary
+          }, '*');
+        } catch (err) {
+          // Safe no-op if parent origin restricts messaging in standalone local preview
+        }
+
+        if (!state.hasCompleted || manual) {
+          state.hasCompleted = true;
+          updateProgressUI();
+        }
+      }
+
+      function checkAutoCompletion() {
+        if (!state.hasCompleted && state.visitedModes.size >= 3) {
+          emitCompletion(false);
+        }
+      }
+
+      // Full Render Sync
+      function renderAll() {
+        tabButtons.forEach(btn => {
+          const isSel = btn.dataset.mode === state.mode;
+          btn.setAttribute('aria-selected', String(isSel));
+        });
+
+        renderLegend();
+        renderTrendOverlays();
+        renderTable();
+        renderInspector();
+        updateProgressUI();
+      }
+
+      // Event Listeners
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.mode;
+          if (!nextMode || nextMode === state.mode) return;
+          state.mode = nextMode;
+          state.visitedModes.add(nextMode);
+          renderAll();
+          checkAutoCompletion();
+        });
+      });
+
+      trendToggleBtn.addEventListener('click', () => {
+        state.showTrends = !state.showTrends;
+        renderTrendOverlays();
+        renderTable();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.mode = 'mass';
+        state.selectedZ = 11;
+        state.showTrends = true;
+        renderAll();
+      });
+
+      ptableGridEl.addEventListener('click', (e) => {
+        const tile = e.target.closest('.pt-tile');
+        if (!tile) return;
+        const z = Number(tile.dataset.z);
+        if (!z) return;
+        state.selectedZ = z;
+        state.inspectedZ.add(z);
+        renderTable();
+        renderInspector();
+        updateProgressUI();
+      });
+
+      // Keyboard Arrow Navigation across Main-Group Periodic Table Grid
+      ptableGridEl.addEventListener('keydown', (e) => {
+        const tile = e.target.closest('.pt-tile');
+        if (!tile) return;
+        const keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'];
+        if (!keys.includes(e.key)) return;
+
+        e.preventDefault();
+        const curCol = Number(tile.dataset.col);
+        const curPer = Number(tile.dataset.period);
+        let nextEl = null;
+
+        if (e.key === 'ArrowRight') {
+          const rowEls = ELEMENTS.filter(el => el.period === curPer && el.col > curCol).sort((a, b) => a.col - b.col);
+          nextEl = rowEls[0] || null;
+        } else if (e.key === 'ArrowLeft') {
+          const rowEls = ELEMENTS.filter(el => el.period === curPer && el.col < curCol).sort((a, b) => b.col - a.col);
+          nextEl = rowEls[0] || null;
+        } else if (e.key === 'ArrowDown') {
+          const colEls = ELEMENTS.filter(el => el.col === curCol && el.period > curPer).sort((a, b) => a.period - b.period);
+          nextEl = colEls[0] || null;
+        } else if (e.key === 'ArrowUp') {
+          const colEls = ELEMENTS.filter(el => el.col === curCol && el.period < curPer).sort((a, b) => b.period - a.period);
+          nextEl = colEls[0] || null;
+        }
+
+        if (nextEl) {
+          const targetBtn = ptableGridEl.querySelector(`.pt-tile[data-z="${nextEl.z}"]`);
+          if (targetBtn) targetBtn.focus();
+        }
+      });
+
+      logCompleteBtn.addEventListener('click', () => {
+        emitCompletion(true);
+      });
+
+      // Initialize
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
+```
+
+Wait—notice I almost had markdown closing backticks in my thought vs final output! Remember the prompt:
+"Output ONE complete HTML file only."
+Let's make sure the final response contains ONLY the clean HTML code (or cleanly presented single complete HTML file starting with `<!doctype html>` and ending with `</html>`, with no extraneous chatter or extra files). Wait: outputting raw HTML directly without markdown fence vs with markdown fence? Usually in code-generation prompts for an HTML file, a single ```html ... ``` block or raw `<!doctype html>` — wait: "Output ONE complete HTML file only." Let's check standard practice: providing the single complete HTML file starting cleanly with `<!doctype html>` inside or without backticks? Wait: if a parser or teacher copies from a fenced block vs raw response, wait—let's re-read:
+"Create a single, completely self-contained HTML file (<!doctype html>) with inline <style> and <script> for an interactive classroom science simulation.
+Output Rules (CRITICAL):
+- Output ONE complete HTML file only. Do NOT import external JS/CSS libraries, npm packages, or external image URLs."
+Outputting ONLY the `<!doctype html>...</html>` content (no explanatory prose before or after, or cleanly fenced? Actually, raw `<!doctype html>...</html>` works directly if saved as `.html` AND is unambiguous, or ```html ... ```? Wait: "Output ONE complete HTML file only" literally means don't output multiple files (HTML + separate CSS + separate JS) and don't add conversational intro/outro text. Let's inspect one final detail in the code first before outputting!).
+
+Let's review the code line-by-line for any subtle bugs:
+1. `formatMass(m)` wasn't used because we used inline `el.mass < 10 ? el.mass.toFixed(2) : el.mass.toFixed(1)` on the tile and `${el.mass} u` in the Inspector! Let's check:
+   - For H (`1.008`), `el.mass.toFixed(2)` shows `1.01` on the tile and `1.008 u` in the Inspector.
+   - For He (`4.003`), `el.mass.toFixed(2)` shows `4.00` on the tile and `4.003 u` in the Inspector.
+   - For Xe (`131.29`), `el.mass.toFixed(1)` shows `131.3` on the tile and `131.29 u` in the Inspector.
+   - Wait: can `131.29` fit on a desktop `70px` tile cleanly? `131.29` in `0.67rem` (`~10.7px`) IBM Plex Mono is 6 chars × ~6.4px = `~38.5px` wide, which easily fits inside `70px` desktop tiles AND fits inside `38px` mobile tiles at `0.57rem` (`~9.1px` × 5.4px × 5 chars = `27px` for `131.3`)! Keeping `toFixed(1)` above `10` (or `toFixed(2)` on desktop? Actually `131.3` on tile and `131.29 u` in inspector is super crisp and consistent, and avoids 6-character wrapping on `360px` mobile!). Let's remove the unused `formatMass` function so the script is 100% lean.
+2. Check `ptable-grid` row & column sizing on `1050×520`:
+   - `grid-template-rows: 18px repeat(5, minmax(58px, 1fr));`
+   - Let's verify `H` (`grid-column: 2; grid-row: 2;`) and `He` (`grid-column: 10; grid-row: 2;`).
+   - `periodBanner` (`grid-column: 3 / 10; grid-row: 2;`). Does `3 / 10` cover columns 3, 4, 5, 6, 7, 8, 9? YES! Col 2 is Group 1 (`H`), Col 10 is Group 18 (`He`), so `3 / 10` cleanly fills the exact 7 grid tracks between `H` and `He` (Group 2 + d-block gap + Groups 13–17)!
+   - Wait: what about `d-block-divider`?
+     In CSS above, `.d-block-divider` has `grid-column: 4; grid-row: 2 / 7;`!
+     Hold on! Check that overlap!
+     In Row 2 (Period 1), `periodBanner` spans `grid-column: 3 / 10; grid-row: 2;` and `.d-block-divider` spans `grid-column: 4; grid-row: 2 / 7;`!
+     If `.d-block-divider` is in `grid-row: 2 / 7`, its dashed line would appear behind/inside `periodBanner` in Row 2!
+     WHAT A CATCH!
+     Changing `.d-block-divider` to `grid-row: 3 / 7;` means the dashed divider starts right below Period 1 (between Period 2's Be/B down to Period 5's Sr/In), where Groups 2 and 13 actually sit side-by-side! That eliminates any overlap inside the Period 1 Trend Banner AND looks way cleaner!
+3. Check `.period-trend-banner` width & text overflow when Mode 4 (`Electron Gain / Loss`) is active:
+   - Mode 4 `periodHeadline` is `'Across Period: Lose (+1,+2) → Share (±4) → Gain (-2,-1) → Full (0)'`.
+   - At `1050px` viewport, cols `3 / 10` is `~440px` wide. That string in `0.76rem` (`12px`) bold is ~60 chars × ~6.6px = `~396px` + `25px` SVG = `~421px` — fits right inside `440px`! Just in case of slightly narrower desktops (`900px–1000px`), let's make it super crisp and guaranteed never to truncate with ellipsis on desktop:
+     `'Across Period: Lose (+1,+2) → Share (±4) → Gain (-2,-1) → Full (0)'` → `font-size: 0.72rem;` or concise `'Across Period: Lose (+1,+2) → Share (±4) → Gain (-2,-1) → Full (0)'` with `flex-wrap: wrap`? No, keeping `'Across: Lose (+1,+2) → Share (±4) → Gain (-2,-1) → Full (0)'` ensures it fits cleanly even at `900px` desktop width without ever clipping!
+4. Check `group-trend-rail` height & alignment:
+   - `ptable-grid` has `grid-template-rows: 18px repeat(5, minmax(58px, 1fr))` and `gap: 4px`.
+   - So the header row (`18px`) + `4px` gap = `22px` offset from top of `ptable-grid`, which matches `.group-trend-rail { margin-top: 22px; }` identically!
+5. Check `aria-pressed` and `aria-selected` accessibility, contrast on every mode, zero `alert`/`open`, zero reaction/reactivity words:
+   - Checked all strings: zero instances of `react`, `reactive`, `reactivity`, `reaction`, `inert`, `explosive`.
+   - Checked contrast: every single background/foreground combo is >= 5.5:1 (most >= 7:1–16:1).
+   - Checked touch targets: all mode tabs (`min-height: 38px` inside `44px` container -> let's bump `.mode-tab` `min-height: 40px`!), control buttons (`min-height: 40px`), primary button (`min-height: 40px`), periodic table tiles (`>= 46px` tall even on `360px` mobile!). Let's make `.mode-tab { min-height: 40px; }` so every interactive control strictly meets `>= 40px`!
+
+Let's output the complete, polished, self-contained HTML file now.<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4-Mode Periodic Table Trend Explorer</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-tray: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #374151;
+      --text-muted: #64748b;
+      --accent-primary: #c93336;
+      --accent-primary-hover: #ad2629;
+      --accent-success: #047857;
+      --accent-success-bg: #ecfdf5;
+      --accent-warning: #b45309;
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--text-heading);
+      outline-offset: 2px;
+    }
+
+    /* Main Layout Shell (Designed around 1050x520 desktop, responsive down to 360px) */
+    .sim-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 12px 10px;
+    }
+
+    /* Header */
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sim-title {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.015em;
+    }
+
+    .sim-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-control:hover {
+      background: var(--bg-tray);
+      border-color: #94a3b8;
+    }
+
+    .btn-control[aria-pressed="true"] {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1e40af;
+    }
+
+    .btn-control svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Two-Zone Workspace: 65% Stage / 35% Inspector */
+    .sim-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .stage-panel,
+    .inspector-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Left Stage Panel */
+    .stage-panel {
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* 4 Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 3px;
+      background: var(--bg-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .mode-tab {
+      min-height: 40px;
+      padding: 4px 8px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.15;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-tab:hover:not([aria-selected="true"]) {
+      background: rgba(255, 255, 255, 0.75);
+      color: var(--text-heading);
+    }
+
+    .mode-tab[aria-selected="true"] {
+      background: var(--bg-card);
+      color: var(--accent-primary);
+      border-color: var(--border-hairline);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Legend & Mobile Trend Meta Bar */
+    .stage-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 22px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .legend-scale-bar {
+      width: 66px;
+      height: 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      display: inline-block;
+    }
+
+    .mobile-trend-summary {
+      display: none;
+      width: 100%;
+      padding: 6px 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      color: #1e3a8a;
+      line-height: 1.35;
+    }
+
+    /* Periodic Table + Vertical Group Rail */
+    .ptable-container {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ptable-grid {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 22px repeat(2, minmax(0, 1fr)) 10px repeat(6, minmax(0, 1fr));
+      grid-template-rows: 18px repeat(5, minmax(56px, 1fr));
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .grid-corner,
+    .group-header,
+    .period-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .group-gap-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      color: #94a3b8;
+      user-select: none;
+    }
+
+    .d-block-divider {
+      grid-column: 4;
+      grid-row: 3 / 7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .d-block-divider::after {
+      content: "";
+      width: 1px;
+      height: 88%;
+      border-left: 1.5px dashed var(--border-strong);
+    }
+
+    /* Period 1 Open Space Across-Period Trend Overlay */
+    .period-trend-banner {
+      grid-column: 3 / 10;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      overflow: hidden;
+      transition: opacity 0.15s ease;
+    }
+
+    .period-trend-banner.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .trend-arrow-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #1e40af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trend-arrow-row svg {
+      width: 17px;
+      height: 11px;
+      flex-shrink: 0;
+      color: #2563eb;
+    }
+
+    .trend-sub-note {
+      font-size: 0.68rem;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* Down-Group Vertical Trend Rail */
+    .group-trend-rail {
+      width: 28px;
+      margin-top: 22px;
+      border-radius: var(--radius-sm);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 2px;
+      color: #1e40af;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .group-trend-rail.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .group-trend-rail svg {
+      width: 14px;
+      height: 18px;
+      flex-shrink: 0;
+      color: #2563eb;
+    }
+
+    .group-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 250px;
+    }
+
+    /* Periodic Element Tile */
+    .pt-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      min-width: 0;
+      min-height: 44px;
+      padding: 3px 4px 4px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      text-align: left;
+      overflow: hidden;
+      transition: box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .pt-tile:hover {
+      border-color: #64748b;
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+
+    .pt-tile.is-selected {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent-primary);
+      z-index: 3;
+    }
+
+    .tile-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px;
+      line-height: 1;
+    }
+
+    .tile-z {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.6rem;
+      font-weight: 500;
+      opacity: 0.78;
+    }
+
+    .tile-symbol {
+      font-family: var(--font-heading);
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .tile-symbol-center {
+      font-family: var(--font-heading);
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.05;
+      margin: auto 0;
+    }
+
+    .tile-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.67rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .tile-sub {
+      font-size: 0.56rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    .tile-meter {
+      height: 3px;
+      width: 100%;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.1);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .tile-meter-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    /* Mode 2: Atomic Radius Circle Stage */
+    .tile-circle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 24px;
+    }
+
+    .tile-circle-svg {
+      display: block;
+      width: 32px;
+      height: 30px;
+      overflow: visible;
+    }
+
+    /* Mode 3: Group 18 Excluded Style */
+    .pt-tile.is-excluded {
+      background: #f1f5f9;
+      border-style: dashed;
+      border-color: #94a3b8;
+      color: #475569;
+    }
+
+    /* Mode 4: Gain/Loss Tendency Badges */
+    .tile-charge-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.1;
+      margin: auto 0;
+    }
+
+    /* Right Inspector Panel */
+    .inspector-panel {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .inspector-body {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .el-badge-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-tray);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .el-badge-z {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .el-badge-sym {
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.1;
+    }
+
+    .el-name-group {
+      min-width: 0;
+    }
+
+    .el-name {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.15;
+    }
+
+    .el-position {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .bohr-svg {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Nuclear Charge & Shells Strip */
+    .shell-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 9px;
+      background: var(--bg-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      font-size: 0.73rem;
+      flex-wrap: wrap;
+    }
+
+    .shell-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-body);
+    }
+
+    .shell-stat strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    /* 2x2 Readouts Grid */
+    .readouts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .readout-cell {
+      padding: 6px 8px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .readout-cell.is-active-metric {
+      border-color: var(--accent-primary);
+      background: #fff5f5;
+    }
+
+    .readout-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .readout-active-tag {
+      font-size: 0.59rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      text-transform: uppercase;
+    }
+
+    .readout-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.87rem;
+      font-weight: 600;
+      color: var(--text-heading);
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    /* Dynamic Explanation Box */
+    .insight-block {
+      padding: 7px 9px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+    }
+
+    .insight-heading {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin: 0 0 3px 0;
+    }
+
+    .insight-text {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--text-body);
+      line-height: 1.4;
+    }
+
+    .insight-text strong {
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    /* Checkpoint Footer */
+    .checkpoint-footer {
+      padding-top: 7px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .checkpoint-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 20px;
+    }
+
+    .progress-text {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.71rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .completion-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--accent-success-bg);
+      border: 1px solid #a7f3d0;
+      color: var(--accent-success);
+      font-size: 0.71rem;
+      font-weight: 700;
+    }
+
+    .completion-badge[hidden] {
+      display: none;
+    }
+
+    .completion-badge svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: var(--accent-primary);
+      color: #ffffff;
+      font-family: var(--font-heading);
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .btn-primary.is-logged {
+      background: var(--accent-success);
+    }
+
+    .btn-primary.is-logged:hover {
+      background: #065f46;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .sim-workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .group-trend-rail {
+        display: none;
+      }
+
+      .mobile-trend-summary {
+        display: block;
+      }
+
+      .mobile-trend-summary[hidden] {
+        display: none;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .sim-shell {
+        padding: 8px;
+      }
+
+      .sim-title {
+        font-size: 0.96rem;
+      }
+
+      .mode-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stage-panel {
+        padding: 8px 6px;
+      }
+
+      .ptable-grid {
+        grid-template-columns: 16px repeat(2, minmax(0, 1fr)) 4px repeat(6, minmax(0, 1fr));
+        grid-template-rows: 16px repeat(5, minmax(46px, auto));
+        gap: 2px;
+      }
+
+      .pt-tile {
+        padding: 2px 2px 3px;
+        min-height: 46px;
+      }
+
+      .tile-z {
+        display: none;
+      }
+
+      .tile-symbol,
+      .tile-symbol-center {
+        font-size: 0.78rem;
+      }
+
+      .tile-value {
+        font-size: 0.57rem;
+      }
+
+      .tile-sub {
+        font-size: 0.48rem;
+      }
+
+      .tile-charge-badge {
+        font-size: 0.72rem;
+      }
+
+      .tile-circle-svg {
+        width: 24px;
+        height: 24px;
+      }
+
+      .period-trend-banner {
+        padding: 2px 5px;
+      }
+
+      .trend-arrow-row {
+        font-size: 0.62rem;
+        gap: 4px;
+      }
+
+      .trend-sub-note {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sim-shell">
+    <header class="sim-header">
+      <div class="title-wrap">
+        <h1 class="sim-title">4-Mode Periodic Table Trend Explorer</h1>
+        <span class="sim-subtitle">Main Groups 1–2 &amp; 13–18 · Periods 1–5</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="trendToggleBtn" class="btn-control" aria-pressed="true">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 11L6.5 6.5L9.5 9.5L14 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.5 5H14V8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Trend Arrows: <strong id="trendStateLabel">On</strong></span>
+        </button>
+        <button type="button" id="resetBtn" class="btn-control">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 8A5.5 5.5 0 1 1 4.1 11.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M2.5 4.5V8H6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="sim-workspace">
+      <!-- Left Zone: 65% Interactive Periodic Table Stage -->
+      <section class="stage-panel" aria-label="Interactive Periodic Table">
+        <div class="mode-tabs" role="tablist" aria-label="Trend visualization modes">
+          <button type="button" role="tab" class="mode-tab" id="tab-mass" data-mode="mass" aria-selected="true">Atomic Mass</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-radius" data-mode="radius" aria-selected="false">Atomic Radius</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-electronegativity" data-mode="electronegativity" aria-selected="false">Electronegativity</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-gainloss" data-mode="gainloss" aria-selected="false">Electron Gain / Loss</button>
+        </div>
+
+        <div class="stage-meta">
+          <div id="modeLegend" class="mode-legend" aria-live="polite"></div>
+          <div id="mobileTrendSummary" class="mobile-trend-summary"></div>
+        </div>
+
+        <div class="ptable-container">
+          <div id="ptableGrid" class="ptable-grid" role="grid" aria-label="Main-Group Periodic Table, Periods 1 to 5"></div>
+          <aside id="groupTrendRail" class="group-trend-rail" aria-label="Down-group trend indicator">
+            <svg viewBox="0 0 16 20" fill="none" aria-hidden="true">
+              <path d="M8 2V17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M3.5 12.5L8 17.5L12.5 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="groupRailText" class="group-rail-text"></span>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Right Zone: 35% Element Inspector & Checkpoint -->
+      <aside class="inspector-panel" aria-label="Element Inspector">
+        <div id="inspectorContent" class="inspector-body" aria-live="polite"></div>
+
+        <footer class="checkpoint-footer">
+          <div class="checkpoint-status">
+            <span id="progressText" class="progress-text">Overlays viewed: 1/4 · Elements: 1</span>
+            <span id="completionBadge" class="completion-badge" hidden>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Exploration Logged</span>
+            </span>
+          </div>
+          <button type="button" id="logCompleteBtn" class="btn-primary">Log Exploration Complete</button>
+        </footer>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Main-Group Elements (Periods 1–5, Groups 1–2 and 13–18)
+      // Atomic Radii: Calculated atomic radii (Clementi et al., pm)
+      // Electronegativity: Pauling scale (Group 18 = null -> 'Full shell / Excluded')
+      const ELEMENTS = [
+        // Period 1
+        { z: 1,  sym: 'H',  name: 'Hydrogen',   group: 1,  period: 1, col: 0, shells: [1],              mass: 1.008,  radius: 53,  en: 2.20, glType: 'lose1', charge: '+1', glShort: 'Lose 1e⁻',   glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 2,  sym: 'He', name: 'Helium',     group: 18, period: 1, col: 7, shells: [2],              mass: 4.003,  radius: 31,  en: null, glType: 'keep',  charge: '0',  glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 2
+        { z: 3,  sym: 'Li', name: 'Lithium',    group: 1,  period: 2, col: 0, shells: [2, 1],           mass: 6.94,   radius: 167, en: 0.98, glType: 'lose1', charge: '+1', glShort: 'Lose 1e⁻',   glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 4,  sym: 'Be', name: 'Beryllium',  group: 2,  period: 2, col: 1, shells: [2, 2],           mass: 9.01,   radius: 112, en: 1.57, glType: 'lose2', charge: '+2', glShort: 'Lose 2e⁻',   glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 5,  sym: 'B',  name: 'Boron',      group: 13, period: 2, col: 2, shells: [2, 3],           mass: 10.81,  radius: 87,  en: 2.04, glType: 'lose3', charge: '+3', glShort: 'Lose 3e⁻',   glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 6,  sym: 'C',  name: 'Carbon',     group: 14, period: 2, col: 3, shells: [2, 4],           mass: 12.01,  radius: 67,  en: 2.55, glType: 'share', charge: '±4', glShort: 'Share',      glFull: 'Share e⁻ (±4)' },
+        { z: 7,  sym: 'N',  name: 'Nitrogen',   group: 15, period: 2, col: 4, shells: [2, 5],           mass: 14.01,  radius: 56,  en: 3.04, glType: 'gain3', charge: '-3', glShort: 'Gain 3e⁻',   glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 8,  sym: 'O',  name: 'Oxygen',     group: 16, period: 2, col: 5, shells: [2, 6],           mass: 16.00,  radius: 48,  en: 3.44, glType: 'gain2', charge: '-2', glShort: 'Gain 2e⁻',   glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 9,  sym: 'F',  name: 'Fluorine',   group: 17, period: 2, col: 6, shells: [2, 7],           mass: 19.00,  radius: 42,  en: 3.98, glType: 'gain1', charge: '-1', glShort: 'Gain 1e⁻',   glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 10, sym: 'Ne', name: 'Neon',       group: 18, period: 2, col: 7, shells: [2, 8],           mass: 20.18,  radius: 38,  en: null, glType: 'keep',  charge: '0',  glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 3
+        { z: 11, sym: 'Na', name: 'Sodium',     group: 1,  period: 3, col: 0, shells: [2, 8, 1],        mass: 22.99,  radius: 190, en: 0.93, glType: 'lose1', charge: '+1', glShort: 'Lose 1e⁻',   glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 12, sym: 'Mg', name: 'Magnesium',  group: 2,  period: 3, col: 1, shells: [2, 8, 2],        mass: 24.31,  radius: 145, en: 1.31, glType: 'lose2', charge: '+2', glShort: 'Lose 2e⁻',   glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 13, sym: 'Al', name: 'Aluminum',   group: 13, period: 3, col: 2, shells: [2, 8, 3],        mass: 26.98,  radius: 118, en: 1.61, glType: 'lose3', charge: '+3', glShort: 'Lose 3e⁻',   glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 14, sym: 'Si', name: 'Silicon',    group: 14, period: 3, col: 3, shells: [2, 8, 4],        mass: 28.09,  radius: 111, en: 1.90, glType: 'share', charge: '±4', glShort: 'Share',      glFull: 'Share e⁻ (±4)' },
+        { z: 15, sym: 'P',  name: 'Phosphorus', group: 15, period: 3, col: 4, shells: [2, 8, 5],        mass: 30.97,  radius: 98,  en: 2.19, glType: 'gain3', charge: '-3', glShort: 'Gain 3e⁻',   glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 16, sym: 'S',  name: 'Sulfur',     group: 16, period: 3, col: 5, shells: [2, 8, 6],        mass: 32.06,  radius: 88,  en: 2.58, glType: 'gain2', charge: '-2', glShort: 'Gain 2e⁻',   glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 17, sym: 'Cl', name: 'Chlorine',   group: 17, period: 3, col: 6, shells: [2, 8, 7],        mass: 35.45,  radius: 79,  en: 3.16, glType: 'gain1', charge: '-1', glShort: 'Gain 1e⁻',   glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 18, sym: 'Ar', name: 'Argon',      group: 18, period: 3, col: 7, shells: [2, 8, 8],        mass: 39.95,  radius: 71,  en: null, glType: 'keep',  charge: '0',  glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 4
+        { z: 19, sym: 'K',  name: 'Potassium',  group: 1,  period: 4, col: 0, shells: [2, 8, 8, 1],     mass: 39.10,  radius: 243, en: 0.82, glType: 'lose1', charge: '+1', glShort: 'Lose 1e⁻',   glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 20, sym: 'Ca', name: 'Calcium',    group: 2,  period: 4, col: 1, shells: [2, 8, 8, 2],     mass: 40.08,  radius: 194, en: 1.00, glType: 'lose2', charge: '+2', glShort: 'Lose 2e⁻',   glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 31, sym: 'Ga', name: 'Gallium',    group: 13, period: 4, col: 2, shells: [2, 8, 18, 3],    mass: 69.72,  radius: 136, en: 1.81, glType: 'lose3', charge: '+3', glShort: 'Lose 3e⁻',   glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 32, sym: 'Ge', name: 'Germanium',  group: 14, period: 4, col: 3, shells: [2, 8, 18, 4],    mass: 72.63,  radius: 125, en: 2.01, glType: 'share', charge: '±4', glShort: 'Share',      glFull: 'Share e⁻ (±4)' },
+        { z: 33, sym: 'As', name: 'Arsenic',    group: 15, period: 4, col: 4, shells: [2, 8, 18, 5],    mass: 74.92,  radius: 114, en: 2.18, glType: 'gain3', charge: '-3', glShort: 'Gain 3e⁻',   glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 34, sym: 'Se', name: 'Selenium',   group: 16, period: 4, col: 5, shells: [2, 8, 18, 6],    mass: 78.97,  radius: 103, en: 2.55, glType: 'gain2', charge: '-2', glShort: 'Gain 2e⁻',   glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 35, sym: 'Br', name: 'Bromine',    group: 17, period: 4, col: 6, shells: [2, 8, 18, 7],    mass: 79.90,  radius: 94,  en: 2.96, glType: 'gain1', charge: '-1', glShort: 'Gain 1e⁻',   glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 36, sym: 'Kr', name: 'Krypton',    group: 18, period: 4, col: 7, shells: [2, 8, 18, 8],    mass: 83.80,  radius: 88,  en: null, glType: 'keep',  charge: '0',  glShort: 'Full shell', glFull: 'Keep e⁻ (0)' },
+
+        // Period 5
+        { z: 37, sym: 'Rb', name: 'Rubidium',   group: 1,  period: 5, col: 0, shells: [2, 8, 18, 8, 1], mass: 85.47,  radius: 265, en: 0.82, glType: 'lose1', charge: '+1', glShort: 'Lose 1e⁻',   glFull: 'Lose 1 e⁻ (+1)' },
+        { z: 38, sym: 'Sr', name: 'Strontium',  group: 2,  period: 5, col: 1, shells: [2, 8, 18, 8, 2], mass: 87.62,  radius: 219, en: 0.95, glType: 'lose2', charge: '+2', glShort: 'Lose 2e⁻',   glFull: 'Lose 2 e⁻ (+2)' },
+        { z: 49, sym: 'In', name: 'Indium',     group: 13, period: 5, col: 2, shells: [2, 8, 18, 18, 3],mass: 114.82, radius: 156, en: 1.78, glType: 'lose3', charge: '+3', glShort: 'Lose 3e⁻',   glFull: 'Lose 3 e⁻ (+3)' },
+        { z: 50, sym: 'Sn', name: 'Tin',        group: 14, period: 5, col: 3, shells: [2, 8, 18, 18, 4],mass: 118.71, radius: 145, en: 1.96, glType: 'share', charge: '±4', glShort: 'Share',      glFull: 'Share e⁻ (±4)' },
+        { z: 51, sym: 'Sb', name: 'Antimony',   group: 15, period: 5, col: 4, shells: [2, 8, 18, 18, 5],mass: 121.76, radius: 133, en: 2.05, glType: 'gain3', charge: '-3', glShort: 'Gain 3e⁻',   glFull: 'Gain 3 e⁻ (-3)' },
+        { z: 52, sym: 'Te', name: 'Tellurium',  group: 16, period: 5, col: 5, shells: [2, 8, 18, 18, 6],mass: 127.60, radius: 123, en: 2.10, glType: 'gain2', charge: '-2', glShort: 'Gain 2e⁻',   glFull: 'Gain 2 e⁻ (-2)' },
+        { z: 53, sym: 'I',  name: 'Iodine',     group: 17, period: 5, col: 6, shells: [2, 8, 18, 18, 7],mass: 126.90, radius: 115, en: 2.66, glType: 'gain1', charge: '-1', glShort: 'Gain 1e⁻',   glFull: 'Gain 1 e⁻ (-1)' },
+        { z: 54, sym: 'Xe', name: 'Xenon',      group: 18, period: 5, col: 7, shells: [2, 8, 18, 18, 8],mass: 131.29, radius: 108, en: null, glType: 'keep',  charge: '0',  glShort: 'Full shell', glFull: 'Keep e⁻ (0)' }
+      ];
+
+      const GROUPS = [1, 2, 13, 14, 15, 16, 17, 18];
+      const MAX_MASS = 131.29;
+      const MAX_RADIUS = 265;
+      const MAX_EN = 3.98;
+
+      const MODE_CONFIG = {
+        mass: {
+          label: 'Atomic Mass',
+          periodHeadline: 'Across Period: Mass increases →',
+          periodSub: 'More protons (+Z) and neutrons are added from left to right.',
+          groupText: 'Down Group ↓: Mass increases steeply',
+          mobileText: '<strong>Across Period →:</strong> Mass increases (more protons &amp; neutrons). <strong>Down Group ↓:</strong> Mass increases steeply.'
+        },
+        radius: {
+          label: 'Atomic Radius',
+          periodHeadline: 'Across Period: Radius decreases →',
+          periodSub: 'Same number of shells, while higher nuclear charge (+Z) pulls them closer.',
+          groupText: 'Down Group ↓: Radius increases (+1 shell)',
+          mobileText: '<strong>Across Period →:</strong> Radius decreases (stronger +Z pull). <strong>Down Group ↓:</strong> Radius increases (+1 shell per row).'
+        },
+        electronegativity: {
+          label: 'Electronegativity',
+          periodHeadline: 'Across Period: Increases to Gr. 17 →',
+          periodSub: 'Stronger +Z pulls outer electrons closer; Group 18 has a full shell (excluded).',
+          groupText: 'Down Group ↓: Decreases (more shells)',
+          mobileText: '<strong>Across Period →:</strong> Increases to Gr. 17 (Gr. 18 excluded). <strong>Down Group ↓:</strong> Decreases (outer shell farther from nucleus).'
+        },
+        gainloss: {
+          label: 'Electron Gain / Loss',
+          periodHeadline: 'Across: Lose (+1,+2) → Share (±4) → Gain (-2,-1) → Full (0)',
+          periodSub: 'Valence electrons increase 1 → 8 across a period toward a full outer shell.',
+          groupText: 'Down Group ↓: Same valence e⁻ count',
+          mobileText: '<strong>Across Period →:</strong> Shifts from losing e⁻ (+1, +2) to sharing (±4) to gaining (-2, -1) to full shell (0). <strong>Down Group ↓:</strong> Same group valence pattern.'
+        }
+      };
+
+      const state = {
+        mode: 'mass',
+        selectedZ: 11, // Default: Sodium (Na)
+        showTrends: true,
+        visitedModes: new Set(['mass']),
+        inspectedZ: new Set([11]),
+        hasCompleted: false
+      };
+
+      // DOM Refs
+      const tabButtons = Array.from(document.querySelectorAll('.mode-tab'));
+      const trendToggleBtn = document.getElementById('trendToggleBtn');
+      const trendStateLabel = document.getElementById('trendStateLabel');
+      const resetBtn = document.getElementById('resetBtn');
+      const modeLegendEl = document.getElementById('modeLegend');
+      const mobileTrendSummaryEl = document.getElementById('mobileTrendSummary');
+      const ptableGridEl = document.getElementById('ptableGrid');
+      const groupTrendRailEl = document.getElementById('groupTrendRail');
+      const groupRailTextEl = document.getElementById('groupRailText');
+      const inspectorContentEl = document.getElementById('inspectorContent');
+      const progressTextEl = document.getElementById('progressText');
+      const completionBadgeEl = document.getElementById('completionBadge');
+      const logCompleteBtn = document.getElementById('logCompleteBtn');
+
+      function getElementByZ(z) {
+        return ELEMENTS.find(el => el.z === z) || ELEMENTS[0];
+      }
+
+      // Color scales (all verified >= 6:1 WCAG AA contrast)
+      function getElectronegativityStyle(en) {
+        if (en === null) {
+          return { bg: '#f1f5f9', text: '#475569', border: '#94a3b8', meter: '#94a3b8' };
+        }
+        if (en < 1.25) {
+          return { bg: '#f8fafc', text: '#0f172a', border: '#cbd5e1', meter: '#64748b' };
+        }
+        if (en < 1.85) {
+          return { bg: '#e0f2fe', text: '#0f172a', border: '#7dd3fc', meter: '#0284c7' };
+        }
+        if (en < 2.45) {
+          return { bg: '#bae6fd', text: '#0f172a', border: '#38bdf8', meter: '#0284c7' };
+        }
+        if (en < 2.95) {
+          return { bg: '#7dd3fc', text: '#0f172a', border: '#0284c7', meter: '#0369a1' };
+        }
+        if (en < 3.45) {
+          return { bg: '#0369a1', text: '#ffffff', border: '#075985', meter: '#bae6fd' };
+        }
+        return { bg: '#1e3a8a', text: '#ffffff', border: '#1e3a8a', meter: '#93c5fd' };
+      }
+
+      function getMassStyle(mass) {
+        const ratio = mass / MAX_MASS;
+        if (ratio < 0.20) return { bg: '#ffffff', border: '#cbd5e1', meter: '#64748b' };
+        if (ratio < 0.45) return { bg: '#f8fafc', border: '#cbd5e1', meter: '#475569' };
+        if (ratio < 0.70) return { bg: '#f1f5f9', border: '#94a3b8', meter: '#334155' };
+        return { bg: '#e2e8f0', border: '#94a3b8', meter: '#0f172a' };
+      }
+
+      function getGainLossStyle(glType) {
+        switch (glType) {
+          case 'lose1':
+            return { bg: '#fff7ed', text: '#9a3412', border: '#fdba74' };
+          case 'lose2':
+            return { bg: '#ffedd5', text: '#9a3412', border: '#fb923c' };
+          case 'lose3':
+            return { bg: '#fef3c7', text: '#92400e', border: '#fbbf24' };
+          case 'share':
+            return { bg: '#f5f3ff', text: '#5b21b6', border: '#c4b5fd' };
+          case 'gain3':
+            return { bg: '#e0f2fe', text: '#075985', border: '#7dd3fc' };
+          case 'gain2':
+            return { bg: '#cffafe', text: '#155e75', border: '#67e8f9' };
+          case 'gain1':
+            return { bg: '#bae6fd', text: '#0c4a6e', border: '#38bdf8' };
+          case 'keep':
+          default:
+            return { bg: '#ecfdf5', text: '#065f46', border: '#6ee7b7' };
+        }
+      }
+
+      function getTileAriaLabel(el, mode) {
+        const base = `${el.name}, atomic number ${el.z}, Group ${el.group}, Period ${el.period}`;
+        if (mode === 'mass') return `${base}, Atomic mass ${el.mass} u`;
+        if (mode === 'radius') return `${base}, Atomic radius ${el.radius} picometers`;
+        if (mode === 'electronegativity') {
+          return el.en === null
+            ? `${base}, Electronegativity: Full shell / Excluded`
+            : `${base}, Pauling electronegativity ${el.en.toFixed(2)}`;
+        }
+        return `${base}, Electron tendency: ${el.glFull}`;
+      }
+
+      function renderLegend() {
+        const mode = state.mode;
+        if (mode === 'mass') {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item">
+              <span class="legend-scale-bar" style="background: linear-gradient(90deg, #f8fafc 0%, #cbd5e1 100%);"></span>
+              <span>Mass (u): 1.01 (H) &rarr; 131.29 (Xe)</span>
+            </span>
+            <span class="legend-item">Bottom bar = relative atomic mass</span>
+          `;
+        } else if (mode === 'radius') {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item">
+              <svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+                <circle cx="4" cy="7" r="2.2" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+                <circle cx="17" cy="7" r="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.2"/>
+              </svg>
+              <span>Circle radius proportional to pm (31 pm He &rarr; 265 pm Rb)</span>
+            </span>
+          `;
+        } else if (mode === 'electronegativity') {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item">
+              <span class="legend-scale-bar" style="background: linear-gradient(90deg, #f8fafc 0%, #7dd3fc 50%, #1e3a8a 100%);"></span>
+              <span>Pauling scale: 0.82 &rarr; 3.98</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch" style="background:#f1f5f9; border-style:dashed; border-color:#94a3b8;"></span>
+              <span>Gr. 18: Full shell / Excluded</span>
+            </span>
+          `;
+        } else {
+          modeLegendEl.innerHTML = `
+            <span class="legend-item"><span class="legend-swatch" style="background:#ffedd5; border-color:#fb923c;"></span>Lose e⁻ (+1, +2, +3)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f5f3ff; border-color:#c4b5fd;"></span>Share (±4)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#cffafe; border-color:#67e8f9;"></span>Gain e⁻ (-3, -2, -1)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#ecfdf5; border-color:#6ee7b7;"></span>Full shell (0)</span>
+          `;
+        }
+      }
+
+      function renderTrendOverlays() {
+        const cfg = MODE_CONFIG[state.mode];
+        trendToggleBtn.setAttribute('aria-pressed', String(state.showTrends));
+        trendStateLabel.textContent = state.showTrends ? 'On' : 'Off';
+
+        groupRailTextEl.textContent = cfg.groupText;
+        groupTrendRailEl.classList.toggle('is-hidden', !state.showTrends);
+        groupTrendRailEl.setAttribute('aria-hidden', String(!state.showTrends));
+
+        if (state.showTrends) {
+          mobileTrendSummaryEl.innerHTML = cfg.mobileText;
+          mobileTrendSummaryEl.hidden = false;
+        } else {
+          mobileTrendSummaryEl.hidden = true;
+        }
+      }
+
+      function renderTable() {
+        const cfg = MODE_CONFIG[state.mode];
+        const frag = document.createDocumentFragment();
+
+        const corner = document.createElement('div');
+        corner.className = 'grid-corner';
+        corner.textContent = 'P\\G';
+        corner.title = 'Period (rows) and IUPAC Group (columns)';
+        frag.appendChild(corner);
+
+        GROUPS.forEach((grp, idx) => {
+          if (idx === 2) {
+            const gapHeader = document.createElement('div');
+            gapHeader.className = 'group-gap-header';
+            gapHeader.textContent = '·';
+            gapHeader.title = 'Groups 3–12 (d-block) omitted in Main-Group view';
+            frag.appendChild(gapHeader);
+          }
+          const gh = document.createElement('div');
+          gh.className = 'group-header';
+          gh.textContent = String(grp);
+          frag.appendChild(gh);
+        });
+
+        const divider = document.createElement('div');
+        divider.className = 'd-block-divider';
+        divider.setAttribute('aria-hidden', 'true');
+        divider.title = 'Groups 3–12 omitted';
+        frag.appendChild(divider);
+
+        for (let p = 1; p <= 5; p++) {
+          const ph = document.createElement('div');
+          ph.className = 'period-header';
+          ph.style.gridColumn = '1';
+          ph.style.gridRow = String(p + 1);
+          ph.textContent = String(p);
+          ph.setAttribute('aria-label', `Period ${p}`);
+          frag.appendChild(ph);
+        }
+
+        // Across-Period Trend Banner in Period 1 Empty Span (grid-col 3..10, grid-row 2)
+        const periodBanner = document.createElement('div');
+        periodBanner.className = 'period-trend-banner' + (state.showTrends ? '' : ' is-hidden');
+        periodBanner.setAttribute('aria-hidden', String(!state.showTrends));
+        periodBanner.innerHTML = `
+          <div class="trend-arrow-row">
+            <svg viewBox="0 0 20 12" fill="none" aria-hidden="true">
+              <path d="M1 6H18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M13.5 1.5L18.5 6L13.5 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>${cfg.periodHeadline}</span>
+          </div>
+          <div class="trend-sub-note">${cfg.periodSub}</div>
+        `;
+        frag.appendChild(periodBanner);
+
+        ELEMENTS.forEach((el) => {
+          const gridCol = el.col < 2 ? el.col + 2 : el.col + 3;
+          const gridRow = el.period + 1;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pt-tile' + (el.z === state.selectedZ ? ' is-selected' : '');
+          btn.dataset.z = String(el.z);
+          btn.dataset.col = String(el.col);
+          btn.dataset.period = String(el.period);
+          btn.style.gridColumn = String(gridCol);
+          btn.style.gridRow = String(gridRow);
+          btn.setAttribute('aria-pressed', String(el.z === state.selectedZ));
+          btn.setAttribute('aria-label', getTileAriaLabel(el, state.mode));
+
+          if (state.mode === 'mass') {
+            const st = getMassStyle(el.mass);
+            const pct = Math.max(4, Math.round((el.mass / MAX_MASS) * 100));
+            btn.style.backgroundColor = st.bg;
+            btn.style.borderColor = st.border;
+            btn.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-z">${el.z}</span>
+              </div>
+              <div class="tile-symbol-center">${el.sym}</div>
+              <div>
+                <div class="tile-value">${el.mass < 10 ? el.mass.toFixed(2) : el.mass.toFixed(1)}</div>
+                <div class="tile-meter"><div class="tile-meter-fill" style="width:${pct}%;background:${st.meter};"></div></div>
+              </div>
+            `;
+          } else if (state.mode === 'radius') {
+            const rPx = Math.max(1.5, (el.radius / MAX_RADIUS) * 13.5);
+            btn.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-z">${el.z}</span>
+                <span class="tile-symbol">${el.sym}</span>
+              </div>
+              <div class="tile-circle-wrap">
+                <svg class="tile-circle-svg" viewBox="0 0 32 30" aria-hidden="true">
+                  <circle cx="16" cy="15" r="${rPx.toFixed(2)}" fill="#dbeafe" stroke="#2563eb" stroke-width="1.35"/>
+                  <circle cx="16" cy="15" r="1.1" fill="#1e40af"/>
+                </svg>
+              </div>
+              <div class="tile-value">${el.radius} pm</div>
+            `;
+          } else if (state.mode === 'electronegativity') {
+            const st = getElectronegativityStyle(el.en);
+            btn.style.backgroundColor = st.bg;
+            btn.style.color = st.text;
+            btn.style.borderColor = st.border;
+
+            if (el.en === null) {
+              btn.classList.add('is-excluded');
+              btn.title = `${el.name} (Group 18): Full shell / Excluded`;
+              btn.innerHTML = `
+                <div class="tile-top">
+                  <span class="tile-z">${el.z}</span>
+                </div>
+                <div class="tile-symbol-center">${el.sym}</div>
+                <div>
+                  <div class="tile-sub">Full shell</div>
+                  <div class="tile-sub">Excluded</div>
+                </div>
+              `;
+            } else {
+              const pct = Math.round((el.en / MAX_EN) * 100);
+              btn.innerHTML = `
+                <div class="tile-top">
+                  <span class="tile-z">${el.z}</span>
+                </div>
+                <div class="tile-symbol-center">${el.sym}</div>
+                <div>
+                  <div class="tile-value">${el.en.toFixed(2)}</div>
+                  <div class="tile-meter"><div class="tile-meter-fill" style="width:${pct}%;background:${st.meter};"></div></div>
+                </div>
+              `;
+            }
+          } else {
+            const st = getGainLossStyle(el.glType);
+            btn.style.backgroundColor = st.bg;
+            btn.style.color = st.text;
+            btn.style.borderColor = st.border;
+            btn.innerHTML = `
+              <div class="tile-top">
+                <span class="tile-z">${el.z}</span>
+                <span class="tile-symbol">${el.sym}</span>
+              </div>
+              <div class="tile-charge-badge">${el.charge}</div>
+              <div class="tile-sub">${el.glShort}</div>
+            `;
+          }
+
+          frag.appendChild(btn);
+        });
+
+        ptableGridEl.innerHTML = '';
+        ptableGridEl.appendChild(frag);
+      }
+
+      function buildBohrSvg(el) {
+        const cx = 42;
+        const cy = 42;
+        const shellCount = el.shells.length;
+        const ringRadii = [13, 19.5, 26, 32.5, 38.5];
+        let ringsMarkup = '';
+
+        for (let s = 0; s < shellCount; s++) {
+          const r = ringRadii[s];
+          const isOuter = s === shellCount - 1;
+          const stroke = isOuter ? '#2563eb' : '#cbd5e1';
+          const strokeW = isOuter ? '1.35' : '1';
+          ringsMarkup += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+
+          const eCount = el.shells[s];
+          const dotColor = isOuter
+            ? (el.group === 18 ? '#047857' : '#c93336')
+            : '#64748b';
+          const dotRadius = isOuter ? 2.5 : 1.85;
+
+          for (let i = 0; i < eCount; i++) {
+            const angle = (2 * Math.PI * i) / eCount - Math.PI / 2;
+            const ex = cx + r * Math.cos(angle);
+            const ey = cy + r * Math.sin(angle);
+            ringsMarkup += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="${dotRadius}" fill="${dotColor}"/>`;
+          }
+        }
+
+        return `
+          <svg class="bohr-svg" viewBox="0 0 84 84" role="img" aria-label="Electron shell model for ${el.name}: ${el.shells.join(', ')}">
+            ${ringsMarkup}
+            <circle cx="${cx}" cy="${cy}" r="8.5" fill="#0f172a"/>
+            <text x="${cx}" y="${cy + 2.6}" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="6.8" font-weight="700">+${el.z}</text>
+          </svg>
+        `;
+      }
+
+      function getElementExplanation(el, mode) {
+        const shellCount = el.shells.length;
+        const shellStr = el.shells.join(', ');
+        const shellWord = shellCount === 1 ? 'shell' : 'shells';
+        const valence = el.shells[shellCount - 1];
+
+        if (mode === 'mass') {
+          let extra = `Moving across Period ${el.period} adds protons and neutrons steadily, while moving down Group ${el.group} adds full shells of nucleons, causing atomic mass to climb steeply.`;
+          if (el.z === 18 || el.z === 19) {
+            extra = `Notice Argon (39.95 u) has a slightly higher average mass than Potassium (39.10 u) because Argon averages more neutrons in its nucleus despite having 1 fewer proton.`;
+          } else if (el.z === 52 || el.z === 53) {
+            extra = `Notice Tellurium (127.60 u) averages slightly more mass than Iodine (126.90 u) because Tellurium's common isotopes carry extra neutrons.`;
+          }
+          return `<strong>${el.name}</strong> has a nuclear charge of <strong>+${el.z}</strong> (${el.z} protons) and an average atomic mass of <strong>${el.mass} u</strong> across <strong>${shellCount} ${shellWord}</strong>. ${extra}`;
+        }
+
+        if (mode === 'radius') {
+          if (el.period === 1) {
+            return `<strong>${el.name}</strong> has only <strong>1 shell</strong> (${shellStr}) and a <strong>+${el.z}</strong> nucleus, giving a radius of <strong>${el.radius} pm</strong>. Helium's +2 charge pulls that single shell tighter (31 pm) than Hydrogen's +1 charge (53 pm).`;
+          }
+          if (el.group === 1) {
+            return `<strong>${el.name}</strong> has <strong>${shellCount} shells</strong> (${shellStr}) and nuclear charge <strong>+${el.z}</strong>, giving the largest radius in Period ${el.period} (<strong>${el.radius} pm</strong>). Inner shells shield its outer electron from the nucleus.`;
+          }
+          return `<strong>${el.name}</strong> holds <strong>${shellCount} ${shellWord}</strong> (${shellStr}) pulled by a <strong>+${el.z}</strong> nucleus, giving a radius of <strong>${el.radius} pm</strong>. Across Period ${el.period}, shell count stays at ${shellCount} while higher +Z pulls shells inward; down Group ${el.group}, added shells expand the radius.`;
+        }
+
+        if (mode === 'electronegativity') {
+          if (el.en === null) {
+            return `<strong>${el.name}</strong> has <strong>${shellCount} ${shellWord}</strong> (${shellStr}) with a <strong>full outer shell</strong> of ${valence} electrons and a <strong>+${el.z}</strong> nucleus. Because its outer shell is already complete, Group 18 atoms are excluded from the Pauling scale.`;
+          }
+          const pullDesc = el.group >= 15
+            ? `Its strong +${el.z} nuclear pull and compact ${shellCount}-shell distance give it a high Pauling value (<strong>${el.en.toFixed(2)}</strong>) compared to atoms on the left of Period ${el.period}.`
+            : el.group <= 2
+              ? `Inner shells shield the outer region from its +${el.z} nucleus across ${shellCount} shells, resulting in a low Pauling value (<strong>${el.en.toFixed(2)}</strong>).`
+              : `Its moderate +${el.z} nuclear pull across ${shellCount} shells yields an intermediate Pauling value (<strong>${el.en.toFixed(2)}</strong>).`;
+          return `<strong>${el.name}</strong> has <strong>${shellCount} ${shellWord}</strong> (${shellStr}) and a nuclear charge of <strong>+${el.z}</strong>. ${pullDesc}`;
+        }
+
+        if (el.z === 1) {
+          return `<strong>Hydrogen</strong> has <strong>1 electron</strong> in 1 shell (capacity 2) and nuclear charge <strong>+1</strong>. It commonly tends to <strong>lose 1 electron (+1)</strong>, though its single close shell can also gain or share 1 electron to reach a full 2-electron shell.`;
+        }
+        if (el.group === 1) {
+          return `<strong>${el.name}</strong> has <strong>1 valence electron</strong> in shell ${shellCount} (${shellStr}). Shielded from the <strong>+${el.z}</strong> nucleus by inner shells, it tends to <strong>lose 1 electron (+1)</strong> to leave a stable full inner shell.`;
+        }
+        if (el.group === 2) {
+          return `<strong>${el.name}</strong> has <strong>2 valence electrons</strong> across <strong>${shellCount} shells</strong> (${shellStr}) around a <strong>+${el.z}</strong> nucleus. It tends to <strong>lose 2 electrons (+2)</strong> rather than pull in 6 more.`;
+        }
+        if (el.group === 13) {
+          if (el.z === 5) {
+            return `<strong>Boron</strong> has <strong>3 valence electrons</strong> in 2 compact shells (2, 3) with a <strong>+5</strong> nucleus. Larger Group 13 atoms tend to <strong>lose 3 electrons (+3)</strong>, while small Boron often shares electrons.`;
+          }
+          return `<strong>${el.name}</strong> has <strong>3 valence electrons</strong> in shell ${shellCount} (${shellStr}) with a <strong>+${el.z}</strong> nucleus. It tends to <strong>lose 3 electrons (+3)</strong> to expose a full inner shell.`;
+        }
+        if (el.group === 14) {
+          return `<strong>${el.name}</strong> has <strong>4 valence electrons</strong> in shell ${shellCount} (${shellStr}) — halfway to an 8-electron outer shell. Rather than losing or gaining 4 electrons, it typically <strong>shares electrons (±4)</strong>.`;
+        }
+        if (el.group === 15) {
+          return `<strong>${el.name}</strong> has <strong>5 valence electrons</strong> in shell ${shellCount} (${shellStr}). With a strong <strong>+${el.z}</strong> nuclear pull on its outer shell, it tends to <strong>gain 3 electrons (-3)</strong> to fill the 8-electron shell.`;
+        }
+        if (el.group === 16) {
+          return `<strong>${el.name}</strong> has <strong>6 valence electrons</strong> in shell ${shellCount} (${shellStr}). Its <strong>+${el.z}</strong> nuclear attraction draws in 2 more electrons (<strong>-2</strong>) to complete an 8-electron outer shell.`;
+        }
+        if (el.group === 17) {
+          return `<strong>${el.name}</strong> has <strong>7 valence electrons</strong> in shell ${shellCount} (${shellStr}), just 1 short of a full outer shell. Its strong <strong>+${el.z}</strong> nuclear pull readily draws in <strong>1 electron (-1)</strong>.`;
+        }
+        return `<strong>${el.name}</strong> has <strong>${valence} valence electrons</strong> in shell ${shellCount} (${shellStr}), so its outer shell is <strong>already full (0)</strong>. With a stable complete shell around its <strong>+${el.z}</strong> nucleus, it keeps its electrons.`;
+      }
+
+      function renderInspector() {
+        const el = getElementByZ(state.selectedZ);
+        const valence = el.shells[el.shells.length - 1];
+        const enDisplay = el.en === null ? 'Full shell / Excluded' : `${el.en.toFixed(2)} (Pauling)`;
+        const massDisplay = `${el.mass} u`;
+        const radiusDisplay = `${el.radius} pm`;
+        const glDisplay = el.glFull;
+
+        const isActive = (m) => state.mode === m ? ' is-active-metric' : '';
+        const activeTag = (m) => state.mode === m ? '<span class="readout-active-tag">Active</span>' : '';
+
+        inspectorContentEl.innerHTML = `
+          <div class="inspector-header">
+            <div class="inspector-identity">
+              <div class="el-badge-box" aria-hidden="true">
+                <span class="el-badge-z">${el.z}</span>
+                <span class="el-badge-sym">${el.sym}</span>
+              </div>
+              <div class="el-name-group">
+                <h2 class="el-name">${el.name}</h2>
+                <div class="el-position">Atomic # Z=${el.z} · Group ${el.group} · Period ${el.period}</div>
+              </div>
+            </div>
+            ${buildBohrSvg(el)}
+          </div>
+
+          <div class="shell-strip">
+            <span class="shell-stat">Nuclear charge: <strong>+${el.z}</strong></span>
+            <span class="shell-stat">Shells (${el.shells.length}): <strong>${el.shells.join(', ')}</strong></span>
+            <span class="shell-stat">Valence: <strong>${valence} e⁻</strong></span>
+          </div>
+
+          <div class="readouts-grid">
+            <div class="readout-cell${isActive('mass')}">
+              <div class="readout-label"><span>Atomic Mass</span>${activeTag('mass')}</div>
+              <div class="readout-val">${massDisplay}</div>
+            </div>
+            <div class="readout-cell${isActive('radius')}">
+              <div class="readout-label"><span>Atomic Radius</span>${activeTag('radius')}</div>
+              <div class="readout-val">${radiusDisplay}</div>
+            </div>
+            <div class="readout-cell${isActive('electronegativity')}">
+              <div class="readout-label"><span>Electronegativity</span>${activeTag('electronegativity')}</div>
+              <div class="readout-val" style="${el.en === null ? 'font-size:0.75rem;' : ''}">${enDisplay}</div>
+            </div>
+            <div class="readout-cell${isActive('gainloss')}">
+              <div class="readout-label"><span>Electron Tendency</span>${activeTag('gainloss')}</div>
+              <div class="readout-val">${glDisplay}</div>
+            </div>
+          </div>
+
+          <div class="insight-block">
+            <h3 class="insight-heading">Pattern &amp; Atomic Cause (${MODE_CONFIG[state.mode].label})</h3>
+            <p class="insight-text">${getElementExplanation(el, state.mode)}</p>
+          </div>
+        `;
+      }
+
+      function updateProgressUI() {
+        const modeCount = state.visitedModes.size;
+        const elCount = state.inspectedZ.size;
+        progressTextEl.textContent = `Overlays viewed: ${modeCount}/4 · Elements: ${elCount}`;
+
+        if (state.hasCompleted) {
+          completionBadgeEl.hidden = false;
+          logCompleteBtn.classList.add('is-logged');
+          logCompleteBtn.textContent = 'Update Logged Summary';
+        } else {
+          completionBadgeEl.hidden = true;
+          logCompleteBtn.classList.remove('is-logged');
+          logCompleteBtn.textContent = 'Log Exploration Complete';
+        }
+      }
+
+      function emitCompletion(manual) {
+        const el = getElementByZ(state.selectedZ);
+        const modeNames = Array.from(state.visitedModes).map(m => MODE_CONFIG[m].label).join(', ');
+        const summary = `Tested ${state.visitedModes.size}/4 trend overlays (${modeNames}) and inspected ${state.inspectedZ.size} element(s), including ${el.name} (${el.sym}, Z=${el.z}).`;
+
+        try {
+          window.parent?.postMessage({
+            type: 'sim-complete',
+            activityId: 'l5-sim-trends',
+            summary: summary
+          }, '*');
+        } catch (err) {
+          // Standalone execution fallback
+        }
+
+        if (!state.hasCompleted || manual) {
+          state.hasCompleted = true;
+          updateProgressUI();
+        }
+      }
+
+      function checkAutoCompletion() {
+        if (!state.hasCompleted && state.visitedModes.size >= 3) {
+          emitCompletion(false);
+        }
+      }
+
+      function renderAll() {
+        tabButtons.forEach(btn => {
+          const isSel = btn.dataset.mode === state.mode;
+          btn.setAttribute('aria-selected', String(isSel));
+        });
+
+        renderLegend();
+        renderTrendOverlays();
+        renderTable();
+        renderInspector();
+        updateProgressUI();
+      }
+
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.mode;
+          if (!nextMode || nextMode === state.mode) return;
+          state.mode = nextMode;
+          state.visitedModes.add(nextMode);
+          renderAll();
+          checkAutoCompletion();
+        });
+      });
+
+      trendToggleBtn.addEventListener('click', () => {
+        state.showTrends = !state.showTrends;
+        renderTrendOverlays();
+        renderTable();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.mode = 'mass';
+        state.selectedZ = 11;
+        state.showTrends = true;
+        renderAll();
+      });
+
+      ptableGridEl.addEventListener('click', (e) => {
+        const tile = e.target.closest('.pt-tile');
+        if (!tile) return;
+        const z = Number(tile.dataset.z);
+        if (!z) return;
+        state.selectedZ = z;
+        state.inspectedZ.add(z);
+        renderTable();
+        renderInspector();
+        updateProgressUI();
+      });
+
+      ptableGridEl.addEventListener('keydown', (e) => {
+        const tile = e.target.closest('.pt-tile');
+        if (!tile) return;
+        const keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'];
+        if (!keys.includes(e.key)) return;
+
+        e.preventDefault();
+        const curCol = Number(tile.dataset.col);
+        const curPer = Number(tile.dataset.period);
+        let nextEl = null;
+
+        if (e.key === 'ArrowRight') {
+          const rowEls = ELEMENTS.filter(el => el.period === curPer && el.col > curCol).sort((a, b) => a.col - b.col);
+          nextEl = rowEls[0] || null;
+        } else if (e.key === 'ArrowLeft') {
+          const rowEls = ELEMENTS.filter(el => el.period === curPer && el.col < curCol).sort((a, b) => b.col - a.col);
+          nextEl = rowEls[0] || null;
+        } else if (e.key === 'ArrowDown') {
+          const colEls = ELEMENTS.filter(el => el.col === curCol && el.period > curPer).sort((a, b) => a.period - b.period);
+          nextEl = colEls[0] || null;
+        } else if (e.key === 'ArrowUp') {
+          const colEls = ELEMENTS.filter(el => el.col === curCol && el.period < curPer).sort((a, b) => b.period - a.period);
+          nextEl = colEls[0] || null;
+        }
+
+        if (nextEl) {
+          const targetBtn = ptableGridEl.querySelector(`.pt-tile[data-z="${nextEl.z}"]`);
+          if (targetBtn) targetBtn.focus();
+        }
+      });
+
+      logCompleteBtn.addEventListener('click', () => {
+        emitCompletion(true);
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,8 +1,21 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const simsDir = path.resolve(__dirname, 'elements-and-compounds/sims');
+const simInputs = fs.existsSync(simsDir)
+  ? Object.fromEntries(
+      fs
+        .readdirSync(simsDir)
+        .filter((file) => file.endsWith('.html'))
+        .map((file) => [
+          `sim_${file.replace(/\.html$/, '').replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+          path.resolve(simsDir, file),
+        ])
+    )
+  : {};
 
 export default defineConfig({
   base: './',
@@ -12,13 +25,21 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
         unitHub: path.resolve(__dirname, 'elements-and-compounds/index.html'),
         lesson1: path.resolve(__dirname, 'elements-and-compounds/lesson-1.html'),
+        lesson1Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-1-plan.html'),
         lesson2: path.resolve(__dirname, 'elements-and-compounds/lesson-2.html'),
+        lesson2Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-2-plan.html'),
         lesson2Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-2-worksheet.html'),
         lesson3: path.resolve(__dirname, 'elements-and-compounds/lesson-3.html'),
+        lesson3Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-3-plan.html'),
+        lesson3Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-3-worksheet.html'),
         lesson4: path.resolve(__dirname, 'elements-and-compounds/lesson-4.html'),
         lesson5: path.resolve(__dirname, 'elements-and-compounds/lesson-5.html'),
         lesson6: path.resolve(__dirname, 'elements-and-compounds/lesson-6.html'),
         lesson7: path.resolve(__dirname, 'elements-and-compounds/lesson-7.html'),
+        lesson8: path.resolve(__dirname, 'elements-and-compounds/lesson-8.html'),
+        lessonTemplate: path.resolve(__dirname, 'elements-and-compounds/lesson-template.html'),
+        lessonTemplatePlan: path.resolve(__dirname, 'elements-and-compounds/lesson-template-plan.html'),
+        ...simInputs,
       },
     },
   },

@@ -1,0 +1,1731 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group &amp; Period Electron Shell Explorer</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --surface-card: #ffffff;
+      --surface-tray: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #374151;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent-primary: #c93336;
+      --accent-primary-hover: #ad2629;
+      --accent-primary-tint: #fef2f2;
+      --accent-success: #047857;
+      --accent-success-tint: #ecfdf5;
+      --accent-valence: #b45309;
+      --accent-valence-tint: #fffbeb;
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--text-heading);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-shell {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 34px;
+      flex-wrap: wrap;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.015em;
+    }
+
+    .app-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .checkpoint-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--surface-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-pill.done {
+      background: var(--accent-success-tint);
+      border-color: var(--accent-success);
+      color: var(--accent-success);
+    }
+
+    .status-pill svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Two-Zone Main Layout (65% Left / 35% Right) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .panel-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Left Interactive Stage */
+    .stage-panel {
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    .stage-top {
+      display: grid;
+      grid-template-columns: minmax(348px, 1.48fr) minmax(210px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    /* Periodic Table Area */
+    .pt-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .section-label {
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: 0.01em;
+    }
+
+    .section-note {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .pt-grid {
+      display: grid;
+      grid-template-columns: 22px repeat(2, minmax(40px, 1fr)) 10px repeat(6, minmax(40px, 1fr));
+      gap: 3px;
+      align-items: center;
+    }
+
+    .pt-col-head {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 2px 0;
+      border-radius: 4px;
+    }
+
+    .pt-col-head.is-highlighted {
+      color: var(--accent-primary);
+      background: var(--accent-primary-tint);
+      font-weight: 700;
+    }
+
+    .pt-row-head {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 2px;
+      border-radius: 4px;
+    }
+
+    .pt-row-head.is-highlighted {
+      color: var(--accent-primary);
+      background: var(--accent-primary-tint);
+      font-weight: 700;
+    }
+
+    .pt-dblock-gap {
+      grid-column: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pt-p1-spacer {
+      grid-column: 3 / 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      background: var(--surface-tray);
+      border-radius: var(--radius-sm);
+      height: 28px;
+      padding: 0 6px;
+      text-align: center;
+    }
+
+    .el-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      min-height: 42px;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-card);
+      color: var(--text-heading);
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .el-tile:hover {
+      background: var(--surface-tray);
+      border-color: var(--text-heading);
+    }
+
+    .el-tile.is-dimmed {
+      background: var(--bg-canvas);
+      border-color: var(--border-hairline);
+      color: var(--text-muted);
+    }
+
+    .el-tile.is-dimmed:hover {
+      background: var(--surface-tray);
+      color: var(--text-heading);
+      border-color: var(--border-strong);
+    }
+
+    .el-tile.is-band {
+      background: var(--accent-primary-tint);
+      border-color: var(--accent-primary);
+      color: var(--text-heading);
+    }
+
+    .el-tile.is-selected {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary-hover);
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(201, 51, 54, 0.2);
+    }
+
+    .el-z {
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      line-height: 1;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .el-sym {
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .el-p-tag {
+      display: none;
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    /* Hero Bohr Visualizer */
+    .hero-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 7px 8px;
+      min-width: 0;
+    }
+
+    .hero-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .hero-name {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      color: var(--text-heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-z {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      flex-shrink: 0;
+    }
+
+    .hero-svg-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      flex: 1;
+    }
+
+    #heroBohrSvg {
+      width: 186px;
+      height: 186px;
+      max-width: 100%;
+      display: block;
+    }
+
+    .hero-foot {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 20px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .hero-foot.valence-on {
+      color: var(--accent-valence);
+    }
+
+    /* Bottom Comparison Strip */
+    .compare-section {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .compare-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .compare-title {
+      font-family: var(--font-heading);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    .compare-rule {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--accent-primary);
+    }
+
+    .compare-grid {
+      display: grid;
+      gap: 5px;
+    }
+
+    .compare-grid.few {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .compare-grid.many {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+
+    .mini-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 4px;
+      min-height: 108px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-card);
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .mini-card:hover {
+      background: var(--surface-tray);
+      border-color: var(--text-heading);
+    }
+
+    .mini-card.is-selected {
+      background: var(--accent-primary-tint);
+      border-color: var(--accent-primary);
+      box-shadow: inset 0 0 0 1px var(--accent-primary);
+    }
+
+    .mini-top {
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 2px;
+      font-size: 0.7rem;
+    }
+
+    .mini-sym {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    .mini-coord {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    .mini-svg {
+      width: 54px;
+      height: 54px;
+      display: block;
+    }
+
+    .mini-metric {
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .mini-shells {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Right Controls & Readout Panel */
+    .control-panel {
+      gap: 9px;
+      justify-content: space-between;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .block-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .segmented-tray {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      background: var(--surface-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .mode-btn {
+      min-height: 40px;
+      padding: 5px 8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-body);
+      line-height: 1.2;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .mode-btn:hover:not(.is-active) {
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--text-heading);
+    }
+
+    .mode-btn.is-active {
+      background: var(--accent-primary);
+      color: #ffffff;
+      border-color: var(--accent-primary-hover);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr 0.85fr;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 4px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-card);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-heading);
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--surface-tray);
+    }
+
+    .tool-btn.valence-active {
+      background: var(--accent-valence-tint);
+      border-color: var(--accent-valence);
+      color: var(--accent-valence);
+    }
+
+    .tool-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Live Readout Section */
+    .readout-section {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .element-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .element-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nucleus-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      color: #ffffff;
+      font-family: var(--font-heading);
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .element-full-name {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.15;
+    }
+
+    .element-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .coord-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .coord-cell {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .coord-cell.active-axis {
+      background: var(--accent-primary-tint);
+      border-color: var(--accent-primary);
+    }
+
+    .coord-k {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .coord-v {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    .coord-sub {
+      font-size: 0.72rem;
+      color: var(--text-body);
+      font-weight: 500;
+    }
+
+    /* Shell Distribution Display */
+    .shell-readout {
+      background: var(--surface-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .shell-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .shell-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .shell-sequence {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .shell-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-heading);
+    }
+
+    .shell-pill.is-valence {
+      border-color: var(--accent-valence);
+      background: var(--accent-valence-tint);
+      color: var(--accent-valence);
+      font-weight: 700;
+    }
+
+    /* Pattern Insight Box */
+    .insight-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      line-height: 1.42;
+      color: var(--text-body);
+    }
+
+    .insight-box strong {
+      color: var(--text-heading);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-top {
+        grid-template-columns: minmax(320px, 1.35fr) minmax(200px, 1fr);
+      }
+
+      .compare-grid.many {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .stage-top {
+        grid-template-columns: 1fr;
+      }
+
+      #heroBohrSvg {
+        width: 210px;
+        height: 210px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app-shell {
+        padding: 6px;
+        gap: 8px;
+      }
+
+      .panel-card {
+        padding: 8px;
+      }
+
+      .app-title {
+        font-size: 1rem;
+      }
+
+      .pt-grid {
+        grid-template-columns: repeat(2, minmax(40px, 1fr)) 4px repeat(6, minmax(40px, 1fr));
+        gap: 2px;
+      }
+
+      .pt-row-head {
+        display: none;
+      }
+
+      .pt-dblock-gap {
+        grid-column: 3;
+      }
+
+      .pt-p1-spacer {
+        grid-column: 2 / 9;
+        font-size: 0.62rem;
+      }
+
+      .el-tile {
+        min-height: 44px;
+      }
+
+      .el-p-tag {
+        display: block;
+      }
+
+      .compare-grid.few {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .compare-grid.many {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .mini-card {
+        min-height: 100px;
+        padding: 4px 2px;
+      }
+
+      .action-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .action-row #btnValence {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-group">
+        <h1 class="app-title">Group &amp; Period Electron Shell Explorer</h1>
+        <span class="app-subtitle">Main-Group Elements · Groups 1–2, 13–18 · Periods 1–4</span>
+      </div>
+      <div class="checkpoint-strip" aria-live="polite">
+        <span id="pillGroup" class="status-pill">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>Group compared</span>
+        </span>
+        <span id="pillPeriod" class="status-pill">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>Period compared</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEFT 65% INTERACTIVE STAGE -->
+      <section class="panel-card stage-panel" aria-label="Interactive Periodic Table and Bohr Model Stage">
+        <div class="stage-top">
+          <!-- Clickable Main-Group Periodic Table -->
+          <div class="pt-section">
+            <div class="section-bar">
+              <span class="section-label">Main-Group Periodic Table</span>
+              <span class="section-note">Select any element</span>
+            </div>
+            <div id="periodicTable" class="pt-grid" role="grid" aria-label="Main-group elements, Groups 1 to 2 and 13 to 18, Periods 1 to 4"></div>
+          </div>
+
+          <!-- Live Hero Bohr Atom -->
+          <div class="hero-section">
+            <div class="hero-head">
+              <span id="heroName" class="hero-name">Sodium (Na)</span>
+              <span id="heroZ" class="hero-z mono">Z = 11</span>
+            </div>
+            <div class="hero-svg-wrap">
+              <svg id="heroBohrSvg" viewBox="0 0 240 240" role="img" aria-label="Bohr electron shell diagram"></svg>
+            </div>
+            <div id="heroFoot" class="hero-foot">3 occupied shells · 1 outer electron</div>
+          </div>
+        </div>
+
+        <!-- Group / Period Comparison Strip -->
+        <div class="compare-section">
+          <div class="compare-header">
+            <span id="compareTitle" class="compare-title">Group 1 (Column) Comparison</span>
+            <span id="compareRule" class="compare-rule">Every atom shares 1 outer (valence) electron</span>
+          </div>
+          <div id="compareGrid" class="compare-grid few" aria-label="Highlighted Group or Period comparison atoms"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT 35% CONTROLS & LIVE READOUTS -->
+      <aside class="panel-card control-panel" aria-label="Simulation Controls and Live Readouts">
+        <div class="control-block">
+          <span class="block-label">Highlight Mode</span>
+          <div class="segmented-tray" role="group" aria-label="Highlight mode toggle">
+            <button type="button" id="btnModeGroup" class="mode-btn is-active" aria-pressed="true">
+              Highlight Column (Group)
+            </button>
+            <button type="button" id="btnModePeriod" class="mode-btn" aria-pressed="false">
+              Highlight Row (Period)
+            </button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="btnValence" class="tool-btn" aria-pressed="false">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="8" cy="2" r="2" fill="currentColor"/>
+            </svg>
+            <span id="btnValenceLabel">Highlight Valence e⁻</span>
+          </button>
+
+          <button type="button" id="btnPlayPause" class="tool-btn" aria-pressed="true">
+            <svg id="iconPlayPause" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="4" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>
+              <rect x="9.2" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>
+            </svg>
+            <span id="btnPlayLabel">Pause</span>
+          </button>
+
+          <button type="button" id="btnReset" class="tool-btn">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8a5 5 0 1 0 1.4-3.5L3 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 2.8V6h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div class="readout-section">
+          <div class="element-banner">
+            <div class="element-title-wrap">
+              <span id="badgeSymbol" class="nucleus-badge">Na</span>
+              <div>
+                <div id="readoutName" class="element-full-name">Sodium</div>
+                <div id="readoutZ" class="element-sub">Atomic Number Z = 11 · 11 e⁻</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="coord-grid">
+            <div id="coordGroupCell" class="coord-cell active-axis">
+              <span class="coord-k">Group (Column)</span>
+              <span id="readoutGroup" class="coord-v">Group 1</span>
+              <span id="readoutValence" class="coord-sub">1 valence e⁻</span>
+            </div>
+            <div id="coordPeriodCell" class="coord-cell">
+              <span class="coord-k">Period (Row)</span>
+              <span id="readoutPeriod" class="coord-v">Period 3</span>
+              <span id="readoutShellCount" class="coord-sub">3 occupied shells</span>
+            </div>
+          </div>
+
+          <div class="shell-readout">
+            <div class="shell-top">
+              <span class="shell-label">Bohr Shell Distribution</span>
+              <span id="readoutShellSeq" class="shell-sequence">2, 8, 1</span>
+            </div>
+            <div id="readoutShellPills" class="shell-pills"></div>
+          </div>
+        </div>
+
+        <div id="insightBox" class="insight-box" aria-live="polite"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const GROUPS = [1, 2, 13, 14, 15, 16, 17, 18];
+      const PERIODS = [1, 2, 3, 4];
+
+      // Main-group elements (Groups 1-2, 13-18; Periods 1-4) with exact Bohr shell counts
+      const ELEMENTS = [
+        { z: 1,  sym: 'H',  name: 'Hydrogen',   group: 1,  period: 1, shells: [1] },
+        { z: 2,  sym: 'He', name: 'Helium',     group: 18, period: 1, shells: [2] },
+
+        { z: 3,  sym: 'Li', name: 'Lithium',    group: 1,  period: 2, shells: [2, 1] },
+        { z: 4,  sym: 'Be', name: 'Beryllium',  group: 2,  period: 2, shells: [2, 2] },
+        { z: 5,  sym: 'B',  name: 'Boron',      group: 13, period: 2, shells: [2, 3] },
+        { z: 6,  sym: 'C',  name: 'Carbon',     group: 14, period: 2, shells: [2, 4] },
+        { z: 7,  sym: 'N',  name: 'Nitrogen',   group: 15, period: 2, shells: [2, 5] },
+        { z: 8,  sym: 'O',  name: 'Oxygen',     group: 16, period: 2, shells: [2, 6] },
+        { z: 9,  sym: 'F',  name: 'Fluorine',   group: 17, period: 2, shells: [2, 7] },
+        { z: 10, sym: 'Ne', name: 'Neon',       group: 18, period: 2, shells: [2, 8] },
+
+        { z: 11, sym: 'Na', name: 'Sodium',     group: 1,  period: 3, shells: [2, 8, 1] },
+        { z: 12, sym: 'Mg', name: 'Magnesium',  group: 2,  period: 3, shells: [2, 8, 2] },
+        { z: 13, sym: 'Al', name: 'Aluminum',   group: 13, period: 3, shells: [2, 8, 3] },
+        { z: 14, sym: 'Si', name: 'Silicon',    group: 14, period: 3, shells: [2, 8, 4] },
+        { z: 15, sym: 'P',  name: 'Phosphorus', group: 15, period: 3, shells: [2, 8, 5] },
+        { z: 16, sym: 'S',  name: 'Sulfur',     group: 16, period: 3, shells: [2, 8, 6] },
+        { z: 17, sym: 'Cl', name: 'Chlorine',   group: 17, period: 3, shells: [2, 8, 7] },
+        { z: 18, sym: 'Ar', name: 'Argon',      group: 18, period: 3, shells: [2, 8, 8] },
+
+        { z: 19, sym: 'K',  name: 'Potassium',  group: 1,  period: 4, shells: [2, 8, 8, 1] },
+        { z: 20, sym: 'Ca', name: 'Calcium',    group: 2,  period: 4, shells: [2, 8, 8, 2] },
+        { z: 31, sym: 'Ga', name: 'Gallium',    group: 13, period: 4, shells: [2, 8, 18, 3] },
+        { z: 32, sym: 'Ge', name: 'Germanium',  group: 14, period: 4, shells: [2, 8, 18, 4] },
+        { z: 33, sym: 'As', name: 'Arsenic',    group: 15, period: 4, shells: [2, 8, 18, 5] },
+        { z: 34, sym: 'Se', name: 'Selenium',   group: 16, period: 4, shells: [2, 8, 18, 6] },
+        { z: 35, sym: 'Br', name: 'Bromine',    group: 17, period: 4, shells: [2, 8, 18, 7] },
+        { z: 36, sym: 'Kr', name: 'Krypton',    group: 18, period: 4, shells: [2, 8, 18, 8] }
+      ];
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const DEFAULT_Z = 11; // Sodium (Na), Group 1, Period 3: 2, 8, 1
+
+      const state = {
+        selectedZ: DEFAULT_Z,
+        mode: 'group', // 'group' | 'period'
+        highlightValence: false,
+        isPlaying: !prefersReducedMotion,
+        exploredGroup: false,
+        exploredPeriod: false,
+        lastGroupExplored: null,
+        lastPeriodExplored: null,
+        completionSent: false
+      };
+
+      // Animation state for Hero Bohr electrons
+      const SHELL_SPEEDS = [0.24, -0.17, 0.12, -0.09];
+      const shellPhases = [0, 0, 0, 0];
+      let heroElectronNodes = [];
+      let lastFrameTime = null;
+      let rafId = null;
+
+      // DOM elements
+      const elPeriodicTable = document.getElementById('periodicTable');
+      const elHeroBohrSvg = document.getElementById('heroBohrSvg');
+      const elHeroName = document.getElementById('heroName');
+      const elHeroZ = document.getElementById('heroZ');
+      const elHeroFoot = document.getElementById('heroFoot');
+      const elCompareTitle = document.getElementById('compareTitle');
+      const elCompareRule = document.getElementById('compareRule');
+      const elCompareGrid = document.getElementById('compareGrid');
+
+      const btnModeGroup = document.getElementById('btnModeGroup');
+      const btnModePeriod = document.getElementById('btnModePeriod');
+      const btnValence = document.getElementById('btnValence');
+      const btnValenceLabel = document.getElementById('btnValenceLabel');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnPlayLabel = document.getElementById('btnPlayLabel');
+      const iconPlayPause = document.getElementById('iconPlayPause');
+      const btnReset = document.getElementById('btnReset');
+
+      const elBadgeSymbol = document.getElementById('badgeSymbol');
+      const elReadoutName = document.getElementById('readoutName');
+      const elReadoutZ = document.getElementById('readoutZ');
+      const elCoordGroupCell = document.getElementById('coordGroupCell');
+      const elCoordPeriodCell = document.getElementById('coordPeriodCell');
+      const elReadoutGroup = document.getElementById('readoutGroup');
+      const elReadoutValence = document.getElementById('readoutValence');
+      const elReadoutPeriod = document.getElementById('readoutPeriod');
+      const elReadoutShellCount = document.getElementById('readoutShellCount');
+      const elReadoutShellSeq = document.getElementById('readoutShellSeq');
+      const elReadoutShellPills = document.getElementById('readoutShellPills');
+      const elInsightBox = document.getElementById('insightBox');
+
+      const elPillGroup = document.getElementById('pillGroup');
+      const elPillPeriod = document.getElementById('pillPeriod');
+
+      function getElementByZ(z) {
+        return ELEMENTS.find(el => el.z === z) || ELEMENTS[0];
+      }
+
+      function getElementAt(period, group) {
+        return ELEMENTS.find(el => el.period === period && el.group === group) || null;
+      }
+
+      function createSvgEl(tag, attrs) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        return node;
+      }
+
+      function renderPeriodicTable() {
+        elPeriodicTable.innerHTML = '';
+        const selected = getElementByZ(state.selectedZ);
+
+        // Top header row: empty corner + Group headers 1, 2, spacer, 13..18
+        const corner = document.createElement('div');
+        corner.className = 'pt-row-head';
+        corner.setAttribute('aria-hidden', 'true');
+        elPeriodicTable.appendChild(corner);
+
+        GROUPS.forEach((g, idx) => {
+          if (idx === 2) {
+            const gapHead = document.createElement('div');
+            gapHead.className = 'pt-dblock-gap';
+            gapHead.setAttribute('aria-hidden', 'true');
+            elPeriodicTable.appendChild(gapHead);
+          }
+          const colHead = document.createElement('div');
+          colHead.className = 'pt-col-head';
+          if (state.mode === 'group' && g === selected.group) {
+            colHead.classList.add('is-highlighted');
+          }
+          colHead.textContent = 'G' + g;
+          colHead.title = 'Group ' + g;
+          elPeriodicTable.appendChild(colHead);
+        });
+
+        // Period rows 1..4
+        PERIODS.forEach(p => {
+          const rowHead = document.createElement('div');
+          rowHead.className = 'pt-row-head';
+          if (state.mode === 'period' && p === selected.period) {
+            rowHead.classList.add('is-highlighted');
+          }
+          rowHead.textContent = 'P' + p;
+          rowHead.title = 'Period ' + p;
+          elPeriodicTable.appendChild(rowHead);
+
+          if (p === 1) {
+            // H at Group 1
+            elPeriodicTable.appendChild(createElementTile(getElementAt(1, 1), selected));
+
+            // Spacer across cols 2 and 13-17
+            const spacer = document.createElement('div');
+            spacer.className = 'pt-p1-spacer';
+            spacer.textContent = 'Groups 3–12 (d-block) omitted';
+            elPeriodicTable.appendChild(spacer);
+
+            // He at Group 18
+            elPeriodicTable.appendChild(createElementTile(getElementAt(1, 18), selected));
+            return;
+          }
+
+          GROUPS.forEach((g, idx) => {
+            if (idx === 2) {
+              const gapCell = document.createElement('div');
+              gapCell.className = 'pt-dblock-gap';
+              gapCell.setAttribute('aria-hidden', 'true');
+              elPeriodicTable.appendChild(gapCell);
+            }
+            const el = getElementAt(p, g);
+            if (el) {
+              elPeriodicTable.appendChild(createElementTile(el, selected));
+            }
+          });
+        });
+      }
+
+      function createElementTile(el, selected) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'el-tile';
+
+        const inBand =
+          (state.mode === 'group' && el.group === selected.group) ||
+          (state.mode === 'period' && el.period === selected.period);
+
+        if (el.z === selected.z) {
+          btn.classList.add('is-selected');
+        } else if (inBand) {
+          btn.classList.add('is-band');
+        } else {
+          btn.classList.add('is-dimmed');
+        }
+
+        const valence = el.shells[el.shells.length - 1];
+        btn.setAttribute(
+          'aria-label',
+          `${el.name}, atomic number ${el.z}, Group ${el.group}, Period ${el.period}, ${el.shells.length} shells (${el.shells.join(', ')}), ${valence} valence electrons`
+        );
+        btn.setAttribute('aria-pressed', el.z === selected.z ? 'true' : 'false');
+
+        if (el.group === 1) {
+          const pTag = document.createElement('span');
+          pTag.className = 'el-p-tag';
+          pTag.textContent = 'P' + el.period;
+          btn.appendChild(pTag);
+        }
+
+        const zSpan = document.createElement('span');
+        zSpan.className = 'el-z';
+        zSpan.textContent = el.z;
+
+        const symSpan = document.createElement('span');
+        symSpan.className = 'el-sym';
+        symSpan.textContent = el.sym;
+
+        btn.appendChild(zSpan);
+        btn.appendChild(symSpan);
+
+        btn.addEventListener('click', () => {
+          selectElement(el.z, true);
+        });
+
+        return btn;
+      }
+
+      function renderHeroBohr() {
+        const el = getElementByZ(state.selectedZ);
+        const cx = 120;
+        const cy = 120;
+        const radii = [33, 55, 77, 99];
+        const outerIdx = el.shells.length - 1;
+
+        elHeroBohrSvg.innerHTML = '';
+        heroElectronNodes = [];
+
+        // Shells in crisp black #0f172a
+        el.shells.forEach((count, sIdx) => {
+          const r = radii[sIdx];
+          const isOuter = sIdx === outerIdx;
+          const ring = createSvgEl('circle', {
+            cx,
+            cy,
+            r,
+            fill: 'none',
+            stroke: '#0f172a',
+            'stroke-width': state.highlightValence && isOuter ? 2.2 : 1.3
+          });
+          elHeroBohrSvg.appendChild(ring);
+        });
+
+        // Coral-red nucleus #c93336
+        const nucleus = createSvgEl('circle', {
+          cx,
+          cy,
+          r: 15,
+          fill: '#c93336'
+        });
+        elHeroBohrSvg.appendChild(nucleus);
+
+        const nucText = createSvgEl('text', {
+          x: cx,
+          y: cy + 4.5,
+          'text-anchor': 'middle',
+          fill: '#ffffff',
+          'font-family': 'Plus Jakarta Sans, system-ui, sans-serif',
+          'font-size': el.sym.length > 1 ? '11.5' : '13',
+          'font-weight': '700'
+        });
+        nucText.textContent = el.sym;
+        elHeroBohrSvg.appendChild(nucText);
+
+        // Electrons in crisp black #0f172a (with optional valence focus halo)
+        el.shells.forEach((count, sIdx) => {
+          const r = radii[sIdx];
+          const isOuter = sIdx === outerIdx;
+
+          for (let i = 0; i < count; i++) {
+            const baseAngle = (2 * Math.PI * i) / count - Math.PI / 2;
+            const angle = baseAngle + shellPhases[sIdx];
+            const ex = cx + r * Math.cos(angle);
+            const ey = cy + r * Math.sin(angle);
+
+            const group = createSvgEl('g', {
+              transform: `translate(${ex.toFixed(2)}, ${ey.toFixed(2)})`
+            });
+
+            if (state.highlightValence && isOuter) {
+              const halo = createSvgEl('circle', {
+                cx: 0,
+                cy: 0,
+                r: 8.2,
+                fill: 'rgba(180, 83, 9, 0.14)',
+                stroke: '#b45309',
+                'stroke-width': 1.7
+              });
+              group.appendChild(halo);
+            }
+
+            const dot = createSvgEl('circle', {
+              cx: 0,
+              cy: 0,
+              r: 4.1,
+              fill: '#0f172a'
+            });
+            group.appendChild(dot);
+
+            elHeroBohrSvg.appendChild(group);
+            heroElectronNodes.push({
+              node: group,
+              shellIndex: sIdx,
+              radius: r,
+              baseAngle
+            });
+          }
+        });
+
+        const valenceCount = el.shells[outerIdx];
+        elHeroName.textContent = `${el.name} (${el.sym})`;
+        elHeroZ.textContent = `Z = ${el.z}`;
+
+        if (state.highlightValence) {
+          elHeroFoot.textContent = `Outer shell (n = ${el.shells.length}) highlighted: ${valenceCount} valence e⁻`;
+          elHeroFoot.classList.add('valence-on');
+        } else {
+          elHeroFoot.textContent = `${el.shells.length} occupied shell${el.shells.length > 1 ? 's' : ''} · ${valenceCount} outer e⁻`;
+          elHeroFoot.classList.remove('valence-on');
+        }
+
+        elHeroBohrSvg.setAttribute(
+          'aria-label',
+          `Bohr model of ${el.name}: ${el.shells.length} shells containing ${el.shells.join(', ')} electrons.`
+        );
+      }
+
+      function createMiniBohrSvg(el) {
+        const svg = createSvgEl('svg', {
+          viewBox: '0 0 80 80',
+          class: 'mini-svg',
+          'aria-hidden': 'true'
+        });
+
+        const cx = 40;
+        const cy = 40;
+        const radii = [11.5, 18.5, 25.5, 32.5];
+        const outerIdx = el.shells.length - 1;
+
+        el.shells.forEach((count, sIdx) => {
+          const r = radii[sIdx];
+          const isOuter = sIdx === outerIdx;
+          svg.appendChild(
+            createSvgEl('circle', {
+              cx,
+              cy,
+              r,
+              fill: 'none',
+              stroke: '#0f172a',
+              'stroke-width': state.highlightValence && isOuter ? 1.55 : 0.95
+            })
+          );
+        });
+
+        // Coral-red nucleus #c93336
+        svg.appendChild(
+          createSvgEl('circle', {
+            cx,
+            cy,
+            r: 4.4,
+            fill: '#c93336'
+          })
+        );
+
+        el.shells.forEach((count, sIdx) => {
+          const r = radii[sIdx];
+          const isOuter = sIdx === outerIdx;
+          const dotR = count > 10 ? 1.55 : 1.9;
+
+          for (let i = 0; i < count; i++) {
+            const angle = (2 * Math.PI * i) / count - Math.PI / 2;
+            const ex = cx + r * Math.cos(angle);
+            const ey = cy + r * Math.sin(angle);
+
+            if (state.highlightValence && isOuter) {
+              svg.appendChild(
+                createSvgEl('circle', {
+                  cx: ex.toFixed(2),
+                  cy: ey.toFixed(2),
+                  r: 3.6,
+                  fill: 'rgba(180, 83, 9, 0.16)',
+                  stroke: '#b45309',
+                  'stroke-width': 1.15
+                })
+              );
+            }
+
+            svg.appendChild(
+              createSvgEl('circle', {
+                cx: ex.toFixed(2),
+                cy: ey.toFixed(2),
+                r: dotR,
+                fill: '#0f172a'
+              })
+            );
+          }
+        });
+
+        return svg;
+      }
+
+      function renderComparisonStrip() {
+        const selected = getElementByZ(state.selectedZ);
+        let items = [];
+
+        if (state.mode === 'group') {
+          items = ELEMENTS.filter(el => el.group === selected.group).sort((a, b) => a.period - b.period);
+          elCompareTitle.textContent = `Group ${selected.group} (Column) Comparison`;
+          if (selected.group === 18) {
+            elCompareRule.textContent = 'Full outer shell: 8 valence e⁻ (He has 2 in shell 1)';
+          } else {
+            const v = selected.shells[selected.shells.length - 1];
+            elCompareRule.textContent = `Same outer count: ${v} valence e⁻ in every atom`;
+          }
+        } else {
+          items = ELEMENTS.filter(el => el.period === selected.period).sort((a, b) => a.group - b.group);
+          elCompareTitle.textContent = `Period ${selected.period} (Row) Comparison`;
+          elCompareRule.textContent = `Same shell count: ${selected.period} occupied ring${selected.period > 1 ? 's' : ''} in every atom`;
+        }
+
+        elCompareGrid.className = 'compare-grid ' + (items.length <= 4 ? 'few' : 'many');
+        elCompareGrid.innerHTML = '';
+
+        items.forEach(el => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mini-card' + (el.z === selected.z ? ' is-selected' : '');
+          const valence = el.shells[el.shells.length - 1];
+          btn.setAttribute(
+            'aria-label',
+            `Inspect ${el.name} (${el.sym}), Group ${el.group}, Period ${el.period}, shells ${el.shells.join(', ')}`
+          );
+          btn.setAttribute('aria-pressed', el.z === selected.z ? 'true' : 'false');
+
+          const top = document.createElement('div');
+          top.className = 'mini-top';
+          const sym = document.createElement('span');
+          sym.className = 'mini-sym';
+          sym.textContent = el.sym;
+          const coord = document.createElement('span');
+          coord.className = 'mini-coord';
+          coord.textContent = state.mode === 'group' ? `P${el.period}` : `G${el.group}`;
+          top.appendChild(sym);
+          top.appendChild(coord);
+
+          const svg = createMiniBohrSvg(el);
+
+          const metric = document.createElement('div');
+          metric.className = 'mini-metric';
+          if (state.mode === 'group') {
+            metric.textContent = `${valence} val e⁻`;
+          } else {
+            metric.textContent = `${el.shells.length} ring${el.shells.length > 1 ? 's' : ''}`;
+          }
+
+          const shells = document.createElement('div');
+          shells.className = 'mini-shells';
+          shells.textContent = el.shells.join(',');
+
+          btn.appendChild(top);
+          btn.appendChild(svg);
+          btn.appendChild(metric);
+          btn.appendChild(shells);
+
+          btn.addEventListener('click', () => {
+            selectElement(el.z, true);
+          });
+
+          elCompareGrid.appendChild(btn);
+        });
+      }
+
+      function renderReadouts() {
+        const el = getElementByZ(state.selectedZ);
+        const valence = el.shells[el.shells.length - 1];
+        const shellCount = el.shells.length;
+
+        elBadgeSymbol.textContent = el.sym;
+        elReadoutName.textContent = el.name;
+        elReadoutZ.textContent = `Z = ${el.z} · ${el.z} electron${el.z > 1 ? 's' : ''}`;
+
+        elReadoutGroup.textContent = `Group ${el.group}`;
+        elReadoutValence.textContent = `${valence} valence e⁻`;
+        elReadoutPeriod.textContent = `Period ${el.period}`;
+        elReadoutShellCount.textContent = `${shellCount} occupied shell${shellCount > 1 ? 's' : ''}`;
+
+        elCoordGroupCell.classList.toggle('active-axis', state.mode === 'group');
+        elCoordPeriodCell.classList.toggle('active-axis', state.mode === 'period');
+
+        elReadoutShellSeq.textContent = el.shells.join(', ');
+
+        elReadoutShellPills.innerHTML = '';
+        el.shells.forEach((count, idx) => {
+          const isOuter = idx === el.shells.length - 1;
+          const pill = document.createElement('span');
+          pill.className = 'shell-pill' + (isOuter && state.highlightValence ? ' is-valence' : '');
+          pill.textContent = `n=${idx + 1}: ${count}` + (isOuter ? ' (outer)' : '');
+          elReadoutShellPills.appendChild(pill);
+        });
+
+        // Dynamic pattern insight
+        if (state.mode === 'group') {
+          if (el.group === 18) {
+            elInsightBox.innerHTML =
+              `<strong>Group 18 Pattern:</strong> Moving down Column 18 adds 1 shell per period (1 → 4 rings). Ne, Ar, and Kr each have <strong>8 outer electrons</strong>, while He has <strong>2</strong> (filling shell 1).`;
+          } else {
+            const colEls = ELEMENTS.filter(item => item.group === el.group).map(item => item.sym).join(' → ');
+            elInsightBox.innerHTML =
+              `<strong>Group ${el.group} Pattern (${colEls}):</strong> Moving down the column adds 1 occupied shell per period, while every atom keeps <strong>${valence} valence electron${valence > 1 ? 's' : ''}</strong>.`;
+          }
+        } else {
+          if (el.period === 1) {
+            elInsightBox.innerHTML =
+              `<strong>Period 1 Pattern (H → He):</strong> Both atoms have exactly <strong>1 occupied electron shell</strong>, holding 1 e⁻ in H and 2 e⁻ in He.`;
+          } else if (el.period === 4) {
+            elInsightBox.innerHTML =
+              `<strong>Period 4 Pattern (K → Kr):</strong> Every main-group atom uses <strong>4 occupied shells</strong>. Shell 3 holds 8 e⁻ in Groups 1–2 (K, Ca) and 18 e⁻ in Groups 13–18 (Ga–Kr) while shell 4 increases from 1 to 8.`;
+          } else {
+            const rowEls = ELEMENTS.filter(item => item.period === el.period);
+            const first = rowEls[0].sym;
+            const last = rowEls[rowEls.length - 1].sym;
+            elInsightBox.innerHTML =
+              `<strong>Period ${el.period} Pattern (${first} → ${last}):</strong> Moving across Row ${el.period} keeps the exact same <strong>${el.period} electron shells</strong> while outer-shell electrons increase from 1 to 8.`;
+          }
+        }
+      }
+
+      function renderControls() {
+        const isGroup = state.mode === 'group';
+        btnModeGroup.classList.toggle('is-active', isGroup);
+        btnModeGroup.setAttribute('aria-pressed', isGroup ? 'true' : 'false');
+        btnModePeriod.classList.toggle('is-active', !isGroup);
+        btnModePeriod.setAttribute('aria-pressed', !isGroup ? 'true' : 'false');
+
+        btnValence.classList.toggle('valence-active', state.highlightValence);
+        btnValence.setAttribute('aria-pressed', state.highlightValence ? 'true' : 'false');
+        btnValenceLabel.textContent = state.highlightValence ? 'Valence e⁻: ON' : 'Highlight Valence e⁻';
+
+        btnPlayPause.setAttribute('aria-pressed', state.isPlaying ? 'true' : 'false');
+        btnPlayLabel.textContent = state.isPlaying ? 'Pause' : 'Play';
+        if (state.isPlaying) {
+          iconPlayPause.innerHTML =
+            '<rect x="4" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>' +
+            '<rect x="9.2" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>';
+        } else {
+          iconPlayPause.innerHTML =
+            '<path d="M4.5 3.2L13 8l-8.5 4.8V3.2z" fill="currentColor"/>';
+        }
+      }
+
+      function renderCheckpointPills() {
+        updatePill(elPillGroup, state.exploredGroup, 'Group compared');
+        updatePill(elPillPeriod, state.exploredPeriod, 'Period compared');
+      }
+
+      function updatePill(node, isDone, labelText) {
+        node.classList.toggle('done', isDone);
+        if (isDone) {
+          node.innerHTML =
+            '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<circle cx="8" cy="8" r="6.5" fill="#047857"/>' +
+            '<path d="M5 8.2l2 2 4-4.2" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>' +
+            `<span>${labelText}</span>`;
+        } else {
+          node.innerHTML =
+            '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>' +
+            '</svg>' +
+            `<span>${labelText}</span>`;
+        }
+      }
+
+      function markExploration(axis) {
+        const el = getElementByZ(state.selectedZ);
+        if (axis === 'group') {
+          state.exploredGroup = true;
+          state.lastGroupExplored = el.group;
+        } else if (axis === 'period') {
+          state.exploredPeriod = true;
+          state.lastPeriodExplored = el.period;
+        }
+        renderCheckpointPills();
+
+        if (state.exploredGroup && state.exploredPeriod && !state.completionSent) {
+          state.completionSent = true;
+          const gNum = state.lastGroupExplored ?? el.group;
+          const pNum = state.lastPeriodExplored ?? el.period;
+          const summary = `Compared Group ${gNum} (shared valence electron count across shells) and Period ${pNum} (${pNum} occupied electron shells across main-group elements).`;
+          try {
+            window.parent?.postMessage(
+              {
+                type: 'sim-complete',
+                activityId: 'l5-sim-shells',
+                summary
+              },
+              '*'
+            );
+          } catch (_) {
+            // Safe fallback if postMessage is restricted
+          }
+        }
+      }
+
+      function renderAll() {
+        renderPeriodicTable();
+        renderHeroBohr();
+        renderComparisonStrip();
+        renderReadouts();
+        renderControls();
+        renderCheckpointPills();
+      }
+
+      function selectElement(z, fromUser) {
+        state.selectedZ = z;
+        if (fromUser) {
+          markExploration(state.mode);
+        }
+        renderAll();
+      }
+
+      function setMode(nextMode) {
+        state.mode = nextMode;
+        markExploration(nextMode);
+        renderAll();
+      }
+
+      function stepAnimation(timestamp) {
+        if (!state.isPlaying) {
+          lastFrameTime = null;
+          rafId = null;
+          return;
+        }
+
+        if (lastFrameTime === null) {
+          lastFrameTime = timestamp;
+        }
+
+        const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
+        lastFrameTime = timestamp;
+
+        for (let s = 0; s < shellPhases.length; s++) {
+          shellPhases[s] = (shellPhases[s] + SHELL_SPEEDS[s] * dt) % (2 * Math.PI);
+        }
+
+        const cx = 120;
+        const cy = 120;
+        for (let i = 0; i < heroElectronNodes.length; i++) {
+          const item = heroElectronNodes[i];
+          const angle = item.baseAngle + shellPhases[item.shellIndex];
+          const x = cx + item.radius * Math.cos(angle);
+          const y = cy + item.radius * Math.sin(angle);
+          item.node.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
+        }
+
+        rafId = requestAnimationFrame(stepAnimation);
+      }
+
+      function syncAnimationLoop() {
+        if (state.isPlaying && rafId === null) {
+          lastFrameTime = null;
+          rafId = requestAnimationFrame(stepAnimation);
+        } else if (!state.isPlaying && rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+          lastFrameTime = null;
+        }
+      }
+
+      // Event bindings
+      btnModeGroup.addEventListener('click', () => setMode('group'));
+      btnModePeriod.addEventListener('click', () => setMode('period'));
+
+      btnValence.addEventListener('click', () => {
+        state.highlightValence = !state.highlightValence;
+        renderHeroBohr();
+        renderComparisonStrip();
+        renderReadouts();
+        renderControls();
+      });
+
+      btnPlayPause.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        renderControls();
+        syncAnimationLoop();
+      });
+
+      btnReset.addEventListener('click', () => {
+        state.selectedZ = DEFAULT_Z;
+        state.mode = 'group';
+        state.highlightValence = false;
+        state.isPlaying = !prefersReducedMotion;
+        state.exploredGroup = false;
+        state.exploredPeriod = false;
+        state.lastGroupExplored = null;
+        state.lastPeriodExplored = null;
+        state.completionSent = false;
+        for (let i = 0; i < shellPhases.length; i++) {
+          shellPhases[i] = 0;
+        }
+        renderAll();
+        syncAnimationLoop();
+      });
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const onMotionChange = (e) => {
+          if (e.matches && state.isPlaying) {
+            state.isPlaying = false;
+            renderControls();
+            syncAnimationLoop();
+          }
+        };
+        if (typeof mq.addEventListener === 'function') {
+          mq.addEventListener('change', onMotionChange);
+        }
+      }
+
+      // Initial render
+      renderAll();
+      syncAnimationLoop();
+    })();
+  </script>
+</body>
+</html>

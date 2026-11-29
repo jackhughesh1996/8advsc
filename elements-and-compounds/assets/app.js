@@ -1,10 +1,21 @@
 /**
  * Shared classroom interactivity, persistence, and Periodic Table engine
- * for the "Elements and Compounds" 7-lesson unit.
+ * for the "Elements and Compounds" 8-lesson unit.
  */
 
-import { SOLAR_ABUNDANCES } from './solar-abundances.js';
 import { createCosmicScenes } from './cosmic-scenes.js';
+import {
+  initCosmicTimeline as initLesson3CosmicTimeline,
+  initFusionBox,
+  initStarLayers,
+  initExtremeConditions,
+  initOriginsPeriodicTable,
+  initAbundanceChart as initLesson3AbundanceChart,
+  initNuclearStability,
+  initEarthCrustComparison,
+} from './lesson-3-sims.js';
+import { initSimSlot } from './sim-slot.js';
+import { initSlideEditor } from './slide-editor.js';
 
 export const STORAGE_KEY = 'elements_compounds_unit_v2';
 
@@ -14,6 +25,7 @@ export const LESSONS = [
     number: 1,
     title: 'What is an Element?',
     href: './lesson-1.html',
+    planHref: './lesson-1-plan.html',
     summary:
       'Define elements as pure substances of one kind of atom, explore the first 20 elements, and preview single atoms, molecules, and lattices.',
     successCriteria: [
@@ -27,6 +39,7 @@ export const LESSONS = [
     number: 2,
     title: 'Inside the Atom & Fundamental Forces',
     href: './lesson-2.html',
+    planHref: './lesson-2-plan.html',
     worksheetHref: './lesson-2-worksheet.html',
     summary:
       'Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), and how the strong nuclear force and electrostatic force hold atoms together.',
@@ -40,34 +53,50 @@ export const LESSONS = [
   {
     id: 'lesson-3',
     number: 3,
-    title: 'Where Elements Come From, Abundances & Binding Energy',
+    title: 'Where Elements Come From & Why Abundances Vary',
     href: './lesson-3.html',
+    planHref: './lesson-3-plan.html',
+    worksheetHref: './lesson-3-worksheet.html',
     summary:
-      'Trace elements from the Big Bang to stars and supernovae, decode cosmic abundance patterns, and use the binding energy curve.',
+      'Trace elements from the Big Bang and gravity-formed stars to supernovae, then explain cosmic and Earth-crust abundances using fusion barriers, the alpha ladder, and nuclear stability.',
     successCriteria: [
-      'Explain how nuclei form in the early universe, inside stars and during stellar events.',
-      'Explain why lighter elements and even-atomic-number elements are much more abundant in the universe.',
-      'Use the nuclear binding energy curve to explain why both stellar fusion and nuclear fission release energy.',
+      'Explain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.',
+      'Explain why light and even-atomic-number elements dominate cosmic abundances, and why oversized or imbalanced nuclei are unstable and rare.',
+      'Compare element abundances in the Universe and Earth’s crust and explain why they differ.',
     ],
   },
   {
     id: 'lesson-4',
     number: 4,
-    title: 'Trends in the Periodic Table',
+    title: 'Radiation: Alpha, Beta & Gamma Decay',
     href: './lesson-4.html',
     summary:
-      'Link Groups and Periods to valence electrons and shells, and visualize periodic trends in mass, radius, electronegativity, and reactivity.',
+      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
     successCriteria: [
-      'Identify Groups (columns = valence electrons/similar properties) and Periods (rows = number of electron shells).',
-      'Describe and explain periodic trends in atomic mass, atomic radius, electronegativity, and reactivity.',
-      'Predict properties of elements based on their position in the Periodic Table.',
+      'Explain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.',
+      'Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β⁻, β⁺, and γ equations.',
+      'Compare the ionizing power, penetrating power, shielding, and safe uses of alpha, beta, and gamma radiation.',
+      'Interpret half-life as the time for half of the unstable nuclei in a sample to decay.',
     ],
   },
   {
     id: 'lesson-5',
     number: 5,
-    title: 'Chemical Bonding & Basic Formulas',
+    title: 'Trends in the Periodic Table',
     href: './lesson-5.html',
+    summary:
+      'Link Groups and Periods to valence electrons and shells, and explain periodic trends in mass, radius, electronegativity, and electron gain or loss.',
+    successCriteria: [
+      'Identify Groups (columns = valence electrons/similar properties) and Periods (rows = number of electron shells).',
+      'Describe and explain periodic trends in atomic mass, atomic radius, electronegativity, and tendency to gain or lose electrons.',
+      'Predict properties of elements based on their position in the Periodic Table.',
+    ],
+  },
+  {
+    id: 'lesson-6',
+    number: 6,
+    title: 'Chemical Bonding & Basic Formulas',
+    href: './lesson-6.html',
     summary:
       'Predict ionic, covalent, and metallic bonds from electronegativity differences, and write and fix basic chemical formulas.',
     successCriteria: [
@@ -77,22 +106,22 @@ export const LESSONS = [
     ],
   },
   {
-    id: 'lesson-6',
-    number: 6,
+    id: 'lesson-7',
+    number: 7,
     title: 'Macro-Scale Properties of Metals & Non-Metals',
-    href: './lesson-6.html',
+    href: './lesson-7.html',
     summary:
       'Explain conductivity, lustre, malleability, brittleness, and melting points using atomic structure, trends, and bonding models.',
     successCriteria: [
       'Describe the macro-scale properties of metals and non-metals (conductivity, lustre, malleability/brittleness, melting point).',
-      'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2–5.',
+      'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 5, and 6.',
     ],
   },
   {
-    id: 'lesson-7',
-    number: 7,
+    id: 'lesson-8',
+    number: 8,
     title: 'Elements, Compounds, Mixtures & Chemical Reactions',
-    href: './lesson-7.html',
+    href: './lesson-8.html',
     summary:
       'Classify particle diagrams as elements, compounds, or mixtures, investigate Copper Sulfate reactions, and run Hydrogen and Oxygen gas tests.',
     successCriteria: [
@@ -520,14 +549,29 @@ export function renderUnitHubCards() {
       </div>
       <div class="lesson-card-footer">
         <span class="lesson-card-progress-text">${progressMeta}</span>
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          ${lesson.planHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.planHref}">Lesson Plan</a>` : ''}
           ${lesson.worksheetHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.worksheetHref}">Worksheet</a>` : ''}
+          <button type="button" class="btn btn-secondary btn-sm" data-compass-download="${lesson.id}" title="Download student-facing Compass HTML launcher">Compass HTML</button>
           <a class="btn btn-primary btn-sm" href="${lesson.href}">Open Lesson ${lesson.number}</a>
         </div>
       </div>
     `;
 
     grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('[data-compass-download]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetLesson = LESSONS.find((l) => l.id === btn.dataset.compassDownload);
+      if (!targetLesson) return;
+      downloadLessonCompassHtml(targetLesson);
+      const prevLabel = btn.textContent;
+      btn.textContent = 'Downloaded';
+      window.setTimeout(() => {
+        btn.textContent = prevLabel;
+      }, 1600);
+    });
   });
 
   // Update Unit Hub overall progress meter
@@ -1379,7 +1423,7 @@ function ensureExportModal() {
       <div class="modal-header">
         <div>
           <h2 id="export-modal-title">Print & Export Summary</h2>
-          <p class="meta-line">Review your saved answers across all 7 lessons</p>
+          <p class="meta-line">Review your saved answers across all 8 lessons</p>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" data-close-modal="export-summary-modal">
           Close
@@ -1453,6 +1497,583 @@ function populateExportModal(modal) {
     `;
     listEl.appendChild(block);
   });
+}
+
+const AI_LESSON_PROMPT_TEMPLATE = `Create a complete classroom lesson package for this repository using the South Oakleigh College LEARN lesson plan format, interactive slideshow, and printable A4 worksheet.
+
+Before writing any code, read AGENTS.md in full and follow every convention in it (including vite.config.js entry registration and LESSONS registration in elements-and-compounds/assets/app.js).
+
+Token-Saving Rule for Heavy Simulations & Complex Visuals:
+- Do NOT write token-heavy inline Canvas/Three.js/complex interactive simulations inside the lesson JS.
+- When drafting unbuilt simulations, reserve space on the slide using a lightweight Simulation Slot (<section class="slide activity-card" data-activity="sim-slot" data-activity-id="lN-sim-name" data-sim-src="" data-sim-title="..." data-sim-goal="..." data-sim-controls="..." data-sim-constraints="..." data-sim-height="500px">).
+- The host app automatically renders an interactive placeholder card with a complete Zero-Context AI Prompt, Copy Prompt button, and live HTML test sandbox so another AI can generate the standalone simulation later.
+- When incorporating finished standalone simulations into elements-and-compounds/sims/*.html (setting data-sim-src="./sims/filename.html"), ALWAYS delete data-sim-goal, data-sim-controls, data-sim-constraints, data-sim-layout, and <template data-sim-notes> from the slide, and replace any "Simulation Slot" or "Pending" wording in .slide-kicker and .activity-prompt with clean classroom instructions so no prompts remain on the live slide.
+- See elements-and-compounds/lesson-template.html for the exact reference pattern (Slide 03 shows a cleaned mounted slide; Slide 04 shows a pending prompt slot).
+
+Lesson Details:
+- Unit & Lesson Number: [e.g. Lesson 8 — Reaction Rates & Collision Theory]
+- Year Level & Subject: [e.g. Year 9–10 Science]
+- Lesson Duration: [e.g. 50 minutes]
+- Learning Intention: [1 sentence describing what students will learn]
+- Success Criteria ("I can..." statements):
+  1. I can ...
+  2. I can ...
+  3. I can ...
+- Key Concepts to Explain: [List core definitions, diagrams, or worked examples]
+- Simulation Slots to Reserve (External AI): [List simulation title, learning goal, controls, and constraints for each sim-slot slide]
+- Lightweight Native Activities: [List MCQs, classify, or reflection slides]
+- Next Lesson Preview: [1 sentence connecting to the next lesson]
+
+Required Deliverables:
+1. Interactive Slideshow (elements-and-compounds/lesson-N.html):
+   - Follow the slideshow structure with Slide 01 Title & Success Criteria (data-reveal-step), concept slides, sim-slot slides for heavy simulations, lightweight native activities with unique data-activity-id values, and a Key Ideas Summary slide.
+   - Include Lesson Plan (and Worksheet, if built) buttons in .topbar-actions.
+   - Whenever using nuclide notation (A over Z beside X) in slides or worksheets, use <span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span> instead of <sup>A</sup><sub>Z</sub>X so A sits directly above Z.
+2. South Oakleigh College LEARN Lesson Plan (elements-and-compounds/lesson-N-plan.html):
+   - Use the printable A4 .lp-sheet layout with the South Oakleigh College logo (../assets/aistudio/image_cbb02e44.png).
+   - Build the exact 3-column LEARN table (L: Learning Clarity, E: Explain, A: Activities, R: Reflect, N: Next Steps).
+   - Ensure every slide reference (Slide 01, Slide 02, etc.) matches the exact slide numbers in lesson-N.html.
+3. Printable A4 Worksheet & Teacher Answer Key (elements-and-compounds/lesson-N-worksheet.html):
+   - Format as 1 double-sided A4 page (.ws-sheet-front and .ws-sheet-back) with Name/Class/Date fields and working Student Worksheet / Teacher Answer Key toggle.
+4. Wiring & Verification:
+   - Add planHref and worksheetHref to LESSONS in elements-and-compounds/assets/app.js.
+   - Register every new HTML file in vite.config.js build.rollupOptions.input.
+   - Run npm run lint and npm run build to verify everything compiles cleanly.`;
+
+function ensureAiGuideModal() {
+  let modal = document.getElementById('ai-guide-modal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'ai-guide-modal';
+  modal.className = 'modal-backdrop';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'ai-guide-modal-title');
+
+  modal.innerHTML = `
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="ai-guide-modal-title">AI Lesson &amp; LEARN Plan Generator Guide</h2>
+          <p class="meta-line">Copy this prompt when asking AI to generate a new lesson, South Oakleigh College LEARN plan, and A4 worksheet.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="ai-guide-modal">
+          Close
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="ai-guide-checklist">
+          <div class="ai-guide-item">
+            <strong>1. Interactive Slides</strong>
+            <span>Numbered <code>Slide 01</code>–<code>Slide 0N</code> with progressive reveals and saved activities.</span>
+          </div>
+          <div class="ai-guide-item">
+            <strong>2. LEARN Lesson Plan</strong>
+            <span>Single-page A4 sheet with the South Oakleigh College logo and exact L–E–A–R–N table.</span>
+          </div>
+          <div class="ai-guide-item">
+            <strong>3. A4 Worksheet &amp; Key</strong>
+            <span>Double-sided student worksheet with red Teacher Answer Key toggle.</span>
+          </div>
+        </div>
+
+        <div class="ai-prompt-wrap">
+          <div class="ai-prompt-header">
+            <label for="ai-prompt-textarea" class="ai-prompt-label">Master AI Prompt Template (fill in the bracketed lesson details)</label>
+            <span class="ai-copy-status" id="ai-copy-status" aria-live="polite"></span>
+          </div>
+          <textarea id="ai-prompt-textarea" class="ai-prompt-textarea" rows="15" readonly></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn-secondary" href="./lesson-template.html">Open Simulation Slot Template</a>
+        <a class="btn btn-secondary" href="./lesson-1-plan.html">View Lesson 1 Plan Example</a>
+        <button type="button" class="btn btn-primary" id="ai-copy-prompt-btn">Copy Prompt</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const textarea = modal.querySelector('#ai-prompt-textarea');
+  if (textarea) textarea.value = AI_LESSON_PROMPT_TEMPLATE;
+
+  const copyBtn = modal.querySelector('#ai-copy-prompt-btn');
+  const statusEl = modal.querySelector('#ai-copy-status');
+
+  copyBtn?.addEventListener('click', async () => {
+    const text = textarea ? textarea.value : AI_LESSON_PROMPT_TEMPLATE;
+    let copied = false;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (!copied && textarea) {
+      textarea.focus();
+      textarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copyBtn) {
+      copyBtn.textContent = copied ? 'Copied to Clipboard' : 'Select Text Above';
+      window.setTimeout(() => {
+        copyBtn.textContent = 'Copy Prompt';
+      }, 2200);
+    }
+    if (statusEl) {
+      statusEl.textContent = copied
+        ? 'Prompt copied — paste it into your AI tool and fill in the brackets.'
+        : 'Press Ctrl+C / Cmd+C to copy the selected prompt.';
+    }
+  });
+
+  wireModalClose(modal);
+  return modal;
+}
+
+/* ==========================================================================
+   Compass HTML Launcher Export (Student-Facing Single & Bulk ZIP)
+   ========================================================================== */
+
+const COMPASS_BASE_URL_KEY = 'elements_compounds_compass_base_url_v1';
+
+function getDefaultCompassBaseUrl() {
+  try {
+    return new URL('./', window.location.href).href;
+  } catch {
+    return 'https://example.com/elements-and-compounds/';
+  }
+}
+
+function normalizeCompassBaseUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (parsed.pathname.endsWith('.html')) {
+      parsed.pathname = parsed.pathname.slice(0, parsed.pathname.lastIndexOf('/') + 1);
+    } else if (!parsed.pathname.endsWith('/')) {
+      parsed.pathname += '/';
+    }
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function getCompassBaseUrl() {
+  try {
+    const saved = window.localStorage.getItem(COMPASS_BASE_URL_KEY);
+    const normalized = normalizeCompassBaseUrl(saved);
+    if (normalized) return normalized;
+  } catch {
+    // Ignore storage access errors
+  }
+  return getDefaultCompassBaseUrl();
+}
+
+function saveCompassBaseUrl(url) {
+  const normalized = normalizeCompassBaseUrl(url);
+  if (!normalized) return null;
+  try {
+    window.localStorage.setItem(COMPASS_BASE_URL_KEY, normalized);
+  } catch {
+    // Ignore storage access errors
+  }
+  return normalized;
+}
+
+function resolveLessonSlidesUrl(lesson, baseUrl) {
+  const safeBase = normalizeCompassBaseUrl(baseUrl) || getDefaultCompassBaseUrl();
+  const relativeHref = String(lesson.href || `./lesson-${lesson.number}.html`);
+  return new URL(relativeHref, safeBase).href;
+}
+
+function buildCompassHtml(lesson, baseUrl) {
+  const targetUrl = resolveLessonSlidesUrl(lesson, baseUrl);
+  const safeTitle = escapeHtml(`Lesson ${lesson.number}: ${lesson.title}`);
+  const safeSummary = escapeHtml(lesson.summary || 'Open the interactive classroom lesson slides.');
+  const safeUrlAttr = escapeHtml(targetUrl);
+  const safeJsUrl = JSON.stringify(targetUrl).replace(/</g, '\\u003c');
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle} — Elements and Compounds</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: #f8fafc;
+        color: #1e293b;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.55;
+      }
+      .card {
+        width: 100%;
+        max-width: 520px;
+        padding: 28px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-top: 4px solid #c93336;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      }
+      .kicker {
+        margin: 0 0 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #64748b;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        line-height: 1.25;
+        color: #0f172a;
+      }
+      .summary {
+        margin: 0 0 18px;
+        font-size: 15px;
+        color: #334155;
+      }
+      .btn {
+        display: inline-block;
+        padding: 11px 18px;
+        background: #c93336;
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 6px;
+      }
+      .btn:hover { background: #ad2629; }
+      .note {
+        margin: 14px 0 0;
+        font-size: 13px;
+        color: #64748b;
+      }
+    </style>
+    <script>
+      (function () {
+        var target = ${safeJsUrl};
+        var inFrame = false;
+        try {
+          inFrame = window.self !== window.top;
+        } catch (err) {
+          inFrame = true;
+        }
+        if (!inFrame) {
+          window.location.replace(target);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="card">
+      <p class="kicker">Elements &amp; Compounds · Lesson 0${lesson.number}</p>
+      <h1>${safeTitle}</h1>
+      <p class="summary">${safeSummary}</p>
+      <a class="btn" href="${safeUrlAttr}" target="_blank" rel="noopener noreferrer">Open Lesson Slides</a>
+      <p class="note">Internet connection required. If the slides do not open automatically, select the button above.</p>
+      <noscript>
+        <p class="note">JavaScript is turned off. Use the Open Lesson Slides button above to launch the lesson.</p>
+      </noscript>
+    </main>
+  </body>
+</html>
+`;
+}
+
+function triggerFileDownload(filename, data, mimeType) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadLessonCompassHtml(lesson, customBaseUrl) {
+  const baseUrl = customBaseUrl || getCompassBaseUrl();
+  const html = buildCompassHtml(lesson, baseUrl);
+  triggerFileDownload(`lesson-${lesson.number}-compass.html`, html, 'text/html;charset=utf-8');
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let k = 0; k < 8; k += 1) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Bytes(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildStoreZip(entries) {
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  entries.forEach(({ name, content }) => {
+    const nameBytes = encoder.encode(name);
+    const dataBytes = encoder.encode(content);
+    const crc = crc32Bytes(dataBytes);
+    const size = dataBytes.length;
+
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x5421, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    localParts.push(localHeader, dataBytes);
+
+    const centralHeader = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(centralHeader.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x5421, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    centralHeader.set(nameBytes, 46);
+
+    centralParts.push(centralHeader);
+    offset += localHeader.length + size;
+  });
+
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  const totalSize = offset + centralSize + eocd.length;
+  const output = new Uint8Array(totalSize);
+  let cursor = 0;
+  [...localParts, ...centralParts, eocd].forEach((chunk) => {
+    output.set(chunk, cursor);
+    cursor += chunk.length;
+  });
+  return output;
+}
+
+function ensureCompassExportModal() {
+  let modal = document.getElementById('compass-export-modal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'compass-export-modal';
+  modal.className = 'modal-backdrop';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'compass-modal-title');
+
+  modal.innerHTML = `
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="compass-modal-title">Compass HTML Launcher Export</h2>
+          <p class="meta-line">Download lightweight student-facing HTML files to upload to Compass. Each file redirects straight to the live slides with a fallback launch button.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="compass-export-modal">
+          Close
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="compass-url-panel">
+          <label for="compass-base-url-input" class="ai-prompt-label">Live Unit Base URL (where your slides are hosted)</label>
+          <div class="compass-url-row">
+            <input
+              id="compass-base-url-input"
+              class="compass-url-input"
+              type="url"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="https://your-shared-app-url/elements-and-compounds/"
+            />
+            <button type="button" class="btn btn-secondary btn-sm" id="compass-reset-url-btn">Use Current URL</button>
+          </div>
+          <p class="compass-preview-line" id="compass-url-preview"></p>
+          <p class="compass-url-warning" id="compass-url-warning" hidden>
+            You appear to be viewing a private development preview URL (<code>ais-dev-</code>). If sharing with students on Compass, replace the host above with your public Shared App URL (<code>ais-pre-</code>) or school web link.
+          </p>
+          <p class="compass-url-error" id="compass-url-error" hidden>
+            Please enter a valid web address starting with <code>https://</code> or <code>http://</code>.
+          </p>
+        </div>
+
+        <div class="compass-lesson-list" id="compass-lesson-list"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="ai-copy-status" id="compass-export-status" aria-live="polite" style="margin-right: auto;"></span>
+        <button type="button" class="btn btn-primary" id="compass-download-all-btn">
+          Download All (${LESSONS.length} Files as ZIP)
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const urlInput = modal.querySelector('#compass-base-url-input');
+  const resetBtn = modal.querySelector('#compass-reset-url-btn');
+  const previewEl = modal.querySelector('#compass-url-preview');
+  const warningEl = modal.querySelector('#compass-url-warning');
+  const errorEl = modal.querySelector('#compass-url-error');
+  const listEl = modal.querySelector('#compass-lesson-list');
+  const downloadAllBtn = modal.querySelector('#compass-download-all-btn');
+  const statusEl = modal.querySelector('#compass-export-status');
+
+  function syncUrlState() {
+    const normalized = normalizeCompassBaseUrl(urlInput?.value);
+    const valid = Boolean(normalized);
+
+    if (errorEl) errorEl.hidden = valid;
+    if (downloadAllBtn) downloadAllBtn.disabled = !valid;
+
+    if (valid && normalized) {
+      saveCompassBaseUrl(normalized);
+      if (previewEl) {
+        previewEl.innerHTML = `Lesson 1 link: <code class="tabular-nums">${escapeHtml(resolveLessonSlidesUrl(LESSONS[0], normalized))}</code>`;
+      }
+      if (warningEl) {
+        warningEl.hidden = !normalized.includes('ais-dev-');
+      }
+    } else if (previewEl) {
+      previewEl.textContent = 'Enter a valid http:// or https:// base URL to preview lesson links.';
+      if (warningEl) warningEl.hidden = true;
+    }
+
+    listEl?.querySelectorAll('[data-compass-modal-download]').forEach((btn) => {
+      btn.disabled = !valid;
+    });
+  }
+
+  if (listEl) {
+    listEl.innerHTML = LESSONS.map(
+      (lesson) => `
+      <div class="compass-lesson-row">
+        <div class="compass-lesson-info">
+          <span class="compass-lesson-num tabular-nums">Lesson 0${lesson.number}</span>
+          <strong>${escapeHtml(lesson.title)}</strong>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-compass-modal-download="${lesson.id}">
+          Download lesson-${lesson.number}-compass.html
+        </button>
+      </div>
+    `
+    ).join('');
+
+    listEl.querySelectorAll('[data-compass-modal-download]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const normalized = normalizeCompassBaseUrl(urlInput?.value);
+        if (!normalized) {
+          syncUrlState();
+          return;
+        }
+        const lesson = LESSONS.find((l) => l.id === btn.dataset.compassModalDownload);
+        if (!lesson) return;
+        downloadLessonCompassHtml(lesson, normalized);
+        if (statusEl) {
+          statusEl.textContent = `Downloaded lesson-${lesson.number}-compass.html`;
+        }
+      });
+    });
+  }
+
+  if (urlInput) {
+    urlInput.value = getCompassBaseUrl();
+    urlInput.addEventListener('input', syncUrlState);
+  }
+
+  resetBtn?.addEventListener('click', () => {
+    if (!urlInput) return;
+    urlInput.value = getDefaultCompassBaseUrl();
+    syncUrlState();
+    if (statusEl) statusEl.textContent = 'Reset to current hosted URL.';
+  });
+
+  downloadAllBtn?.addEventListener('click', () => {
+    const normalized = normalizeCompassBaseUrl(urlInput?.value);
+    if (!normalized) {
+      syncUrlState();
+      return;
+    }
+    const entries = LESSONS.map((lesson) => ({
+      name: `lesson-${lesson.number}-compass.html`,
+      content: buildCompassHtml(lesson, normalized),
+    }));
+    const zipBytes = buildStoreZip(entries);
+    triggerFileDownload('elements-and-compounds-compass-html.zip', zipBytes, 'application/zip');
+    if (statusEl) {
+      statusEl.textContent = `Downloaded ZIP with all ${LESSONS.length} student Compass HTML files.`;
+    }
+  });
+
+  syncUrlState();
+  wireModalClose(modal);
+  return modal;
 }
 
 /* ==========================================================================
@@ -3764,646 +4385,7 @@ export function initRubricExplain(container, lessonId, totalActivities) {
    ========================================================================== */
 
 const slideAdvanceHandlers = new WeakMap();
-
-export function initCosmicTimeline(container, lessonId, totalActivities) {
-  const activityId = container.dataset.activityId;
-  const tabBtns = Array.from(container.querySelectorAll('[data-cosmic-stage]'));
-  const svg = container.querySelector('#cosmic-timeline-svg');
-  const canvas = container.querySelector('#cosmic-scene');
-  const viewer = createCosmicScenes(canvas);
-  const viewControls = container.querySelector('[data-cosmic-view-controls]');
-  viewControls.querySelectorAll('[data-cosmic-rotate]').forEach((button) => {
-    button.addEventListener('click', () => viewer?.rotate(Number(button.dataset.cosmicRotate) * 0.19));
-  });
-  viewControls.querySelector('[data-cosmic-reset-view]').addEventListener('click', () => viewer?.resetView());
-  const badge = container.querySelector('[data-cosmic-badge]');
-  const title = container.querySelector('[data-cosmic-title]');
-  const explanation = container.querySelector('[data-cosmic-explanation]');
-  const question = container.querySelector('[data-cosmic-question]');
-  const reveal = container.querySelector('[data-cosmic-reveal]');
-  const progressBadge = container.querySelector('[data-cosmic-visited]');
-  const titleText = container.querySelector('.activity-title').textContent.trim();
-
-  function nucleus(x, y, protons, neutrons, label, details, motion = '') {
-    const count = protons + neutrons;
-    const columns = Math.ceil(Math.sqrt(count));
-    const rows = Math.ceil(count / columns);
-    const dots = Array.from({ length: count }, (_, i) => {
-      const row = Math.floor(i / columns);
-      const rowLength = Math.min(columns, count - row * columns);
-      const cx = (i % columns - (rowLength - 1) / 2) * 15;
-      const cy = (row - (rows - 1) / 2) * 15;
-      const isProton = i < protons;
-      return `<circle cx="${cx}" cy="${cy}" r="7.5" fill="${isProton ? '#DC2626' : '#64748B'}" stroke="white" />
-        ${isProton ? `<text class="cosmic-proton-mark" x="${cx}" y="${cy + 4}">+</text>` : ''}`;
-    }).join('');
-    return `<g transform="translate(${x} ${y})">
-      <g class="${motion}">${dots}</g>
-      <text y="51">${escapeHtml(label)}</text>
-      <text class="cosmic-svg-detail" y="71">${escapeHtml(details)}</text>
-    </g>`;
-  }
-
-  function reaction(inputs, product, isFusion) {
-    const combining = product && isFusion ? 'cosmic-fusion-input' : '';
-    return `<g class="cosmic-svg-label">
-      ${inputs.map(([x, ...model]) => nucleus(x, 74, ...model, combining)).join('')}
-      <text x="317" y="80" font-size="24">→</text>
-      ${product
-        ? nucleus(414, 74, ...product, isFusion ? 'cosmic-fusion-product' : '')
-        : '<text x="414" y="85" font-size="32">?</text><text x="414" y="125">Product</text>'}
-    </g>`;
-  }
-
-  function earlyUniverse(expansion, hasNucleus = false) {
-    const spacing = 37 * expansion;
-    const ends = [240 - 70 * expansion, 240 + 70 * expansion];
-    const particles = Array.from({ length: 15 }, (_, i) => {
-      const cx = 240 + ((i % 5) - 2) * spacing + (i % 3 - 1) * 7;
-      const cy = 76 + (Math.floor(i / 5) - 1) * (19 * expansion);
-      const proton = i % 3 !== 1;
-      return `<circle cx="${cx}" cy="${cy}" r="7.5" fill="${proton ? '#DC2626' : '#64748B'}" stroke="white" />
-        ${proton ? `<text x="${cx}" y="${cy + 4}" class="cosmic-proton-mark">+</text>` : ''}`;
-    }).join('');
-    return `<g class="cosmic-svg-label">
-      ${particles}
-      <line x1="${ends[0]}" x2="${ends[1]}" y1="112" y2="112" stroke="#fcd34d" stroke-dasharray="5 4" />
-      ${ends.map((x, i) => `<circle cx="${x}" cy="112" r="10" fill="#25241d" stroke="#fcd34d" />
-        <text x="${x}" y="116" font-size="11">${i === 0 ? 'A' : 'B'}</text>`).join('')}
-      ${hasNucleus ? nucleus(235, 39, 2, 2, 'Light nucleus', '') : ''}
-      <text x="240" y="152">${expansion > 1 ? 'Expanded and cooler' : 'Hot and dense'}</text>
-      <text class="cosmic-svg-detail" x="240" y="174">A patch of the early universe</text>
-    </g>`;
-  }
-
-  function stellarCore(ironRich = false, collapsing = false) {
-    const radius = collapsing ? 17 : 31;
-    const arrows = collapsing
-      ? '<path d="M155 71h50m120 0h-50" stroke="#e2e8f0" stroke-width="2" /><text x="204" y="77">›</text><text x="276" y="77">‹</text>'
-      : '';
-    return `<g class="cosmic-svg-label">
-      <circle cx="240" cy="71" r="58" fill="#7c2d12" stroke="#f59e0b" />
-      <circle cx="240" cy="71" r="45" fill="#b45309" />
-      <circle cx="240" cy="71" r="${radius}" fill="${ironRich ? '#475569' : '#fde68a'}" stroke="#f8fafc" />
-      <text x="240" y="77" fill="${ironRich ? '#f8fafc' : '#1e293b'}">${ironRich ? 'Fe' : 'Core'}</text>
-      ${arrows}
-      ${ironRich ? '<text x="266" y="47" fill="#7dd3fc">O</text><text x="214" y="95" fill="#c4b5fd">Si</text>' : ''}
-      <text x="240" y="151">${collapsing ? 'Gravity pulls the core inward' : ironRich ? 'Iron-rich core in a massive star' : 'Fusion takes place in the hot core'}</text>
-    </g>`;
-  }
-
-  function supernovaShock(ejected = false) {
-    const spread = ejected ? 75 : 0;
-    const ejecta = [[151 - spread, 109, 'Si'], [318 + spread, 52, 'O']];
-    return `<g class="cosmic-svg-label">
-      <g class="cosmic-shock-ring"><ellipse cx="240" cy="75" rx="${ejected ? 156 : 98}" ry="55" fill="none" stroke="#fbbf24" stroke-width="3" />
-      <ellipse cx="240" cy="75" rx="83" ry="39" fill="none" stroke="#f97316" stroke-dasharray="5 5" /></g>
-      <circle cx="240" cy="75" r="12" fill="#fef3c7" />
-      ${ejecta.map(([x, y, el]) => `<text x="${x}" y="${y}">${el}</text>`).join('')}
-      <text x="240" y="150">${ejected ? 'Outer layers escape into space' : 'Shock heats the outer layers'}</text>
-      <text class="cosmic-svg-detail" x="240" y="173">Elements spread into surrounding space</text>
-    </g>`;
-  }
-
-  const helium = [2, 2, 'Helium-4', '2 protons'];
-  const carbon = [6, 6, 'Carbon-12', '6 protons'];
-  const oxygen = [8, 8, 'Oxygen-16', '8 protons'];
-  const threeHelium = [48, 142, 236].map((x) => [x, ...helium]);
-  const carbonAndHelium = [[72, ...carbon], [211, ...helium]];
-  const capture = [[72, ...carbon], [211, 0, 1, 'Neutron', '0 protons']];
-  const stages = {
-    'big-bang': {
-      badge: 'First few minutes',
-      title: 'The first nuclei',
-      steps: [
-        {
-          name: 'A hot, dense early universe',
-          explanation: 'In the first moments, the universe was hot and dense. As space expanded, the particles spread out and the temperature fell. Track the same two particles, A and B, across three moments.',
-          button: 'Watch the universe expand',
-          imageLabel: 'A model of a hot, dense patch of the early universe containing free protons and neutrons.',
-          scene: 'dense',
-          graphic: earlyUniverse(1),
-        },
-        {
-          name: 'Expansion cools the universe',
-          explanation: 'At first, energetic collisions broke light nuclei apart. As the universe cooled, protons and neutrons could join and stay together. That opened a short window for making light nuclei.',
-          button: 'Keep following the expansion',
-          imageLabel: 'The same patch of space has expanded. Markers A and B are farther apart as the distance between the grid lines grows.',
-          scene: 'cooling',
-          graphic: earlyUniverse(1.6),
-        },
-        {
-          name: 'Light nuclei can stay together',
-          explanation: 'The space between A and B has grown again. By this point, the universe has cooled enough for some protons and neutrons to stay bound in light nuclei. Many protons still remain on their own.',
-          button: 'Zoom in on the light nuclei',
-          imageLabel: 'An expanded grid with two tracked particles farther apart. A cluster of two protons and two neutrons represents a light nucleus.',
-          scene: 'nuclei',
-          graphic: earlyUniverse(2.08, true),
-        },
-        {
-          explanation: 'Some protons and neutrons combined in a series of reactions. Many protons stayed on their own.',
-          question: 'Think back to the atom builder. Which particle determines the element? Name the elements with one and two protons.',
-          button: 'Reveal the elements and their mass shares',
-          imageLabel: 'Two mystery nuclei. The first contains one proton. The second contains two protons and two neutrons.',
-          graphic: `<g class="cosmic-svg-label">
-            ${nucleus(145, 74, 1, 0, 'Which element?', '1 proton')}
-            ${nucleus(335, 74, 2, 2, 'Which element?', '2 protons')}
-          </g>`,
-        },
-        {
-          explanation: 'One proton identifies hydrogen. Two identify helium. After a few minutes the universe had expanded and cooled enough for most of these reactions to stop. Ordinary matter was about 75% hydrogen and 25% helium by mass, with traces of lithium. Electrons joined nuclei to form atoms much later.',
-          imageLabel: 'Early universe by mass. Hydrogen about 75 percent, helium about 25 percent. Trace lithium is too small to show.',
-          graphic: `<g class="cosmic-svg-label">
-            <text x="240" y="46">Early universe · Share by mass</text>
-            <rect x="20" y="66" width="330" height="49" rx="4" fill="#0E7490" />
-            <rect x="350" y="66" width="110" height="49" rx="4" fill="#6D28D9" />
-            <text x="185" y="97">Hydrogen ≈ 75%</text>
-            <text x="405" y="88">Helium</text><text x="405" y="106">≈ 25%</text>
-            <text x="240" y="149" class="cosmic-svg-detail">Trace lithium is too small to show</text>
-          </g>`,
-        },
-      ],
-    },
-    stars: {
-      badge: 'Inside stars',
-      title: 'Fusion builds new elements',
-      steps: [
-        {
-          name: 'Gravity heats the stellar core',
-          explanation: 'Gravity pulls gas inward, compressing and heating the core. The nuclei there move fast enough for some to get close and fuse despite the repulsion between their positive charges.',
-          button: 'Show hydrogen fusion',
-          imageLabel: 'A star in cross-section, with fusion taking place at its hot centre.',
-          scene: 'hotCore',
-          graphic: stellarCore(),
-        },
-        {
-          name: 'Hydrogen fusion powers a star',
-          explanation: 'A chain of reactions turns four hydrogen nuclei into one helium nucleus and releases energy. Two of the starting protons become neutrons. This energy helps a star shine.',
-          button: 'Find the helium-burning core',
-          imageLabel: 'Four hydrogen nuclei become one helium-4 nucleus. The diagram represents the net result of several reactions.',
-          graphic: `<g class="cosmic-svg-label">
-            ${[57, 105, 153, 201].map((cx) => `<circle cx="${cx}" cy="74" r="8" fill="#dc2626" stroke="white" /><text x="${cx}" y="78" class="cosmic-proton-mark">+</text>`).join('')}
-            <text x="129" y="125">4 hydrogen nuclei</text>
-            <text x="129" y="145" class="cosmic-svg-detail">Net result of several reactions</text>
-            <text x="317" y="80" font-size="24">→</text>
-            ${nucleus(414, 74, ...helium, 'cosmic-fusion-product')}
-          </g>`,
-        },
-        {
-          name: 'The core gets hot enough to fuse helium',
-          explanation: 'Later in this massive star’s life, the core contracts and heats as it runs out of hydrogen fuel. Helium can now fuse there to produce carbon. Further reactions also make oxygen.',
-          button: 'Zoom in on helium nuclei',
-          imageLabel: 'A cutaway of the same massive star highlights the core where helium fuses to make carbon and oxygen.',
-          scene: 'heliumCore',
-          graphic: stellarCore(),
-        },
-        {
-          explanation: 'As some stars evolve, their interiors become hot enough for helium nuclei to fuse.',
-          question: 'Each helium nucleus has two protons. If three helium nuclei end up in one nucleus, how many protons will it have? Which element is that?',
-          button: 'Fuse the three helium nuclei',
-          imageLabel: 'Three helium-4 nuclei, each with two protons and two neutrons. Predict the product.',
-          graphic: reaction(threeHelium, null, true),
-        },
-        {
-          explanation: '2 + 2 + 2 = 6 protons. The product is carbon-12. This model shows the starting nuclei and the final product.',
-          button: 'Prepare carbon and helium',
-          imageLabel: 'Three helium-4 nuclei form carbon-12, with six protons and six neutrons.',
-          graphic: reaction(threeHelium, carbon, true),
-        },
-        {
-          question: 'Carbon has six protons and helium has two. Predict the new element and whether its atomic number will be odd or even.',
-          button: 'Fuse carbon and helium',
-          imageLabel: 'Carbon-12 has six protons. Helium-4 has two protons. Predict the product.',
-          graphic: reaction(carbonAndHelium, null, true),
-        },
-        {
-          explanation: '6 + 2 = 8 protons. The product is oxygen-16. Adding two protons to an even number gives another even number. This helps explain why even atomic numbers often form peaks in the abundance chart.',
-          imageLabel: 'Carbon-12 plus helium-4 makes oxygen-16, with eight protons and eight neutrons.',
-          button: 'Look inside a massive star',
-          graphic: reaction(carbonAndHelium, oxygen, true),
-        },
-        {
-          name: 'An iron-rich core forms',
-          explanation: 'Very massive stars reach higher core temperatures and build iron-group nuclei. Fusing nuclei like iron no longer supplies the energy the star needs. The cutaway marks oxygen-rich and silicon-rich material outside the core. Follow those same two parcels into the supernova.',
-          imageLabel: 'A cross-section of an evolved massive star with an iron-rich core.',
-          scene: 'ironCore',
-          fallbackLabel: 'A simplified cross-section with an iron-rich core and oxygen-rich and silicon-rich material in the layers around it.',
-          graphic: stellarCore(true),
-        },
-      ],
-    },
-    supernova: {
-      badge: 'Supernovae and other stellar settings',
-      title: 'Nuclei can capture neutrons',
-      steps: [
-        {
-          name: 'The core of a massive star collapses',
-          explanation: 'When the iron-rich core can no longer support itself, gravity crushes it inward. The collapse can launch a shock wave that moves out through the star.',
-          button: 'Follow the shock wave',
-          imageLabel: 'Arrows point inward towards the collapsing iron-rich core.',
-          scene: 'collapse',
-          graphic: stellarCore(true, true),
-        },
-        {
-          name: 'A supernova spreads the elements',
-          explanation: 'The core has collapsed inward. The shock now moves outward through the star, heating its outer layers. Some new nuclei form in this hot shocked material.',
-          button: 'Follow the ejected material',
-          imageLabel: 'The star cutaway keeps the same camera angle. A dashed spherical shock front expands through its layers.',
-          scene: 'shock',
-          graphic: supernovaShock(),
-        },
-        {
-          name: 'The outer layers are ejected',
-          explanation: 'Follow the oxygen-rich and silicon-rich parcels out into space. The star had already made those elements. The explosion spreads that material into gas that can later form new stars and planets.',
-          button: 'Zoom in on neutron capture',
-          imageLabel: 'The oxygen-rich and silicon-rich parcels travel outward from their original positions. The shock front extends beyond the star.',
-          scene: 'ejecta',
-          graphic: supernovaShock(true),
-        },
-        {
-          explanation: 'Neutron capture is another way to build heavier nuclei. A free neutron can join a nucleus without being repelled by its protons.',
-          question: 'If this carbon nucleus captures one neutron, will its element change straight away? Use the proton-count rule to explain.',
-          button: 'Add one neutron',
-          imageLabel: 'Carbon-12, with six protons and six neutrons, and one free neutron. Predict the product.',
-          graphic: reaction(capture, null, false),
-        },
-        {
-          explanation: 'The nucleus still has six protons, so it is still carbon. It now has seven neutrons. In some other nuclei, a neutron later changes into a proton through radioactive decay. That raises the atomic number and makes a different element. Neutron capture can build heavier nuclei slowly in ageing stars or rapidly in events such as neutron-star mergers.',
-          imageLabel: 'Carbon-12 captures a neutron and becomes carbon-13, with six protons and seven neutrons.',
-          graphic: reaction(capture, [6, 7, 'Carbon-13', '6 protons · 7 neutrons'], false),
-        },
-      ],
-    },
-  };
-
-  const saved = getLessonState(lessonId).activities?.[activityId] || {};
-  const stageIds = Object.keys(stages);
-  const previousStepIndex = {
-    'big-bang': [0, 1, 3, 4],
-    stars: [0, 1, 3, 4, 5, 6, 7],
-    supernova: [0, 1, 3, 4],
-  };
-  const steps = Object.fromEntries(stageIds.map((id) => {
-    const savedStep = saved.sequenceVersion === 3 ? saved.steps?.[id] : previousStepIndex[id][saved.steps?.[id]];
-    return [id, Number.isInteger(savedStep) && savedStep >= 0 && savedStep < stages[id].steps.length ? savedStep : 0];
-  }));
-  const completedStages = new Set(Array.isArray(saved.completedStages)
-    ? saved.completedStages.filter((id) => stageIds.includes(id))
-    : saved.completed ? stageIds : []);
-  let currentStage = stageIds.includes(saved.currentStage) ? saved.currentStage : stageIds[0];
-
-  function render() {
-    const stage = stages[currentStage];
-    const step = stage.steps[steps[currentStage]];
-    tabBtns.forEach((btn) => {
-      const active = btn.dataset.cosmicStage === currentStage;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
-    badge.textContent = stage.badge;
-    title.textContent = step.name || stage.title;
-    const showScene = Boolean(viewer && step.scene);
-    canvas.hidden = !showScene;
-    svg.hidden = showScene;
-    svg.classList.toggle('is-hidden', showScene);
-    viewControls.hidden = !showScene;
-    canvas.setAttribute('aria-label', step.imageLabel);
-    svg.setAttribute('aria-label', step.fallbackLabel || step.imageLabel);
-    svg.innerHTML = step.graphic;
-    viewer?.show(showScene ? step.scene : null);
-    explanation.textContent = step.explanation || '';
-    explanation.hidden = !step.explanation;
-    question.textContent = step.question || '';
-    question.hidden = !step.question;
-    const nextStage = stageIds[stageIds.indexOf(currentStage) + 1];
-    const nextTab = tabBtns.find((btn) => btn.dataset.cosmicStage === nextStage);
-    reveal.textContent = steps[currentStage] < stage.steps.length - 1
-      ? step.button
-      : nextTab ? `Next stage · ${nextTab.querySelector('.cosmic-tab-title').textContent}` : 'Replay timeline';
-    progressBadge.textContent = `Completed: ${completedStages.size} / ${stageIds.length} stages`;
-  }
-
-  function persist() {
-    setActivityResult(lessonId, activityId, {
-      type: 'cosmic-timeline',
-      title: titleText,
-      currentStage,
-      sequenceVersion: 3,
-      steps,
-      completedStages: Array.from(completedStages),
-      answerSummary: `${completedStages.size}/${stageIds.length} stages completed`,
-      completed: completedStages.size === stageIds.length,
-    }, totalActivities);
-  }
-
-  tabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      currentStage = btn.dataset.cosmicStage;
-      render();
-      persist();
-    });
-  });
-
-  function advance() {
-    const lastStep = stages[currentStage].steps.length - 1;
-    if (steps[currentStage] < lastStep) {
-      steps[currentStage] += 1;
-      if (steps[currentStage] === lastStep) completedStages.add(currentStage);
-    } else {
-      const nextStage = stageIds[stageIds.indexOf(currentStage) + 1];
-      if (!nextStage) return false;
-      currentStage = nextStage;
-      steps[currentStage] = 0;
-    }
-    render();
-    persist();
-    return true;
-  }
-
-  slideAdvanceHandlers.set(container, advance);
-  reveal.addEventListener('click', () => {
-    if (advance()) return;
-    stageIds.forEach((id) => { steps[id] = 0; });
-    currentStage = stageIds[0];
-    render();
-    persist();
-  });
-
-  render();
-}
-
-export function initAbundanceChart(container, lessonId, totalActivities) {
-  const activityId = container.dataset.activityId;
-  const svg = container.querySelector('#abundance-svg');
-  const modeButtons = Array.from(container.querySelectorAll('[data-abundance-mode]'));
-  const summary = container.querySelector('[data-abundance-summary]');
-  const select = container.querySelector('#abundance-element');
-  const inspector = container.querySelector('[data-abundance-inspector]');
-  const title = container.querySelector('.activity-title').textContent.trim();
-  const saved = getLessonState(lessonId).activities?.[activityId] || {};
-  const elementByNumber = new Map(SOLAR_ABUNDANCES.map((element) => [element[0], element]));
-  const numberFormat = new Intl.NumberFormat('en-AU', { maximumSignificantDigits: 6 });
-  const accents = { light: '#a24c0a', even: '#006a9c', odd: '#b63c60', neutral: '#67768a' };
-  const left = 46;
-  const right = 804;
-  const top = 18;
-  const baseline = 251;
-  const step = (right - left) / SOLAR_ABUNDANCES.length;
-  const x = (z) => left + (z - 0.5) * step;
-  const y = (exp) => baseline - ((exp + 3) / 14) * (baseline - top);
-  const landmarks = [1, 2, 8, 14, 26, 38, 47, 56, 70, 79, 82, 92];
-  const parityExample = [7, 8, 9];
-  let mode = 'light';
-  let seenOddo = Boolean(saved.completed);
-
-  select.innerHTML = SOLAR_ABUNDANCES.map(([z, symbol, name]) =>
-    `<option value="${z}">${z} · ${name} (${symbol})</option>`
-  ).join('');
-
-  const ironBoundary = x(26) + step / 2;
-  const grid = [[-2, '10⁻²'], [0, '1'], [2, '10²'], [4, '10⁴'], [6, '10⁶'], [8, '10⁸'], [10, '10¹⁰']]
-    .map(([exp, label]) => `<line x1="${left}" y1="${y(exp)}" x2="${right}" y2="${y(exp)}" class="abundance-gridline" />
-      <text x="${left - 7}" y="${y(exp) + 4}" text-anchor="end" class="abundance-axis-text">${label}</text>`).join('');
-  const points = SOLAR_ABUNDANCES.map(([z, , , abundance]) => {
-    if (abundance === null) return '';
-    const height = y(Math.log10(abundance));
-    return `<g data-ab-z="${z}" class="abundance-point">
-      <rect class="abundance-hit-area" x="${x(z) - step / 2}" y="${top}" width="${step}" height="${baseline - top}" fill="transparent" />
-      <line x1="${x(z)}" y1="${height}" x2="${x(z)}" y2="${baseline}" class="abundance-stem" />
-      <circle cx="${x(z)}" cy="${height}" r="2.7" class="abundance-dot" />
-    </g>`;
-  }).join('');
-  const labels = landmarks.map((z) => {
-    const [, symbol] = elementByNumber.get(z);
-    if (z === 1 || z === 2) {
-      return `<text x="${left + (z === 1 ? 0 : 14)}" y="${baseline + 19}" class="abundance-axis-text">${symbol}</text>`;
-    }
-    return `<text x="${x(z)}" y="${baseline + 19}" text-anchor="middle" class="abundance-axis-text">${symbol}</text>`;
-  }).join('');
-
-  svg.innerHTML = `
-    <rect x="${ironBoundary}" y="${top}" width="${right - ironBoundary}" height="${baseline - top}" fill="#edf2f8" />
-    ${grid}
-    <path d="M ${left} ${top} V ${baseline} H ${right}" fill="none" class="abundance-axis-line" />
-    <line x1="${ironBoundary}" y1="${top}" x2="${ironBoundary}" y2="${baseline}" class="abundance-iron-line" />
-    <text x="${ironBoundary + 9}" y="${top + 17}" class="abundance-region-label">Beyond iron (Z &gt; 26)</text>
-    ${points}
-    ${labels}
-    <text x="${(left + right) / 2}" y="297" text-anchor="middle" class="abundance-region-label">Atomic number (proton count) →</text>`;
-  const marks = Array.from(svg.querySelectorAll('[data-ab-z]'));
-
-  function showElement(z) {
-    const [, symbol, name, abundance] = elementByNumber.get(z);
-    select.value = String(z);
-    marks.forEach((mark) => mark.classList.toggle('is-selected', Number(mark.dataset.abZ) === z));
-    inspector.textContent = abundance === null
-      ? `${name} (${symbol}) has no recommended value in this dataset.`
-      : `${numberFormat.format(abundance)} atoms per million silicon atoms. ${z % 2 === 0 ? 'Even' : 'Odd'} atomic number.`;
-  }
-
-  function persist() {
-    setActivityResult(lessonId, activityId, {
-      type: 'abundance-chart',
-      title,
-      answerSummary: seenOddo ? 'Compared hydrogen and helium dominance with the Oddo–Harkins pattern' : 'Viewed hydrogen and helium dominance',
-      completed: seenOddo,
-    }, totalActivities);
-  }
-
-  function showMode(nextMode, save = true) {
-    mode = nextMode;
-    const light = mode === 'light';
-    modeButtons.forEach((button) => {
-      const active = button.dataset.abundanceMode === mode;
-      button.setAttribute('aria-pressed', String(active));
-      button.classList.toggle('btn-primary', active);
-      button.classList.toggle('btn-secondary', !active);
-    });
-    summary.innerHTML = light
-      ? '<strong>Hydrogen and helium dominate</strong><p>These two elements were already abundant before the first stars formed. Compare their orange marks with oxygen and iron.</p>'
-      : '<strong>Oddo–Harkins pattern</strong><p><span class="abundance-even">Even Z</span> often forms peaks above <span class="abundance-odd">odd Z</span> neighbours. Compare N (7), O (8) and F (9). Adding helium to carbon raises its proton count by two, from 6 to 8.</p>';
-    marks.forEach((mark) => {
-      const z = Number(mark.dataset.abZ);
-      mark.style.color = light ? (z <= 2 ? accents.light : accents.neutral) : (z % 2 === 0 ? accents.even : accents.odd);
-      mark.classList.toggle('is-highlighted', light ? z <= 2 : parityExample.includes(z));
-    });
-    showElement(light ? 1 : 8);
-    if (!light) seenOddo = true;
-    if (save) persist();
-  }
-
-  modeButtons.forEach((button) => button.addEventListener('click', () => showMode(button.dataset.abundanceMode)));
-  svg.addEventListener('click', (event) => {
-    const mark = event.target.closest('[data-ab-z]');
-    if (mark) showElement(Number(mark.dataset.abZ));
-  });
-  select.addEventListener('change', () => showElement(Number(select.value)));
-  slideAdvanceHandlers.set(container, () => {
-    if (mode === 'oddo') return false;
-    showMode('oddo');
-    return true;
-  });
-
-  showMode(mode, false);
-}
-
-export function initBindingEnergyCurve(container, lessonId, totalActivities) {
-  const activityId = container.dataset.activityId;
-  const svgEl = container.querySelector('#binding-curve-svg');
-  const zoneBtns = Array.from(container.querySelectorAll('[data-be-zone]'));
-  const zoneTitle = container.querySelector('[data-be-title]');
-  const zoneEq = container.querySelector('[data-be-equation]');
-  const zoneDesc = container.querySelector('[data-be-desc]');
-  const visitedBadge = container.querySelector('[data-be-visited]');
-  const titleText =
-    container.querySelector('.activity-title')?.textContent?.trim() || 'Nuclear Binding Energy Curve';
-
-  const POINTS = [
-    { a: 1, meV: 0.0, label: '¹H' },
-    { a: 2, meV: 1.11, label: '²H' },
-    { a: 4, meV: 7.07, label: '⁴He' },
-    { a: 6, meV: 5.33, label: '⁶Li' },
-    { a: 12, meV: 7.68, label: '¹²C' },
-    { a: 16, meV: 7.98, label: '¹⁶O' },
-    { a: 28, meV: 8.45, label: '²⁸Si' },
-    { a: 40, meV: 8.55, label: '⁴⁰Ca' },
-    { a: 56, meV: 8.79, label: '⁵⁶Fe' },
-    { a: 90, meV: 8.71, label: '⁹⁰Zr' },
-    { a: 120, meV: 8.51, label: '¹²⁰Sn' },
-    { a: 180, meV: 8.04, label: '¹⁸⁰Hf' },
-    { a: 208, meV: 7.87, label: '²⁰⁸Pb' },
-    { a: 235, meV: 7.59, label: '²³⁵U' },
-  ];
-
-  const ZONES = {
-    fusion: {
-      title: 'Fusion Zone (Left of Iron-56)',
-      equation: 'Light Nuclei (H → He → C → Fe)  ⇒  Move UP Curve  ⇒  Energy Released (E = mc²)',
-      desc: 'Fusing very light nuclei creates a more tightly bound nucleus with slightly less total mass. That missing mass becomes huge energy—this is why stars shine!',
-    },
-    peak: {
-      title: 'Iron-56 Peak (⁵⁶Fe · 8.79 MeV/nucleon)',
-      equation: 'Iron-56 = Maximum Stability  ⇒  Fusing Fe Absorbs Energy Instead',
-      desc: 'Iron-56 sits at the top of the curve as the most tightly bound nucleus. Once a massive star builds an Iron core, fusion stops paying energy—triggering collapse and a supernova!',
-    },
-    fission: {
-      title: 'Fission Zone (Right of Iron-56)',
-      equation: 'Heavy Nucleus (²³⁵U) → Smaller Fragments (closer to Fe)  ⇒  Move UP Curve  ⇒  Energy Released',
-      desc: 'Splitting a heavy unstable nucleus like Uranium-235 moves fragments UP toward the Iron peak, releasing huge energy. This powers nuclear fission plants.',
-    },
-  };
-
-  const saved = getLessonState(lessonId).activities?.[activityId] || {};
-  let activeZone = ZONES[saved.activeZone] ? saved.activeZone : 'fusion';
-  const visited = new Set(Array.isArray(saved.visited) ? saved.visited : ['fusion']);
-
-  function render(save = false) {
-    const W = 520;
-    const H = 265;
-    const padL = 48;
-    const padR = 18;
-    const padT = 22;
-    const padB = 38;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-
-    const toX = (a) => padL + (a / 245) * plotW;
-    const toY = (m) => padT + plotH - (m / 9.6) * plotH;
-
-    const pathD = POINTS.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.a).toFixed(1)} ${toY(p.meV).toFixed(1)}`).join(' ');
-    const feX = toX(56);
-
-    const fusionHighlight = activeZone === 'fusion' ? '0.20' : '0.06';
-    const fissionHighlight = activeZone === 'fission' ? '0.20' : '0.06';
-
-    if (svgEl) {
-      svgEl.innerHTML = `
-        <rect x="${padL}" y="${padT}" width="${(feX - padL).toFixed(1)}" height="${plotH}" fill="#0284C7" opacity="${fusionHighlight}" />
-        <rect x="${feX.toFixed(1)}" y="${padT}" width="${(W - padR - feX).toFixed(1)}" height="${plotH}" fill="#D97706" opacity="${fissionHighlight}" />
-        <line x1="${feX.toFixed(1)}" y1="${padT}" x2="${feX.toFixed(1)}" y2="${padT + plotH}" stroke="#047857" stroke-width="1.8" stroke-dasharray="4 3" />
-        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748B" stroke-width="1.4" />
-        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748B" stroke-width="1.4" />
-
-        <path d="${pathD}" fill="none" stroke="#0F172A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-
-        <circle cx="${toX(4).toFixed(1)}" cy="${toY(7.07).toFixed(1)}" r="4.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.5" />
-        <text x="${(toX(4) + 8).toFixed(1)}" y="${(toY(7.07) - 4).toFixed(1)}" fill="#0369A1" font-size="10.5" font-weight="700">⁴He</text>
-
-        <circle cx="${feX.toFixed(1)}" cy="${toY(8.79).toFixed(1)}" r="6" fill="#047857" stroke="#FFFFFF" stroke-width="1.8" />
-        <text x="${(feX + 8).toFixed(1)}" y="${(toY(8.79) - 8).toFixed(1)}" fill="#047857" font-size="11.5" font-weight="800">⁵⁶Fe Peak (8.79)</text>
-
-        <circle cx="${toX(235).toFixed(1)}" cy="${toY(7.59).toFixed(1)}" r="5" fill="#D97706" stroke="#FFFFFF" stroke-width="1.5" />
-        <text x="${(toX(235) - 34).toFixed(1)}" y="${(toY(7.59) - 9).toFixed(1)}" fill="#B45309" font-size="10.5" font-weight="700">²³⁵U</text>
-
-        ${
-          activeZone === 'fusion'
-            ? `<path d="M ${toX(14).toFixed(1)} ${toY(3.5).toFixed(1)} L ${toX(44).toFixed(1)} ${toY(7.4).toFixed(1)}" stroke="#0284C7" stroke-width="3" marker-end="url(#be-arrow-blue)" />`
-            : ''
-        }
-        ${
-          activeZone === 'fission'
-            ? `<path d="M ${toX(225).toFixed(1)} ${toY(6.5).toFixed(1)} L ${toX(115).toFixed(1)} ${toY(7.8).toFixed(1)}" stroke="#B45309" stroke-width="3" marker-end="url(#be-arrow-amber)" />`
-            : ''
-        }
-
-        <defs>
-          <marker id="be-arrow-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7" />
-          </marker>
-          <marker id="be-arrow-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309" />
-          </marker>
-        </defs>
-
-        <text x="${padL + 10}" y="${padT + 16}" fill="#0369A1" font-size="10.5" font-weight="700">FUSION ZONE</text>
-        <text x="${W - padR - 86}" y="${padT + 16}" fill="#B45309" font-size="10.5" font-weight="700">FISSION ZONE</text>
-        <text x="${W / 2}" y="${H - 8}" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">Mass Number (A = protons + neutrons)</text>
-        <text x="14" y="${H / 2}" text-anchor="middle" fill="#475569" font-size="10" font-weight="600" transform="rotate(-90 14 ${H / 2})">Binding Energy / Nucleon (MeV)</text>
-      `;
-    }
-
-    zoneBtns.forEach((btn) => {
-      const active = btn.dataset.beZone === activeZone;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-
-    const info = ZONES[activeZone];
-    if (zoneTitle) zoneTitle.textContent = info.title;
-    if (zoneEq) zoneEq.textContent = info.equation;
-    if (zoneDesc) zoneDesc.textContent = info.desc;
-    if (visitedBadge) visitedBadge.textContent = `Zones explored: ${visited.size} / 3`;
-
-    if (save && lessonId && activityId) {
-      setActivityResult(
-        lessonId,
-        activityId,
-        {
-          type: 'binding-energy',
-          title: titleText,
-          activeZone,
-          visited: Array.from(visited),
-          answerSummary: `${visited.size}/3 curve zones explored`,
-          completed: visited.size >= 3,
-        },
-        totalActivities
-      );
-    }
-  }
-
-  zoneBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const z = btn.dataset.beZone;
-      if (!ZONES[z]) return;
-      activeZone = z;
-      visited.add(z);
-      render(true);
-    });
-  });
-
-  render(false);
-}
+const slideRetreatHandlers = new WeakMap();
 
 export function initMultiQuiz(container, lessonId, totalActivities) {
   const activityId = container.dataset.activityId;
@@ -4869,6 +4851,8 @@ export function initSlideshow(lessonId) {
   const state = loadProgress();
   let viewMode = state.viewMode === 'scroll' ? 'scroll' : 'slideshow';
   let currentIndex = 0;
+  let revealEditOverride = false;
+  let slideEditorController = null;
 
   // Restore from URL hash (#slide-N) first, else localStorage
   const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
@@ -4942,6 +4926,7 @@ export function initSlideshow(lessonId) {
     </div>
 
     <div class="projector-topbar-right">
+      ${lessonMeta?.planHref ? `<a class="proj-btn" href="${lessonMeta.planHref}" title="Open Printable LEARN Lesson Plan">Lesson Plan</a>` : ''}
       ${lessonMeta?.worksheetHref ? `<a class="proj-btn" href="${lessonMeta.worksheetHref}" title="Open Printable Worksheet & Answer Key">Worksheet</a>` : ''}
       <button type="button" class="proj-btn" id="proj-pt-btn" title="Open Periodic Table">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -5119,9 +5104,9 @@ export function initSlideshow(lessonId) {
     const set = revealedSets[idx];
 
     items.forEach(({ stepEl, ghostContainer }, sIdx) => {
-      const visible = viewMode === 'scroll' || set.has(sIdx);
+      const visible = viewMode === 'scroll' || revealEditOverride || set.has(sIdx);
       stepEl.classList.toggle('is-reveal-hidden', !visible);
-      stepEl.classList.toggle('is-revealed', visible && viewMode === 'slideshow');
+      stepEl.classList.toggle('is-revealed', visible && viewMode === 'slideshow' && !revealEditOverride);
       ghostContainer.hidden = visible;
     });
 
@@ -5130,7 +5115,7 @@ export function initSlideshow(lessonId) {
       const shown = set.size;
       const remaining = Math.max(0, total - shown);
 
-      if (viewMode === 'scroll' || total === 0) {
+      if (viewMode === 'scroll' || revealEditOverride || total === 0) {
         revealAllBtn.hidden = true;
         nextStepBtn.hidden = true;
       } else {
@@ -5178,6 +5163,7 @@ export function initSlideshow(lessonId) {
   }
 
   function hideLastOnSlide(idx = currentIndex) {
+    if (slideRetreatHandlers.get(slides[idx])?.()) return true;
     const set = revealedSets[idx];
     if (!set || set.size === 0) return false;
     let lastStep = null;
@@ -5232,6 +5218,7 @@ export function initSlideshow(lessonId) {
 
     applyRevealsForSlide(currentIndex);
     persistSlideState();
+    slideEditorController?.refreshControlsForSlide();
 
     if (updateHash && window.history?.replaceState) {
       window.history.replaceState(null, '', `#slide-${currentIndex + 1}`);
@@ -5256,6 +5243,10 @@ export function initSlideshow(lessonId) {
   });
 
   function switchToScrollView() {
+    if (slideEditorController?.isEditMode()) {
+      slideEditorController.exitEditMode(false);
+      if (slideEditorController.isEditMode()) return;
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -5497,6 +5488,7 @@ export function initSlideshow(lessonId) {
         target.isContentEditable);
 
     if (isTyping) return;
+    if (document.activeElement?.tagName === 'IFRAME') return;
     if (document.querySelector('.modal-backdrop.is-open')) return;
 
     if (e.key === 'g' || e.key === 'G') {
@@ -5523,28 +5515,44 @@ export function initSlideshow(lessonId) {
 
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      if (!revealNextOnSlide(currentIndex)) {
+      if (slideEditorController?.isEditMode() || !revealNextOnSlide(currentIndex)) {
         goToSlide(currentIndex + 1);
       }
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       goToSlide(currentIndex - 1);
     } else if (e.key === 'ArrowDown') {
-      if (revealNextOnSlide(currentIndex)) {
+      if (!slideEditorController?.isEditMode() && revealNextOnSlide(currentIndex)) {
         e.preventDefault();
       }
     } else if (e.key === 'ArrowUp') {
-      if (hideLastOnSlide(currentIndex)) {
+      if (!slideEditorController?.isEditMode() && hideLastOnSlide(currentIndex)) {
         e.preventDefault();
       }
     } else if (e.key === ' ') {
       const activeTag = document.activeElement?.tagName;
       if (activeTag === 'BUTTON' || activeTag === 'A') return;
       e.preventDefault();
-      if (!revealNextOnSlide(currentIndex)) {
+      if (slideEditorController?.isEditMode() || !revealNextOnSlide(currentIndex)) {
         goToSlide(currentIndex + 1);
       }
     }
+  });
+
+  slideEditorController = initSlideEditor({
+    lessonId,
+    workspace,
+    topBar,
+    bottomBar,
+    slides,
+    escapeHtml,
+    getCurrentSlideIndex: () => currentIndex,
+    setRevealEditOverride: (active) => {
+      revealEditOverride = Boolean(active);
+      slides.forEach((_, idx) => applyRevealsForSlide(idx));
+    },
+    getViewMode: () => viewMode,
+    switchToSlideshowView,
   });
 
   applyViewMode();
@@ -5584,12 +5592,49 @@ export function initUnitApp() {
     else if (type === 'shell-builder') initShellBuilder(el, lessonId, totalActivities);
     else if (type === 'problem-set') initProblemSet(el, lessonId, totalActivities);
     else if (type === 'rubric-explain') initRubricExplain(el, lessonId, totalActivities);
-    else if (type === 'cosmic-timeline') initCosmicTimeline(el, lessonId, totalActivities);
-    else if (type === 'abundance-chart') initAbundanceChart(el, lessonId, totalActivities);
-    else if (type === 'binding-energy') initBindingEnergyCurve(el, lessonId, totalActivities);
-    else if (type === 'multi-quiz') initMultiQuiz(el, lessonId, totalActivities);
+    else if (type === 'cosmic-timeline') {
+      initLesson3CosmicTimeline(el, lessonId, totalActivities, {
+        getLessonState,
+        setActivityResult,
+        slideAdvanceHandlers,
+        slideRetreatHandlers,
+        createCosmicScenes,
+        escapeHtml,
+      });
+    } else if (type === 'fusion-box') {
+      initFusionBox(el, lessonId, totalActivities, { getLessonState, setActivityResult });
+    } else if (type === 'star-layers') {
+      initStarLayers(el, lessonId, totalActivities, { getLessonState, setActivityResult });
+    } else if (type === 'extreme-conditions') {
+      initExtremeConditions(el, lessonId, totalActivities, { getLessonState, setActivityResult });
+    } else if (type === 'origins-periodic-table') {
+      initOriginsPeriodicTable(el, lessonId, totalActivities, {
+        ELEMENTS,
+        getLessonState,
+        setActivityResult,
+        escapeHtml,
+      });
+    } else if (type === 'abundance-chart') {
+      initLesson3AbundanceChart(el, lessonId, totalActivities, {
+        getLessonState,
+        setActivityResult,
+        slideAdvanceHandlers,
+        slideRetreatHandlers,
+      });
+    } else if (type === 'nuclear-stability') {
+      initNuclearStability(el, lessonId, totalActivities, { getLessonState, setActivityResult });
+    } else if (type === 'earth-crust') {
+      initEarthCrustComparison(el, lessonId, totalActivities, { getLessonState, setActivityResult });
+    } else if (type === 'multi-quiz') initMultiQuiz(el, lessonId, totalActivities);
     else if (type === 'trend-visualizer') initTrendVisualizer(el, lessonId, totalActivities);
     else if (type === 'trend-challenge') initTrendChallenge(el, lessonId, totalActivities);
+    else if (type === 'sim-slot') {
+      initSimSlot(el, lessonId, totalActivities, {
+        getLessonState,
+        setActivityResult,
+        escapeHtml,
+      });
+    }
   });
 
   initSlideshow(lessonId);
@@ -5618,6 +5663,29 @@ export function initUnitApp() {
       const modal = ensureExportModal();
       populateExportModal(modal);
       openModal(modal);
+    });
+  });
+
+  // Wire AI Lesson Guide triggers
+  document.querySelectorAll('[data-open-ai-guide]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modal = ensureAiGuideModal();
+      openModal(modal);
+    });
+  });
+
+  // Wire Compass HTML Export modal triggers
+  document.querySelectorAll('[data-open-compass-export]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modal = ensureCompassExportModal();
+      openModal(modal);
+    });
+  });
+
+  // Wire generic print page buttons (e.g. LEARN Lesson Plan A4 print)
+  document.querySelectorAll('[data-print-page]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.print();
     });
   });
 }

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Particle Motion &amp; Temperature Simulation</title>
+    <style>
+      :root {
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --text-heading: #0f172a;
+        --text-body: #374151;
+        --text-muted: #64748b;
+        --accent: #c93336;
+        --accent-hover: #ad2629;
+        --success: #047857;
+        --success-soft: #ecfdf5;
+        --success-border: #a7f3d0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 14px;
+        background: var(--bg-canvas);
+        color: var(--text-body);
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      .sandbox {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(270px, 1fr);
+        gap: 14px;
+        align-items: stretch;
+        min-height: 460px;
+      }
+
+      @media (max-width: 780px) {
+        .sandbox {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .stage-card,
+      .control-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .stage-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        font-size: 1.05rem;
+        color: var(--text-heading);
+      }
+
+      .stage-meta {
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      canvas {
+        width: 100%;
+        height: 350px;
+        display: block;
+        background: #0f172a;
+        border-radius: 8px;
+        border: 1px solid #1e293b;
+      }
+
+      .readout-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .readout-box {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+
+      .readout-label {
+        display: block;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+      }
+
+      .readout-val {
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--text-heading);
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .slider-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--text-heading);
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .preset-row,
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        min-height: 40px;
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-surface);
+        color: var(--text-heading);
+        font: inherit;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--bg-subtle);
+      }
+
+      button[aria-pressed='true'] {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .insight-box {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 0.85rem;
+        color: var(--text-body);
+      }
+
+      .checkpoint-box {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .status-ok {
+        display: none;
+        padding: 7px 10px;
+        border-radius: 6px;
+        background: var(--success-soft);
+        border: 1px solid var(--success-border);
+        color: var(--success);
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .status-ok.is-visible {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sandbox">
+      <section class="stage-card" aria-label="Particle motion chamber">
+        <div class="stage-header">
+          <h1>Particle Kinetic Energy Chamber</h1>
+          <span class="stage-meta" id="phase-readout">Phase: Liquid</span>
+        </div>
+        <canvas id="chamber-canvas" width="640" height="350" aria-label="Animated particle motion model"></canvas>
+        <div class="readout-strip">
+          <div class="readout-box">
+            <span class="readout-label">Temperature</span>
+            <span class="readout-val" id="temp-val">25 °C / 298 K</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-label">Average Speed</span>
+            <span class="readout-val" id="speed-val">1.00×</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-label">Particle Spacing</span>
+            <span class="readout-val" id="spacing-val">Moderate</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-card" aria-label="Simulation controls">
+        <div class="control-group">
+          <div class="slider-row">
+            <label for="temp-slider">Temperature</label>
+            <span class="stage-meta" id="slider-readout">25 °C (298 K)</span>
+          </div>
+          <input id="temp-slider" type="range" min="-50" max="200" step="5" value="25" />
+        </div>
+
+        <div class="control-group">
+          <span class="readout-label">Quick State Presets</span>
+          <div class="preset-row">
+            <button type="button" data-preset="-25" aria-pressed="false">Solid (-25 °C)</button>
+            <button type="button" data-preset="25" aria-pressed="true">Liquid (25 °C)</button>
+            <button type="button" data-preset="150" aria-pressed="false">Gas (150 °C)</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="play-pause-btn">Pause</button>
+          <button type="button" id="reset-btn">Reset</button>
+        </div>
+
+        <div class="insight-box" id="insight-text">
+          Liquid: Particles stay close together while sliding past one another at moderate speeds.
+        </div>
+
+        <div class="checkpoint-box">
+          <span class="readout-label">Checkpoint: Test Solid, Liquid, and Gas states, then log your observation.</span>
+          <button type="button" class="btn-primary" id="complete-btn">Log Observation &amp; Complete</button>
+          <div class="status-ok" id="status-ok" aria-live="polite">
+            ✓ Observation logged to lesson progress.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <script>
+      const canvas = document.getElementById('chamber-canvas');
+      const ctx = canvas.getContext('2d');
+      const slider = document.getElementById('temp-slider');
+      const sliderReadout = document.getElementById('slider-readout');
+      const tempVal = document.getElementById('temp-val');
+      const speedVal = document.getElementById('speed-val');
+      const spacingVal = document.getElementById('spacing-val');
+      const phaseReadout = document.getElementById('phase-readout');
+      const insightText = document.getElementById('insight-text');
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const completeBtn = document.getElementById('complete-btn');
+      const statusOk = document.getElementById('status-ok');
+      const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let tempC = 25;
+      let running = !reducedMotion;
+      const visitedPhases = new Set(['liquid']);
+
+      const particles = [];
+      const COLS = 6;
+      const ROWS = 4;
+
+      function resetParticles() {
+        particles.length = 0;
+        for (let r = 0; r < ROWS; r += 1) {
+          for (let c = 0; c < COLS; c += 1) {
+            const angle = Math.random() * Math.PI * 2;
+            const homeX = 220 + c * 38;
+            const homeY = 195 + r * 34;
+            particles.push({
+              x: homeX,
+              y: homeY,
+              homeX,
+              homeY,
+              vx: Math.cos(angle),
+              vy: Math.sin(angle),
+            });
+          }
+        }
+      }
+
+      function getPhase(t) {
+        if (t <= 0) return 'solid';
+        if (t < 100) return 'liquid';
+        return 'gas';
+      }
+
+      function syncUI() {
+        const kelvin = tempC + 273;
+        const speedFactor = Math.max(0.2, (kelvin / 298) * 1.15);
+        const phase = getPhase(tempC);
+        visitedPhases.add(phase);
+
+        slider.value = String(tempC);
+        sliderReadout.textContent = `${tempC} °C (${kelvin} K)`;
+        tempVal.textContent = `${tempC} °C / ${kelvin} K`;
+        speedVal.textContent = `${speedFactor.toFixed(2)}×`;
+        phaseReadout.textContent = `Phase: ${phase.charAt(0).toUpperCase() + phase.slice(1)}`;
+
+        if (phase === 'solid') {
+          spacingVal.textContent = 'Tight Lattice';
+          insightText.textContent =
+            'Solid: Particles vibrate in fixed positions with low kinetic energy and strong attractions holding the lattice.';
+        } else if (phase === 'liquid') {
+          spacingVal.textContent = 'Moderate';
+          insightText.textContent =
+            'Liquid: Particles gain enough kinetic energy to slide past neighbors while remaining closely packed near the base.';
+        } else {
+          spacingVal.textContent = 'Wide & Free';
+          insightText.textContent =
+            'Gas: High kinetic energy overcomes attractions so particles move rapidly and fill the entire container.';
+        }
+
+        presetBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', Number(btn.dataset.preset) === tempC ? 'true' : 'false');
+        });
+        playPauseBtn.textContent = running ? 'Pause' : 'Play';
+      }
+
+      function step() {
+        const phase = getPhase(tempC);
+        const kelvin = tempC + 273;
+        const speed = (kelvin / 298) * 2.2;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Subtle grid backdrop
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        for (let x = 40; x < canvas.width; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+
+        particles.forEach((p) => {
+          if (running) {
+            if (phase === 'solid') {
+              const jitter = 1.2 + Math.max(0, tempC + 50) * 0.04;
+              p.x = p.homeX + (Math.random() - 0.5) * jitter;
+              p.y = p.homeY + (Math.random() - 0.5) * jitter;
+            } else if (phase === 'liquid') {
+              p.x += p.vx * speed * 0.85;
+              p.y += p.vy * speed * 0.75 + 0.18;
+              if (p.x < 140 || p.x > 500) p.vx *= -1;
+              if (p.y < 165) {
+                p.y = 165;
+                p.vy = Math.abs(p.vy);
+              }
+              if (p.y > 328) {
+                p.y = 328;
+                p.vy = -Math.abs(p.vy) * 0.9;
+              }
+            } else {
+              p.x += p.vx * speed * 1.55;
+              p.y += p.vy * speed * 1.55;
+              if (p.x < 18 || p.x > canvas.width - 18) p.vx *= -1;
+              if (p.y < 18 || p.y > canvas.height - 18) p.vy *= -1;
+              p.x = Math.max(18, Math.min(canvas.width - 18, p.x));
+              p.y = Math.max(18, Math.min(canvas.height - 18, p.y));
+            }
+          }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = phase === 'solid' ? '#38bdf8' : phase === 'liquid' ? '#60a5fa' : '#f25c5e';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        });
+
+        requestAnimationFrame(step);
+      }
+
+      slider.addEventListener('input', () => {
+        tempC = Number(slider.value);
+        syncUI();
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tempC = Number(btn.dataset.preset);
+          syncUI();
+        });
+      });
+
+      playPauseBtn.addEventListener('click', () => {
+        running = !running;
+        syncUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        tempC = 25;
+        running = !reducedMotion;
+        resetParticles();
+        syncUI();
+      });
+
+      completeBtn.addEventListener('click', () => {
+        statusOk.classList.add('is-visible');
+        statusOk.textContent = `✓ Logged (${visitedPhases.size}/3 states tested: ${Array.from(visitedPhases).join(', ')}).`;
+        window.parent?.postMessage(
+          {
+            type: 'sim-complete',
+            activityId: 'lt-sim-active',
+            summary: `Tested ${visitedPhases.size}/3 states (${Array.from(visitedPhases).join(', ')}) at ${tempC} °C`,
+          },
+          '*'
+        );
+      });
+
+      resetParticles();
+      syncUI();
+      requestAnimationFrame(step);
+    </script>
+  </body>
+</html>

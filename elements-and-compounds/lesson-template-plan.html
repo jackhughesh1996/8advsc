@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lesson Template Plan (LEARN): Particle Motion &amp; Sim Slots — Elements and Compounds</title>
+    <meta
+      name="description"
+      content="South Oakleigh College LEARN lesson plan template aligned to lesson-template.html (Slides 01–06)."
+    />
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body class="lesson-plan-page">
+    <header class="ws-toolbar" role="region" aria-label="Lesson plan controls">
+      <div class="ws-toolbar-inner">
+        <div class="ws-toolbar-left">
+          <a class="btn btn-secondary btn-sm" href="./lesson-template.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Back to Lesson Template</span>
+          </a>
+          <a class="ws-hub-text-link" href="./index.html">Unit Hub</a>
+        </div>
+
+        <div class="lp-toolbar-meta">
+          <span>Lesson Template Plan</span>
+          <span aria-hidden="true">·</span>
+          <span>LEARN Sequence</span>
+        </div>
+
+        <div class="ws-toolbar-right">
+          <button type="button" class="btn btn-primary btn-sm" data-print-page>
+            Print / Save A4 PDF
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="lp-sheet-wrap">
+      <article class="lp-sheet" aria-labelledby="lp-lesson-title">
+        <header class="lp-header">
+          <h1 class="lp-title" id="lp-lesson-title">Lesson Template — Elements and Compounds</h1>
+          <p class="lp-subtitle">Particle Motion, Temperature &amp; External Simulation Slots · Slides 01–06</p>
+          <div class="lp-logo-wrap">
+            <img
+              class="lp-school-logo"
+              src="../assets/aistudio/image_cbb02e44.png"
+              alt="South Oakleigh College logo"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </header>
+
+        <table class="lp-table" aria-label="South Oakleigh College LEARN Lesson Plan">
+          <tbody>
+            <tr>
+              <th scope="row" class="lp-col-letter">L</th>
+              <td class="lp-col-phase">Learning Clarity</td>
+              <td class="lp-col-content">
+                <p class="lp-block-heading">Learning Intention</p>
+                <p class="lp-block-copy">
+                  To explain how temperature affects particle kinetic energy, spacing, and state of matter,
+                  and to demonstrate how external AI-built simulations slot cleanly into lesson decks.
+                </p>
+
+                <p class="lp-block-heading">Success Criteria</p>
+                <ul class="lp-list">
+                  <li>I can explain how temperature changes the average speed (kinetic energy) of particles.</li>
+                  <li>I can compare particle spacing and motion in solids, liquids, and gases.</li>
+                  <li>I can interpret why temperature stays flat during a phase change on a heating curve.</li>
+                </ul>
+              </td>
+            </tr>
+
+            <tr>
+              <th scope="row" class="lp-col-letter">E</th>
+              <td class="lp-col-phase">Explain</td>
+              <td class="lp-col-content">
+                <ul class="lp-list">
+                  <li>
+                    Introduce the lesson intention and reveal the three Success Criteria on Slide 01.
+                  </li>
+                  <li>
+                    Use Slide 02 to link temperature to average particle kinetic energy, contrasting fixed
+                    lattice vibration in solids, sliding flow in liquids, and free rapid motion in gases.
+                  </li>
+                </ul>
+              </td>
+            </tr>
+
+            <tr>
+              <th scope="row" class="lp-col-letter">A</th>
+              <td class="lp-col-phase">Activities</td>
+              <td class="lp-col-content">
+                <ul class="lp-list">
+                  <li>
+                    Slide 03 (Active Mounted Simulation): Students manipulate the Particle Kinetic Energy
+                    Chamber across Solid (-25 °C), Liquid (25 °C), and Gas (150 °C) presets, then click
+                    <em>Log Observation &amp; Complete</em> to sync completion back to the host lesson.
+                  </li>
+                  <li>
+                    Slide 04 (Pending Simulation Slot): Teacher workflow demonstration—copy the
+                    zero-context prompt to generate the Water Heating Curve simulation externally, test it
+                    live via <em>Test HTML Snippet</em>, or drop the saved file into <code>sims/</code>.
+                  </li>
+                  <li>
+                    Slide 05 (Quick Check): Students complete the multiple-choice diagnostic on heating
+                    liquid water from 20 °C to 80 °C and justify why particle size does not change.
+                  </li>
+                </ul>
+              </td>
+            </tr>
+
+            <tr>
+              <th scope="row" class="lp-col-letter">R</th>
+              <td class="lp-col-phase">Reflect</td>
+              <td class="lp-col-content">
+                <p class="lp-block-copy">
+                  Exit ticket on Slide 06: Review the two revealed Key Ideas, then have students write 1–2
+                  sentences explaining why a gas fills its entire container while a solid keeps its shape.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <th scope="row" class="lp-col-letter">N</th>
+              <td class="lp-col-phase">Next Steps</td>
+              <td class="lp-col-content">
+                <p class="lp-block-copy">
+                  Duplicate <code>lesson-template.html</code> and <code>lesson-template-plan.html</code> when
+                  authoring future lessons. Whenever generated simulations are saved into
+                  <code>elements-and-compounds/sims/</code> and linked via <code>data-sim-src</code>, remove all
+                  prompt attributes (<code>data-sim-goal</code>, <code>data-sim-controls</code>,
+                  <code>data-sim-constraints</code>), delete <code>&lt;template data-sim-notes&gt;</code>, and
+                  update slide kickers from &ldquo;Simulation Slot&rdquo; / &ldquo;Pending&rdquo; to
+                  &ldquo;Interactive Simulation&rdquo;.
+                </p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </main>
+
+    <script type="module" src="./assets/app.js"></script>
+  </body>
+</html>

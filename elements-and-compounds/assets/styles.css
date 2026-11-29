@@ -1800,10 +1800,32 @@ select {
   border-color: var(--accent-accessible);
 }
 
-.segmented-btn.is-active {
+.segmented-btn.is-active,
+.segmented-btn.is-selected {
   background-color: var(--accent-accessible);
   border-color: var(--accent-accessible);
   color: #ffffff;
+}
+
+.segmented-btn.is-correct {
+  background-color: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+  font-weight: 700;
+}
+
+.segmented-btn.is-correct::after {
+  content: ' ✓';
+}
+
+.segmented-btn.is-incorrect {
+  background-color: var(--error-soft);
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.segmented-btn.is-incorrect::after {
+  content: ' ✕';
 }
 
 .hint-toggle-btn {
@@ -3952,9 +3974,15 @@ body.is-slideshow-mode .projector-bottombar {
 /* Cosmic Timeline (Lesson 3 Slide 2) */
 .cosmic-stage-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
+}
+
+@media (max-width: 820px) {
+  .cosmic-stage-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .cosmic-tab-btn {
@@ -4541,6 +4569,14 @@ body.is-slideshow-mode .projector-bottombar {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.trend-pair-row .segmented-choice {
+  grid-template-columns: repeat(2, minmax(0, auto));
+}
+
+.trend-pair-row .segmented-btn {
+  padding: 8px 12px;
 }
 
 .trend-puzzle-fields {
@@ -5243,4 +5279,1703 @@ body.worksheet-page[data-worksheet-mode='key'] .ws-key-paragraph {
     print-color-adjust: exact;
   }
 }
+
+/* ==========================================================================
+   LEARN Lesson Plan Page (A4 Printable) & AI Guide Modal
+   ========================================================================== */
+
+.lp-toolbar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.lp-sheet-wrap {
+  max-width: 860px;
+  margin: 24px auto 48px;
+  padding: 0 16px;
+}
+
+.lp-sheet {
+  width: 100%;
+  max-width: 210mm;
+  min-height: 277mm;
+  margin: 0 auto;
+  padding: 15mm 16mm;
+  background-color: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #111827;
+}
+
+.lp-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.lp-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.lp-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.lp-logo-wrap {
+  margin-top: 6px;
+  margin-bottom: 4px;
+}
+
+.lp-school-logo {
+  display: block;
+  width: auto;
+  max-width: 290px;
+  height: auto;
+  max-height: 92px;
+  object-fit: contain;
+}
+
+.lp-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #1e293b;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.lp-table th,
+.lp-table td {
+  border: 1px solid #1e293b;
+  padding: 11px 13px;
+  vertical-align: top;
+  text-align: left;
+  color: #111827;
+}
+
+.lp-col-letter {
+  width: 46px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lp-col-phase {
+  width: 150px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.lp-col-content {
+  font-size: 0.9rem;
+}
+
+.lp-block-heading {
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.lp-block-copy + .lp-block-heading {
+  margin-top: 12px;
+}
+
+.lp-block-copy {
+  margin: 0;
+  color: #1f2937;
+}
+
+.lp-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #1f2937;
+}
+
+.ai-guide-checklist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ai-guide-item {
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+
+.ai-guide-item strong {
+  color: var(--text-heading);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+}
+
+.ai-guide-item code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--accent-accessible);
+}
+
+.ai-prompt-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-prompt-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ai-prompt-label {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-heading);
+}
+
+.ai-copy-status {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.ai-prompt-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  color: var(--text-heading);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+@media (max-width: 720px) {
+  .lp-sheet {
+    min-height: auto;
+    padding: 18px;
+  }
+
+  .lp-col-letter {
+    width: 34px;
+  }
+
+  .lp-col-phase {
+    width: 105px;
+  }
+
+  .ai-guide-checklist {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  body.lesson-plan-page {
+    background: #ffffff !important;
+    margin: 0;
+  }
+
+  .lp-sheet-wrap {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .lp-sheet {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    padding: 4mm 6mm;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .lp-subtitle {
+    display: none;
+  }
+
+  .lp-table,
+  .lp-table th,
+  .lp-table td {
+    border-color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ==========================================================================
+   Compass HTML Export Modal & Section Header Actions
+   ========================================================================== */
+
+.section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.compass-url-panel {
+  padding: 14px 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compass-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.compass-url-input {
+  flex: 1 1 320px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.compass-preview-line {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.compass-preview-line code {
+  font-family: var(--font-mono);
+  color: var(--text-heading);
+}
+
+.compass-url-warning {
+  padding: 8px 12px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.8125rem;
+}
+
+.compass-url-error {
+  padding: 8px 12px;
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--error-soft);
+  color: var(--error);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.compass-lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compass-lesson-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+}
+
+.compass-lesson-info {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.compass-lesson-num {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.compass-lesson-info strong {
+  color: var(--text-heading);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 640px) {
+  .compass-lesson-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ==========================================================================
+   Lesson 3 Redesign Extensions (Chronological Proportions, Fusion Box,
+   Star Layers <-> Atoms, Alpha Ladder, Nuclear Stability, Earth's Crust)
+   ========================================================================== */
+
+.cosmic-step-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cosmic-step-count {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cosmic-proportion-box {
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  display: grid;
+  gap: 6px;
+}
+
+.cosmic-prop-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.cosmic-prop-bar {
+  display: flex;
+  height: 18px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+}
+
+.cosmic-prop-seg {
+  min-width: 4px;
+  transition: width 240ms var(--ease-out);
+}
+
+.cosmic-prop-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--text-body);
+}
+
+.cosmic-prop-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cosmic-prop-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* Slide 03: Coulomb-Barrier Fusion Box */
+.fusion-box-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fusion-fuel-btn {
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.fusion-fuel-btn.is-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-accessible);
+  color: var(--accent-accessible);
+}
+
+.fusion-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+  background-color: #0b1226;
+  border: 1px solid var(--border-strong);
+}
+
+.fusion-slider-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.fusion-slider-row input[type='range'] {
+  flex: 1 1 220px;
+  accent-color: var(--accent-accessible);
+}
+
+.fusion-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 0.88rem;
+  color: var(--text-body);
+}
+
+/* Slide 04: Star Layers <-> Atomic Reactions */
+.star-shell-circle {
+  cursor: pointer;
+  transition: opacity 150ms var(--ease-out), stroke-width 150ms var(--ease-out);
+}
+
+.star-shell-circle:hover {
+  opacity: 0.9;
+}
+
+.star-layers-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.star-layer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.star-layer-chip.is-active {
+  border-color: var(--accent-accessible);
+  background-color: var(--accent-soft);
+  color: var(--text-heading);
+}
+
+.star-layer-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  flex-shrink: 0;
+}
+
+.star-atom-svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+}
+
+/* Slide 05: Abundance + Alpha Ladder */
+.ab-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.ab-control-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.alpha-ladder-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-canvas);
+}
+
+.alpha-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.alpha-step-tag {
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.alpha-step-tag.is-reached {
+  background-color: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+.alpha-step-tag.is-current {
+  background-color: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.alpha-ladder-svg {
+  width: 112px;
+  height: 112px;
+  display: block;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+@media (max-width: 720px) {
+  .alpha-ladder-box {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Slide 07: Nuclear Stability Explorer */
+.stability-svg {
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm);
+}
+
+.stability-status {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  width: fit-content;
+}
+
+.stability-status.is-stable {
+  background-color: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.stability-status.is-unstable {
+  background-color: var(--error-soft);
+  color: var(--error);
+  border: 1px solid var(--error-border);
+}
+
+.stability-meters {
+  display: grid;
+  gap: 8px;
+}
+
+.stability-meter-row {
+  display: grid;
+  gap: 3px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.stability-meter-track {
+  height: 10px;
+  border-radius: 5px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.stability-meter-fill {
+  height: 100%;
+  transition: width 220ms var(--ease-out);
+}
+
+.stability-meter-fill.is-strong {
+  background-color: #059669;
+}
+
+.stability-meter-fill.is-repel {
+  background-color: #dc2626;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stability-wobble {
+    transform-origin: 180px 104px;
+    animation: stability-shake 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes stability-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(1.5px, -1px); }
+  50% { transform: translate(-1.5px, 1px); }
+  75% { transform: translate(1px, 1px); }
+}
+
+#star-layers-svg .cosmic-shock-ring {
+  transform-origin: 170px 165px;
+}
+
+/* Slide 08: Universe vs. Earth's Crust Abundances */
+.crust-bars {
+  display: grid;
+  gap: 6px;
+}
+
+@media (min-width: 900px) {
+  .crust-bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+}
+
+.crust-row {
+  display: grid;
+  grid-template-columns: minmax(135px, 0.42fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+}
+
+.crust-row-label {
+  display: grid;
+  gap: 1px;
+}
+
+.crust-row-label strong {
+  font-size: 0.84rem;
+  color: var(--text-heading);
+}
+
+.crust-row-label span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.crust-row-bars {
+  display: grid;
+  gap: 3px;
+}
+
+.crust-bar-line {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.73rem;
+}
+
+.crust-bar-tag {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.crust-bar-track {
+  height: 9px;
+  background-color: var(--bg-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.crust-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 220ms var(--ease-out);
+}
+
+.crust-bar-fill.is-universe {
+  background-color: #0284c7;
+}
+
+.crust-bar-fill.is-crust {
+  background-color: #d97706;
+}
+
+.crust-bar-val {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.crust-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.crust-card-btn {
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crust-card-btn.is-active {
+  border-color: var(--accent-accessible);
+  background-color: var(--accent-soft);
+  color: var(--accent-accessible);
+}
+
+@media (max-width: 720px) {
+  .crust-row {
+    grid-template-columns: 1fr;
+  }
+  .crust-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Slide 05: Extreme Conditions Log Temperature Ladder */
+.extreme-landmark-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.extreme-scale-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.9rem;
+  width: 100%;
+}
+
+.extreme-thermometer {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.extreme-thermometer-track {
+  position: relative;
+  height: 16px;
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  overflow: visible;
+}
+
+.extreme-thermometer-fill {
+  height: 100%;
+  border-radius: 7px;
+  background-color: #0284c7;
+  transition: width 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.extreme-thermometer-fill.is-fusion {
+  background-color: #d97706;
+}
+
+.extreme-threshold-marker {
+  position: absolute;
+  left: 66.7%;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background-color: #dc2626;
+}
+
+.extreme-threshold-marker span {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.extreme-thermometer input[type='range'] {
+  width: 100%;
+  margin-top: 6px;
+  accent-color: var(--accent-accessible);
+}
+
+.extreme-scale-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.extreme-readout-card {
+  margin-top: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+}
+
+.extreme-status {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+.extreme-status.is-fusion {
+  color: #b45309;
+}
+
+/* Slide 06: Cosmic Origins Periodic Table */
+.opt-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.opt-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.opt-filter-btn.is-active {
+  border-color: var(--accent-accessible);
+  background-color: var(--accent-soft);
+  color: var(--accent-accessible);
+}
+
+.opt-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  flex-shrink: 0;
+}
+
+.opt-banner {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-body);
+}
+
+.opt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.35fr) minmax(240px, 0.85fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.opt-grid-wrap {
+  padding: 8px;
+}
+
+.opt-grid {
+  grid-template-columns: repeat(18, minmax(28px, 1fr));
+  grid-template-rows: auto repeat(7, 35px) 6px repeat(2, 35px);
+  gap: 2px;
+  min-width: 560px;
+}
+
+.opt-tile {
+  padding: 2px;
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+.opt-tile .pt-num {
+  font-size: 0.54rem;
+  color: #1e293b;
+}
+
+.opt-tile .pt-sym {
+  font-size: 0.78rem;
+  color: #0f172a;
+}
+
+.opt-tile .pt-name-mini {
+  font-size: 0.48rem;
+  color: #1e293b;
+}
+
+.opt-tile-cosmic-ray {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #fcd34d,
+    #fcd34d 5px,
+    #fef3c7 5px,
+    #fef3c7 9px
+  ) !important;
+}
+
+.opt-inspector {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.opt-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opt-inspector-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.opt-inspector-badge .pt-sym {
+  font-size: 1.25rem;
+  color: #0f172a;
+}
+
+.opt-origin-bars {
+  display: grid;
+  gap: 7px;
+}
+
+.opt-origin-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 36px;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.opt-origin-name {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.opt-origin-track {
+  height: 8px;
+  border-radius: 4px;
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+}
+
+.opt-origin-fill {
+  height: 100%;
+}
+
+@media (max-width: 960px) {
+  .opt-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lesson 3 Consolidation Worksheet */
+.ws-key-svg-layer {
+  display: none;
+}
+
+body.worksheet-page[data-worksheet-mode='key'] .ws-key-svg-layer {
+  display: block;
+}
+
+.ws-l3-table th,
+.ws-l3-table td {
+  padding: 4px 6px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.ws-l3-table tbody tr {
+  height: 26px;
+}
+
+.ws-l3-compact-prompt {
+  padding: 5px 9px;
+}
+
+.ws-l3-compact-prompt .ws-q-stem {
+  font-size: 0.8rem;
+  line-height: 1.34;
+}
+
+.ws-l3-compact-prompt .ws-writing-lines {
+  gap: 17px;
+  padding-top: 12px;
+}
+
+.ws-l3-partb-grid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.28fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.ws-l3-panel {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ws-l3-panel-title {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ws-l3-panel .ws-q-stem {
+  font-size: 0.78rem;
+  line-height: 1.32;
+}
+
+.ws-l3-panel .ws-writing-lines {
+  gap: 16px;
+  padding-top: 11px;
+}
+
+.ws-l3-svg-wrap {
+  width: 100%;
+}
+
+.ws-l3-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ws-l3-stability-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ws-l3-stab-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ws-l3-stab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #0f172a;
+}
+
+.ws-l3-stab-head span {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+}
+
+.ws-l3-stab-cap {
+  margin: 0;
+  font-size: 0.69rem;
+  line-height: 1.28;
+  color: var(--text-body);
+}
+
+.ws-l3-crust-strip {
+  display: grid;
+  gap: 2px;
+  padding: 5px 9px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  color: #0f172a;
+}
+
+@media (max-width: 720px) {
+  .ws-l3-partb-grid,
+  .ws-l3-stability-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .ws-key-svg-layer,
+  .ws-l3-crust-strip,
+  .ws-l3-svg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ==========================================================================
+   External Simulation Slot Framework (Pending Prompt Card + Active Iframe)
+   ========================================================================== */
+
+.sim-slot-mount {
+  width: 100%;
+}
+
+.sim-slot-card {
+  width: 100%;
+  min-height: var(--sim-stage-height, 500px);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sim-slot-card.is-expanded .sim-iframe-wrap,
+.sim-slot-card.is-expanded .sim-slot-iframe {
+  height: 76vh;
+  min-height: 620px;
+}
+
+.sim-slot-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.sim-slot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.sim-status-tag {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.sim-status-tag.is-pending {
+  color: var(--warning);
+}
+
+.sim-status-tag.is-complete {
+  color: var(--success);
+}
+
+.sim-saved-summary {
+  color: var(--text-body);
+}
+
+.sim-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-pending-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+  gap: 18px;
+  padding: 18px;
+  align-items: stretch;
+}
+
+.sim-spec-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sim-spec-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.sim-spec-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-heading);
+}
+
+.sim-spec-text {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.sim-dropin-note {
+  margin-top: auto;
+  padding: 10px 12px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sim-dropin-note code,
+.sim-spec-text code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background-color: var(--bg-subtle);
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--text-heading);
+}
+
+.sim-prompt-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 380px;
+}
+
+.sim-prompt-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-copy-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.sim-prompt-textarea {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 360px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  color: var(--text-heading);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.sim-html-paste {
+  min-height: 310px;
+}
+
+.sim-sandbox-pane {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  gap: 12px;
+}
+
+.sim-sandbox-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+
+.sim-sandbox-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.sim-sandbox-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+
+.sim-sandbox-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--warning);
+}
+
+.sim-iframe-wrap {
+  width: 100%;
+  height: var(--sim-stage-height, 500px);
+  background-color: var(--bg-canvas);
+}
+
+.sim-slot-iframe {
+  width: 100%;
+  height: var(--sim-stage-height, 500px);
+  border: 0;
+  display: block;
+  background-color: var(--bg-canvas);
+}
+
+@media (max-width: 900px) {
+  .sim-pending-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sim-prompt-textarea {
+    min-height: 260px;
+  }
+}
+
+/* ============================================================================
+   Stacked Nuclide Notation (A directly over Z, right-aligned beside X)
+   ============================================================================ */
+.nuclide {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.08em;
+  vertical-align: middle;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.nuclide-az {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 0.62em;
+  line-height: 0.98;
+  font-weight: 700;
+}
+
+.nuclide-sym {
+  font-weight: inherit;
+  line-height: 1;
+}
+
+.nuclide-sym sup {
+  font-size: 0.65em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+/* ============================================================================
+   Slideshow Teacher Edit Mode Toolbar & Inline Text Editing
+   ============================================================================ */
+.edit-toolbar {
+  display: none;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 16px;
+  background-color: #0f172a;
+  border-bottom: 1px solid #1e293b;
+  color: #f8fafc;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  z-index: 29;
+}
+
+body.is-slideshow-mode.is-slide-edit-mode .edit-toolbar:not([hidden]) {
+  display: flex;
+}
+
+.edit-toolbar-group,
+.edit-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.edit-fmt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+.edit-fmt-btn:hover {
+  background-color: #334155;
+  border-color: #475569;
+  color: #ffffff;
+}
+
+.edit-fmt-btn.is-active {
+  background-color: var(--accent-accessible);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.edit-fmt-btn sub,
+.edit-fmt-btn sup {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.edit-toolbar-status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.edit-status-text {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.edit-status-text[data-tone='dirty'] {
+  color: #fbbf24;
+}
+
+.edit-status-text[data-tone='saved'] {
+  color: #34d399;
+}
+
+.edit-status-text[data-tone='saving'] {
+  color: #60a5fa;
+}
+
+.edit-status-text[data-tone='error'] {
+  color: #f87171;
+}
+
+body.is-slide-edit-mode .slide .is-editable-block {
+  border-radius: 4px;
+  outline: 1.5px dashed rgba(37, 99, 235, 0.36);
+  outline-offset: 3px;
+  cursor: text;
+  transition:
+    outline-color 140ms var(--ease-out),
+    background-color 140ms var(--ease-out);
+}
+
+body.is-slide-edit-mode .slide .is-editable-block:hover {
+  outline-color: rgba(37, 99, 235, 0.75);
+  background-color: rgba(37, 99, 235, 0.04);
+}
+
+body.is-slide-edit-mode .slide .is-editable-block.is-editing-focused,
+body.is-slide-edit-mode .slide .is-editable-block:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  background-color: rgba(37, 99, 235, 0.07);
+}
+
+/* Keep subscript & superscript legible without distorting slide line height */
+.slide sub,
+.slide sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.slide sup {
+  top: -0.42em;
+}
+
+.slide sub {
+  bottom: -0.22em;
+}
+
+.modal-dialog-narrow {
+  max-width: 480px;
+}
+
+.edit-auth-feedback {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  background-color: rgba(220, 38, 38, 0.08);
+  color: #991b1b;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.edit-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+body.is-slide-edit-mode .slide svg text.is-editable-svg-caption {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: rgba(37, 99, 235, 0.55);
+  text-underline-offset: 3px;
+  transition: opacity 140ms var(--ease-out), text-decoration-color 140ms var(--ease-out);
+}
+
+body.is-slide-edit-mode .slide svg text.is-editable-svg-caption:hover,
+body.is-slide-edit-mode .slide svg text.is-editable-svg-caption:focus-visible {
+  text-decoration-style: solid;
+  text-decoration-color: #2563eb;
+  opacity: 0.85;
+  outline: none;
+}
+
+body.is-slide-edit-mode .slide svg text.is-editing-svg-focused {
+  text-decoration-style: solid;
+  text-decoration-color: #2563eb;
+}
+
+.svg-caption-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: 6px;
+}
+
+.svg-caption-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.svg-caption-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.svg-caption-baseline {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+
 

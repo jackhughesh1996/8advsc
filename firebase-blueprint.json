@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "LessonOverride": {
+      "title": "LessonOverride",
+      "description": "Teacher-published text and inline formatting overrides for a specific lesson slideshow.",
+      "type": "object",
+      "properties": {
+        "lessonId": {
+          "type": "string",
+          "description": "Lesson identifier matching body[data-lesson-id] (e.g. lesson-1).",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "blocks": {
+          "type": "object",
+          "description": "Map of deterministic block keys (e.g. s0-b0) to sanitized HTML fragments."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Verified email address of the teacher who published the override.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last published text update."
+        }
+      },
+      "required": ["lessonId", "blocks", "updatedBy", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Optional additional authorized teacher UID records.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/lessonOverrides/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/LessonOverride"
+      },
+      "description": "Publicly readable, teacher-only writable slide text overrides per lesson."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized teacher UID allowlist (console-managed)."
+    }
+  }
+}

@@ -1,0 +1,96 @@
+# Repository Guide for AI Coding Agents
+
+This repository hosts a multi-page interactive classroom slideshow unit built with Vite and vanilla HTML/CSS/JavaScript under `elements-and-compounds/`. Whenever you generate or update lessons, always deliver a coordinated package: **interactive slideshow (`lesson-N.html`)**, **South Oakleigh College LEARN lesson plan (`lesson-N-plan.html`)**, and **printable double-sided A4 worksheet + teacher answer key (`lesson-N-worksheet.html`)** where requested.
+
+---
+
+## 1. Project Architecture & Build Rules
+
+1. **Multi-Page Vite Setup (`vite.config.js`)**
+   - `base: './'` is configured for relative asset loading.
+   - **Every new HTML page** (slideshows, lesson plans, and worksheets inside `elements-and-compounds/`) MUST be added to `build.rollupOptions.input` in `vite.config.js` so `npm run build` bundles it.
+2. **Unit Registry (`elements-and-compounds/assets/app.js`)**
+   - Register every lesson in the `LESSONS` array with:
+     - `id`: `'lesson-N'`
+     - `number`: `N`
+     - `title`: Lesson title
+     - `href`: `'./lesson-N.html'`
+     - `planHref`: `'./lesson-N-plan.html'` (automatically adds a **Lesson Plan** link to the Unit Hub card and the slideshow presenter topbar)
+     - `worksheetHref`: `'./lesson-N-worksheet.html'` (when a worksheet exists; automatically adds a **Worksheet** link to the Unit Hub card and presenter topbar)
+     - `summary`: 1–2 sentence overview
+     - `successCriteria`: Array of concise success criteria strings
+     - Registering a lesson in `LESSONS` also automatically enables student-facing **Compass HTML** launcher export on the Unit Hub.
+3. **Shared Styles & Assets**
+   - Shared stylesheet: `./assets/styles.css`
+   - Shared script: `<script type="module" src="./assets/app.js"></script>`
+   - South Oakleigh College school logo (stored in `public/assets/aistudio/image_cbb02e44.png`): reference from inside `elements-and-compounds/*.html` as `../assets/aistudio/image_cbb02e44.png` with `alt="South Oakleigh College logo"` and `referrerpolicy="no-referrer"`.
+
+---
+
+## 2. Slideshow Page Contract (`elements-and-compounds/lesson-N.html`)
+
+- `<body>` must include `data-lesson-id="lesson-N"` and `class="is-slideshow-mode"`.
+- Topbar `.topbar-actions` should include `Periodic Table` (`data-open-periodic-table`), `Lesson Plan` (`href="./lesson-N-plan.html"`), `Worksheet` (if applicable), `Prev`, and `Next`.
+- Wrap all slides inside `<main class="slideshow-workspace" id="slideshow-workspace"><div class="slideshow-stage" id="slideshow-stage">`.
+- Each slide is `<section class="slide" data-slide-title="...">` (first slide adds `is-active`).
+- Include `<div class="slide-header-meta"><span class="slide-kicker">Slide 0X · ...</span></div>` so slide numbers are explicit and easy to cross-reference in the LEARN lesson plan.
+- Use `data-reveal-step` with descriptive `data-reveal-label="..."` on progressive-disclosure items (such as Success Criteria and Core Definitions).
+- Interactive activities use `class="slide activity-card"`, `data-activity="..."`, and a unique `data-activity-id="lN-..."` so progress auto-saves in `localStorage`.
+- **Token-Saving External Simulation Slots (`data-activity="sim-slot"`)**:
+  - For heavy simulations or complex interactive visuals, do NOT write large inline Canvas/SVG simulation JS inside the lesson. Reserve a simulation slot on the slide using `data-activity="sim-slot"`, `data-activity-id="lN-sim-..."`, `data-sim-src=""` (empty until generated externally), `data-sim-title`, `data-sim-goal`, `data-sim-controls`, `data-sim-constraints`, and `data-sim-height="500px"` (with optional `<template data-sim-notes>`).
+  - See `elements-and-compounds/lesson-template.html` and `elements-and-compounds/lesson-template-plan.html` for the reference pattern.
+  - Standalone simulation HTML files saved inside `elements-and-compounds/sims/*.html` are automatically discovered by `vite.config.js` and mounted via `data-sim-src="./sims/filename.html"`.
+  - **Mandatory Prompt Cleanup When Incorporating Simulations**: Whenever the user supplies generated simulation files (or asks you to wire simulations into a lesson), you MUST:
+    1. Save clean standalone HTML files inside `elements-and-compounds/sims/` and set `data-sim-src="./sims/filename.html"`.
+    2. **Remove all prompt-generation metadata** from every wired slide: delete `data-sim-goal`, `data-sim-controls`, `data-sim-constraints`, `data-sim-layout`, and any `<template data-sim-notes>` blocks. Keep only `data-activity="sim-slot"`, `data-activity-id`, `data-sim-src`, `data-sim-title`, and `data-sim-height`.
+    3. **Remove placeholder / draft wording**: update `.slide-kicker` and `data-slide-title` from `"Simulation Slot ..."` or `"Pending Simulation ..."` to clean classroom labels (e.g., `Slide 03 · Interactive Simulation 1 of 4`), and ensure `.activity-prompt` instructs students how to use the simulation (never mentioning prompts or copy-pasting).
+    4. Active mounted slots (`data-sim-src` populated) must never display any prompt text, prompt drawer, or `Inspect Prompt` button.
+- **Stacked Nuclide Notation (`A` over `Z`)**: Whenever writing nuclide notation (`ᴬ_Z X`) in slides, quizzes, lesson plans, or worksheets, NEVER place `<sup>A</sup><sub>Z</sub>X` side-by-side. Always use the shared `.nuclide` component from `styles.css` (`<span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span>`) so `A` stacks directly above `Z`, right-aligned next to `X`.
+
+---
+
+## 3. South Oakleigh College LEARN Lesson Plan Contract (`lesson-N-plan.html`)
+
+Every lesson plan must follow the exact **South Oakleigh College LEARN** single-page A4 format:
+
+1. **Non-Printing Top Toolbar** (`.ws-toolbar`):
+   - `Back to Lesson N` (`./lesson-N.html`), `Unit Hub` (`./index.html`), and `Print / Save A4 PDF` (`data-print-page`).
+2. **A4 Sheet Header** (`.lp-sheet > .lp-header`):
+   - Title: `Lesson N — [Unit or Lesson Name]`
+   - Subtitle: `[Lesson Subtitle] · Slides 01–0M`
+   - School Logo: `../assets/aistudio/image_cbb02e44.png` (rendered cleanly below the title, never stretched).
+3. **3-Column Bordered LEARN Table** (`.lp-table`):
+   - **Column 1**: Single bold letter (`L`, `E`, `A`, `R`, `N`)
+   - **Column 2**: Phase name (`Learning Clarity`, `Explain`, `Activities`, `Reflect`, `Next Steps`)
+   - **Column 3**: Structured teacher guidance strictly aligned to the actual slide numbers in `lesson-N.html`:
+     - **`L` — Learning Clarity**:
+       - `Learning Intention`: 1 clear sentence describing what students will learn.
+       - `Success Criteria`: Bulleted `"I can ..."` statements matching the lesson's Slide 01 criteria.
+     - **`E` — Explain**:
+       - Bulleted direct-instruction talking points citing exact slide numbers (e.g., `Slide 02`, `Slide 04`) and key definitions/models to emphasise.
+     - **`A` — Activities**:
+       - Bulleted student tasks citing exact slide numbers and interactive widgets, plus discussion prompts or pair/individual instructions.
+     - **`R` — Reflect**:
+       - Exit ticket / quick-check prompt citing the reflection/check slide and a conceptual "explain why" question.
+     - **`N` — Next Steps**:
+       - Brief preview linking to Lesson `N + 1` (or unit wrap-up/assessment).
+4. **Slide Alignment Rule**: Never invent or copy mismatched slide numbers. Always verify every `Slide 0X` reference in `lesson-N-plan.html` against the actual `<section class="slide">` order in `lesson-N.html`.
+
+---
+
+## 4. Printable Worksheet & Teacher Answer Key Contract (`lesson-N-worksheet.html`)
+
+When generating a worksheet alongside a lesson (use `elements-and-compounds/lesson-2-worksheet.html` and `elements-and-compounds/assets/lesson-2-worksheet.js` as the reference):
+
+- `<body class="worksheet-page" data-worksheet-mode="student">`
+- Include the `.ws-toolbar` with `Back to Lesson N`, `Unit Hub`, `Student Worksheet` / `Teacher Answer Key` mode toggle (`data-ws-mode="student"|"key"`), `Periodic Table`, and `Print / Save A4 PDF`.
+- Format for **1 double-sided A4 page** using `.ws-sheet-front` (Page 1 of 2, with Name / Class / Date fields) and `.ws-sheet-back` (Page 2 of 2).
+- Pair every student blank (`.ws-student-blank`, `.ws-student-line-sm`, `.ws-writing-lines`) with its red Teacher Answer Key counterpart (`.ws-key-val`, `.ws-key-paragraph`) so toggling to Teacher Answer Key shows complete worked answers and prints cleanly.
+
+---
+
+## 5. Verification Before Finishing
+
+After adding or modifying any files, run:
+1. `npm run lint` (TypeScript check)
+2. `npm run build` (Vite multi-page production build — confirms all HTML entry points in `vite.config.js` resolve and bundle without errors)

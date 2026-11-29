@@ -8,6 +8,7 @@ const SCENES = {
   dense: { model: 'universe', expansion: 0.62, label: 'Hot, dense patch of space' },
   cooling: { model: 'universe', expansion: 1, label: 'Space expands and cools' },
   nuclei: { model: 'universe', expansion: 1.36, label: 'Light nuclei can stay together' },
+  starForm: { model: 'nebula', radius: 0.54, label: 'Gravity squeezes H & He gas into a hot core' },
   hotCore: { model: 'star', radius: 1, core: 0.36, shock: 0, ejecta: 0, label: 'Hydrogen fusion in the core' },
   heliumCore: { model: 'star', radius: 1, core: 0.32, shock: 0, ejecta: 0, label: 'Helium fusion in the core' },
   ironCore: { model: 'star', radius: 1, core: 0.25, shock: 0, ejecta: 0, label: 'Iron-rich core' },
@@ -236,6 +237,40 @@ export function createCosmicScenes(canvas) {
     if (view.shock > 0.03) text('Dashed rings · shock front', 15, 195, '#ffc96e', 'left', '600 12px system-ui');
   }
 
+  function renderNebula(view, project) {
+    const cloudRadius = 1.45;
+    const bodies = PARTICLES.map((point, i) => {
+      const scaled = point.map((coord) => coord * view.radius * 0.92);
+      return { point: project(scaled), i };
+    }).sort((a, b) => a.point.depth - b.point.depth);
+
+    const centre = project([0, 0, 0]);
+    const glow = ctx.createRadialGradient(centre.x, centre.y, 4, centre.x, centre.y, 58);
+    glow.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
+    glow.addColorStop(0.45, 'rgba(249, 115, 22, 0.45)');
+    glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(centre.x, centre.y, 58, 0, TAU);
+    ctx.fill();
+
+    bodies.forEach(({ point, i }) => {
+      const isHelium = i % 4 === 0;
+      dot(point, (isHelium ? 4.2 : 2.9) * point.scale, isHelium ? '#56B4E9' : '#f59e0b', '#f8fafc');
+    });
+
+    for (let k = 0; k < 6; k += 1) {
+      const a = k * TAU / 6 + 0.35;
+      const outer = project([cloudRadius * Math.cos(a), cloudRadius * Math.sin(a) * 0.72, 0]);
+      const inner = project([0.48 * Math.cos(a), 0.48 * Math.sin(a) * 0.72, 0]);
+      arrow(outer, inner, '#93c5fd', 1.8);
+    }
+
+    dot(centre, 14, '#fde68a', '#f97316');
+    text('Hot dense core', centre.x + 22, centre.y + 5, '#fef3c7', 'left', '700 12px system-ui');
+    text('Blue arrows · gravity pulls H & He inward', 15, 195, '#93c5fd', 'left', '600 12px system-ui');
+  }
+
   function draw() {
     if (!state) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -263,10 +298,11 @@ export function createCosmicScenes(canvas) {
       const vertical = cosPitch * y - sinPitch * forward;
       const depth = sinPitch * y + cosPitch * forward;
       const scale = 5.7 / Math.max(1.8, 5.7 - depth);
-      const zoom = space ? 92 : mix(69, 54, clamp((state.shock - 0.96) / 0.65, 0, 1));
+      const zoom = space ? 92 : state.model === 'nebula' ? 84 : mix(69, 54, clamp((state.shock - 0.96) / 0.65, 0, 1));
       return { x: WIDTH / 2 + horizontal * scale * zoom, y: 103 - vertical * scale * zoom, depth, scale };
     }
     if (space) renderUniverse(state, project);
+    else if (state.model === 'nebula') renderNebula(state, project);
     else renderStar(state, project);
     ctx.fillStyle = '#080e20cc';
     ctx.fillRect(0, 0, WIDTH, 25);

@@ -1,0 +1,2291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unstable Nucleus Proton–Neutron Balance Visualizer</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --surface: #ffffff;
+      --tray: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --heading: #0f172a;
+      --body: #374151;
+      --muted: #64748b;
+      --muted-on-tray: #475569;
+      --accent: #c93336;
+      --accent-hover: #ad2629;
+      --accent-soft: #fef2f2;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --proton-rich: #1d4ed8;
+      --proton-rich-soft: #eff6ff;
+
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--body);
+      font-family: var(--font-body);
+      font-size: 13px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    canvas:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 65% minmax(0, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 1200px;
+      height: 100vh;
+      min-height: 480px;
+      margin: 0 auto;
+      padding: 10px 12px;
+    }
+
+    /* Left Interactive Stage Zone */
+    .stage-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+    }
+
+    .title-block {
+      min-width: 0;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .title-block p {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--tray);
+      border-color: #94a3b8;
+    }
+
+    .btn-secondary[aria-pressed="false"] {
+      background: var(--tray);
+    }
+
+    .stage-card {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 43% 57%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .nucleus-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .chart-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-canvas);
+      flex-shrink: 0;
+    }
+
+    .pane-title {
+      font-family: var(--font-heading);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--heading);
+    }
+
+    .pane-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .nucleon-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--body);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch-p {
+      background: var(--accent);
+    }
+
+    .swatch-n {
+      background: #475569;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 180px;
+      background: var(--surface);
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #chartCanvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .reaction-bar {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-height: 52px;
+      padding: 6px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--tray);
+      flex-shrink: 0;
+    }
+
+    .reaction-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted-on-tray);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .reaction-eq {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Right Controls & Readout Zone */
+    .controls-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      flex-shrink: 0;
+    }
+
+    .panel-kicker {
+      font-family: var(--font-heading);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 6px;
+    }
+
+    /* Presets */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 3px 4px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--tray);
+      color: var(--heading);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .preset-btn[aria-pressed="true"] {
+      background: var(--heading);
+      border-color: var(--heading);
+      color: #ffffff;
+    }
+
+    .preset-name {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .preset-tag {
+      font-size: 9.5px;
+      color: var(--muted-on-tray);
+      line-height: 1.15;
+    }
+
+    .preset-btn[aria-pressed="true"] .preset-tag {
+      color: #cbd5e1;
+    }
+
+    /* Sliders */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slider-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .slider-label-row label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 40px;
+      margin: -6px 0 -4px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--tray);
+      border: 1px solid var(--border-strong);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: var(--heading);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]:hover::-webkit-slider-thumb {
+      transform: scale(1.08);
+    }
+
+    #protonSlider::-webkit-slider-thumb {
+      background: var(--accent);
+    }
+
+    #neutronSlider::-webkit-slider-thumb {
+      background: #475569;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--tray);
+      border: 1px solid var(--border-strong);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    }
+
+    #protonSlider::-moz-range-thumb {
+      background: var(--accent);
+    }
+
+    #neutronSlider::-moz-range-thumb {
+      background: #475569;
+    }
+
+    /* Live Isotope Readout & Decay CTA */
+    .nuclide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .nuclide-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .nuclide-glyph {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: var(--tray);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--heading);
+      flex-shrink: 0;
+    }
+
+    .nuclide-nums {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .nuclide-sym {
+      font-family: var(--font-heading);
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .nuclide-details {
+      min-width: 0;
+    }
+
+    .nuclide-name {
+      font-family: var(--font-heading);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--heading);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nuclide-metrics {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+
+    .status-stable {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: #a7f3d0;
+    }
+
+    .status-nrich {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: #fde68a;
+    }
+
+    .status-prich {
+      background: var(--proton-rich-soft);
+      color: var(--proton-rich);
+      border-color: #bfdbfe;
+    }
+
+    .status-oversized {
+      background: var(--accent-soft);
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .rationale-text {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      color: var(--body);
+      line-height: 1.3;
+      min-height: 30px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      background: var(--tray);
+      color: var(--muted-on-tray);
+      border: 1px solid var(--border-strong);
+      cursor: default;
+    }
+
+    /* Checkpoint Panel */
+    .checkpoint-panel {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+    }
+
+    .checkpoint-prompt {
+      margin: 0 0 6px;
+      font-size: 11.5px;
+      color: var(--heading);
+      line-height: 1.3;
+    }
+
+    .checkpoint-checks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .check-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-on-tray);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .check-chip.done {
+      background: var(--success-soft);
+      border-color: #6ee7b7;
+      color: var(--success);
+    }
+
+    .btn-checkpoint {
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--heading);
+      background: var(--heading);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-checkpoint:hover:not(:disabled) {
+      background: #1e293b;
+    }
+
+    .btn-checkpoint:disabled {
+      background: var(--tray);
+      border-color: var(--border-strong);
+      color: var(--muted-on-tray);
+      cursor: not-allowed;
+    }
+
+    .btn-checkpoint.logged {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    /* Responsive Mobile & Narrow Breakpoints */
+    @media (max-width: 860px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 100vh;
+        padding: 10px;
+      }
+
+      .stage-header {
+        flex-wrap: wrap;
+      }
+
+      .title-block p {
+        white-space: normal;
+      }
+
+      .stage-card {
+        grid-template-columns: 1fr;
+      }
+
+      .nucleus-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nucleus-pane .canvas-wrap {
+        height: 235px;
+      }
+
+      .chart-pane .canvas-wrap {
+        height: 280px;
+      }
+
+      .controls-zone {
+        overflow-y: visible;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .presets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .checkpoint-checks {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- LEFT ZONE (65%): Title, Playback & Live Two-View Stage -->
+    <section class="stage-zone" aria-label="Nuclear Stability Visualizer Stage">
+      <header class="stage-header">
+        <div class="title-block">
+          <h1>Unstable Nucleus Proton–Neutron Balance Visualizer</h1>
+          <p>Explore how Z and N shift isotopes onto or off the stability band, and predict α, β⁻, or β⁺ decay.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="playPauseBtn" class="btn-secondary" aria-pressed="true" aria-label="Pause nucleon motion">
+            <span id="playPauseIcon" aria-hidden="true">⏸</span>
+            <span id="playPauseText">Pause</span>
+          </button>
+          <button type="button" id="resetBtn" class="btn-secondary" aria-label="Reset simulation to Helium-4">
+            <span aria-hidden="true">↺</span>
+            <span>Reset</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="stage-card">
+        <!-- Left Sub-stage: 2D Proton/Neutron Cluster -->
+        <section class="nucleus-pane" aria-label="2D Nucleus Cluster View">
+          <div class="pane-head">
+            <span class="pane-title">Nucleus Cluster</span>
+            <div class="nucleon-legend" aria-label="Nucleon key">
+              <span class="legend-item"><span class="swatch swatch-p" aria-hidden="true"></span><span id="legendP" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;">2</span> p⁺ Proton</span>
+              <span class="legend-item"><span class="swatch swatch-n" aria-hidden="true"></span><span id="legendN" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;">2</span> n⁰ Neutron</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="nucleusCanvas" role="img" aria-label="2D cluster of protons and neutrons in the nucleus"></canvas>
+          </div>
+          <div class="reaction-bar" aria-live="polite">
+            <span class="reaction-label" id="reactionLabel">Current Nucleus Balance</span>
+            <span class="reaction-eq" id="reactionEq">⁴₂He — Balanced strong force &amp; repulsion</span>
+          </div>
+        </section>
+
+        <!-- Right Sub-stage: Interactive N-vs-Z Stability Band Chart -->
+        <section class="chart-pane" aria-label="Interactive N versus Z Stability Band Chart">
+          <div class="pane-head">
+            <span class="pane-title">Band of Stability (N vs. Z)</span>
+            <span class="pane-meta">Click or drag to select (Z, N)</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="chartCanvas" tabindex="0" role="application" aria-label="Interactive Neutron number N versus Proton number Z stability band chart. Click or drag to change protons and neutrons."></canvas>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- RIGHT ZONE (35%): Controls, Live Readouts & Checkpoint -->
+    <aside class="controls-zone" aria-label="Isotope Controls and Stability Readouts">
+      <!-- Panel 1: Presets & Sliders -->
+      <section class="panel" aria-label="Isotope Presets and Nucleon Sliders">
+        <h2 class="panel-kicker">Quick Isotope Presets</h2>
+        <div class="presets-grid" role="group" aria-label="Isotope presets">
+          <button type="button" class="preset-btn" data-z="2" data-n="2" aria-pressed="true">
+            <span class="preset-name">Helium-4</span>
+            <span class="preset-tag">Stable</span>
+          </button>
+          <button type="button" class="preset-btn" data-z="2" data-n="4" aria-pressed="false">
+            <span class="preset-name">Helium-6</span>
+            <span class="preset-tag">n-rich (β⁻)</span>
+          </button>
+          <button type="button" class="preset-btn" data-z="4" data-n="3" aria-pressed="false">
+            <span class="preset-name">Beryllium-7</span>
+            <span class="preset-tag">p-rich (β⁺)</span>
+          </button>
+          <button type="button" class="preset-btn" data-z="92" data-n="146" aria-pressed="false">
+            <span class="preset-name">U-238</span>
+            <span class="preset-tag">Z &gt; 82 (α)</span>
+          </button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="protonSlider">Protons (Z)</label>
+              <span class="slider-val" id="protonVal">2 protons</span>
+            </div>
+            <input type="range" id="protonSlider" min="1" max="92" value="2" step="1" aria-label="Protons Z">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="neutronSlider">Neutrons (N)</label>
+              <span class="slider-val" id="neutronVal">2 neutrons</span>
+            </div>
+            <input type="range" id="neutronSlider" min="0" max="146" value="2" step="1" aria-label="Neutrons N">
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Live Readout & Trigger Decay -->
+      <section class="panel" aria-label="Isotope Stability Prediction and Decay Action">
+        <div class="nuclide-header">
+          <div class="nuclide-id">
+            <div class="nuclide-glyph" aria-hidden="true">
+              <div class="nuclide-nums">
+                <span id="glyphA">4</span>
+                <span id="glyphZ">2</span>
+              </div>
+              <span class="nuclide-sym" id="glyphSym">He</span>
+            </div>
+            <div class="nuclide-details">
+              <div class="nuclide-name" id="isotopeName">Helium-4</div>
+              <div class="nuclide-metrics" id="isotopeMetrics">A = 4 &nbsp;|&nbsp; N/Z = 1.00</div>
+            </div>
+          </div>
+          <span class="status-pill status-stable" id="statusPill">✓ Stable</span>
+        </div>
+
+        <p class="rationale-text" id="rationaleText">
+          Inside the band of stability: strong nuclear force balances proton–proton repulsion.
+        </p>
+
+        <button type="button" id="decayBtn" class="btn-primary" disabled>
+          Stable Nucleus — No Decay Needed
+        </button>
+      </section>
+
+      <!-- Panel 3: Checkpoint & Host Completion Hook -->
+      <section class="panel checkpoint-panel" aria-label="Classroom Checkpoint">
+        <p class="checkpoint-prompt">
+          <strong>Checkpoint:</strong> Test one neutron-rich isotope and one proton-rich isotope, then log your result.
+        </p>
+        <div class="checkpoint-checks">
+          <div class="check-chip" id="checkNeutronChip">
+            <span id="checkNeutronIcon" aria-hidden="true">○</span>
+            <span id="checkNeutronText">Neutron-rich</span>
+          </div>
+          <div class="check-chip" id="checkProtonChip">
+            <span id="checkProtonIcon" aria-hidden="true">○</span>
+            <span id="checkProtonText">Proton-rich</span>
+          </div>
+        </div>
+        <button type="button" id="checkpointBtn" class="btn-checkpoint" disabled aria-live="polite">
+          Test Both Regions to Log Result
+        </button>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 92 Elements (Z = 1..92)
+      const ELEMENTS = [
+        null,
+        ['H', 'Hydrogen'], ['He', 'Helium'], ['Li', 'Lithium'], ['Be', 'Beryllium'],
+        ['B', 'Boron'], ['C', 'Carbon'], ['N', 'Nitrogen'], ['O', 'Oxygen'],
+        ['F', 'Fluorine'], ['Ne', 'Neon'], ['Na', 'Sodium'], ['Mg', 'Magnesium'],
+        ['Al', 'Aluminum'], ['Si', 'Silicon'], ['P', 'Phosphorus'], ['S', 'Sulfur'],
+        ['Cl', 'Chlorine'], ['Ar', 'Argon'], ['K', 'Potassium'], ['Ca', 'Calcium'],
+        ['Sc', 'Scandium'], ['Ti', 'Titanium'], ['V', 'Vanadium'], ['Cr', 'Chromium'],
+        ['Mn', 'Manganese'], ['Fe', 'Iron'], ['Co', 'Cobalt'], ['Ni', 'Nickel'],
+        ['Cu', 'Copper'], ['Zn', 'Zinc'], ['Ga', 'Gallium'], ['Ge', 'Germanium'],
+        ['As', 'Arsenic'], ['Se', 'Selenium'], ['Br', 'Bromine'], ['Kr', 'Krypton'],
+        ['Rb', 'Rubidium'], ['Sr', 'Strontium'], ['Y', 'Yttrium'], ['Zr', 'Zirconium'],
+        ['Nb', 'Niobium'], ['Mo', 'Molybdenum'], ['Tc', 'Technetium'], ['Ru', 'Ruthenium'],
+        ['Rh', 'Rhodium'], ['Pd', 'Palladium'], ['Ag', 'Silver'], ['Cd', 'Cadmium'],
+        ['In', 'Indium'], ['Sn', 'Tin'], ['Sb', 'Antimony'], ['Te', 'Tellurium'],
+        ['I', 'Iodine'], ['Xe', 'Xenon'], ['Cs', 'Cesium'], ['Ba', 'Barium'],
+        ['La', 'Lanthanum'], ['Ce', 'Cerium'], ['Pr', 'Praseodymium'], ['Nd', 'Neodymium'],
+        ['Pm', 'Promethium'], ['Sm', 'Samarium'], ['Eu', 'Europium'], ['Gd', 'Gadolinium'],
+        ['Tb', 'Terbium'], ['Dy', 'Dysprosium'], ['Ho', 'Holmium'], ['Er', 'Erbium'],
+        ['Tm', 'Thulium'], ['Yb', 'Ytterbium'], ['Lu', 'Lutetium'], ['Hf', 'Hafnium'],
+        ['Ta', 'Tantalum'], ['W', 'Tungsten'], ['Re', 'Rhenium'], ['Os', 'Osmium'],
+        ['Ir', 'Iridium'], ['Pt', 'Platinum'], ['Au', 'Gold'], ['Hg', 'Mercury'],
+        ['Tl', 'Thallium'], ['Pb', 'Lead'], ['Bi', 'Bismuth'], ['Po', 'Polonium'],
+        ['At', 'Astatine'], ['Rn', 'Radon'], ['Fr', 'Francium'], ['Ra', 'Radium'],
+        ['Ac', 'Actinium'], ['Th', 'Thorium'], ['Pa', 'Protactinium'], ['U', 'Uranium']
+      ];
+
+      const SUP_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+      const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
+
+      function toSup(num) {
+        return String(num).split('').map(d => SUP_DIGITS[+d] || d).join('');
+      }
+
+      function toSub(num) {
+        return String(num).split('').map(d => SUB_DIGITS[+d] || d).join('');
+      }
+
+      function formatNuclide(z, n) {
+        const a = z + n;
+        const sym = ELEMENTS[z][0];
+        return `${toSup(a)}${toSub(z)}${sym}`;
+      }
+
+      function formatShortNuclide(z, n) {
+        return `${ELEMENTS[z][0]}-${z + n}`;
+      }
+
+      // Band of Stability bounds for Z = 1..82
+      function getMinN(z) {
+        if (z === 1) return 0;
+        if (z === 2) return 1;
+        return Math.round(z + 0.009 * Math.pow(Math.max(0, z - 16), 2));
+      }
+
+      function getMaxN(z) {
+        if (z === 1) return 1;
+        if (z === 2) return 2;
+        return Math.floor(z + 1.0 + 0.08 * z + 0.0056 * z * z);
+      }
+
+      function classifyNuclide(z, n) {
+        if (z > 82) {
+          if (n < 2) {
+            return {
+              region: 'proton-rich',
+              decay: 'beta+',
+              pillClass: 'status-prich',
+              pillText: 'Proton-Rich → β⁺',
+              btnText: 'Trigger Beta-Plus (β⁺) Decay',
+              rationale: 'Oversized (Z > 82) with too few neutrons (< 2) to form an alpha particle; converts a proton into a neutron via β⁺.'
+            };
+          }
+          return {
+            region: 'oversized',
+            decay: 'alpha',
+            pillClass: 'status-oversized',
+            pillText: 'Oversized (Z > 82) → α',
+            btnText: 'Trigger Alpha (α) Decay',
+            rationale: 'Too many protons (Z > 82) create intense electrostatic repulsion; ejecting an alpha particle (2p⁺ + 2n⁰) reduces size.'
+          };
+        }
+
+        // Break A = 5 (He-5 <-> Li-5) cycle: neither A = 5 isobar is bound, so each sheds its extra nucleon to form stable He-4
+        if (z === 2 && n === 3) {
+          return {
+            region: 'neutron-rich',
+            decay: 'n-emit',
+            pillClass: 'status-nrich',
+            pillText: 'Neutron-Rich → n⁰',
+            btnText: 'Trigger Neutron Emission (n⁰)',
+            rationale: 'Extra neutron sits outside the tight ⁴He core (A = 5 has no stable isotope); sheds a free neutron (n⁰) to form stable Helium-4.'
+          };
+        }
+
+        if (z === 3 && n === 2) {
+          return {
+            region: 'proton-rich',
+            decay: 'p-emit',
+            pillClass: 'status-prich',
+            pillText: 'Proton-Rich → p⁺',
+            btnText: 'Trigger Proton Emission (p⁺)',
+            rationale: 'Extra proton sits outside the tight ⁴He core (A = 5 has no stable isotope); sheds a free proton (p⁺) to form stable Helium-4.'
+          };
+        }
+
+        const minN = getMinN(z);
+        const maxN = getMaxN(z);
+
+        if (n > maxN) {
+          return {
+            region: 'neutron-rich',
+            decay: 'beta-',
+            pillClass: 'status-nrich',
+            pillText: 'Neutron-Rich → β⁻',
+            btnText: 'Trigger Beta-Minus (β⁻) Decay',
+            rationale: 'Above the stability band (too many neutrons). A neutron converts into a proton + emitted electron (β⁻).'
+          };
+        }
+
+        if (n < minN) {
+          return {
+            region: 'proton-rich',
+            decay: 'beta+',
+            pillClass: 'status-prich',
+            pillText: 'Proton-Rich → β⁺',
+            btnText: 'Trigger Beta-Plus (β⁺) Decay',
+            rationale: 'Below the stability band (too many protons). A proton converts into a neutron + emitted positron (β⁺).'
+          };
+        }
+
+        return {
+          region: 'stable',
+          decay: null,
+          pillClass: 'status-stable',
+          pillText: '✓ Stable',
+          btnText: 'Stable Nucleus — No Decay Needed',
+          rationale: 'Inside the band of stability: strong nuclear force balances proton–proton repulsion.'
+        };
+      }
+
+      // Motion preference & animation state
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const state = {
+        z: 2,
+        n: 2,
+        isPlaying: !prefersReducedMotion,
+        nucleons: [],
+        nextId: 1,
+        decayParticle: null,
+        lastDecay: null, // { fromZ, fromN, toZ, toN, type, equation }
+        testedNeutronRich: null,
+        testedProtonRich: null,
+        checkpointLogged: false,
+        draggingChart: false
+      };
+
+      // DOM elements
+      const nucleusCanvas = document.getElementById('nucleusCanvas');
+      const chartCanvas = document.getElementById('chartCanvas');
+      const nCtx = nucleusCanvas.getContext('2d');
+      const cCtx = chartCanvas.getContext('2d');
+
+      const legendP = document.getElementById('legendP');
+      const legendN = document.getElementById('legendN');
+
+      const protonSlider = document.getElementById('protonSlider');
+      const neutronSlider = document.getElementById('neutronSlider');
+      const protonVal = document.getElementById('protonVal');
+      const neutronVal = document.getElementById('neutronVal');
+
+      const glyphA = document.getElementById('glyphA');
+      const glyphZ = document.getElementById('glyphZ');
+      const glyphSym = document.getElementById('glyphSym');
+      const isotopeName = document.getElementById('isotopeName');
+      const isotopeMetrics = document.getElementById('isotopeMetrics');
+      const statusPill = document.getElementById('statusPill');
+      const rationaleText = document.getElementById('rationaleText');
+      const decayBtn = document.getElementById('decayBtn');
+
+      const reactionLabel = document.getElementById('reactionLabel');
+      const reactionEq = document.getElementById('reactionEq');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playPauseIcon = document.getElementById('playPauseIcon');
+      const playPauseText = document.getElementById('playPauseText');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+
+      const checkNeutronChip = document.getElementById('checkNeutronChip');
+      const checkNeutronIcon = document.getElementById('checkNeutronIcon');
+      const checkNeutronText = document.getElementById('checkNeutronText');
+      const checkProtonChip = document.getElementById('checkProtonChip');
+      const checkProtonIcon = document.getElementById('checkProtonIcon');
+      const checkProtonText = document.getElementById('checkProtonText');
+      const checkpointBtn = document.getElementById('checkpointBtn');
+
+      // Canvas logical dimensions (CSS pixels)
+      const canvasSize = {
+        nW: 280, nH: 280,
+        cW: 360, cH: 340
+      };
+
+      function getNucleonRadius(totalA) {
+        const minDim = Math.min(canvasSize.nW, canvasSize.nH);
+        const maxClusterR = minDim * 0.37;
+        const r = maxClusterR / (1.28 * Math.sqrt(Math.max(1, totalA)) + 1.8);
+        return Math.max(4.8, Math.min(23, r));
+      }
+
+      // Initialize evenly mixed cluster with golden-angle spiral + relaxation
+      function rebuildNucleusCluster(z, n) {
+        const total = z + n;
+        const r = getNucleonRadius(total);
+        const list = [];
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+        // Evenly interleave protons and neutrons across positions
+        let pCount = 0;
+        for (let k = 0; k < total; k++) {
+          const targetP = Math.round(((k + 1) * z) / total);
+          const type = (targetP > pCount) ? 'p' : 'n';
+          if (type === 'p') pCount++;
+
+          const dist = total === 1 ? 0 : r * 1.18 * Math.sqrt(k + 0.4);
+          const angle = k * goldenAngle;
+          const id = state.nextId++;
+          list.push({
+            id,
+            type,
+            x: dist * Math.cos(angle),
+            y: dist * Math.sin(angle),
+            vx: 0,
+            vy: 0,
+            zLayer: Math.sin(id * 2.39996),
+            phase: (id * 1.73) % (Math.PI * 2),
+            flash: 0
+          });
+        }
+
+        state.nucleons = list;
+        relaxCluster(45);
+      }
+
+      // Incremental adjust when sliders/chart step slightly
+      function syncNucleonsIncremental(targetZ, targetN) {
+        let curP = 0;
+        let curN = 0;
+        for (const item of state.nucleons) {
+          if (item.type === 'p') curP++;
+          else curN++;
+        }
+
+        // Large jump -> clean rebuild for balanced mix
+        if (Math.abs(targetZ - curP) + Math.abs(targetN - curN) > 12) {
+          rebuildNucleusCluster(targetZ, targetN);
+          return;
+        }
+
+        const r = getNucleonRadius(targetZ + targetN);
+
+        // Remove excess protons (outermost first)
+        while (curP > targetZ) {
+          let bestIdx = -1;
+          let maxDist = -1;
+          for (let i = 0; i < state.nucleons.length; i++) {
+            if (state.nucleons[i].type === 'p') {
+              const d = state.nucleons[i].x * state.nucleons[i].x + state.nucleons[i].y * state.nucleons[i].y;
+              if (d >= maxDist) { maxDist = d; bestIdx = i; }
+            }
+          }
+          if (bestIdx >= 0) state.nucleons.splice(bestIdx, 1);
+          curP--;
+        }
+
+        // Remove excess neutrons (outermost first)
+        while (curN > targetN) {
+          let bestIdx = -1;
+          let maxDist = -1;
+          for (let i = 0; i < state.nucleons.length; i++) {
+            if (state.nucleons[i].type === 'n') {
+              const d = state.nucleons[i].x * state.nucleons[i].x + state.nucleons[i].y * state.nucleons[i].y;
+              if (d >= maxDist) { maxDist = d; bestIdx = i; }
+            }
+          }
+          if (bestIdx >= 0) state.nucleons.splice(bestIdx, 1);
+          curN--;
+        }
+
+        // Add protons
+        while (curP < targetZ) {
+          const id = state.nextId++;
+          const angle = id * 2.39996;
+          const dist = Math.max(r * 1.1, r * 1.2 * Math.sqrt(state.nucleons.length + 1));
+          state.nucleons.push({
+            id,
+            type: 'p',
+            x: dist * Math.cos(angle),
+            y: dist * Math.sin(angle),
+            vx: 0,
+            vy: 0,
+            zLayer: Math.sin(id * 2.39996),
+            phase: (id * 1.73) % (Math.PI * 2),
+            flash: 0.4
+          });
+          curP++;
+        }
+
+        // Add neutrons
+        while (curN < targetN) {
+          const id = state.nextId++;
+          const angle = id * 2.39996;
+          const dist = Math.max(r * 1.1, r * 1.2 * Math.sqrt(state.nucleons.length + 1));
+          state.nucleons.push({
+            id,
+            type: 'n',
+            x: dist * Math.cos(angle),
+            y: dist * Math.sin(angle),
+            vx: 0,
+            vy: 0,
+            zLayer: Math.sin(id * 2.39996),
+            phase: (id * 1.73) % (Math.PI * 2),
+            flash: 0.4
+          });
+          curN++;
+        }
+
+        relaxCluster(22);
+      }
+
+      // Soft-sphere relaxation so nucleons pack cleanly without heavy overlap
+      function relaxCluster(steps) {
+        const list = state.nucleons;
+        const count = list.length;
+        if (count === 0) return;
+
+        const r = getNucleonRadius(count);
+        const minDist = r * 1.9;
+        const minDistSq = minDist * minDist;
+
+        for (let s = 0; s < steps; s++) {
+          // Central attraction
+          for (let i = 0; i < count; i++) {
+            const a = list[i];
+            a.x *= 0.94;
+            a.y *= 0.94;
+          }
+
+          // Pairwise repulsion
+          for (let i = 0; i < count; i++) {
+            const a = list[i];
+            for (let j = i + 1; j < count; j++) {
+              const b = list[j];
+              let dx = b.x - a.x;
+              let dy = b.y - a.y;
+              let d2 = dx * dx + dy * dy;
+
+              if (d2 < minDistSq) {
+                if (d2 < 0.0001) {
+                  dx = 0.05 * Math.cos(i + j);
+                  dy = 0.05 * Math.sin(i + j);
+                  d2 = dx * dx + dy * dy;
+                }
+                const d = Math.sqrt(d2);
+                const push = (minDist - d) * 0.42 / d;
+                const px = dx * push;
+                const py = dy * push;
+                a.x -= px;
+                a.y -= py;
+                b.x += px;
+                b.y += py;
+              }
+            }
+          }
+        }
+      }
+
+      function stepPhysics(dt, timeSec) {
+        const list = state.nucleons;
+        const count = list.length;
+        const r = getNucleonRadius(count);
+        const minDist = r * 1.9;
+        const minDistSq = minDist * minDist;
+
+        for (let i = 0; i < count; i++) {
+          const a = list[i];
+          if (a.flash > 0) a.flash = Math.max(0, a.flash - dt * 0.9);
+
+          if (!state.isPlaying) continue;
+
+          // Pull toward center + gentle quantum oscillation
+          const jitterAmp = Math.min(1.6, r * 0.14);
+          const jx = Math.sin(timeSec * 4.2 + a.phase) * jitterAmp * 0.05;
+          const jy = Math.cos(timeSec * 3.7 + a.phase * 1.3) * jitterAmp * 0.05;
+
+          a.vx = (a.vx - a.x * 0.09 + jx) * 0.78;
+          a.vy = (a.vy - a.y * 0.09 + jy) * 0.78;
+        }
+
+        if (state.isPlaying) {
+          for (let i = 0; i < count; i++) {
+            const a = list[i];
+            for (let j = i + 1; j < count; j++) {
+              const b = list[j];
+              let dx = b.x - a.x;
+              let dy = b.y - a.y;
+              let d2 = dx * dx + dy * dy;
+              if (d2 < minDistSq) {
+                if (d2 < 0.0001) {
+                  dx = 0.05;
+                  dy = 0.02;
+                  d2 = dx * dx + dy * dy;
+                }
+                const d = Math.sqrt(d2);
+                const push = (minDist - d) * 0.36 / d;
+                const px = dx * push;
+                const py = dy * push;
+                a.x -= px;
+                a.y -= py;
+                b.x += px;
+                b.y += py;
+              }
+            }
+          }
+
+          for (let i = 0; i < count; i++) {
+            list[i].x += list[i].vx;
+            list[i].y += list[i].vy;
+          }
+        }
+
+        // Update flying decay particle
+        if (state.decayParticle) {
+          const dp = state.decayParticle;
+          dp.progress += dt / dp.duration;
+          if (dp.progress >= 1) {
+            state.decayParticle = null;
+          }
+        }
+      }
+
+      // Draw a shaded sphere nucleon
+      function drawNucleon(ctx, cx, cy, r, type, zLayer, flash) {
+        const shade = 0.92 + 0.08 * zLayer;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+
+        const grad = ctx.createRadialGradient(
+          cx - r * 0.3, cy - r * 0.3, r * 0.12,
+          cx, cy, r
+        );
+
+        if (type === 'p') {
+          grad.addColorStop(0, '#f87171');
+          grad.addColorStop(0.55, shade > 0.94 ? '#c93336' : '#b91c1c');
+          grad.addColorStop(1, '#7f1d1d');
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = Math.max(0.6, r * 0.08);
+          ctx.strokeStyle = 'rgba(127, 29, 29, 0.7)';
+          ctx.stroke();
+
+          if (r >= 7.5) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = Math.max(1.2, r * 0.16);
+            ctx.lineCap = 'round';
+            const s = r * 0.34;
+            ctx.beginPath();
+            ctx.moveTo(cx - s, cy);
+            ctx.lineTo(cx + s, cy);
+            ctx.moveTo(cx, cy - s);
+            ctx.lineTo(cx, cy + s);
+            ctx.stroke();
+          }
+        } else {
+          grad.addColorStop(0, '#94a3b8');
+          grad.addColorStop(0.55, shade > 0.94 ? '#475569' : '#334155');
+          grad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = Math.max(0.6, r * 0.08);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+          ctx.stroke();
+        }
+
+        if (flash > 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * (1.2 + (1 - flash) * 0.7), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(245, 158, 11, ${flash * 0.9})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderNucleus() {
+        const w = canvasSize.nW;
+        const h = canvasSize.nH;
+        const ctx = nCtx;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle nuclear glow backdrop (no electron shells!)
+        const centerX = w / 2;
+        const centerY = h / 2;
+        const A = state.z + state.n;
+        const r = getNucleonRadius(A);
+        const approxClusterR = r * 1.2 * Math.sqrt(Math.max(1, A));
+
+        const bgGlow = ctx.createRadialGradient(
+          centerX, centerY, Math.max(6, approxClusterR * 0.2),
+          centerX, centerY, Math.max(30, approxClusterR * 1.65)
+        );
+        bgGlow.addColorStop(0, 'rgba(241, 245, 249, 0.95)');
+        bgGlow.addColorStop(1, 'rgba(248, 250, 252, 0)');
+        ctx.fillStyle = bgGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Sort by zLayer for clean 2.5D cluster depth
+        const sorted = state.nucleons.slice().sort((a, b) => a.zLayer - b.zLayer);
+        for (let i = 0; i < sorted.length; i++) {
+          const nuc = sorted[i];
+          drawNucleon(ctx, centerX + nuc.x, centerY + nuc.y, r, nuc.type, nuc.zLayer, nuc.flash);
+        }
+
+        // Render ejected decay particle if animating
+        if (state.decayParticle) {
+          const dp = state.decayParticle;
+          const ease = 1 - Math.pow(1 - dp.progress, 2);
+          const maxTravel = Math.min(w, h) * 0.44;
+          const px = centerX + dp.startX + dp.dirX * maxTravel * ease;
+          const py = centerY + dp.startY + dp.dirY * maxTravel * ease;
+          const alpha = dp.progress < 0.8 ? 1 : (1 - dp.progress) / 0.2;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+
+          // Trajectory line
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.moveTo(centerX + dp.startX, centerY + dp.startY);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle =
+            dp.kind === 'alpha' ? '#c93336' :
+            (dp.kind === 'beta-' || dp.kind === 'n-emit') ? '#b45309' : '#1d4ed8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (dp.kind === 'alpha') {
+            const ar = Math.max(5.5, Math.min(10, r * 0.92));
+            const off = ar * 0.82;
+            drawNucleon(ctx, px - off, py - off * 0.4, ar, 'p', 0.4, 0);
+            drawNucleon(ctx, px + off, py + off * 0.4, ar, 'p', 0.5, 0);
+            drawNucleon(ctx, px + off * 0.4, py - off, ar, 'n', 0.2, 0);
+            drawNucleon(ctx, px - off * 0.4, py + off, ar, 'n', 0.6, 0);
+
+            ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
+            ctx.fillStyle = '#991b1b';
+            ctx.textAlign = 'center';
+            ctx.fillText('α (⁴₂He)', px, py - ar * 2.2);
+          } else if (dp.kind === 'n-emit' || dp.kind === 'p-emit') {
+            const nr = Math.max(7, Math.min(13, r * 0.8));
+            const isNeutron = dp.kind === 'n-emit';
+            drawNucleon(ctx, px, py, nr, isNeutron ? 'n' : 'p', 0.5, 0);
+
+            ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
+            ctx.fillStyle = isNeutron ? '#92400e' : '#1e40af';
+            ctx.textAlign = 'center';
+            ctx.fillText(isNeutron ? 'n⁰ (neutron)' : 'p⁺ (proton)', px, py - nr - 8);
+          } else {
+            const isBetaMinus = dp.kind === 'beta-';
+            const pr = 7;
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fillStyle = isBetaMinus ? '#b45309' : '#1d4ed8';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
+            ctx.fillStyle = isBetaMinus ? '#92400e' : '#1e40af';
+            ctx.textAlign = 'center';
+            ctx.fillText(isBetaMinus ? 'β⁻ (e⁻)' : 'β⁺ (e⁺)', px, py - 12);
+          }
+          ctx.restore();
+        }
+
+        // Subtle bottom-left focal reminder
+        ctx.save();
+        ctx.font = '600 10px "DM Sans", system-ui, sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'left';
+        ctx.fillText('Nucleus-only view', 10, h - 9);
+        ctx.restore();
+      }
+
+      // Interactive N-vs-Z Chart Geometry & Rendering
+      const CHART_Z_MAX = 100; // Plots Z = 0..100 so Z > 82 region has comfortable label room (sliders cap at 92)
+      const CHART_N_MAX = 152;
+
+      function getChartBox() {
+        const w = canvasSize.cW;
+        const h = canvasSize.cH;
+        const padL = 42;
+        const padR = 14;
+        const padT = 16;
+        const padB = 34;
+        return {
+          w, h,
+          x0: padL,
+          y0: padT,
+          pw: Math.max(40, w - padL - padR),
+          ph: Math.max(40, h - padT - padB)
+        };
+      }
+
+      function zToX(z, box) {
+        return box.x0 + (z / CHART_Z_MAX) * box.pw;
+      }
+
+      function nToY(n, box) {
+        return box.y0 + box.ph - (n / CHART_N_MAX) * box.ph;
+      }
+
+      function drawPillLabel(ctx, textLines, x, y, bgColor, borderColor, textColor, fontSize) {
+        ctx.save();
+        ctx.font = `700 ${fontSize}px "DM Sans", system-ui, sans-serif`;
+        const lineHeight = fontSize * 1.25;
+        let maxW = 0;
+        for (const line of textLines) {
+          maxW = Math.max(maxW, ctx.measureText(line).width);
+        }
+        const padX = 7;
+        const padY = 4;
+        const boxW = maxW + padX * 2;
+        const boxH = textLines.length * lineHeight + padY * 2;
+        const rx = x - boxW / 2;
+        const ry = y - boxH / 2;
+
+        ctx.fillStyle = bgColor;
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(rx, ry, boxW, boxH, 6);
+        } else {
+          ctx.rect(rx, ry, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < textLines.length; i++) {
+          const ly = ry + padY + lineHeight * (i + 0.5);
+          ctx.fillText(textLines[i], x, ly);
+        }
+        ctx.restore();
+      }
+
+      function renderChart() {
+        const box = getChartBox();
+        const ctx = cCtx;
+        ctx.clearRect(0, 0, box.w, box.h);
+
+        // Clip inside plot area for shaded stability regions
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(box.x0, box.y0, box.pw, box.ph);
+        ctx.clip();
+
+        const x82 = zToX(82, box);
+
+        // 1. Neutron-Rich region (above band for Z <= 82)
+        ctx.fillStyle = 'rgba(180, 83, 9, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(zToX(0, box), nToY(CHART_N_MAX, box));
+        ctx.lineTo(x82, nToY(CHART_N_MAX, box));
+        for (let z = 82; z >= 1; z--) {
+          ctx.lineTo(zToX(z, box), nToY(getMaxN(z) + 0.45, box));
+        }
+        ctx.lineTo(zToX(0, box), nToY(1.45, box));
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Proton-Rich region (below band for Z <= 82)
+        ctx.fillStyle = 'rgba(29, 78, 216, 0.07)';
+        ctx.beginPath();
+        ctx.moveTo(zToX(1, box), nToY(0, box));
+        ctx.lineTo(x82, nToY(0, box));
+        for (let z = 82; z >= 1; z--) {
+          ctx.lineTo(zToX(z, box), nToY(Math.max(0, getMinN(z) - 0.45), box));
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Oversized Z > 82 region
+        ctx.fillStyle = 'rgba(201, 51, 54, 0.10)';
+        ctx.fillRect(x82, box.y0, box.x0 + box.pw - x82, box.ph);
+
+        // 4. Band of Stability (Z = 1..82)
+        ctx.fillStyle = 'rgba(4, 120, 87, 0.24)';
+        ctx.beginPath();
+        for (let z = 1; z <= 82; z++) {
+          const x = zToX(z, box);
+          const yTop = nToY(getMaxN(z) + 0.45, box);
+          if (z === 1) ctx.moveTo(x, yTop);
+          else ctx.lineTo(x, yTop);
+        }
+        for (let z = 82; z >= 1; z--) {
+          const x = zToX(z, box);
+          const yBot = nToY(Math.max(0, getMinN(z) - 0.45), box);
+          ctx.lineTo(x, yBot);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp band border outlines
+        ctx.strokeStyle = '#047857';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let z = 1; z <= 82; z++) {
+          const x = zToX(z, box);
+          const yTop = nToY(getMaxN(z) + 0.45, box);
+          if (z === 1) ctx.moveTo(x, yTop);
+          else ctx.lineTo(x, yTop);
+        }
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let z = 1; z <= 82; z++) {
+          const x = zToX(z, box);
+          const yBot = nToY(Math.max(0, getMinN(z) - 0.45), box);
+          if (z === 1) ctx.moveTo(x, yBot);
+          else ctx.lineTo(x, yBot);
+        }
+        ctx.stroke();
+
+        // Subtle gridlines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        for (const zTick of [20, 40, 60, 80]) {
+          const tx = zToX(zTick, box);
+          ctx.beginPath();
+          ctx.moveTo(tx, box.y0);
+          ctx.lineTo(tx, box.y0 + box.ph);
+          ctx.stroke();
+        }
+        for (const nTick of [30, 60, 90, 120]) {
+          const ty = nToY(nTick, box);
+          ctx.beginPath();
+          ctx.moveTo(box.x0, ty);
+          ctx.lineTo(box.x0 + box.pw, ty);
+          ctx.stroke();
+        }
+
+        // N = Z reference line
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(zToX(0, box), nToY(0, box));
+        ctx.lineTo(zToX(CHART_Z_MAX, box), nToY(CHART_Z_MAX, box));
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = '600 10px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'left';
+        ctx.fillText('N = Z', zToX(66, box), nToY(62, box));
+
+        // Z = 82 oversized boundary line
+        ctx.save();
+        ctx.setLineDash([5, 3]);
+        ctx.strokeStyle = '#c93336';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x82, box.y0);
+        ctx.lineTo(x82, box.y0 + box.ph);
+        ctx.stroke();
+        ctx.restore();
+
+        // Explicit Region Labels
+        const labelFont = Math.max(9.5, Math.min(11, box.pw / 32));
+        drawPillLabel(
+          ctx,
+          ['Neutron-Rich → β⁻'],
+          zToX(29, box),
+          nToY(120, box),
+          'rgba(255, 251, 235, 0.94)',
+          '#fde68a',
+          '#92400e',
+          labelFont
+        );
+
+        drawPillLabel(
+          ctx,
+          ['Proton-Rich → β⁺'],
+          zToX(54, box),
+          nToY(22, box),
+          'rgba(239, 246, 255, 0.94)',
+          '#bfdbfe',
+          '#1e40af',
+          labelFont
+        );
+
+        // Stable label with short callout line to the band around (44, 57)
+        const stableBandX = zToX(44, box);
+        const stableBandY = nToY(57, box);
+        const stableLabelX = zToX(30, box);
+        const stableLabelY = nToY(72, box);
+        ctx.save();
+        ctx.strokeStyle = '#047857';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(stableLabelX, stableLabelY);
+        ctx.lineTo(stableBandX, stableBandY);
+        ctx.stroke();
+        ctx.restore();
+        drawPillLabel(
+          ctx,
+          ['Stable'],
+          stableLabelX,
+          stableLabelY,
+          'rgba(236, 253, 245, 0.96)',
+          '#6ee7b7',
+          '#065f46',
+          labelFont
+        );
+
+        // Oversized Z > 82 → α label inside the Z > 82 zone
+        drawPillLabel(
+          ctx,
+          ['Oversized', 'Z > 82 → α'],
+          zToX(91, box),
+          nToY(46, box),
+          'rgba(254, 242, 242, 0.95)',
+          '#fecaca',
+          '#991b1b',
+          Math.max(9, labelFont - 0.5)
+        );
+
+        // Recent decay trail arrow on chart
+        if (state.lastDecay) {
+          const d = state.lastDecay;
+          const x1 = zToX(d.fromZ, box);
+          const y1 = nToY(d.fromN, box);
+          const x2 = zToX(d.toZ, box);
+          const y2 = nToY(d.toN, box);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x1, y1, 4, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.5)';
+          ctx.fill();
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Current isotope crosshairs & marker
+        const curX = zToX(state.z, box);
+        const curY = nToY(state.n, box);
+        const cls = classifyNuclide(state.z, state.n);
+
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(curX, box.y0 + box.ph);
+        ctx.lineTo(curX, curY);
+        ctx.lineTo(box.x0, curY);
+        ctx.stroke();
+        ctx.restore();
+
+        const markerColor =
+          cls.region === 'stable' ? '#047857' :
+          cls.region === 'neutron-rich' ? '#b45309' :
+          cls.region === 'proton-rich' ? '#1d4ed8' : '#c93336';
+
+        // Outer contrast halo
+        ctx.beginPath();
+        ctx.arc(curX, curY, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = markerColor;
+        ctx.stroke();
+
+        // Inner dot
+        ctx.beginPath();
+        ctx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = markerColor;
+        ctx.fill();
+
+        // Floating isotope badge next to marker
+        const badgeText = formatShortNuclide(state.z, state.n);
+        ctx.font = '700 10.5px "IBM Plex Mono", ui-monospace, monospace';
+        const tw = ctx.measureText(badgeText).width;
+        const bx = (curX + tw + 18 > box.x0 + box.pw) ? curX - tw - 14 : curX + 11;
+        const by = (curY - 18 < box.y0) ? curY + 14 : curY - 10;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx - 4, by - 8, tw + 8, 16, 4);
+        else ctx.rect(bx - 4, by - 8, tw + 8, 16);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, bx, by);
+
+        ctx.restore(); // End plot area clip
+
+        // Axes Frame
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(box.x0, box.y0, box.pw, box.ph);
+
+        // X Axis Ticks & Label
+        ctx.font = '600 10px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (const zTick of [0, 20, 40, 60, 82, 92]) {
+          const tx = zToX(zTick, box);
+          ctx.beginPath();
+          ctx.moveTo(tx, box.y0 + box.ph);
+          ctx.lineTo(tx, box.y0 + box.ph + 4);
+          ctx.strokeStyle = zTick === 82 ? '#c93336' : '#94a3b8';
+          ctx.stroke();
+          ctx.fillStyle = zTick === 82 ? '#991b1b' : '#475569';
+          ctx.fillText(String(zTick), tx, box.y0 + box.ph + 6);
+        }
+
+        ctx.font = '700 11px "DM Sans", system-ui, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('Protons (Z)', box.x0 + box.pw / 2, box.y0 + box.ph + 19);
+
+        // Y Axis Ticks & Label
+        ctx.font = '600 10px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (const nTick of [0, 30, 60, 90, 120, 146]) {
+          const ty = nToY(nTick, box);
+          ctx.beginPath();
+          ctx.moveTo(box.x0 - 4, ty);
+          ctx.lineTo(box.x0, ty);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.stroke();
+          ctx.fillText(String(nTick), box.x0 - 6, ty);
+        }
+
+        ctx.save();
+        ctx.translate(12, box.y0 + box.ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.font = '700 11px "DM Sans", system-ui, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Neutrons (N)', 0, 0);
+        ctx.restore();
+      }
+
+      // Sync UI readouts, presets & checkpoint progress
+      function updateUI(clearDecayBanner) {
+        const z = state.z;
+        const n = state.n;
+        const a = z + n;
+        const el = ELEMENTS[z];
+        const ratio = (n / z).toFixed(2);
+        const cls = classifyNuclide(z, n);
+
+        if (clearDecayBanner) {
+          state.lastDecay = null;
+        }
+
+        // Sliders, legend & readouts
+        protonSlider.value = z;
+        neutronSlider.value = n;
+        protonVal.textContent = `${z} ${z === 1 ? 'proton' : 'protons'}`;
+        neutronVal.textContent = `${n} ${n === 1 ? 'neutron' : 'neutrons'}`;
+        legendP.textContent = z;
+        legendN.textContent = n;
+
+        // Preset highlights
+        for (const btn of presetButtons) {
+          const pz = Number(btn.dataset.z);
+          const pn = Number(btn.dataset.n);
+          btn.setAttribute('aria-pressed', (pz === z && pn === n) ? 'true' : 'false');
+        }
+
+        // Nuclide readout card
+        glyphA.textContent = a;
+        glyphZ.textContent = z;
+        glyphSym.textContent = el[0];
+        isotopeName.textContent = `${el[1]}-${a}`;
+        isotopeMetrics.textContent = `A = ${a}  |  N/Z = ${ratio}`;
+
+        statusPill.className = `status-pill ${cls.pillClass}`;
+        statusPill.textContent = cls.pillText;
+        rationaleText.textContent = cls.rationale;
+
+        decayBtn.disabled = !cls.decay;
+        decayBtn.textContent = cls.btnText;
+
+        // Reaction bar under nucleus view
+        if (state.lastDecay) {
+          reactionLabel.textContent = `Decay Triggered (${state.lastDecay.typeLabel})`;
+          reactionEq.textContent = state.lastDecay.equation;
+        } else if (cls.decay) {
+          reactionLabel.textContent = 'Predicted Decay Pathway';
+          if (cls.decay === 'beta-') {
+            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z + 1, n - 1)} + β⁻ (e⁻)`;
+          } else if (cls.decay === 'beta+') {
+            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z - 1, n + 1)} + β⁺ (e⁺)`;
+          } else if (cls.decay === 'n-emit') {
+            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z, n - 1)} + n⁰`;
+          } else if (cls.decay === 'p-emit') {
+            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z - 1, n)} + p⁺`;
+          } else {
+            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z - 2, n - 2)} + α (⁴₂He)`;
+          }
+        } else {
+          reactionLabel.textContent = 'Current Nucleus Balance';
+          reactionEq.textContent = `${formatNuclide(z, n)} — Balanced strong force & repulsion`;
+        }
+
+        // Track checkpoint criteria
+        if (cls.region === 'neutron-rich') {
+          state.testedNeutronRich = formatShortNuclide(z, n);
+        } else if (cls.region === 'proton-rich') {
+          state.testedProtonRich = formatShortNuclide(z, n);
+        }
+        updateCheckpointUI();
+      }
+
+      function updateCheckpointUI() {
+        if (state.testedNeutronRich) {
+          checkNeutronChip.classList.add('done');
+          checkNeutronIcon.textContent = '✓';
+          checkNeutronText.textContent = `Neutron-rich: ${state.testedNeutronRich}`;
+        } else {
+          checkNeutronChip.classList.remove('done');
+          checkNeutronIcon.textContent = '○';
+          checkNeutronText.textContent = 'Neutron-rich';
+        }
+
+        if (state.testedProtonRich) {
+          checkProtonChip.classList.add('done');
+          checkProtonIcon.textContent = '✓';
+          checkProtonText.textContent = `Proton-rich: ${state.testedProtonRich}`;
+        } else {
+          checkProtonChip.classList.remove('done');
+          checkProtonIcon.textContent = '○';
+          checkProtonText.textContent = 'Proton-rich';
+        }
+
+        const ready = Boolean(state.testedNeutronRich && state.testedProtonRich);
+        checkpointBtn.disabled = !ready;
+
+        if (state.checkpointLogged) {
+          checkpointBtn.classList.add('logged');
+          checkpointBtn.textContent = '✓ Result Logged to Lesson';
+        } else if (ready) {
+          checkpointBtn.classList.remove('logged');
+          checkpointBtn.textContent = 'Check / Log Result';
+        } else {
+          checkpointBtn.classList.remove('logged');
+          checkpointBtn.textContent = 'Test Both Regions to Log Result';
+        }
+      }
+
+      function setNuclide(newZ, newN, isPresetJump) {
+        const clampedZ = Math.max(1, Math.min(92, Math.round(newZ)));
+        const clampedN = Math.max(0, Math.min(146, Math.round(newN)));
+        if (clampedZ === state.z && clampedN === state.n) return;
+
+        state.z = clampedZ;
+        state.n = clampedN;
+        state.decayParticle = null;
+
+        if (isPresetJump) {
+          rebuildNucleusCluster(clampedZ, clampedN);
+        } else {
+          syncNucleonsIncremental(clampedZ, clampedN);
+        }
+        updateUI(true);
+      }
+
+      // Trigger Recommended Decay
+      function triggerRecommendedDecay() {
+        const fromZ = state.z;
+        const fromN = state.n;
+        const cls = classifyNuclide(fromZ, fromN);
+        if (!cls.decay) return;
+
+        let toZ = fromZ;
+        let toN = fromN;
+        let equation = '';
+        let typeLabel = '';
+        const list = state.nucleons;
+
+        // Choose rim angle for clean outward ejection
+        const angle = -Math.PI / 5 + (Math.random() - 0.5) * 0.6;
+        const dirX = Math.cos(angle);
+        const dirY = Math.sin(angle);
+
+        if (cls.decay === 'beta-') {
+          toZ = fromZ + 1;
+          toN = fromN - 1;
+          typeLabel = 'Beta-Minus (β⁻)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β⁻ (e⁻)`;
+
+          // Convert one outer neutron into a proton
+          let targetIdx = -1;
+          let bestScore = -Infinity;
+          for (let i = 0; i < list.length; i++) {
+            if (list[i].type === 'n') {
+              const score = list[i].x * dirX + list[i].y * dirY;
+              if (score > bestScore) { bestScore = score; targetIdx = i; }
+            }
+          }
+          if (targetIdx >= 0) {
+            list[targetIdx].type = 'p';
+            list[targetIdx].flash = 1.0;
+            if (!prefersReducedMotion && state.isPlaying) {
+              state.decayParticle = {
+                kind: 'beta-',
+                startX: list[targetIdx].x,
+                startY: list[targetIdx].y,
+                dirX,
+                dirY,
+                progress: 0,
+                duration: 0.72
+              };
+            }
+          }
+        } else if (cls.decay === 'beta+') {
+          toZ = fromZ - 1;
+          toN = fromN + 1;
+          typeLabel = 'Beta-Plus (β⁺)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β⁺ (e⁺)`;
+
+          // Convert one outer proton into a neutron
+          let targetIdx = -1;
+          let bestScore = -Infinity;
+          for (let i = 0; i < list.length; i++) {
+            if (list[i].type === 'p') {
+              const score = list[i].x * dirX + list[i].y * dirY;
+              if (score > bestScore) { bestScore = score; targetIdx = i; }
+            }
+          }
+          if (targetIdx >= 0) {
+            list[targetIdx].type = 'n';
+            list[targetIdx].flash = 1.0;
+            if (!prefersReducedMotion && state.isPlaying) {
+              state.decayParticle = {
+                kind: 'beta+',
+                startX: list[targetIdx].x,
+                startY: list[targetIdx].y,
+                dirX,
+                dirY,
+                progress: 0,
+                duration: 0.72
+              };
+            }
+          }
+        } else if (cls.decay === 'n-emit' || cls.decay === 'p-emit') {
+          const isNeutron = cls.decay === 'n-emit';
+          toZ = isNeutron ? fromZ : fromZ - 1;
+          toN = isNeutron ? fromN - 1 : fromN;
+          typeLabel = isNeutron ? 'Neutron Emission (n⁰)' : 'Proton Emission (p⁺)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + ${isNeutron ? 'n⁰' : 'p⁺'}`;
+
+          const kind = isNeutron ? 'n' : 'p';
+          let bestIdx = -1;
+          let bestScore = -Infinity;
+          for (let i = 0; i < list.length; i++) {
+            if (list[i].type === kind) {
+              const score = list[i].x * dirX + list[i].y * dirY;
+              if (score > bestScore) { bestScore = score; bestIdx = i; }
+            }
+          }
+          if (bestIdx >= 0) {
+            const startX = list[bestIdx].x;
+            const startY = list[bestIdx].y;
+            list.splice(bestIdx, 1);
+            if (!prefersReducedMotion && state.isPlaying) {
+              state.decayParticle = {
+                kind: cls.decay,
+                startX,
+                startY,
+                dirX,
+                dirY,
+                progress: 0,
+                duration: 0.78
+              };
+            }
+            relaxCluster(18);
+          }
+        } else if (cls.decay === 'alpha') {
+          toZ = fromZ - 2;
+          toN = fromN - 2;
+          typeLabel = 'Alpha (α)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + α (⁴₂He)`;
+
+          // Remove 2 outer protons and 2 outer neutrons along ejection direction
+          let startX = 0;
+          let startY = 0;
+          let removed = 0;
+          for (const kind of ['p', 'p', 'n', 'n']) {
+            let bestIdx = -1;
+            let bestScore = -Infinity;
+            for (let i = 0; i < list.length; i++) {
+              if (list[i].type === kind) {
+                const score = list[i].x * dirX + list[i].y * dirY;
+                if (score > bestScore) { bestScore = score; bestIdx = i; }
+              }
+            }
+            if (bestIdx >= 0) {
+              startX += list[bestIdx].x;
+              startY += list[bestIdx].y;
+              list.splice(bestIdx, 1);
+              removed++;
+            }
+          }
+
+          if (removed > 0 && !prefersReducedMotion && state.isPlaying) {
+            state.decayParticle = {
+              kind: 'alpha',
+              startX: startX / removed,
+              startY: startY / removed,
+              dirX,
+              dirY,
+              progress: 0,
+              duration: 0.85
+            };
+          }
+          relaxCluster(18);
+        }
+
+        state.z = toZ;
+        state.n = toN;
+        state.lastDecay = { fromZ, fromN, toZ, toN, typeLabel, equation };
+        updateUI(false);
+      }
+
+      // Event Listeners: Sliders & Presets
+      protonSlider.addEventListener('input', () => {
+        setNuclide(Number(protonSlider.value), state.n, false);
+      });
+
+      neutronSlider.addEventListener('input', () => {
+        setNuclide(state.z, Number(neutronSlider.value), false);
+      });
+
+      for (const btn of presetButtons) {
+        btn.addEventListener('click', () => {
+          setNuclide(Number(btn.dataset.z), Number(btn.dataset.n), true);
+        });
+      }
+
+      decayBtn.addEventListener('click', triggerRecommendedDecay);
+
+      // Play / Pause & Reset
+      function updatePlayPauseUI() {
+        playPauseBtn.setAttribute('aria-pressed', state.isPlaying ? 'true' : 'false');
+        playPauseBtn.setAttribute('aria-label', state.isPlaying ? 'Pause nucleon motion' : 'Play nucleon motion');
+        playPauseIcon.textContent = state.isPlaying ? '⏸' : '▶';
+        playPauseText.textContent = state.isPlaying ? 'Pause' : 'Play';
+      }
+
+      playPauseBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        updatePlayPauseUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.z = 2;
+        state.n = 2;
+        state.decayParticle = null;
+        state.lastDecay = null;
+        state.isPlaying = !prefersReducedMotion;
+        updatePlayPauseUI();
+        rebuildNucleusCluster(2, 2);
+        updateUI(true);
+      });
+
+      // Checkpoint Completion Hook
+      checkpointBtn.addEventListener('click', () => {
+        if (!state.testedNeutronRich || !state.testedProtonRich) return;
+        state.checkpointLogged = true;
+        updateCheckpointUI();
+        const summary = `Tested neutron-rich (${state.testedNeutronRich} -> beta-) and proton-rich (${state.testedProtonRich} -> beta+) stability and decay pathways.`;
+        window.parent?.postMessage({
+          type: 'sim-complete',
+          activityId: 'l4-sim-stability',
+          summary
+        }, '*');
+      });
+
+      // Interactive Chart Pointer & Keyboard Navigation
+      function pickChartPoint(clientX, clientY) {
+        const rect = chartCanvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const box = getChartBox();
+
+        const rawZ = ((x - box.x0) / box.pw) * CHART_Z_MAX;
+        const rawN = ((box.y0 + box.ph - y) / box.ph) * CHART_N_MAX;
+
+        const clampedZ = Math.max(1, Math.min(92, Math.round(rawZ)));
+        const clampedN = Math.max(0, Math.min(146, Math.round(rawN)));
+        setNuclide(clampedZ, clampedN, false);
+      }
+
+      chartCanvas.addEventListener('pointerdown', (e) => {
+        state.draggingChart = true;
+        chartCanvas.setPointerCapture(e.pointerId);
+        pickChartPoint(e.clientX, e.clientY);
+      });
+
+      chartCanvas.addEventListener('pointermove', (e) => {
+        if (!state.draggingChart) return;
+        pickChartPoint(e.clientX, e.clientY);
+      });
+
+      function stopChartDrag(e) {
+        if (!state.draggingChart) return;
+        state.draggingChart = false;
+        if (chartCanvas.hasPointerCapture(e.pointerId)) {
+          chartCanvas.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      chartCanvas.addEventListener('pointerup', stopChartDrag);
+      chartCanvas.addEventListener('pointercancel', stopChartDrag);
+
+      chartCanvas.addEventListener('keydown', (e) => {
+        let dz = 0;
+        let dn = 0;
+        if (e.key === 'ArrowRight') dz = 1;
+        else if (e.key === 'ArrowLeft') dz = -1;
+        else if (e.key === 'ArrowUp') dn = 1;
+        else if (e.key === 'ArrowDown') dn = -1;
+        else return;
+
+        e.preventDefault();
+        setNuclide(state.z + dz, state.n + dn, false);
+      });
+
+      // High-DPI Resize Handling
+      function syncCanvasDimensions() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        const nRect = nucleusCanvas.getBoundingClientRect();
+        if (nRect.width > 0 && nRect.height > 0) {
+          canvasSize.nW = nRect.width;
+          canvasSize.nH = nRect.height;
+          nucleusCanvas.width = Math.round(nRect.width * dpr);
+          nucleusCanvas.height = Math.round(nRect.height * dpr);
+          nCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        const cRect = chartCanvas.getBoundingClientRect();
+        if (cRect.width > 0 && cRect.height > 0) {
+          canvasSize.cW = cRect.width;
+          canvasSize.cH = cRect.height;
+          chartCanvas.width = Math.round(cRect.width * dpr);
+          chartCanvas.height = Math.round(cRect.height * dpr);
+          cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        relaxCluster(18);
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          syncCanvasDimensions();
+        });
+        ro.observe(nucleusCanvas);
+        ro.observe(chartCanvas);
+      } else {
+        window.addEventListener('resize', syncCanvasDimensions);
+      }
+
+      // Main Animation Loop
+      let lastTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        stepPhysics(dt, ts / 1000);
+        renderNucleus();
+        renderChart();
+
+        requestAnimationFrame(frame);
+      }
+
+      // Initialize
+      updatePlayPauseUI();
+      syncCanvasDimensions();
+      rebuildNucleusCluster(state.z, state.n);
+      updateUI(true);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
