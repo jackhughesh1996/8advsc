@@ -279,12 +279,12 @@ function hasDirectNonWhitespaceText(el) {
 }
 
 function resolveEditableTarget(el, slide) {
-  if (el.closest(NON_EDITABLE_ANCESTOR_SELECTOR)) return null;
+  if (el.closest(NON_EDITABLE_ANCESTOR_SELECTOR) && !el.matches('.mini-quiz-opt, .mcq-option')) return null;
 
-  // On interactive activity slides, restrict edits to static headers, callouts, summary cards, Exit Ticket prompts, and quiz stems
+  // On interactive activity slides, restrict edits to static headers, callouts, summary cards, quiz stems, and option buttons
   if (slide.classList.contains('activity-card')) {
     const insideStaticAllowedRegion = el.closest(
-      '.slide-header-meta, .activity-header, .definition-callout, .activity-title, .key-ideas-list, .reflection-label, .mini-quiz-stem'
+      '.slide-header-meta, .activity-header, .definition-callout, .activity-title, .activity-prompt, .key-ideas-list, .reflection-label, .mini-quiz-stem, .mini-quiz-opt, .mcq-option'
     );
     if (!insideStaticAllowedRegion) return null;
   }
@@ -1396,6 +1396,16 @@ export function initSlideEditor({
       openAuthModal();
     }
   });
+
+  workspace.addEventListener(
+    'click',
+    (e) => {
+      if (isEditMode && (e.target.closest('.mini-quiz-opt') || e.target.closest('.mcq-option'))) {
+        e.stopPropagation();
+      }
+    },
+    true
+  );
 
   window.addEventListener('beforeunload', (e) => {
     if (isEditMode && hasUnsavedChanges) {
