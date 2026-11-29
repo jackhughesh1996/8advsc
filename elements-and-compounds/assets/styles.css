@@ -2463,6 +2463,7 @@ body.is-slideshow-mode .projector-topbar {
   color: #ffffff;
 }
 
+[data-published-lesson-link][hidden],
 .proj-btn[hidden] {
   display: none;
 }

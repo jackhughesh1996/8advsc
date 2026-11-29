@@ -1,0 +1,122 @@
+export const LESSONS = [
+  {
+    id: 'lesson-1',
+    status: 'published',
+    number: 1,
+    title: 'What is an Element?',
+    href: './lesson-1.html',
+    planHref: './lesson-1-plan.html',
+    summary:
+      'Define elements as pure substances of one kind of atom, explore the first 20 elements, and preview single atoms, molecules, and lattices.',
+    successCriteria: [
+      'Define an element.',
+      'Distinguish between single atoms, molecules, and lattices (descriptive preview).',
+      'Identify the names and symbols of the first 20 elements.',
+    ],
+  },
+  {
+    id: 'lesson-2',
+    status: 'published',
+    number: 2,
+    title: 'Inside the Atom & Fundamental Forces',
+    href: './lesson-2.html',
+    planHref: './lesson-2-plan.html',
+    worksheetHref: './lesson-2-worksheet.html',
+    summary:
+      'Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), and how the strong nuclear force and electrostatic force hold atoms together.',
+    successCriteria: [
+      'State the relative mass and charge of protons, neutrons, and electrons.',
+      'Use the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.',
+      'Explain how the strong nuclear force (with neutrons) and electrostatic force hold the atom together.',
+      'Calculate mass number, proton number, and net charge for atoms and ions.',
+    ],
+  },
+  {
+    id: 'lesson-3',
+    status: 'published',
+    number: 3,
+    title: 'Where Elements Come From & Why Abundances Vary',
+    href: './lesson-3.html',
+    planHref: './lesson-3-plan.html',
+    worksheetHref: './lesson-3-worksheet.html',
+    summary:
+      'Trace elements from the Big Bang and gravity-formed stars to supernovae, then explain cosmic and Earth-crust abundances using fusion barriers, the alpha ladder, and nuclear stability.',
+    successCriteria: [
+      'Explain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.',
+      'Explain why light and even-atomic-number elements dominate cosmic abundances, and why oversized or imbalanced nuclei are unstable and rare.',
+      'Compare element abundances in the Universe and Earth’s crust and explain why they differ.',
+    ],
+  },
+  {
+    id: 'lesson-4',
+    status: 'published',
+    number: 4,
+    title: 'Radiation: Alpha, Beta & Gamma Decay',
+    href: './lesson-4.html',
+    summary:
+      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
+    successCriteria: [
+      'Explain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.',
+      'Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β⁻, β⁺, and γ equations.',
+      'Compare the ionizing power, penetrating power, shielding, and safe uses of alpha, beta, and gamma radiation.',
+      'Interpret half-life as the time for half of the unstable nuclei in a sample to decay.',
+    ],
+  },
+  {
+    id: 'lesson-5',
+    status: 'published',
+    number: 5,
+    title: 'Trends in the Periodic Table',
+    href: './lesson-5.html',
+    summary:
+      'Link Groups and Periods to valence electrons and shells, and explain periodic trends in mass, radius, electronegativity, and electron gain or loss.',
+    successCriteria: [
+      'Identify Groups (columns = valence electrons/similar properties) and Periods (rows = number of electron shells).',
+      'Describe and explain periodic trends in atomic mass, atomic radius, electronegativity, and tendency to gain or lose electrons.',
+      'Predict properties of elements based on their position in the Periodic Table.',
+    ],
+  },
+  {
+    id: 'lesson-6',
+    status: 'draft',
+    number: 6,
+    title: 'Chemical Bonding & Basic Formulas',
+    href: './lesson-6.html',
+    summary:
+      'Predict ionic, covalent, and metallic bonds from electronegativity differences, and write and fix basic chemical formulas.',
+    successCriteria: [
+      'Predict whether two elements will form an ionic, covalent, or metallic bond using periodic table position and electronegativity.',
+      'Describe how electrons behave in ionic, covalent, and metallic bonding.',
+      'Write and interpret basic chemical formulas with correct capitalization and subscripts.',
+    ],
+  },
+  {
+    id: 'lesson-7',
+    status: 'draft',
+    number: 7,
+    title: 'Macro-Scale Properties of Metals & Non-Metals',
+    href: './lesson-7.html',
+    summary:
+      'Explain conductivity, lustre, malleability, brittleness, and melting points using atomic structure, trends, and bonding models.',
+    successCriteria: [
+      'Describe the macro-scale properties of metals and non-metals (conductivity, lustre, malleability/brittleness, melting point).',
+      'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 5, and 6.',
+    ],
+  },
+  {
+    id: 'lesson-8',
+    status: 'draft',
+    number: 8,
+    title: 'Elements, Compounds, Mixtures & Chemical Reactions',
+    href: './lesson-8.html',
+    summary:
+      'Classify particle diagrams as elements, compounds, or mixtures, investigate Copper Sulfate reactions, and run Hydrogen and Oxygen gas tests.',
+    successCriteria: [
+      'Distinguish between elements, compounds, and mixtures using particle diagrams.',
+      'Describe a basic chemical reaction in terms of reactants, products, and changing properties.',
+      'Describe the laboratory tests for Hydrogen and Oxygen gas.',
+    ],
+  },
+];
+
+export const PUBLISHED_LESSONS = LESSONS.filter((lesson) => lesson.status === 'published');
