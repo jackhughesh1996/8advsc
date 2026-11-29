@@ -34,5 +34,9 @@ export default {
     "l5-trend-challenge",
     "l5-concept-quiz",
     "l5-reflect"
+  ],
+  "lesson-6": [
+    "l6-sim-bonding",
+    "l6-formula-fixer"
   ]
 };

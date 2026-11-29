@@ -42,6 +42,8 @@ export default defineConfig({
         lesson4: path.resolve(__dirname, 'elements-and-compounds/lesson-4.html'),
         lesson5: path.resolve(__dirname, 'elements-and-compounds/lesson-5.html'),
         lesson6: path.resolve(__dirname, 'elements-and-compounds/lesson-6.html'),
+        lesson6Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-6-plan.html'),
+        lesson6Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-6-worksheet.html'),
         lesson7: path.resolve(__dirname, 'elements-and-compounds/lesson-7.html'),
         lesson8: path.resolve(__dirname, 'elements-and-compounds/lesson-8.html'),
         lessonTemplate: path.resolve(__dirname, 'elements-and-compounds/lesson-template.html'),
