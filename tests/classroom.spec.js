@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
 });
 
-test('published activity progress stays accurate across browser visits', async ({ page }) => {
+test('published activity progress stays accurate across browser visits', { tag: '@core' }, async ({ page }) => {
   await page.goto(unit);
   const activityCount = page.locator('#hub-activities-count');
   const initialCount = await activityCount.textContent();
@@ -43,7 +43,7 @@ test('published activity progress stays accurate across browser visits', async (
   await expect(activityCount).toHaveText(`1 / ${total} activities complete`);
 });
 
-test('draft previews stay out of the Compass export and published navigation', async ({ page }) => {
+test('draft previews stay out of the Compass export and published navigation', { tag: '@core' }, async ({ page }) => {
   await page.goto(unit);
   await expect(page.locator('.lesson-card')).toHaveCount(LESSONS.length);
   for (const lesson of LESSONS.filter((entry) => entry.status === 'draft')) {
@@ -66,7 +66,7 @@ test('draft previews stay out of the Compass export and published navigation', a
   await expect(nextLesson).toHaveJSProperty('hidden', !bondingPublished);
 });
 
-test('presenter reveals and Lesson 3 keyboard interactions load from the built site', async ({ page }) => {
+test('presenter reveals and Lesson 3 keyboard interactions load from the site', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(unit + 'lesson-3.html');

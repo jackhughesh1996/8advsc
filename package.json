@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
+    "build": "node scripts/generate-lesson-activities.js --check && vite build",
+    "generate:activity-manifest": "node scripts/generate-lesson-activities.js",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

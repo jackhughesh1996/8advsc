@@ -20,7 +20,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
      - `worksheetHref`: `'./lesson-N-worksheet.html'` (when a worksheet exists; automatically adds a **Worksheet** link to the Unit Hub card and presenter topbar)
      - `summary`: 1–2 sentence overview
      - `successCriteria`: Array of concise success criteria strings
-     - The hub enables Compass exports and includes the lesson in progress totals when its status is `'published'`. The build reads activity IDs directly from published decks and requires mounted simulation slots to link to a built simulation.
+     - The hub enables Compass exports and includes the lesson in progress totals when its status is `'published'`. When publishing a deck or changing a published activity ID, run `bun run generate:activity-manifest` and commit the generated file. GitHub Pages serves that file directly. The build verifies that it matches the published decks and that simulation slots link to existing HTML files in `sims/`.
      - On a published deck, add `data-published-lesson-link="lesson-N" hidden` to links to an upcoming lesson. The shared app reveals the links when that lesson is published.
 3. **Shared Styles & Assets**
    - Shared stylesheet: `./assets/styles.css`
@@ -97,4 +97,4 @@ When generating a worksheet alongside a lesson (use `elements-and-compounds/less
 Install the committed dependencies with `bun install --frozen-lockfile` (Bun 1.4.5). Run `bun run playwright install chromium` once to set up the browser tests. After adding or modifying files, run:
 1. `bun run lint` (TypeScript check)
 2. `bun run build` (Vite multi-page production build)
-3. `bun run test` (Chromium smoke tests against the production output)
+3. `bun run test` (Chromium smoke tests against the production output and the raw files served by GitHub Pages)

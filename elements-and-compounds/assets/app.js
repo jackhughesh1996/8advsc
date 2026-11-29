@@ -5,7 +5,7 @@
 
 import { initSimSlot } from './sim-slot.js';
 import { LESSONS, PUBLISHED_LESSONS } from './lessons.js';
-import LESSON_ACTIVITY_IDS from 'virtual:lesson-activity-ids';
+import LESSON_ACTIVITY_IDS from './lesson-activity-ids.js';
 
 export { LESSONS };
 
