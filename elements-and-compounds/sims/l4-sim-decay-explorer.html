@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nuclear Decay Explorer (α, β⁻, β⁺ &amp; γ)</title>
+  <title>Nuclear Decay Explorer (α, β-, β+ &amp; γ)</title>
   <style>
     :root {
       --bg-canvas: #f8fafc;
@@ -44,6 +44,16 @@
       line-height: 1.38;
       -webkit-font-smoothing: antialiased;
     }
+
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+
+    sup { top: -0.45em; }
+    sub { bottom: -0.25em; }
 
     .app-shell {
       max-width: 1200px;
@@ -231,6 +241,11 @@
     .nuclide .sym {
       font-size: 1.08em;
       font-weight: 700;
+    }
+
+    .nuclide .sym sup {
+      font-size: 0.65em;
+      top: -0.5em;
     }
 
     .nuclide.mystery .mass,
@@ -788,17 +803,17 @@
     <header class="topbar">
       <div class="brand">
         <h1>Nuclear Decay Explorer</h1>
-        <span class="brand-sub">(α, β⁻, β⁺ &amp; γ)</span>
+        <span class="brand-sub">(α, β<sup>−</sup>, β<sup>+</sup> &amp; γ)</span>
       </div>
       <nav class="mode-tabs" role="tablist" aria-label="Nuclear Decay Modes">
         <button type="button" class="mode-tab" role="tab" id="tab-alpha" data-mode="alpha" aria-selected="true">
           <span class="tab-sym">α</span> Alpha <span class="tab-check" aria-hidden="true"></span>
         </button>
         <button type="button" class="mode-tab" role="tab" id="tab-betaMinus" data-mode="betaMinus" aria-selected="false">
-          <span class="tab-sym">β⁻</span> Beta-Minus <span class="tab-check" aria-hidden="true"></span>
+          <span class="tab-sym">β<sup>−</sup></span> Beta-Minus <span class="tab-check" aria-hidden="true"></span>
         </button>
         <button type="button" class="mode-tab" role="tab" id="tab-betaPlus" data-mode="betaPlus" aria-selected="false">
-          <span class="tab-sym">β⁺</span> Beta-Plus <span class="tab-check" aria-hidden="true"></span>
+          <span class="tab-sym">β<sup>+</sup></span> Beta-Plus <span class="tab-check" aria-hidden="true"></span>
         </button>
         <button type="button" class="mode-tab" role="tab" id="tab-gamma" data-mode="gamma" aria-selected="false">
           <span class="tab-sym">γ</span> Gamma <span class="tab-check" aria-hidden="true"></span>
@@ -925,7 +940,7 @@
           name: 'Alpha Decay',
           shortLabel: 'α',
           emitSym: 'α',
-          emitDisplay: 'α (⁴₂He)',
+          emitDisplay: 'α (<sup>4</sup><sub>2</sub>He)',
           emitA: 4,
           emitZ: 2,
           emitN: 2,
@@ -937,56 +952,56 @@
             'Stage 4/4: Conserved'
           ],
           presets: [
-            { id: 'u238', label: '²³⁸₉₂U — Uranium-238', parentSym: 'U', parentA: 238, parentZ: 92, daughterSym: 'Th', daughterA: 234, daughterZ: 90, excited: false },
-            { id: 'ra226', label: '²²⁶₈₈Ra — Radium-226', parentSym: 'Ra', parentA: 226, parentZ: 88, daughterSym: 'Rn', daughterA: 222, daughterZ: 86, excited: false },
-            { id: 'po210', label: '²¹⁰₈₄Po — Polonium-210', parentSym: 'Po', parentA: 210, parentZ: 84, daughterSym: 'Pb', daughterA: 206, daughterZ: 82, excited: false },
-            { id: 'am241', label: '²⁴¹₉₅Am — Americium-241', parentSym: 'Am', parentA: 241, parentZ: 95, daughterSym: 'Np', daughterA: 237, daughterZ: 93, excited: false }
+            { id: 'u238', label: '238/92 U — Uranium-238', parentSym: 'U', parentA: 238, parentZ: 92, daughterSym: 'Th', daughterA: 234, daughterZ: 90, excited: false },
+            { id: 'ra226', label: '226/88 Ra — Radium-226', parentSym: 'Ra', parentA: 226, parentZ: 88, daughterSym: 'Rn', daughterA: 222, daughterZ: 86, excited: false },
+            { id: 'po210', label: '210/84 Po — Polonium-210', parentSym: 'Po', parentA: 210, parentZ: 84, daughterSym: 'Pb', daughterA: 206, daughterZ: 82, excited: false },
+            { id: 'am241', label: '241/95 Am — Americium-241', parentSym: 'Am', parentA: 241, parentZ: 95, daughterSym: 'Np', daughterA: 237, daughterZ: 93, excited: false }
           ]
         },
         betaMinus: {
           id: 'betaMinus',
           name: 'Beta-Minus Decay',
-          shortLabel: 'β⁻',
-          emitSym: 'β⁻',
-          emitDisplay: 'β⁻ (e⁻)',
+          shortLabel: 'beta-',
+          emitSym: 'β<sup>−</sup>',
+          emitDisplay: 'β<sup>−</sup> (e<sup>−</sup>)',
           emitA: 0,
           emitZ: -1,
           emitN: 0,
-          mechanism: 'A neutron transforms into a proton and emits a high-speed β⁻ particle. Mass number A stays constant; charge Z rises by +1.',
+          mechanism: 'A neutron transforms into a proton and emits a high-speed β<sup>−</sup> particle. Mass number A stays constant; charge Z rises by +1.',
           stepLabels: [
             'Stage 1/4: Parent',
-            'Stage 2/4: n⁰ → p⁺',
-            'Stage 3/4: β⁻ Emitted',
+            'Stage 2/4: n<sup>0</sup> → p<sup>+</sup>',
+            'Stage 3/4: β<sup>−</sup> Emitted',
             'Stage 4/4: Conserved'
           ],
           presets: [
-            { id: 'c14', label: '¹⁴₆C — Carbon-14', parentSym: 'C', parentA: 14, parentZ: 6, daughterSym: 'N', daughterA: 14, daughterZ: 7, excited: false },
-            { id: 'h3', label: '³₁H — Hydrogen-3 (Tritium)', parentSym: 'H', parentA: 3, parentZ: 1, daughterSym: 'He', daughterA: 3, daughterZ: 2, excited: false },
-            { id: 'p32', label: '³²₁₅P — Phosphorus-32', parentSym: 'P', parentA: 32, parentZ: 15, daughterSym: 'S', daughterA: 32, daughterZ: 16, excited: false },
-            { id: 'i131', label: '¹³¹₅₃I — Iodine-131', parentSym: 'I', parentA: 131, parentZ: 53, daughterSym: 'Xe', daughterA: 131, daughterZ: 54, excited: false }
+            { id: 'c14', label: '14/6 C — Carbon-14', parentSym: 'C', parentA: 14, parentZ: 6, daughterSym: 'N', daughterA: 14, daughterZ: 7, excited: false },
+            { id: 'h3', label: '3/1 H — Hydrogen-3 (Tritium)', parentSym: 'H', parentA: 3, parentZ: 1, daughterSym: 'He', daughterA: 3, daughterZ: 2, excited: false },
+            { id: 'p32', label: '32/15 P — Phosphorus-32', parentSym: 'P', parentA: 32, parentZ: 15, daughterSym: 'S', daughterA: 32, daughterZ: 16, excited: false },
+            { id: 'i131', label: '131/53 I — Iodine-131', parentSym: 'I', parentA: 131, parentZ: 53, daughterSym: 'Xe', daughterA: 131, daughterZ: 54, excited: false }
           ]
         },
         betaPlus: {
           id: 'betaPlus',
           name: 'Beta-Plus Decay',
-          shortLabel: 'β⁺',
-          emitSym: 'β⁺',
-          emitDisplay: 'β⁺ (e⁺)',
+          shortLabel: 'beta+',
+          emitSym: 'β<sup>+</sup>',
+          emitDisplay: 'β<sup>+</sup> (e<sup>+</sup>)',
           emitA: 0,
           emitZ: 1,
           emitN: 0,
-          mechanism: 'A proton transforms into a neutron and emits a β⁺ particle (positron). Mass number A stays constant; charge Z drops by 1.',
+          mechanism: 'A proton transforms into a neutron and emits a β<sup>+</sup> particle (positron). Mass number A stays constant; charge Z drops by 1.',
           stepLabels: [
             'Stage 1/4: Parent',
-            'Stage 2/4: p⁺ → n⁰',
-            'Stage 3/4: β⁺ Emitted',
+            'Stage 2/4: p<sup>+</sup> → n<sup>0</sup>',
+            'Stage 3/4: β<sup>+</sup> Emitted',
             'Stage 4/4: Conserved'
           ],
           presets: [
-            { id: 'c11', label: '¹¹₆C — Carbon-11', parentSym: 'C', parentA: 11, parentZ: 6, daughterSym: 'B', daughterA: 11, daughterZ: 5, excited: false },
-            { id: 'f18', label: '¹⁸₉F — Fluorine-18', parentSym: 'F', parentA: 18, parentZ: 9, daughterSym: 'O', daughterA: 18, daughterZ: 8, excited: false },
-            { id: 'o15', label: '¹⁵₈O — Oxygen-15', parentSym: 'O', parentA: 15, parentZ: 8, daughterSym: 'N', daughterA: 15, daughterZ: 7, excited: false },
-            { id: 'na22', label: '²²₁₁Na — Sodium-22', parentSym: 'Na', parentA: 22, parentZ: 11, daughterSym: 'Ne', daughterA: 22, daughterZ: 10, excited: false }
+            { id: 'c11', label: '11/6 C — Carbon-11', parentSym: 'C', parentA: 11, parentZ: 6, daughterSym: 'B', daughterA: 11, daughterZ: 5, excited: false },
+            { id: 'f18', label: '18/9 F — Fluorine-18', parentSym: 'F', parentA: 18, parentZ: 9, daughterSym: 'O', daughterA: 18, daughterZ: 8, excited: false },
+            { id: 'o15', label: '15/8 O — Oxygen-15', parentSym: 'O', parentA: 15, parentZ: 8, daughterSym: 'N', daughterA: 15, daughterZ: 7, excited: false },
+            { id: 'na22', label: '22/11 Na — Sodium-22', parentSym: 'Na', parentA: 22, parentZ: 11, daughterSym: 'Ne', daughterA: 22, daughterZ: 10, excited: false }
           ]
         },
         gamma: {
@@ -1006,9 +1021,9 @@
             'Stage 4/4: Conserved'
           ],
           presets: [
-            { id: 'co60', label: '⁶⁰₂₇Co* — Cobalt-60 (Excited)', parentSym: 'Co', parentA: 60, parentZ: 27, daughterSym: 'Co', daughterA: 60, daughterZ: 27, excited: true },
-            { id: 'tc99', label: '⁹⁹₄₃Tc* — Technetium-99m', parentSym: 'Tc', parentA: 99, parentZ: 43, daughterSym: 'Tc', daughterA: 99, daughterZ: 43, excited: true },
-            { id: 'ba137', label: '¹³⁷₅₆Ba* — Barium-137m', parentSym: 'Ba', parentA: 137, parentZ: 56, daughterSym: 'Ba', daughterA: 137, daughterZ: 56, excited: true }
+            { id: 'co60', label: '60/27 Co* — Cobalt-60 (Excited)', parentSym: 'Co', parentA: 60, parentZ: 27, daughterSym: 'Co', daughterA: 60, daughterZ: 27, excited: true },
+            { id: 'tc99', label: '99/43 Tc* — Technetium-99m', parentSym: 'Tc', parentA: 99, parentZ: 43, daughterSym: 'Tc', daughterA: 99, daughterZ: 43, excited: true },
+            { id: 'ba137', label: '137/56 Ba* — Barium-137m', parentSym: 'Ba', parentA: 137, parentZ: 56, daughterSym: 'Ba', daughterA: 137, daughterZ: 56, excited: true }
           ]
         }
       };
@@ -1237,9 +1252,9 @@
         if (mode.id === 'alpha') {
           emitHtml = nuclideHTML(4, 2, 'α');
         } else if (mode.id === 'betaMinus') {
-          emitHtml = nuclideHTML(0, '−1', 'β⁻');
+          emitHtml = nuclideHTML(0, '−1', 'β<sup>−</sup>');
         } else if (mode.id === 'betaPlus') {
-          emitHtml = nuclideHTML(0, '+1', 'β⁺');
+          emitHtml = nuclideHTML(0, '+1', 'β<sup>+</sup>');
         } else {
           emitHtml = nuclideHTML(0, 0, 'γ');
         }
@@ -1264,11 +1279,11 @@
         const mode = getMode();
         let emitLegend = '';
         if (mode.id === 'alpha') {
-          emitLegend = `<span class="legend-item"><span class="swatch proton"></span><span class="swatch neutron"></span> α Cluster (2p⁺ + 2n⁰)</span>`;
+          emitLegend = `<span class="legend-item"><span class="swatch proton"></span><span class="swatch neutron"></span> α Cluster (2p<sup>+</sup> + 2n<sup>0</sup>)</span>`;
         } else if (mode.id === 'betaMinus') {
-          emitLegend = `<span class="legend-item"><span class="swatch beta-minus"></span> Emitted β⁻ (−1)</span>`;
+          emitLegend = `<span class="legend-item"><span class="swatch beta-minus"></span> Emitted β<sup>−</sup> (−1)</span>`;
         } else if (mode.id === 'betaPlus') {
-          emitLegend = `<span class="legend-item"><span class="swatch beta-plus"></span> Emitted β⁺ (+1)</span>`;
+          emitLegend = `<span class="legend-item"><span class="swatch beta-plus"></span> Emitted β<sup>+</sup> (+1)</span>`;
         } else {
           emitLegend = `<span class="legend-item"><span class="swatch gamma"></span> Emitted γ Photon</span>`;
         }
@@ -1309,7 +1324,7 @@
           </tr>
         `;
 
-        mechanismNote.textContent = mode.mechanism;
+        mechanismNote.innerHTML = mode.mechanism;
       }
 
       function renderTransportUI() {
@@ -1322,7 +1337,7 @@
         if (state.t >= 0.99) stageIdx = 3;
         else if (state.t >= 0.65) stageIdx = 2;
         else if (state.t >= 0.25) stageIdx = 1;
-        stageStatusLabel.textContent = mode.stepLabels[stageIdx];
+        stageStatusLabel.innerHTML = mode.stepLabels[stageIdx];
 
         if (state.playing) {
           btnPlay.textContent = 'Pause';
@@ -1463,12 +1478,100 @@
         }
       }
 
+      function parseScriptRuns(markup) {
+        const raw = [];
+        const re = /<(sup|sub)>([^<]*)<\/\1>/g;
+        let idx = 0;
+        let m;
+        while ((m = re.exec(markup)) !== null) {
+          if (m.index > idx) {
+            raw.push({ type: 'text', text: markup.slice(idx, m.index) });
+          }
+          raw.push({ type: m[1], text: m[2] });
+          idx = re.lastIndex;
+        }
+        if (idx < markup.length) {
+          raw.push({ type: 'text', text: markup.slice(idx) });
+        }
+        const runs = [];
+        for (let i = 0; i < raw.length; i++) {
+          if (raw[i].type === 'sup' && i + 1 < raw.length && raw[i + 1].type === 'sub') {
+            runs.push({ type: 'stack', sup: raw[i].text, sub: raw[i + 1].text });
+            i++;
+          } else {
+            runs.push(raw[i]);
+          }
+        }
+        return runs;
+      }
+
+      function makeScaledFont(fontStr, scale) {
+        return fontStr.replace(/(\d+(?:\.\d+)?)px/, (_, n) => `${Math.max(7.5, parseFloat(n) * scale).toFixed(1)}px`);
+      }
+
+      function measureScriptWidth(targetCtx, markup, baseFont) {
+        const runs = parseScriptRuns(markup);
+        const subFont = makeScaledFont(baseFont, 0.72);
+        const stackFont = makeScaledFont(baseFont, 0.68);
+        let total = 0;
+        targetCtx.save();
+        for (const r of runs) {
+          if (r.type === 'text') {
+            targetCtx.font = baseFont;
+            total += targetCtx.measureText(r.text).width;
+          } else if (r.type === 'stack') {
+            targetCtx.font = stackFont;
+            total += Math.max(targetCtx.measureText(r.sup).width, targetCtx.measureText(r.sub).width) + 1.5;
+          } else {
+            targetCtx.font = subFont;
+            total += targetCtx.measureText(r.text).width;
+          }
+        }
+        targetCtx.restore();
+        return total;
+      }
+
+      function fillScriptText(targetCtx, markup, x, y, baseFont, color, align = 'center') {
+        const runs = parseScriptRuns(markup);
+        const sizeMatch = baseFont.match(/(\d+(?:\.\d+)?)px/);
+        const baseSize = sizeMatch ? parseFloat(sizeMatch[1]) : 12;
+        const subFont = makeScaledFont(baseFont, 0.72);
+        const stackFont = makeScaledFont(baseFont, 0.68);
+        const total = measureScriptWidth(targetCtx, markup, baseFont);
+        let cx = align === 'center' ? x - total / 2 : (align === 'right' ? x - total : x);
+        targetCtx.save();
+        targetCtx.fillStyle = color;
+        targetCtx.textBaseline = 'middle';
+        for (const r of runs) {
+          if (r.type === 'text') {
+            targetCtx.textAlign = 'left';
+            targetCtx.font = baseFont;
+            targetCtx.fillText(r.text, cx, y);
+            cx += targetCtx.measureText(r.text).width;
+          } else if (r.type === 'stack') {
+            targetCtx.font = stackFont;
+            const slotW = Math.max(targetCtx.measureText(r.sup).width, targetCtx.measureText(r.sub).width);
+            targetCtx.textAlign = 'right';
+            targetCtx.fillText(r.sup, cx + slotW, y - baseSize * 0.30);
+            targetCtx.fillText(r.sub, cx + slotW, y + baseSize * 0.32);
+            cx += slotW + 1.5;
+          } else {
+            targetCtx.textAlign = 'left';
+            targetCtx.font = subFont;
+            const dy = r.type === 'sup' ? -baseSize * 0.34 : baseSize * 0.28;
+            targetCtx.fillText(r.text, cx, y + dy);
+            cx += targetCtx.measureText(r.text).width;
+          }
+        }
+        targetCtx.restore();
+      }
+
       function drawCanvasBadge(x, y, title, sub, opts = {}) {
         ctx.save();
-        ctx.font = '700 12.5px "IBM Plex Mono", ui-monospace, monospace';
-        const w1 = ctx.measureText(title).width;
-        ctx.font = '500 11px "DM Sans", system-ui, sans-serif';
-        const w2 = sub ? ctx.measureText(sub).width : 0;
+        const titleFont = '700 12.5px "IBM Plex Mono", ui-monospace, monospace';
+        const subFont = '500 11px "DM Sans", system-ui, sans-serif';
+        const w1 = measureScriptWidth(ctx, title, titleFont);
+        const w2 = sub ? measureScriptWidth(ctx, sub, subFont) : 0;
         const boxW = Math.max(w1, w2) + 18;
         const boxH = sub ? 36 : 24;
         const left = x - boxW / 2;
@@ -1482,16 +1585,10 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = opts.titleColor || '#0f172a';
-        ctx.font = '700 12.5px "IBM Plex Mono", ui-monospace, monospace';
-        ctx.fillText(title, x, sub ? y - 7 : y);
+        fillScriptText(ctx, title, x, sub ? y - 7 : y, titleFont, opts.titleColor || '#0f172a', 'center');
 
         if (sub) {
-          ctx.fillStyle = opts.subColor || '#475569';
-          ctx.font = '500 11px "DM Sans", system-ui, sans-serif';
-          ctx.fillText(sub, x, y + 8);
+          fillScriptText(ctx, sub, x, y + 8, subFont, opts.subColor || '#475569', 'center');
         }
         ctx.restore();
       }
@@ -1523,11 +1620,15 @@
         ctx.strokeStyle = rim;
         ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 12px "IBM Plex Mono", ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(isMinus ? 'β⁻' : 'β⁺', x, y + 0.5);
+        fillScriptText(
+          ctx,
+          isMinus ? 'β<sup>−</sup>' : 'β<sup>+</sup>',
+          x,
+          y + 0.5,
+          '700 12px "IBM Plex Mono", ui-monospace, monospace',
+          '#ffffff',
+          'center'
+        );
         ctx.restore();
       }
 
@@ -1775,8 +1876,8 @@
             drawCanvasBadge(
               alphaClusterCenter.x,
               Math.min(height - 24, alphaClusterCenter.y + rAlpha * 2.15 + 24),
-              'α (⁴₂He)',
-              '2 p⁺, 2 n⁰',
+              'α (<sup>4</sup><sub>2</sub>He)',
+              '2 p<sup>+</sup>, 2 n<sup>0</sup>',
               { border: '#fca5a5', titleColor: '#991b1b' }
             );
           }
@@ -1795,7 +1896,7 @@
               drawCanvasBadge(
                 bx,
                 Math.min(height - 24, by + 34),
-                isMinus ? 'β⁻ (⁰₋₁e)' : 'β⁺ (⁰₊₁e)',
+                isMinus ? 'β<sup>−</sup> (<sup>0</sup><sub>−1</sub>e)' : 'β<sup>+</sup> (<sup>0</sup><sub>+1</sub>e)',
                 isMinus ? 'Charge −1, Mass 0' : 'Charge +1, Mass 0',
                 {
                   border: isMinus ? '#93c5fd' : '#fcd34d',
@@ -1806,7 +1907,7 @@
           }
 
           if (t > 0.08 && t < 0.95) {
-            const calloutText = mode.id === 'betaMinus' ? 'n⁰ → p⁺ + β⁻' : 'p⁺ → n⁰ + β⁺';
+            const calloutText = mode.id === 'betaMinus' ? 'n<sup>0</sup> → p<sup>+</sup> + β<sup>−</sup>' : 'p<sup>+</sup> → n<sup>0</sup> + β<sup>+</sup>';
             const calloutSub = mode.id === 'betaMinus' ? 'Neutron turns into proton' : 'Proton turns into neutron';
             const cxLabel = clamp(transformScreenPos.x + 28, 95, width - 95);
             const cyLabel = Math.max(54, nucCenterY - R_nuc - 28);
@@ -1835,7 +1936,7 @@
             nucCenterX,
             labelY,
             `Parent: ${pSym}`,
-            `${preset.parentZ} p⁺ · ${pN} n⁰`
+            `${preset.parentZ} p<sup>+</sup> · ${pN} n<sup>0</sup>`
           );
         } else {
           const dN = preset.daughterA - preset.daughterZ;
@@ -1846,7 +1947,7 @@
             nucCenterX,
             labelY,
             dTitle,
-            `${preset.daughterZ} p⁺ · ${dN} n⁰`,
+            `${preset.daughterZ} p<sup>+</sup> · ${dN} n<sup>0</sup>`,
             { border: '#a7f3d0', titleColor: '#065f46' }
           );
         }
@@ -2039,7 +2140,7 @@
             }
           }
 
-          const summary = `Verified ${mode.name} (${preset.parentSym}-${preset.parentA} → ${preset.daughterSym}-${preset.daughterA} + ${mode.emitSym}); ${state.verifiedModes.size}/4 modes checked.`;
+          const summary = `Verified ${mode.name} (${preset.parentSym}-${preset.parentA} → ${preset.daughterSym}-${preset.daughterA} + ${mode.shortLabel}); ${state.verifiedModes.size}/4 modes checked.`;
           try {
             window.parent?.postMessage({
               type: 'sim-complete',

@@ -36,7 +36,13 @@ export default {
     "l5-reflect"
   ],
   "lesson-6": [
-    "l6-sim-bonding",
-    "l6-formula-fixer"
+    "l6-predict-bonds",
+    "l6-sim-ionic-transfer",
+    "l6-sim-covalent-sharing",
+    "l6-bond-match",
+    "l6-sim-metallic-sea",
+    "l6-count-formulas",
+    "l6-formula-fixer",
+    "l6-synthesis-check"
   ]
 };

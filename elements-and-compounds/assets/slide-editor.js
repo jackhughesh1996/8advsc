@@ -572,8 +572,8 @@ export function initSlideEditor({
     <div class="edit-toolbar-group" role="group" aria-label="Text formatting">
       <button type="button" class="edit-fmt-btn" data-fmt="bold" title="Bold (Ctrl+B)" aria-pressed="false"><strong>B</strong></button>
       <button type="button" class="edit-fmt-btn" data-fmt="italic" title="Italic (Ctrl+I)" aria-pressed="false"><em>I</em></button>
-      <button type="button" class="edit-fmt-btn" data-fmt="subscript" title="Subscript (e.g. H₂O)" aria-pressed="false">X<sub>2</sub></button>
-      <button type="button" class="edit-fmt-btn" data-fmt="superscript" title="Superscript (e.g. Mg²⁺)" aria-pressed="false">X<sup>2</sup></button>
+      <button type="button" class="edit-fmt-btn" data-fmt="subscript" title="Subscript (e.g. H2O)" aria-pressed="false">X<sub>2</sub></button>
+      <button type="button" class="edit-fmt-btn" data-fmt="superscript" title="Superscript (e.g. Mg2+)" aria-pressed="false">X<sup>2</sup></button>
       <button type="button" class="edit-fmt-btn edit-fmt-clear" data-fmt="removeFormat" title="Clear formatting on selection">Clear</button>
     </div>
 

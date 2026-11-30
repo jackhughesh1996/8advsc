@@ -67,7 +67,7 @@ const RAW_ELEMENTS_118 = [
   [5, 'B', 'Boron', '10.81', 2, 13, 'metalloid', 'Solid', 'Borosilicate lab glassware', 'Helps Pyrex glassware resist sudden heat changes.'],
   [6, 'C', 'Carbon', '12.01', 2, 14, 'nonmetal', 'Solid', 'Pencil graphite, diamonds, fuels', 'Forms the backbone of all organic molecules.'],
   [7, 'N', 'Nitrogen', '14.01', 2, 15, 'nonmetal', 'Gas', 'Makes up 78% of Earth’s air, fertilisers', 'Essential element in proteins and DNA.'],
-  [8, 'O', 'Oxygen', '16.00', 2, 16, 'nonmetal', 'Gas', 'Respiration, combustion, water (H₂O)', 'Makes up about 21% of the air we breathe.'],
+  [8, 'O', 'Oxygen', '16.00', 2, 16, 'nonmetal', 'Gas', 'Respiration, combustion, water (H<sub>2</sub>O)', 'Makes up about 21% of the air we breathe.'],
   [9, 'F', 'Fluorine', '19.00', 2, 17, 'halogen', 'Gas', 'Toothpaste fluoride compounds', 'The most chemically reactive non-metal.'],
   [10, 'Ne', 'Neon', '20.18', 2, 18, 'noble-gas', 'Gas', 'Glowing glass signs, lasers', 'Glows bright reddish-orange in high-voltage tubes.'],
   // Period 3
@@ -81,7 +81,7 @@ const RAW_ELEMENTS_118 = [
   [18, 'Ar', 'Argon', '39.95', 3, 18, 'noble-gas', 'Gas', 'Light bulbs, welding shields', 'Third most common gas in Earth’s atmosphere (~0.93%).'],
   // Period 4
   [19, 'K', 'Potassium', '39.10', 4, 1, 'alkali-metal', 'Solid', 'Fertilisers, essential nerve mineral', 'Symbol K comes from the Latin word "kalium".'],
-  [20, 'Ca', 'Calcium', '40.08', 4, 2, 'alkaline-earth', 'Solid', 'Bones, shells, limestone (CaCO₃)', 'Gives chalk, marble, and seashells their structure.'],
+  [20, 'Ca', 'Calcium', '40.08', 4, 2, 'alkaline-earth', 'Solid', 'Bones, shells, limestone (CaCO<sub>3</sub>)', 'Gives chalk, marble, and seashells their structure.'],
   [21, 'Sc', 'Scandium', '44.96', 4, 3, 'transition-metal', 'Solid', 'Lightweight sports frames, aerospace alloys', 'Silvery-white metal named after Scandinavia.'],
   [22, 'Ti', 'Titanium', '47.87', 4, 4, 'transition-metal', 'Solid', 'Medical implants, aircraft engines, sunscreens', 'As strong as steel yet roughly 45% lighter and corrosion-resistant.'],
   [23, 'V', 'Vanadium', '50.94', 4, 5, 'transition-metal', 'Solid', 'High-strength tool steel, springs', 'Forms brightly coloured compounds in different oxidation states.'],
@@ -414,7 +414,7 @@ export function renderUnitHubCards() {
     const criteriaItems = lesson.successCriteria
       .map(
         (criterion) =>
-          `<li><span class="criteria-bullet" aria-hidden="true">${statusClass === 'is-complete' ? '✓' : '·'}</span><span>${escapeHtml(criterion)}</span></li>`
+          `<li><span class="criteria-bullet" aria-hidden="true">${statusClass === 'is-complete' ? '✓' : '·'}</span><span>${formatChemHtml(criterion)}</span></li>`
       )
       .join('');
 
@@ -426,7 +426,7 @@ export function renderUnitHubCards() {
         <span class="status-indicator ${statusClass}">${statusText}</span>
       </div>
       <h3 class="lesson-card-title">${escapeHtml(lesson.title)}</h3>
-      <p class="lesson-card-summary">${escapeHtml(lesson.summary)}</p>
+      <p class="lesson-card-summary">${formatChemHtml(lesson.summary)}</p>
       <div class="criteria-block">
         <span class="criteria-heading">Success Criteria</span>
         <ul class="criteria-list">${criteriaItems}</ul>
@@ -1022,7 +1022,7 @@ function ensurePeriodicTableModal() {
         <li><span class="pt-facts-label">Atomic Number</span><span class="pt-facts-value tabular-nums">${el.number}</span></li>
         <li><span class="pt-facts-label">Relative Atomic Mass</span><span class="pt-facts-value tabular-nums">${escapeHtml(el.mass)}</span></li>
         <li><span class="pt-facts-label">State at 20 °C</span><span class="pt-facts-value">${escapeHtml(el.state)}</span></li>
-        <li><span class="pt-facts-label">Common Uses</span><span class="pt-facts-value">${escapeHtml(el.uses)}</span></li>
+        <li><span class="pt-facts-label">Common Uses</span><span class="pt-facts-value">${formatChemHtml(el.uses)}</span></li>
       </ul>
       <p style="font-size: 0.875rem; color: var(--text-body);">${escapeHtml(el.fact)}</p>
     `;
@@ -1580,7 +1580,7 @@ function resolveLessonSlidesUrl(lesson, baseUrl) {
 function buildCompassHtml(lesson, baseUrl) {
   const targetUrl = resolveLessonSlidesUrl(lesson, baseUrl);
   const safeTitle = escapeHtml(`Lesson ${lesson.number}: ${lesson.title}`);
-  const safeSummary = escapeHtml(lesson.summary || 'Open the interactive classroom lesson slides.');
+  const safeSummary = formatChemHtml(lesson.summary || 'Open the interactive classroom lesson slides.');
   const safeUrlAttr = escapeHtml(targetUrl);
   const safeJsUrl = JSON.stringify(targetUrl).replace(/</g, '\\u003c');
 
@@ -2005,6 +2005,10 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function formatChemHtml(str) {
+  return escapeHtml(str).replace(/&lt;(\/?(?:sup|sub))&gt;/g, '<$1>');
+}
+
 /* ==========================================================================
    Lesson 1 Interactive Engines:
    1. First 20 Explorer + Quiz Mode
@@ -2191,7 +2195,7 @@ export function initFirst20Explorer(container, lessonId, totalActivities) {
           <h3 style="font-size: 1.125rem;">${hideName ? `Element #${el.number} (${el.symbol})` : escapeHtml(el.name)}</h3>
           <span class="meta-line">Atomic mass: <strong class="tabular-nums">${el.mass}</strong> · ${escapeHtml(el.categoryLabel)}</span>
         </div>
-        <p style="font-size: 0.9375rem;">${escapeHtml(el.fact)} <strong>Uses:</strong> ${escapeHtml(el.uses)}.</p>
+        <p style="font-size: 0.9375rem;">${escapeHtml(el.fact)} <strong>Uses:</strong> ${formatChemHtml(el.uses)}.</p>
         ${
           quizMode
             ? `<form class="f20-quiz-form" id="f20-quiz-form">
@@ -2682,7 +2686,7 @@ const CLASS_DESCRIPTIONS = {
   },
   nonmetal: {
     title: 'Non-Metals (Upper Right + Hydrogen)',
-    body: 'Non-metals sit in the upper-right corner (plus Hydrogen at top left). Many are gases at room temperature (O₂, N₂, Cl₂, He), while solids like carbon and sulfur are dull and brittle.',
+    body: 'Non-metals sit in the upper-right corner (plus Hydrogen at top left). Many are gases at room temperature (O<sub>2</sub>, N<sub>2</sub>, Cl<sub>2</sub>, He), while solids like carbon and sulfur are dull and brittle.',
   },
 };
 
@@ -2706,7 +2710,7 @@ export function initPtClassMap(container, lessonId, totalActivities) {
       : '';
     summaryEl.innerHTML = `
       <strong>${escapeHtml(info.title)}</strong>
-      <p style="font-size: 0.9375rem;">${escapeHtml(info.body)}</p>
+      <p style="font-size: 0.9375rem;">${formatChemHtml(info.body)}</p>
       ${extra}
     `;
   }
@@ -3306,7 +3310,7 @@ export function initAtomSeaBuilder(container, lessonId, totalActivities) {
       } else if (netCharge === 0) {
         chargeEl.textContent = '0 (Neutral Atom)';
       } else if (netCharge > 0) {
-        chargeEl.textContent = `${chargeStr} (Net Positive — attracting e⁻)`;
+        chargeEl.innerHTML = `${chargeStr} (Net Positive — attracting e<sup>−</sup>)`;
       } else {
         chargeEl.textContent = `${chargeStr} (Negative Ion / Anion)`;
       }
@@ -3341,13 +3345,13 @@ export function initAtomSeaBuilder(container, lessonId, totalActivities) {
       if (protons === 0) {
         statusBanner.textContent = 'Add protons and neutrons to build a nucleus inside the sea of electrons.';
       } else if (isAnimating) {
-        statusBanner.textContent = `Attracting electrons (${activeCaptured}/${protons})… Net charge is ${chargeStr} (> 0), so positive nucleus keeps pulling e⁻ from the sea.`;
+        statusBanner.innerHTML = `Attracting electrons (${activeCaptured}/${protons})… Net charge is ${chargeStr} (&gt; 0), so positive nucleus keeps pulling e<sup>−</sup> from the sea.`;
       } else if (!electronsReleased) {
         statusBanner.textContent = `A sea of free electrons surrounds your +${protons} nucleus. Click "Release Electrons" to watch them get pulled in until net charge = 0.`;
       } else if (netCharge === 0) {
-        statusBanner.textContent = `✓ Net Charge = 0! The atom is no longer net positive, so electrostatic attraction stops (${capturedElectrons} e⁻ in shells; extra electrons remain in the sea).`;
+        statusBanner.innerHTML = `✓ Net Charge = 0! The atom is no longer net positive, so electrostatic attraction stops (${capturedElectrons} e<sup>−</sup> in shells; extra electrons remain in the sea).`;
       } else {
-        statusBanner.textContent = `Ion Mode: ${protons} p⁺ and ${capturedElectrons} e⁻ gives a net charge of ${chargeStr}.`;
+        statusBanner.innerHTML = `Ion Mode: ${protons} p<sup>+</sup> and ${capturedElectrons} e<sup>−</sup> gives a net charge of ${chargeStr}.`;
       }
     }
 
@@ -3359,7 +3363,7 @@ export function initAtomSeaBuilder(container, lessonId, totalActivities) {
       if (!electronsReleased && !isAnimating) {
         shellsSvg = `
           <circle cx="${CX}" cy="${CY}" r="136" fill="none" stroke="#93C5FD" stroke-width="1.8" stroke-dasharray="6 5" />
-          <text x="${CX}" y="16" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="700">Surrounding Sea of Free Electrons (e⁻)</text>
+          <text x="${CX}" y="16" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="700">Surrounding Sea of Free Electrons (e<tspan baseline-shift="super" font-size="72%">−</tspan>)</text>
         `;
         electronsSvg = SEA_PARTICLES.map(
           (pt, idx) => `
@@ -3376,7 +3380,7 @@ export function initAtomSeaBuilder(container, lessonId, totalActivities) {
             shellsSvg += `<circle cx="${CX}" cy="${CY}" r="${r}" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="4 4" />`;
           }
         });
-        shellsSvg += `<text x="${CX}" y="16" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="700">Attracting e⁻ into Shells · Net Charge: ${chargeStr}</text>`;
+        shellsSvg += `<text x="${CX}" y="16" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="700">Attracting e<tspan baseline-shift="super" font-size="72%">−</tspan> into Shells · Net Charge: ${chargeStr}</text>`;
 
         // Unlaunched sea electrons remain in the outer sea
         SEA_PARTICLES.forEach((pt, idx) => {
@@ -3446,8 +3450,8 @@ export function initAtomSeaBuilder(container, lessonId, totalActivities) {
 
         const captionText =
           netCharge === 0
-            ? `Neutral (${capturedElectrons} e⁻ bound) · Remaining sea e⁻ unattracted`
-            : `Captured Electrons in Shells (${capturedElectrons} e⁻ · Net ${chargeStr})`;
+            ? `Neutral (${capturedElectrons} e<tspan baseline-shift="super" font-size="72%">−</tspan> bound) · Remaining sea e<tspan baseline-shift="super" font-size="72%">−</tspan> unattracted`
+            : `Captured Electrons in Shells (${capturedElectrons} e<tspan baseline-shift="super" font-size="72%">−</tspan> · Net ${chargeStr})`;
         shellsSvg += `<text x="${CX}" y="16" text-anchor="middle" fill="${netCharge === 0 ? '#047857' : '#0369A1'}" font-size="11.2" font-weight="700">${captionText}</text>`;
       }
 
@@ -3910,7 +3914,7 @@ export function initShellBuilder(container, lessonId, totalActivities) {
     if (readoutEl) {
       readoutEl.innerHTML = `
         <strong>${target.name} (${target.symbol})</strong> · Target:
-        <span class="tabular-nums">${target.protons} e⁻</span> · Placed:
+        <span class="tabular-nums">${target.protons} e<sup>−</sup></span> · Placed:
         <span class="tabular-nums">${totalPlaced}</span> · Arrangement:
         <span class="tabular-nums">[${formatArrangement(arr)}]</span>
       `;
@@ -3948,8 +3952,8 @@ export function initShellBuilder(container, lessonId, totalActivities) {
       svgEl.innerHTML = `
         ${ringsSvg}
         <circle cx="${cx}" cy="${cy}" r="22" fill="#FEF2F2" stroke="#C93336" stroke-width="2.2" />
-        <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#0F172A" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="11">${target.protons}p⁺</text>
-        <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#475569" font-family="IBM Plex Mono, monospace" font-weight="600" font-size="10">${target.neutrons}n⁰</text>
+        <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#0F172A" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="11">${target.protons}p<tspan baseline-shift="super" font-size="72%">+</tspan></text>
+        <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#475569" font-family="IBM Plex Mono, monospace" font-weight="600" font-size="10">${target.neutrons}n<tspan baseline-shift="super" font-size="72%">0</tspan></text>
         ${electronsSvg}
       `;
 
@@ -4636,9 +4640,9 @@ export function initTrendChallenge(container, lessonId, totalActivities) {
       feedbackEl.classList.add('is-visible');
       feedbackEl.classList.toggle('is-success', allDone);
       feedbackEl.classList.toggle('is-error', !allDone);
-      feedbackEl.textContent = allDone
+      feedbackEl.innerHTML = allDone
         ? `✓ Perfect! All ${totalChecks} periodic trend predictions verified.`
-        : `${correctCount} of ${totalChecks} predictions correct. Check red fields using Group = valence e⁻ and Period = shells.`;
+        : `${correctCount} of ${totalChecks} predictions correct. Check red fields using Group = valence e<sup>−</sup> and Period = shells.`;
     }
 
     if (save && lessonId && activityId) {
@@ -5507,16 +5511,39 @@ export async function initUnitApp() {
       console.error('Could not load Lesson 3 activities', error);
     }
   }
-  if (activityEls.some((el) => el.dataset.activity === 'formula-fixer')) {
+  const lesson6ActivityTypes = new Set(['bond-predictor', 'formula-counter', 'formula-fixer', 'bonding-synthesis']);
+  if (activityEls.some((el) => lesson6ActivityTypes.has(el.dataset.activity))) {
     try {
-      const { initFormulaFixer } = await import('./lesson-6-activities.js');
+      const {
+        initBondPredictor,
+        initFormulaCounter,
+        initFormulaFixer,
+        initBondingSynthesis,
+      } = await import('./lesson-6-activities.js');
+      handlers.set('bond-predictor', initBondPredictor);
+      handlers.set('formula-counter', initFormulaCounter);
       handlers.set('formula-fixer', initFormulaFixer);
+      handlers.set('bonding-synthesis', initBondingSynthesis);
     } catch (error) {
-      console.error('Could not load Formula Fixer', error);
+      console.error('Could not load Lesson 6 activities', error);
     }
   }
   activityEls.forEach((el) => {
     handlers.get(el.dataset.activity)?.(el, lessonId, totalActivities, context);
+  });
+
+  const l6PeriodicEls = Array.from(document.querySelectorAll('[data-l6-periodic-table]'));
+  if (l6PeriodicEls.length > 0) {
+    try {
+      const { initBondingPeriodicTable } = await import('./lesson-6-activities.js');
+      l6PeriodicEls.forEach((el) => initBondingPeriodicTable(el, ELEMENTS));
+    } catch (error) {
+      console.error('Could not load Lesson 6 Periodic Table widget', error);
+    }
+  }
+
+  document.querySelectorAll('[data-pending-sim]').forEach((el) => {
+    initSimSlot(el, null, 0, context);
   });
 
   document.querySelectorAll('[data-published-lesson-link]').forEach((link) => {

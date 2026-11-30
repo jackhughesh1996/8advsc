@@ -6758,7 +6758,9 @@ body.worksheet-page[data-worksheet-mode='key'] .ws-key-svg-layer {
 .nuclide-sym sup {
   font-size: 0.65em;
   line-height: 0;
-  vertical-align: super;
+  position: relative;
+  vertical-align: baseline;
+  top: -0.35em;
 }
 
 /* ============================================================================
@@ -6883,20 +6885,20 @@ body.is-slide-edit-mode .slide .is-editable-block:focus {
   background-color: rgba(37, 99, 235, 0.07);
 }
 
-/* Keep subscript & superscript legible without distorting slide line height */
-.slide sub,
-.slide sup {
+/* Keep subscript & superscript legible without distorting line height site-wide */
+sub,
+sup {
   font-size: 0.72em;
   line-height: 0;
   position: relative;
   vertical-align: baseline;
 }
 
-.slide sup {
+sup {
   top: -0.42em;
 }
 
-.slide sub {
+sub {
   bottom: -0.22em;
 }
 

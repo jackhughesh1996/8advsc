@@ -46,6 +46,37 @@
       overflow-x: hidden;
     }
 
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+
+    sup { top: -0.45em; }
+    sub { bottom: -0.25em; }
+
+    .nuclide-inline {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: baseline;
+      line-height: 1;
+    }
+
+    .nuclide-inline-az {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      font-size: 0.68em;
+      line-height: 0.95;
+      margin-right: 0.08em;
+    }
+
+    .nuclide-inline-sym {
+      font-weight: 700;
+    }
+
     button, input {
       font-family: inherit;
     }
@@ -722,7 +753,7 @@
       <header class="stage-header">
         <div class="title-block">
           <h1>Unstable Nucleus Proton–Neutron Balance Visualizer</h1>
-          <p>Explore how Z and N shift isotopes onto or off the stability band, and predict α, β⁻, or β⁺ decay.</p>
+          <p>Explore how Z and N shift isotopes onto or off the stability band, and predict α, β<sup>−</sup>, or β<sup>+</sup> decay.</p>
         </div>
         <div class="header-actions">
           <button type="button" id="playPauseBtn" class="btn-secondary" aria-pressed="true" aria-label="Pause nucleon motion">
@@ -742,8 +773,8 @@
           <div class="pane-head">
             <span class="pane-title">Nucleus Cluster</span>
             <div class="nucleon-legend" aria-label="Nucleon key">
-              <span class="legend-item"><span class="swatch swatch-p" aria-hidden="true"></span><span id="legendP" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;">2</span> p⁺ Proton</span>
-              <span class="legend-item"><span class="swatch swatch-n" aria-hidden="true"></span><span id="legendN" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;">2</span> n⁰ Neutron</span>
+              <span class="legend-item"><span class="swatch swatch-p" aria-hidden="true"></span><span id="legendP" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;">2</span> p<sup>+</sup> Proton</span>
+              <span class="legend-item"><span class="swatch swatch-n" aria-hidden="true"></span><span id="legendN" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums;">2</span> n<sup>0</sup> Neutron</span>
             </div>
           </div>
           <div class="canvas-wrap">
@@ -751,7 +782,7 @@
           </div>
           <div class="reaction-bar" aria-live="polite">
             <span class="reaction-label" id="reactionLabel">Current Nucleus Balance</span>
-            <span class="reaction-eq" id="reactionEq">⁴₂He — Balanced strong force &amp; repulsion</span>
+            <span class="reaction-eq" id="reactionEq"><span class="nuclide-inline"><span class="nuclide-inline-az"><span>4</span><span>2</span></span><span class="nuclide-inline-sym">He</span></span> — Balanced strong force &amp; repulsion</span>
           </div>
         </section>
 
@@ -780,11 +811,11 @@
           </button>
           <button type="button" class="preset-btn" data-z="2" data-n="4" aria-pressed="false">
             <span class="preset-name">Helium-6</span>
-            <span class="preset-tag">n-rich (β⁻)</span>
+            <span class="preset-tag">n-rich (β<sup>−</sup>)</span>
           </button>
           <button type="button" class="preset-btn" data-z="4" data-n="3" aria-pressed="false">
             <span class="preset-name">Beryllium-7</span>
-            <span class="preset-tag">p-rich (β⁺)</span>
+            <span class="preset-tag">p-rich (β<sup>+</sup>)</span>
           </button>
           <button type="button" class="preset-btn" data-z="92" data-n="146" aria-pressed="false">
             <span class="preset-name">U-238</span>
@@ -893,21 +924,14 @@
         ['Ac', 'Actinium'], ['Th', 'Thorium'], ['Pa', 'Protactinium'], ['U', 'Uranium']
       ];
 
-      const SUP_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-      const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
-
-      function toSup(num) {
-        return String(num).split('').map(d => SUP_DIGITS[+d] || d).join('');
-      }
-
-      function toSub(num) {
-        return String(num).split('').map(d => SUB_DIGITS[+d] || d).join('');
+      function nuclideInlineHTML(a, z, sym) {
+        return `<span class="nuclide-inline"><span class="nuclide-inline-az"><span>${a}</span><span>${z}</span></span><span class="nuclide-inline-sym">${sym}</span></span>`;
       }
 
       function formatNuclide(z, n) {
         const a = z + n;
         const sym = ELEMENTS[z][0];
-        return `${toSup(a)}${toSub(z)}${sym}`;
+        return nuclideInlineHTML(a, z, sym);
       }
 
       function formatShortNuclide(z, n) {
@@ -934,9 +958,9 @@
               region: 'proton-rich',
               decay: 'beta+',
               pillClass: 'status-prich',
-              pillText: 'Proton-Rich → β⁺',
-              btnText: 'Trigger Beta-Plus (β⁺) Decay',
-              rationale: 'Oversized (Z > 82) with too few neutrons (< 2) to form an alpha particle; converts a proton into a neutron via β⁺.'
+              pillText: 'Proton-Rich → β<sup>+</sup>',
+              btnText: 'Trigger Beta-Plus (β<sup>+</sup>) Decay',
+              rationale: 'Oversized (Z > 82) with too few neutrons (< 2) to form an alpha particle; converts a proton into a neutron via β<sup>+</sup>.'
             };
           }
           return {
@@ -945,7 +969,7 @@
             pillClass: 'status-oversized',
             pillText: 'Oversized (Z > 82) → α',
             btnText: 'Trigger Alpha (α) Decay',
-            rationale: 'Too many protons (Z > 82) create intense electrostatic repulsion; ejecting an alpha particle (2p⁺ + 2n⁰) reduces size.'
+            rationale: 'Too many protons (Z > 82) create intense electrostatic repulsion; ejecting an alpha particle (2p<sup>+</sup> + 2n<sup>0</sup>) reduces size.'
           };
         }
 
@@ -955,9 +979,9 @@
             region: 'neutron-rich',
             decay: 'n-emit',
             pillClass: 'status-nrich',
-            pillText: 'Neutron-Rich → n⁰',
-            btnText: 'Trigger Neutron Emission (n⁰)',
-            rationale: 'Extra neutron sits outside the tight ⁴He core (A = 5 has no stable isotope); sheds a free neutron (n⁰) to form stable Helium-4.'
+            pillText: 'Neutron-Rich → n<sup>0</sup>',
+            btnText: 'Trigger Neutron Emission (n<sup>0</sup>)',
+            rationale: 'Extra neutron sits outside the tight <sup>4</sup>He core (A = 5 has no stable isotope); sheds a free neutron (n<sup>0</sup>) to form stable Helium-4.'
           };
         }
 
@@ -966,9 +990,9 @@
             region: 'proton-rich',
             decay: 'p-emit',
             pillClass: 'status-prich',
-            pillText: 'Proton-Rich → p⁺',
-            btnText: 'Trigger Proton Emission (p⁺)',
-            rationale: 'Extra proton sits outside the tight ⁴He core (A = 5 has no stable isotope); sheds a free proton (p⁺) to form stable Helium-4.'
+            pillText: 'Proton-Rich → p<sup>+</sup>',
+            btnText: 'Trigger Proton Emission (p<sup>+</sup>)',
+            rationale: 'Extra proton sits outside the tight <sup>4</sup>He core (A = 5 has no stable isotope); sheds a free proton (p<sup>+</sup>) to form stable Helium-4.'
           };
         }
 
@@ -980,9 +1004,9 @@
             region: 'neutron-rich',
             decay: 'beta-',
             pillClass: 'status-nrich',
-            pillText: 'Neutron-Rich → β⁻',
-            btnText: 'Trigger Beta-Minus (β⁻) Decay',
-            rationale: 'Above the stability band (too many neutrons). A neutron converts into a proton + emitted electron (β⁻).'
+            pillText: 'Neutron-Rich → β<sup>−</sup>',
+            btnText: 'Trigger Beta-Minus (β<sup>−</sup>) Decay',
+            rationale: 'Above the stability band (too many neutrons). A neutron converts into a proton + emitted electron (β<sup>−</sup>).'
           };
         }
 
@@ -991,9 +1015,9 @@
             region: 'proton-rich',
             decay: 'beta+',
             pillClass: 'status-prich',
-            pillText: 'Proton-Rich → β⁺',
-            btnText: 'Trigger Beta-Plus (β⁺) Decay',
-            rationale: 'Below the stability band (too many protons). A proton converts into a neutron + emitted positron (β⁺).'
+            pillText: 'Proton-Rich → β<sup>+</sup>',
+            btnText: 'Trigger Beta-Plus (β<sup>+</sup>) Decay',
+            rationale: 'Below the stability band (too many protons). A proton converts into a neutron + emitted positron (β<sup>+</sup>).'
           };
         }
 
@@ -1426,19 +1450,29 @@
             drawNucleon(ctx, px + off * 0.4, py - off, ar, 'n', 0.2, 0);
             drawNucleon(ctx, px - off * 0.4, py + off, ar, 'n', 0.6, 0);
 
-            ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
-            ctx.fillStyle = '#991b1b';
-            ctx.textAlign = 'center';
-            ctx.fillText('α (⁴₂He)', px, py - ar * 2.2);
+            fillScriptText(
+              ctx,
+              'α (<sup>4</sup><sub>2</sub>He)',
+              px,
+              py - ar * 2.2,
+              '700 11px "IBM Plex Mono", ui-monospace, monospace',
+              '#991b1b',
+              'center'
+            );
           } else if (dp.kind === 'n-emit' || dp.kind === 'p-emit') {
             const nr = Math.max(7, Math.min(13, r * 0.8));
             const isNeutron = dp.kind === 'n-emit';
             drawNucleon(ctx, px, py, nr, isNeutron ? 'n' : 'p', 0.5, 0);
 
-            ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
-            ctx.fillStyle = isNeutron ? '#92400e' : '#1e40af';
-            ctx.textAlign = 'center';
-            ctx.fillText(isNeutron ? 'n⁰ (neutron)' : 'p⁺ (proton)', px, py - nr - 8);
+            fillScriptText(
+              ctx,
+              isNeutron ? 'n<sup>0</sup> (neutron)' : 'p<sup>+</sup> (proton)',
+              px,
+              py - nr - 8,
+              '700 11px "IBM Plex Mono", ui-monospace, monospace',
+              isNeutron ? '#92400e' : '#1e40af',
+              'center'
+            );
           } else {
             const isBetaMinus = dp.kind === 'beta-';
             const pr = 7;
@@ -1450,10 +1484,15 @@
             ctx.strokeStyle = '#ffffff';
             ctx.stroke();
 
-            ctx.font = '700 11px "IBM Plex Mono", ui-monospace, monospace';
-            ctx.fillStyle = isBetaMinus ? '#92400e' : '#1e40af';
-            ctx.textAlign = 'center';
-            ctx.fillText(isBetaMinus ? 'β⁻ (e⁻)' : 'β⁺ (e⁺)', px, py - 12);
+            fillScriptText(
+              ctx,
+              isBetaMinus ? 'β<sup>−</sup> (e<sup>−</sup>)' : 'β<sup>+</sup> (e<sup>+</sup>)',
+              px,
+              py - 12,
+              '700 11px "IBM Plex Mono", ui-monospace, monospace',
+              isBetaMinus ? '#92400e' : '#1e40af',
+              'center'
+            );
           }
           ctx.restore();
         }
@@ -1495,13 +1534,101 @@
         return box.y0 + box.ph - (n / CHART_N_MAX) * box.ph;
       }
 
+      function parseScriptRuns(markup) {
+        const raw = [];
+        const re = /<(sup|sub)>([^<]*)<\/\1>/g;
+        let idx = 0;
+        let m;
+        while ((m = re.exec(markup)) !== null) {
+          if (m.index > idx) {
+            raw.push({ type: 'text', text: markup.slice(idx, m.index) });
+          }
+          raw.push({ type: m[1], text: m[2] });
+          idx = re.lastIndex;
+        }
+        if (idx < markup.length) {
+          raw.push({ type: 'text', text: markup.slice(idx) });
+        }
+        const runs = [];
+        for (let i = 0; i < raw.length; i++) {
+          if (raw[i].type === 'sup' && i + 1 < raw.length && raw[i + 1].type === 'sub') {
+            runs.push({ type: 'stack', sup: raw[i].text, sub: raw[i + 1].text });
+            i++;
+          } else {
+            runs.push(raw[i]);
+          }
+        }
+        return runs;
+      }
+
+      function makeScaledFont(fontStr, scale) {
+        return fontStr.replace(/(\d+(?:\.\d+)?)px/, (_, num) => `${Math.max(7.2, parseFloat(num) * scale).toFixed(1)}px`);
+      }
+
+      function measureScriptWidth(targetCtx, markup, baseFont) {
+        const runs = parseScriptRuns(markup);
+        const subFont = makeScaledFont(baseFont, 0.72);
+        const stackFont = makeScaledFont(baseFont, 0.68);
+        let total = 0;
+        targetCtx.save();
+        for (const r of runs) {
+          if (r.type === 'text') {
+            targetCtx.font = baseFont;
+            total += targetCtx.measureText(r.text).width;
+          } else if (r.type === 'stack') {
+            targetCtx.font = stackFont;
+            total += Math.max(targetCtx.measureText(r.sup).width, targetCtx.measureText(r.sub).width) + 1.5;
+          } else {
+            targetCtx.font = subFont;
+            total += targetCtx.measureText(r.text).width;
+          }
+        }
+        targetCtx.restore();
+        return total;
+      }
+
+      function fillScriptText(targetCtx, markup, x, y, baseFont, color, align = 'center') {
+        const runs = parseScriptRuns(markup);
+        const sizeMatch = baseFont.match(/(\d+(?:\.\d+)?)px/);
+        const baseSize = sizeMatch ? parseFloat(sizeMatch[1]) : 11;
+        const subFont = makeScaledFont(baseFont, 0.72);
+        const stackFont = makeScaledFont(baseFont, 0.68);
+        const total = measureScriptWidth(targetCtx, markup, baseFont);
+        let cx = align === 'center' ? x - total / 2 : (align === 'right' ? x - total : x);
+        targetCtx.save();
+        targetCtx.fillStyle = color;
+        targetCtx.textBaseline = 'middle';
+        for (const r of runs) {
+          if (r.type === 'text') {
+            targetCtx.textAlign = 'left';
+            targetCtx.font = baseFont;
+            targetCtx.fillText(r.text, cx, y);
+            cx += targetCtx.measureText(r.text).width;
+          } else if (r.type === 'stack') {
+            targetCtx.font = stackFont;
+            const slotW = Math.max(targetCtx.measureText(r.sup).width, targetCtx.measureText(r.sub).width);
+            targetCtx.textAlign = 'right';
+            targetCtx.fillText(r.sup, cx + slotW, y - baseSize * 0.30);
+            targetCtx.fillText(r.sub, cx + slotW, y + baseSize * 0.32);
+            cx += slotW + 1.5;
+          } else {
+            targetCtx.textAlign = 'left';
+            targetCtx.font = subFont;
+            const dy = r.type === 'sup' ? -baseSize * 0.34 : baseSize * 0.28;
+            targetCtx.fillText(r.text, cx, y + dy);
+            cx += targetCtx.measureText(r.text).width;
+          }
+        }
+        targetCtx.restore();
+      }
+
       function drawPillLabel(ctx, textLines, x, y, bgColor, borderColor, textColor, fontSize) {
         ctx.save();
-        ctx.font = `700 ${fontSize}px "DM Sans", system-ui, sans-serif`;
+        const baseFont = `700 ${fontSize}px "DM Sans", system-ui, sans-serif`;
         const lineHeight = fontSize * 1.25;
         let maxW = 0;
         for (const line of textLines) {
-          maxW = Math.max(maxW, ctx.measureText(line).width);
+          maxW = Math.max(maxW, measureScriptWidth(ctx, line, baseFont));
         }
         const padX = 7;
         const padY = 4;
@@ -1522,12 +1649,9 @@
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = textColor;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
         for (let i = 0; i < textLines.length; i++) {
           const ly = ry + padY + lineHeight * (i + 0.5);
-          ctx.fillText(textLines[i], x, ly);
+          fillScriptText(ctx, textLines[i], x, ly, baseFont, textColor, 'center');
         }
         ctx.restore();
       }
@@ -1659,7 +1783,7 @@
         const labelFont = Math.max(9.5, Math.min(11, box.pw / 32));
         drawPillLabel(
           ctx,
-          ['Neutron-Rich → β⁻'],
+          ['Neutron-Rich → β<sup>−</sup>'],
           zToX(29, box),
           nToY(120, box),
           'rgba(255, 251, 235, 0.94)',
@@ -1670,7 +1794,7 @@
 
         drawPillLabel(
           ctx,
-          ['Proton-Rich → β⁺'],
+          ['Proton-Rich → β<sup>+</sup>'],
           zToX(54, box),
           nToY(22, box),
           'rgba(239, 246, 255, 0.94)',
@@ -1879,32 +2003,32 @@
         isotopeMetrics.textContent = `A = ${a}  |  N/Z = ${ratio}`;
 
         statusPill.className = `status-pill ${cls.pillClass}`;
-        statusPill.textContent = cls.pillText;
-        rationaleText.textContent = cls.rationale;
+        statusPill.innerHTML = cls.pillText;
+        rationaleText.innerHTML = cls.rationale;
 
         decayBtn.disabled = !cls.decay;
-        decayBtn.textContent = cls.btnText;
+        decayBtn.innerHTML = cls.btnText;
 
         // Reaction bar under nucleus view
         if (state.lastDecay) {
-          reactionLabel.textContent = `Decay Triggered (${state.lastDecay.typeLabel})`;
-          reactionEq.textContent = state.lastDecay.equation;
+          reactionLabel.innerHTML = `Decay Triggered (${state.lastDecay.typeLabel})`;
+          reactionEq.innerHTML = state.lastDecay.equation;
         } else if (cls.decay) {
           reactionLabel.textContent = 'Predicted Decay Pathway';
           if (cls.decay === 'beta-') {
-            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z + 1, n - 1)} + β⁻ (e⁻)`;
+            reactionEq.innerHTML = `${formatNuclide(z, n)} → ${formatNuclide(z + 1, n - 1)} + β<sup>−</sup> (e<sup>−</sup>)`;
           } else if (cls.decay === 'beta+') {
-            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z - 1, n + 1)} + β⁺ (e⁺)`;
+            reactionEq.innerHTML = `${formatNuclide(z, n)} → ${formatNuclide(z - 1, n + 1)} + β<sup>+</sup> (e<sup>+</sup>)`;
           } else if (cls.decay === 'n-emit') {
-            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z, n - 1)} + n⁰`;
+            reactionEq.innerHTML = `${formatNuclide(z, n)} → ${formatNuclide(z, n - 1)} + n<sup>0</sup>`;
           } else if (cls.decay === 'p-emit') {
-            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z - 1, n)} + p⁺`;
+            reactionEq.innerHTML = `${formatNuclide(z, n)} → ${formatNuclide(z - 1, n)} + p<sup>+</sup>`;
           } else {
-            reactionEq.textContent = `${formatNuclide(z, n)} → ${formatNuclide(z - 2, n - 2)} + α (⁴₂He)`;
+            reactionEq.innerHTML = `${formatNuclide(z, n)} → ${formatNuclide(z - 2, n - 2)} + α (${nuclideInlineHTML(4, 2, 'He')})`;
           }
         } else {
           reactionLabel.textContent = 'Current Nucleus Balance';
-          reactionEq.textContent = `${formatNuclide(z, n)} — Balanced strong force & repulsion`;
+          reactionEq.innerHTML = `${formatNuclide(z, n)} — Balanced strong force & repulsion`;
         }
 
         // Track checkpoint criteria
@@ -1990,8 +2114,8 @@
         if (cls.decay === 'beta-') {
           toZ = fromZ + 1;
           toN = fromN - 1;
-          typeLabel = 'Beta-Minus (β⁻)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β⁻ (e⁻)`;
+          typeLabel = 'Beta-Minus (β<sup>−</sup>)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β<sup>−</sup> (e<sup>−</sup>)`;
 
           // Convert one outer neutron into a proton
           let targetIdx = -1;
@@ -2020,8 +2144,8 @@
         } else if (cls.decay === 'beta+') {
           toZ = fromZ - 1;
           toN = fromN + 1;
-          typeLabel = 'Beta-Plus (β⁺)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β⁺ (e⁺)`;
+          typeLabel = 'Beta-Plus (β<sup>+</sup>)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β<sup>+</sup> (e<sup>+</sup>)`;
 
           // Convert one outer proton into a neutron
           let targetIdx = -1;
@@ -2051,8 +2175,8 @@
           const isNeutron = cls.decay === 'n-emit';
           toZ = isNeutron ? fromZ : fromZ - 1;
           toN = isNeutron ? fromN - 1 : fromN;
-          typeLabel = isNeutron ? 'Neutron Emission (n⁰)' : 'Proton Emission (p⁺)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + ${isNeutron ? 'n⁰' : 'p⁺'}`;
+          typeLabel = isNeutron ? 'Neutron Emission (n<sup>0</sup>)' : 'Proton Emission (p<sup>+</sup>)';
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + ${isNeutron ? 'n<sup>0</sup>' : 'p<sup>+</sup>'}`;
 
           const kind = isNeutron ? 'n' : 'p';
           let bestIdx = -1;
@@ -2084,7 +2208,7 @@
           toZ = fromZ - 2;
           toN = fromN - 2;
           typeLabel = 'Alpha (α)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + α (⁴₂He)`;
+          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + α (${nuclideInlineHTML(4, 2, 'He')})`;
 
           // Remove 2 outer protons and 2 outer neutrons along ejection direction
           let startX = 0;

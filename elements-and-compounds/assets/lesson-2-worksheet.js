@@ -11,7 +11,7 @@ const PART_B_ATOMS = [
     atomicNumber: 7,
     shells: [2, 5],
     rings: 2,
-    note: 'Neutral atom · 7 e⁻',
+    note: 'Neutral atom · 7 e<sup>−</sup>',
   },
   {
     symbol: 'F',
@@ -19,7 +19,7 @@ const PART_B_ATOMS = [
     atomicNumber: 9,
     shells: [2, 7],
     rings: 2,
-    note: 'Neutral atom · 9 e⁻',
+    note: 'Neutral atom · 9 e<sup>−</sup>',
   },
   {
     symbol: 'S',
@@ -27,7 +27,7 @@ const PART_B_ATOMS = [
     atomicNumber: 16,
     shells: [2, 8, 6],
     rings: 3,
-    note: 'Neutral atom · 16 e⁻',
+    note: 'Neutral atom · 16 e<sup>−</sup>',
   },
   {
     symbol: 'K',
@@ -35,21 +35,23 @@ const PART_B_ATOMS = [
     atomicNumber: 19,
     shells: [2, 8, 8, 1],
     rings: 4,
-    note: 'Neutral atom · 19 e⁻',
+    note: 'Neutral atom · 19 e<sup>−</sup>',
   },
 ];
 
 const PART_E_DIAGRAMS = [
   {
-    label: 'Neutral Na (11 p⁺, 11 e⁻)',
+    label: 'Neutral Na (11 p<sup>+</sup>, 11 e<sup>−</sup>)',
     symbol: 'Na',
+    ariaSymbol: 'Na',
     protons: 11,
     shells: [2, 8, 1],
     rings: 3,
   },
   {
-    label: 'Sodium ion Na⁺ (11 p⁺, 10 e⁻)',
-    symbol: 'Na⁺',
+    label: 'Sodium ion Na<sup>+</sup> (11 p<sup>+</sup>, 10 e<sup>−</sup>)',
+    symbol: 'Na<tspan baseline-shift="super" font-size="72%">+</tspan>',
+    ariaSymbol: 'Na+',
     protons: 11,
     shells: [2, 8],
     rings: 3,
@@ -62,7 +64,7 @@ const RING_RADII_BY_COUNT = {
   4: [33, 49, 65, 81],
 };
 
-function buildBohrSvg({ protons, symbol, shells, rings, size = 164, showNucleusSymbol = true }) {
+function buildBohrSvg({ protons, symbol, ariaSymbol = symbol, shells, rings, size = 164, showNucleusSymbol = true }) {
   const cx = 100;
   const cy = 100;
   const radii = RING_RADII_BY_COUNT[rings] || RING_RADII_BY_COUNT[3];
@@ -91,10 +93,10 @@ function buildBohrSvg({ protons, symbol, shells, rings, size = 164, showNucleusS
     })
     .join('');
 
-  const nucleusLabel = showNucleusSymbol ? `${protons}p⁺` : symbol;
+  const nucleusLabel = showNucleusSymbol ? `${protons}p<tspan baseline-shift="super" font-size="72%">+</tspan>` : symbol;
 
   return `
-    <svg class="ws-bohr-svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-label="Bohr shell diagram for ${symbol}">
+    <svg class="ws-bohr-svg" viewBox="0 0 200 200" width="${size}" height="${size}" aria-label="Bohr shell diagram for ${ariaSymbol}">
       ${ringsMarkup}
       <circle cx="${cx}" cy="${cy}" r="18" fill="#FEF2F2" stroke="#C93336" stroke-width="1.8" />
       <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="#0F172A" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="700">${nucleusLabel}</text>
@@ -148,6 +150,7 @@ function renderPartE() {
         ${buildBohrSvg({
           protons: item.protons,
           symbol: item.symbol,
+          ariaSymbol: item.ariaSymbol,
           shells: item.shells,
           rings: item.rings,
           size: 108,

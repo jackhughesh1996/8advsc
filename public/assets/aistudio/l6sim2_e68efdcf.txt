@@ -1,0 +1,1982 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Covalent Dot-and-Cross &amp; Shell Overlap Explorer</title>
+<style>
+:root {
+--bg-canvas: #f8fafc;
+--surface: #ffffff;
+--tray: #f1f5f9;
+--border: #e2e8f0;
+--border-strong: #cbd5e1;
+--heading: #0f172a;
+--body: #374151;
+--muted: #64748b;
+--accent: #c93336;
+--accent-hover: #ad2629;
+--success: #047857;
+--success-bg: #ecfdf5;
+--success-border: #a7f3d0;
+--warning: #b45309;
+--warning-bg: #fffbeb;
+--warning-border: #fde68a;
+--dot-color: #1d4ed8;
+--cross-color: #c93336;
+--font-head: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+--font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+--radius: 10px;
+--radius-sm: 8px;
+}
+Code
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--body);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 420px;
+}
+
+/* Header Bar */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--heading);
+  letter-spacing: -0.01em;
+}
+
+.subtitle-tag {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Buttons & Interactive Controls (>= 40px touch target) */
+button {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--heading);
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+  padding: 6px 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+button:hover {
+  background: var(--tray);
+}
+
+button:focus-visible,
+input[type="range"]:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--heading);
+  outline-offset: 2px;
+}
+
+button[aria-pressed="true"].toggle-active {
+  background: var(--heading);
+  color: #ffffff;
+  border-color: var(--heading);
+}
+
+button[aria-pressed="true"].toggle-emerald {
+  background: var(--success);
+  color: #ffffff;
+  border-color: var(--success);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  width: 100%;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-subtle {
+  background: var(--tray);
+  border-color: var(--border);
+}
+
+.btn-subtle:hover {
+  background: #e2e8f0;
+}
+
+/* Main Two-Zone Layout (65% left / 35% right on desktop) */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  gap: 10px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left Panel: Stage */
+.stage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--tray);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.segmented {
+  display: inline-flex;
+  background: #e2e8f0;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  gap: 2px;
+  max-width: 100%;
+}
+
+.segmented button {
+  border: none;
+  background: transparent;
+  color: var(--body);
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* Ensure accessible >= 40px height for segmented buttons too */
+.segmented button {
+  min-height: 40px;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--heading);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.stage-canvas-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.legend-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  background: #fcfcfd;
+  font-size: 11.5px;
+  color: var(--body);
+  flex-wrap: wrap;
+}
+
+.legend-items {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+
+.legend-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.svg-container {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+}
+
+svg#sim-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+
+/* Per-atom inspection strip when Highlight Full Shells is ON */
+.atom-inspect-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--success-bg);
+  border-top: 1px solid var(--success-border);
+  flex-wrap: wrap;
+}
+
+.atom-inspect-bar[hidden] {
+  display: none;
+}
+
+.atom-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.atom-chip {
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-color: var(--success-border);
+  background: var(--surface);
+  color: var(--heading);
+}
+
+.atom-chip[aria-pressed="true"] {
+  background: var(--success);
+  color: #ffffff;
+  border-color: var(--success);
+}
+
+.atom-inspect-summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom Stage Controls */
+.stage-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px;
+  background: var(--tray);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.slider-group {
+  flex: 1;
+  min-width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--heading);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.slider-status {
+  font-family: var(--font-body);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+input[type="range"] {
+  flex: 1;
+  min-width: 90px;
+  height: 40px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--heading);
+}
+
+.control-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Comparison Note Overlay inside Left Stage */
+.compare-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(248, 250, 252, 0.98);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.compare-overlay[hidden] {
+  display: none;
+}
+
+.compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.compare-header h2 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.compare-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  flex: 1;
+}
+
+.compare-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.compare-card h3 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.compare-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--body);
+  line-height: 1.42;
+}
+
+.compare-mini-svg {
+  width: 100%;
+  height: 82px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Right Panel (35%) */
+.right-panel {
+  padding: 8px 10px;
+  gap: 8px;
+  justify-content: space-between;
+  overflow-y: auto;
+}
+
+.section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.section-label {
+  font-family: var(--font-head);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.molecule-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.mol-btn {
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  min-height: 42px;
+  background: var(--tray);
+  border-color: var(--border);
+}
+
+.mol-btn .mol-formula {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.mol-btn .mol-name {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.mol-btn[aria-pressed="true"] {
+  background: var(--heading);
+  border-color: var(--heading);
+}
+
+.mol-btn[aria-pressed="true"] .mol-formula,
+.mol-btn[aria-pressed="true"] .mol-name {
+  color: #ffffff;
+}
+
+/* Verifier Table */
+.verifier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.verifier-badge.is-full {
+  color: var(--success);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+.verifier-badge.is-incomplete {
+  color: var(--warning);
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+table.verifier-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.verifier-table th {
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.verifier-table td {
+  padding: 4px 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--body);
+}
+
+.verifier-table tr.row-clickable {
+  cursor: pointer;
+}
+
+.verifier-table tr.row-clickable:hover td {
+  background: var(--tray);
+}
+
+.verifier-table tr.row-active td {
+  background: var(--success-bg);
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.num-cell {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.status-full {
+  color: var(--success);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.status-need {
+  color: var(--warning);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+/* Key Takeaway */
+.takeaway-card {
+  background: var(--tray);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+}
+
+.takeaway-text {
+  margin: 3px 0 0 0;
+  font-size: 12px;
+  color: var(--heading);
+  line-height: 1.38;
+}
+
+/* Action & Status Footer */
+.cta-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.completion-status {
+  font-size: 11.5px;
+  min-height: 16px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.completion-status.logged {
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* Desktop 1050x420 compact height fit */
+@media (min-width: 780px) and (max-height: 500px) {
+  .app-shell {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+  }
+}
+
+/* Tablet / Mobile Responsive (< 780px) */
+@media (max-width: 779px) {
+  .app-shell {
+    height: auto;
+    padding: 8px;
+  }
+
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stage-canvas-wrap {
+    min-height: 250px;
+  }
+
+  .compare-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .right-panel {
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 420px) {
+  .molecule-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stage-toolbar,
+  .stage-controls {
+    padding: 6px;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .segmented button {
+    flex: 1;
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="app-shell">
+<!-- Top Header -->
+<header class="top-bar">
+<div class="title-group">
+<h1>Covalent Dot-and-Cross &amp; Shell Overlap Explorer</h1>
+<span class="subtitle-tag">Valence electron sharing &amp; electrostatic attraction</span>
+</div>
+<button type="button" id="btn-compare" class="btn-subtle" aria-pressed="false">
+<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+<rect x="1.5" y="2.5" width="5.5" height="11" rx="1.2" stroke="currentColor" stroke-width="1.4"/>
+<rect x="9" y="2.5" width="5.5" height="11" rx="1.2" stroke="currentColor" stroke-width="1.4"/>
+</svg>
+Discrete vs. Covalent Network
+</button>
+</header>
+Code
+<!-- Two-Zone Main Grid: 65% Left Diagram / 35% Right Controls & Verifier -->
+<div class="main-grid">
+  <!-- LEFT ZONE (65%) -->
+  <section class="panel" aria-label="Interactive shell overlap diagram">
+    <div class="stage-toolbar">
+      <div class="segmented" role="group" aria-label="Visualization mode">
+        <button type="button" id="view-overlap" aria-pressed="true">Dot-and-Cross Overlap</button>
+        <button type="button" id="view-cluster" aria-pressed="false">Discrete Molecule Cluster</button>
+      </div>
+
+      <button type="button" id="btn-highlight-shells" class="toggle-emerald" aria-pressed="false">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+        </svg>
+        Highlight Full Shells
+      </button>
+    </div>
+
+    <div class="stage-canvas-wrap">
+      <!-- Dual-coded Legend Strip (non-overlapping above SVG) -->
+      <div class="legend-strip" id="legend-strip"></div>
+
+      <!-- SVG Visualization Stage -->
+      <div class="svg-container">
+        <svg id="sim-svg" viewBox="0 0 660 230" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Covalent bonding molecular diagram">
+          <defs>
+            <marker id="attract-arrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#b45309" />
+            </marker>
+            <g id="clip-defs"></g>
+          </defs>
+          <g id="svg-scene"></g>
+        </svg>
+      </div>
+
+      <!-- Per-atom inspection controls (shown when Highlight Full Shells is ON) -->
+      <div class="atom-inspect-bar" id="atom-inspect-bar" hidden>
+        <div class="atom-chips" id="atom-chips" role="group" aria-label="Select atom shell to inspect"></div>
+        <div class="atom-inspect-summary" id="atom-inspect-summary"></div>
+      </div>
+
+      <!-- Toggleable Discrete Molecules vs Covalent Network Comparison Overlay -->
+      <div class="compare-overlay" id="compare-overlay" role="dialog" aria-labelledby="compare-heading" hidden>
+        <div class="compare-header">
+          <h2 id="compare-heading">Structure Comparison: Discrete Molecules vs. Covalent Networks</h2>
+          <button type="button" id="btn-close-compare">Close Comparison</button>
+        </div>
+        <div class="compare-cards">
+          <article class="compare-card">
+            <h3>Discrete Covalent Molecules (H₂, H₂O, Cl₂, CO₂)</h3>
+            <svg class="compare-mini-svg" viewBox="0 0 260 80" aria-hidden="true">
+              <!-- Weak dashed lines between molecules -->
+              <line x1="76" y1="30" x2="118" y2="48" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <line x1="158" y1="48" x2="196" y2="28" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <!-- Molecule 1 -->
+              <line x1="42" y1="28" x2="68" y2="28" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="42" cy="28" r="9" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="68" cy="28" r="9" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <!-- Molecule 2 -->
+              <line x1="126" y1="50" x2="152" y2="50" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="126" cy="50" r="9" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="152" cy="50" r="9" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <!-- Molecule 3 -->
+              <line x1="202" y1="26" x2="228" y2="26" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="202" cy="26" r="9" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="228" cy="26" r="9" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <text x="130" y="72" text-anchor="middle" font-size="9.5" fill="#475569" font-family="system-ui, sans-serif">Strong bonds inside • Weak forces between</text>
+            </svg>
+            <p><strong>Separate finite units:</strong> Atoms inside each molecule share pairs via strong covalent bonds, while only <strong>weak intermolecular forces</strong> act between neighboring molecules.</p>
+            <p><strong>Properties:</strong> Low melting &amp; boiling points (often gases or liquids at room temp) because separating whole molecules does not break covalent bonds.</p>
+          </article>
+
+          <article class="compare-card">
+            <h3>Covalent Network Solids (Diamond C, Quartz SiO₂)</h3>
+            <svg class="compare-mini-svg" viewBox="0 0 260 80" aria-hidden="true">
+              <!-- Continuous lattice bonds -->
+              <g stroke="#0f172a" stroke-width="2.4" stroke-linecap="round">
+                <line x1="48" y1="18" x2="88" y2="38"/>
+                <line x1="128" y1="18" x2="88" y2="38"/>
+                <line x1="128" y1="18" x2="168" y2="38"/>
+                <line x1="208" y1="18" x2="168" y2="38"/>
+                <line x1="88" y1="38" x2="88" y2="60"/>
+                <line x1="168" y1="38" x2="168" y2="60"/>
+                <line x1="48" y1="58" x2="88" y2="38"/>
+                <line x1="128" y1="58" x2="88" y2="38"/>
+                <line x1="128" y1="58" x2="168" y2="38"/>
+                <line x1="208" y1="58" x2="168" y2="38"/>
+              </g>
+              <g fill="#0f172a" stroke="#ffffff" stroke-width="1.2">
+                <circle cx="48" cy="18" r="5.5"/><circle cx="128" cy="18" r="5.5"/><circle cx="208" cy="18" r="5.5"/>
+                <circle cx="88" cy="38" r="6"/><circle cx="168" cy="38" r="6"/>
+                <circle cx="48" cy="58" r="5.5"/><circle cx="128" cy="58" r="5.5"/><circle cx="208" cy="58" r="5.5"/>
+                <circle cx="88" cy="60" r="5"/><circle cx="168" cy="60" r="5"/>
+              </g>
+              <text x="130" y="74" text-anchor="middle" font-size="9.5" fill="#475569" font-family="system-ui, sans-serif">Continuous 3D lattice of strong covalent bonds</text>
+            </svg>
+            <p><strong>No separate molecules:</strong> Every atom is linked continuously to its neighbors by strong covalent bonds throughout the entire crystal.</p>
+            <p><strong>Properties:</strong> Very high melting points &amp; extreme hardness (e.g., diamond melts &gt; 3800 K) because melting requires breaking strong covalent bonds.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Stage Controls -->
+    <div class="stage-controls">
+      <div class="slider-group">
+        <label for="stage-slider" class="slider-label" id="slider-label">Distance: 74 pm <span class="slider-status">(Bonded)</span></label>
+        <input type="range" id="stage-slider" min="0" max="100" value="100" aria-labelledby="slider-label" />
+      </div>
+
+      <div class="control-btns">
+        <button type="button" id="btn-play-pause" aria-pressed="false">
+          <span id="play-icon" aria-hidden="true">&#9654;</span>
+          <span id="play-text">Animate Bond</span>
+        </button>
+        <button type="button" id="btn-reset">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT ZONE (35%) -->
+  <aside class="panel right-panel" aria-label="Molecule selector, electron verifier, and observations">
+    <!-- Molecule Selector -->
+    <div class="section-block">
+      <div class="section-title-row">
+        <span class="section-label">Molecule Selector</span>
+        <span style="font-size: 11px; color: var(--muted);" id="bond-type-tag">Single covalent bond</span>
+      </div>
+      <div class="molecule-grid" role="group" aria-label="Choose covalent molecule">
+        <button type="button" class="mol-btn" data-mol="H2" aria-pressed="true">
+          <span class="mol-formula">H&#8322;</span>
+          <span class="mol-name">Hydrogen</span>
+        </button>
+        <button type="button" class="mol-btn" data-mol="H2O" aria-pressed="false">
+          <span class="mol-formula">H&#8322;O</span>
+          <span class="mol-name">Water</span>
+        </button>
+        <button type="button" class="mol-btn" data-mol="Cl2" aria-pressed="false">
+          <span class="mol-formula">Cl&#8322;</span>
+          <span class="mol-name">Chlorine</span>
+        </button>
+        <button type="button" class="mol-btn" data-mol="CO2" aria-pressed="false">
+          <span class="mol-formula">CO&#8322;</span>
+          <span class="mol-name">Carbon Dioxide</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Electron-Count Verifier -->
+    <div class="section-block">
+      <div class="section-title-row">
+        <span class="section-label">Electron-Count Verifier</span>
+        <span class="verifier-badge is-full" id="verifier-overall-badge">&#10003; All Shells Full</span>
+      </div>
+      <table class="verifier-table" aria-label="Per-atom valence electron count">
+        <thead>
+          <tr>
+            <th>Atom</th>
+            <th>Lone e&#8315;</th>
+            <th>Shared e&#8315;</th>
+            <th>Outer Total</th>
+            <th>Shell</th>
+          </tr>
+        </thead>
+        <tbody id="verifier-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Key Takeaway -->
+    <div class="takeaway-card">
+      <span class="section-label">Key Takeaway</span>
+      <p class="takeaway-text" id="takeaway-text"></p>
+    </div>
+
+    <!-- Complete & Log Action -->
+    <div class="cta-section">
+      <button type="button" class="btn-primary" id="btn-complete">Log Observation &amp; Complete</button>
+      <div class="completion-status" id="completion-status" role="status" aria-live="polite">
+        Test molecules or inspect shells, then log your observation.
+      </div>
+    </div>
+  </aside>
+</div>
+</main>
+<script>
+(function () {
+'use strict';
+
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Scientific & Geometric Model Definitions for 660x230 SVG stage
+const MOLECULES = {
+H2: {
+id: 'H2',
+plainName: 'H2 (Hydrogen)',
+bondLabel: '1 shared pair (single bond)',
+eqPm: 74,
+sepPm: 220,
+legendDot: 'Left H (1 valence e⁻)',
+legendCross: 'Right H (1 valence e⁻)',
+takeaway: 'Two H atoms (1 e⁻ each) overlap outer shells to share 1 pair. Both positive nuclei attract the shared pair, giving each H a full 1st shell (2 e⁻).',
+atoms: [
+{ id: 'H1', symbol: 'H', label: 'H (left)', origin: 'dot', initialValence: 1, capacity: 2, loneBonded: 0, sharedBonded: 2, r: 68, nucR: 13 },
+{ id: 'H2', symbol: 'H', label: 'H (right)', origin: 'cross', initialValence: 1, capacity: 2, loneBonded: 0, sharedBonded: 2, r: 68, nucR: 13 }
+]
+},
+H2O: {
+id: 'H2O',
+plainName: 'H2O (Water)',
+bondLabel: '2 single bonds + 2 lone pairs',
+eqPm: 96,
+sepPm: 215,
+legendDot: 'Oxygen (6 valence e⁻)',
+legendCross: 'Hydrogen (1 valence e⁻ each)',
+takeaway: 'Oxygen (6 valence e⁻) shares 1 pair with each H (1 e⁻) and keeps 2 lone pairs—reaching a full octet (8 e⁻) for O and 2 e⁻ for each H.',
+atoms: [
+{ id: 'H1', symbol: 'H', label: 'H (left)', origin: 'cross', initialValence: 1, capacity: 2, loneBonded: 0, sharedBonded: 2, r: 50, nucR: 12 },
+{ id: 'O', symbol: 'O', label: 'O (center)', origin: 'dot', initialValence: 6, capacity: 8, loneBonded: 4, sharedBonded: 4, r: 64, nucR: 15 },
+{ id: 'H2', symbol: 'H', label: 'H (right)', origin: 'cross', initialValence: 1, capacity: 2, loneBonded: 0, sharedBonded: 2, r: 50, nucR: 12 }
+]
+},
+Cl2: {
+id: 'Cl2',
+plainName: 'Cl2 (Chlorine)',
+bondLabel: '1 shared pair + 6 lone pairs',
+eqPm: 199,
+sepPm: 340,
+legendDot: 'Left Cl (7 valence e⁻)',
+legendCross: 'Right Cl (7 valence e⁻)',
+takeaway: 'Two Cl atoms (7 valence e⁻ each) share 1 electron pair between their positive nuclei while keeping 3 lone pairs each—completing both octets (8 e⁻).',
+atoms: [
+{ id: 'Cl1', symbol: 'Cl', label: 'Cl (left)', origin: 'dot', initialValence: 7, capacity: 8, loneBonded: 6, sharedBonded: 2, r: 70, nucR: 15 },
+{ id: 'Cl2', symbol: 'Cl', label: 'Cl (right)', origin: 'cross', initialValence: 7, capacity: 8, loneBonded: 6, sharedBonded: 2, r: 70, nucR: 15 }
+]
+},
+CO2: {
+id: 'CO2',
+plainName: 'CO2 (Carbon Dioxide)',
+bondLabel: '2 double bonds (4 shared pairs)',
+eqPm: 116,
+sepPm: 245,
+legendDot: 'Carbon (4 valence e⁻)',
+legendCross: 'Oxygen (6 valence e⁻ each)',
+takeaway: 'Carbon (4 valence e⁻) shares 2 electron pairs (double bond) with each Oxygen (6 e⁻), giving all three atoms full outer octets (8 e⁻ each).',
+atoms: [
+{ id: 'O1', symbol: 'O', label: 'O (left)', origin: 'cross', initialValence: 6, capacity: 8, loneBonded: 4, sharedBonded: 4, r: 66, nucR: 14 },
+{ id: 'C', symbol: 'C', label: 'C (center)', origin: 'dot', initialValence: 4, capacity: 8, loneBonded: 0, sharedBonded: 8, r: 68, nucR: 15 },
+{ id: 'O2', symbol: 'O', label: 'O (right)', origin: 'cross', initialValence: 6, capacity: 8, loneBonded: 4, sharedBonded: 4, r: 66, nucR: 14 }
+]
+}
+};
+
+// Application State
+const state = {
+molecule: 'H2',
+view: 'overlap', // 'overlap' | 'cluster'
+overlapProgress: 1, // 1 = bonded equilibrium, 0 = separated atoms
+tempK: 298, // 100..500 K for cluster view
+highlightShells: false,
+inspectedAtom: 'all', // 'all' | index (0, 1, 2)
+playing: false,
+compareOpen: false,
+exploredMols: new Set(['H2']),
+exploredViews: new Set(['overlap']),
+inspectedShellsUsed: false,
+logged: false
+};
+
+// Cluster simulation particles
+let clusterParticles = [];
+let rafId = null;
+let lastTs = 0;
+
+// DOM References
+const svgScene = document.getElementById('svg-scene');
+const clipDefs = document.getElementById('clip-defs');
+const simSvg = document.getElementById('sim-svg');
+const legendStrip = document.getElementById('legend-strip');
+const atomInspectBar = document.getElementById('atom-inspect-bar');
+const atomChips = document.getElementById('atom-chips');
+const atomInspectSummary = document.getElementById('atom-inspect-summary');
+const sliderLabel = document.getElementById('slider-label');
+const stageSlider = document.getElementById('stage-slider');
+const btnPlayPause = document.getElementById('btn-play-pause');
+const playIcon = document.getElementById('play-icon');
+const playText = document.getElementById('play-text');
+const btnReset = document.getElementById('btn-reset');
+const btnHighlight = document.getElementById('btn-highlight-shells');
+const btnViewOverlap = document.getElementById('view-overlap');
+const btnViewCluster = document.getElementById('view-cluster');
+const btnCompare = document.getElementById('btn-compare');
+const btnCloseCompare = document.getElementById('btn-close-compare');
+const compareOverlay = document.getElementById('compare-overlay');
+const molButtons = Array.from(document.querySelectorAll('.mol-btn'));
+const bondTypeTag = document.getElementById('bond-type-tag');
+const verifierBadge = document.getElementById('verifier-overall-badge');
+const verifierTbody = document.getElementById('verifier-tbody');
+const takeawayText = document.getElementById('takeaway-text');
+const btnComplete = document.getElementById('btn-complete');
+const completionStatus = document.getElementById('completion-status');
+
+// Utility: linear interpolation
+function lerp(a, b, t) {
+return a + (b - a) * t;
+}
+
+function clamp(v, min, max) {
+return Math.max(min, Math.min(max, v));
+}
+
+function isBonded() {
+return state.overlapProgress >= 0.72;
+}
+
+// Compute exact atom centers, electrons, lenses, and attraction arrows for current overlapProgress
+function computeOverlapGeometry(molId, p) {
+const mol = MOLECULES[molId];
+const atoms = [];
+const electrons = []; // { x, y, type: 'dot'|'cross', owners: [atomIdx...], shared: bool }
+const lenses = []; // { a: idx, b: idx }
+const arrows = []; // { x1, y1, x2, y2 }
+
+// Smooth ease for electron shift into shared lens
+const bondBlend = clamp((p - 0.55) / 0.45, 0, 1);
+
+if (molId === 'H2') {
+const cy = 115;
+const r = 68;
+const d = lerp(196, 112, p);
+const xL = 330 - d / 2;
+const xR = 330 + d / 2;
+atoms.push({ ...mol.atoms[0], x: xL, y: cy, idx: 0 });
+atoms.push({ ...mol.atoms[1], x: xR, y: cy, idx: 1 });
+
+// Shared / unbonded pair
+const e1x = lerp(xL + r, 330, bondBlend);
+const e1y = lerp(cy, cy - 10, bondBlend);
+const e2x = lerp(xR - r, 330, bondBlend);
+const e2y = lerp(cy, cy + 10, bondBlend);
+
+const shared = p >= 0.72;
+electrons.push({ x: e1x, y: e1y, type: 'dot', owners: shared ? [0, 1] : [0], shared });
+electrons.push({ x: e2x, y: e2y, type: 'cross', owners: shared ? [0, 1] : [1], shared });
+
+if (shared) {
+lenses.push({ a: 0, b: 1 });
+arrows.push({ x1: xL + 17, y1: cy, x2: 330 - 13, y2: cy });
+arrows.push({ x1: xR - 17, y1: cy, x2: 330 + 13, y2: cy });
+}
+} else if (molId === 'H2O') {
+const xO = 330;
+const yO = 78;
+const rO = 64;
+const rH = 50;
+const halfAngle = (104.5 / 2) * (Math.PI / 180); // 52.25 deg
+const d = lerp(136, 90, p);
+
+const uxL = -Math.sin(halfAngle);
+const uyL = Math.cos(halfAngle);
+const uxR = Math.sin(halfAngle);
+const uyR = Math.cos(halfAngle);
+
+const xH1 = xO + d * uxL;
+const yH1 = yO + d * uyL;
+const xH2 = xO + d * uxR;
+const yH2 = yO + d * uyR;
+
+atoms.push({ ...mol.atoms[0], x: xH1, y: yH1, idx: 0 });
+atoms.push({ ...mol.atoms[1], x: xO, y: yO, idx: 1 });
+atoms.push({ ...mol.atoms[2], x: xH2, y: yH2, idx: 2 });
+
+// Oxygen 2 lone pairs on top-left and top-right of O's outer ring
+const loneAngles = [(-132 * Math.PI) / 180, (-48 * Math.PI) / 180];
+loneAngles.forEach((ang) => {
+const cx = xO + rO * Math.cos(ang);
+const cy = yO + rO * Math.sin(ang);
+const tx = -Math.sin(ang) * 7.5;
+const ty = Math.cos(ang) * 7.5;
+electrons.push({ x: cx - tx, y: cy - ty, type: 'dot', owners: [1], shared: false });
+electrons.push({ x: cx + tx, y: cy + ty, type: 'dot', owners: [1], shared: false });
+});
+
+const shared = p >= 0.72;
+// Left O-H pair
+const p1x = -uyL, p1y = uxL; // perpendicular to bond vector
+const lensDistO = 52; // 64 - 12 inside overlap
+const lensX1 = xO + lensDistO * uxL;
+const lensY1 = yO + lensDistO * uyL;
+
+const oDot1x = lerp(xO + rO * uxL, lensX1 + p1x * 8, bondBlend);
+const oDot1y = lerp(yO + rO * uyL, lensY1 + p1y * 8, bondBlend);
+const hCross1x = lerp(xH1 - rH * uxL, lensX1 - p1x * 8, bondBlend);
+const hCross1y = lerp(yH1 - rH * uyL, lensY1 - p1y * 8, bondBlend);
+
+electrons.push({ x: oDot1x, y: oDot1y, type: 'dot', owners: shared ? [0, 1] : [1], shared });
+electrons.push({ x: hCross1x, y: hCross1y, type: 'cross', owners: shared ? [0, 1] : [0], shared });
+
+// Right O-H pair
+const p2x = -uyR, p2y = uxR;
+const lensX2 = xO + lensDistO * uxR;
+const lensY2 = yO + lensDistO * uyR;
+
+const oDot2x = lerp(xO + rO * uxR, lensX2 + p2x * 8, bondBlend);
+const oDot2y = lerp(yO + rO * uyR, lensY2 + p2y * 8, bondBlend);
+const hCross2x = lerp(xH2 - rH * uxR, lensX2 - p2x * 8, bondBlend);
+const hCross2y = lerp(yH2 - rH * uyR, lensY2 - p2y * 8, bondBlend);
+
+electrons.push({ x: oDot2x, y: oDot2y, type: 'dot', owners: shared ? [1, 2] : [1], shared });
+electrons.push({ x: hCross2x, y: hCross2y, type: 'cross', owners: shared ? [1, 2] : [2], shared });
+
+if (shared) {
+lenses.push({ a: 1, b: 0 });
+lenses.push({ a: 1, b: 2 });
+
+// Attraction arrows along O-H1 axis toward lens1
+arrows.push({
+x1: xO + 18 * uxL, y1: yO + 18 * uyL,
+x2: lensX1 - 11 * uxL, y2: lensY1 - 11 * uyL
+});
+arrows.push({
+x1: xH1 - 14 * uxL, y1: yH1 - 14 * uyL,
+x2: lensX1 + 11 * uxL, y2: lensY1 + 11 * uyL
+});
+
+// Attraction arrows along O-H2 axis toward lens2
+arrows.push({
+x1: xO + 18 * uxR, y1: yO + 18 * uyR,
+x2: lensX2 - 11 * uxR, y2: lensY2 - 11 * uyR
+});
+arrows.push({
+x1: xH2 - 14 * uxR, y1: yH2 - 14 * uyR,
+x2: lensX2 + 11 * uxR, y2: lensY2 + 11 * uyR
+});
+}
+} else if (molId === 'Cl2') {
+const cy = 115;
+const r = 70;
+const d = lerp(204, 116, p);
+const xL = 330 - d / 2;
+const xR = 330 + d / 2;
+atoms.push({ ...mol.atoms[0], x: xL, y: cy, idx: 0 });
+atoms.push({ ...mol.atoms[1], x: xR, y: cy, idx: 1 });
+
+// Left Cl 3 lone pairs: top, outer-left, bottom
+[
+{ ang: -Math.PI / 2, tx: 7.5, ty: 0 },
+{ ang: Math.PI, tx: 0, ty: 7.5 },
+{ ang: Math.PI / 2, tx: 7.5, ty: 0 }
+].forEach((lp) => {
+const cx = xL + r * Math.cos(lp.ang);
+const y0 = cy + r * Math.sin(lp.ang);
+electrons.push({ x: cx - lp.tx, y: y0 - lp.ty, type: 'dot', owners: [0], shared: false });
+electrons.push({ x: cx + lp.tx, y: y0 + lp.ty, type: 'dot', owners: [0], shared: false });
+});
+
+// Right Cl 3 lone pairs: top, outer-right, bottom
+[
+{ ang: -Math.PI / 2, tx: 7.5, ty: 0 },
+{ ang: 0, tx: 0, ty: 7.5 },
+{ ang: Math.PI / 2, tx: 7.5, ty: 0 }
+].forEach((lp) => {
+const cx = xR + r * Math.cos(lp.ang);
+const y0 = cy + r * Math.sin(lp.ang);
+electrons.push({ x: cx - lp.tx, y: y0 - lp.ty, type: 'cross', owners: [1], shared: false });
+electrons.push({ x: cx + lp.tx, y: y0 + lp.ty, type: 'cross', owners: [1], shared: false });
+});
+
+const shared = p >= 0.72;
+electrons.push({
+x: lerp(xL + r, 330, bondBlend),
+y: lerp(cy, cy - 10, bondBlend),
+type: 'dot',
+owners: shared ? [0, 1] : [0],
+shared
+});
+electrons.push({
+x: lerp(xR - r, 330, bondBlend),
+y: lerp(cy, cy + 10, bondBlend),
+type: 'cross',
+owners: shared ? [0, 1] : [1],
+shared
+});
+
+if (shared) {
+lenses.push({ a: 0, b: 1 });
+arrows.push({ x1: xL + 18, y1: cy, x2: 330 - 13, y2: cy });
+arrows.push({ x1: xR - 18, y1: cy, x2: 330 + 13, y2: cy });
+}
+} else if (molId === 'CO2') {
+const cy = 115;
+const rO = 66;
+const rC = 68;
+const d = lerp(180, 110, p);
+const xC = 330;
+const xO1 = xC - d;
+const xO2 = xC + d;
+atoms.push({ ...mol.atoms[0], x: xO1, y: cy, idx: 0 });
+atoms.push({ ...mol.atoms[1], x: xC, y: cy, idx: 1 });
+atoms.push({ ...mol.atoms[2], x: xO2, y: cy, idx: 2 });
+
+// Left O 2 lone pairs (upper-left -135 deg, lower-left +135 deg)
+[(-135 * Math.PI) / 180, (135 * Math.PI) / 180].forEach((ang) => {
+const cx = xO1 + rO * Math.cos(ang);
+const y0 = cy + rO * Math.sin(ang);
+const tx = -Math.sin(ang) * 7.5;
+const ty = Math.cos(ang) * 7.5;
+electrons.push({ x: cx - tx, y: y0 - ty, type: 'cross', owners: [0], shared: false });
+electrons.push({ x: cx + tx, y: y0 + ty, type: 'cross', owners: [0], shared: false });
+});
+
+// Right O 2 lone pairs (-45 deg, +45 deg)
+[(-45 * Math.PI) / 180, (45 * Math.PI) / 180].forEach((ang) => {
+const cx = xO2 + rO * Math.cos(ang);
+const y0 = cy + rO * Math.sin(ang);
+const tx = -Math.sin(ang) * 7.5;
+const ty = Math.cos(ang) * 7.5;
+electrons.push({ x: cx - tx, y: y0 - ty, type: 'cross', owners: [2], shared: false });
+electrons.push({ x: cx + tx, y: y0 + ty, type: 'cross', owners: [2], shared: false });
+});
+
+const shared = p >= 0.72;
+const lensX1 = xO1 + 54; // 220 + 54 = 274 at bonded
+const lensX2 = xO2 - 54; // 440 - 54 = 386 at bonded
+
+// Left C=O double bond (2 pairs: y = cy - 18 and y = cy + 18)
+const angPair = 0.25; // ~14.3 deg
+// Top pair
+electrons.push({
+x: lerp(xO1 + rO * Math.cos(-angPair), lensX1 - 5.5, bondBlend),
+y: lerp(cy + rO * Math.sin(-angPair), cy - 18, bondBlend),
+type: 'cross',
+owners: shared ? [0, 1] : [0],
+shared
+});
+electrons.push({
+x: lerp(xC - rC * Math.cos(-angPair), lensX1 + 5.5, bondBlend),
+y: lerp(cy + rC * Math.sin(-angPair), cy - 18, bondBlend),
+type: 'dot',
+owners: shared ? [0, 1] : [1],
+shared
+});
+// Bottom pair
+electrons.push({
+x: lerp(xO1 + rO * Math.cos(angPair), lensX1 - 5.5, bondBlend),
+y: lerp(cy + rO * Math.sin(angPair), cy + 18, bondBlend),
+type: 'cross',
+owners: shared ? [0, 1] : [0],
+shared
+});
+electrons.push({
+x: lerp(xC - rC * Math.cos(angPair), lensX1 + 5.5, bondBlend),
+y: lerp(cy + rC * Math.sin(angPair), cy + 18, bondBlend),
+type: 'dot',
+owners: shared ? [0, 1] : [1],
+shared
+});
+
+// Right C=O double bond (2 pairs)
+electrons.push({
+x: lerp(xC + rC * Math.cos(-angPair), lensX2 - 5.5, bondBlend),
+y: lerp(cy + rC * Math.sin(-angPair), cy - 18, bondBlend),
+type: 'dot',
+owners: shared ? [1, 2] : [1],
+shared
+});
+electrons.push({
+x: lerp(xO2 - rO * Math.cos(-angPair), lensX2 + 5.5, bondBlend),
+y: lerp(cy + rO * Math.sin(-angPair), cy - 18, bondBlend),
+type: 'cross',
+owners: shared ? [1, 2] : [2],
+shared
+});
+electrons.push({
+x: lerp(xC + rC * Math.cos(angPair), lensX2 - 5.5, bondBlend),
+y: lerp(cy + rC * Math.sin(angPair), cy + 18, bondBlend),
+type: 'dot',
+owners: shared ? [1, 2] : [1],
+shared
+});
+electrons.push({
+x: lerp(xO2 - rO * Math.cos(angPair), lensX2 + 5.5, bondBlend),
+y: lerp(cy + rO * Math.sin(angPair), cy + 18, bondBlend),
+type: 'cross',
+owners: shared ? [1, 2] : [2],
+shared
+});
+
+if (shared) {
+lenses.push({ a: 0, b: 1 });
+lenses.push({ a: 1, b: 2 });
+arrows.push({ x1: xO1 + 17, y1: cy, x2: lensX1 - 12, y2: cy });
+arrows.push({ x1: xC - 17, y1: cy, x2: lensX1 + 12, y2: cy });
+arrows.push({ x1: xC + 17, y1: cy, x2: lensX2 - 12, y2: cy });
+arrows.push({ x1: xO2 - 17, y1: cy, x2: lensX2 + 12, y2: cy });
+}
+}
+
+return { atoms, electrons, lenses, arrows };
+}
+
+// Render Dot-and-Cross Overlap SVG
+function renderOverlapView() {
+const geom = computeOverlapGeometry(state.molecule, state.overlapProgress);
+const bonded = isBonded();
+const inspectingSingle = state.highlightShells && state.inspectedAtom !== 'all';
+const inspectIdx = inspectingSingle ? Number(state.inspectedAtom) : -1;
+
+// Build clipPaths for shared lens fills
+let clipsHtml = '';
+geom.lenses.forEach((lens, idx) => {
+const atomA = geom.atoms[lens.a];
+clipsHtml += `<clipPath id="lens-clip-${idx}"><circle cx="${atomA.x.toFixed(1)}" cy="${atomA.y.toFixed(1)}" r="${atomA.r}"/></clipPath>`;
+});
+clipDefs.innerHTML = clipsHtml;
+
+let out = '';
+
+// 1. Subtle lens overlap fill
+geom.lenses.forEach((lens, idx) => {
+const atomB = geom.atoms[lens.b];
+out += `<circle cx="${atomB.x.toFixed(1)}" cy="${atomB.y.toFixed(1)}" r="${atomB.r}" fill="rgba(180, 83, 9, 0.08)" clip-path="url(#lens-clip-${idx})"/>`;
+});
+
+// 2. Shell circles (clickable for per-atom inspection)
+geom.atoms.forEach((atom, idx) => {
+const isHighlighted = state.highlightShells && (state.inspectedAtom === 'all' || inspectIdx === idx);
+const isDimmed = inspectingSingle && inspectIdx !== idx;
+const shellStroke = isHighlighted
+? (bonded ? '#047857' : '#b45309')
+: (isDimmed ? '#cbd5e1' : '#475569');
+const shellWidth = isHighlighted ? 3.8 : 2;
+const shellFill = isHighlighted
+? (bonded ? 'rgba(4, 120, 87, 0.09)' : 'rgba(180, 83, 9, 0.06)')
+: 'rgba(248, 250, 252, 0.25)';
+
+const totalCount = bonded ? (atom.loneBonded + atom.sharedBonded) : atom.initialValence;
+out += `<g class="atom-shell-group" id="atom-group-${idx}" data-atom-idx="${idx}" role="button" tabindex="0" aria-label="Inspect ${atom.label}: ${totalCount} of ${atom.capacity} valence electrons" style="cursor:pointer;">`;
+out += `<circle cx="${atom.x.toFixed(1)}" cy="${atom.y.toFixed(1)}" r="${atom.r}" fill="${shellFill}" stroke="${shellStroke}" stroke-width="${shellWidth}" />`;
+
+// Positive Nucleus Badge
+const nucFill = isDimmed ? '#f1f5f9' : '#fffbeb';
+const nucStroke = isDimmed ? '#94a3b8' : '#b45309';
+out += `<circle cx="${atom.x.toFixed(1)}" cy="${atom.y.toFixed(1)}" r="${atom.nucR}" fill="${nucFill}" stroke="${nucStroke}" stroke-width="1.8"/>`;
+out += `<text x="${atom.x.toFixed(1)}" y="${(atom.y + 4).toFixed(1)}" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">${atom.symbol}<tspan font-size="9.5" dy="-3.5" fill="#b45309">+</tspan></text>`;
+
+// Per-atom Full Shell status pill when Highlight Full Shells is ON
+if (state.highlightShells && (state.inspectedAtom === 'all' || inspectIdx === idx)) {
+const pillText = bonded ? `\u2713 ${totalCount}/${atom.capacity}` : `${totalCount}/${atom.capacity}`;
+const pillFill = bonded ? '#047857' : '#b45309';
+// Place badge neatly outside atom circle so it never overlaps electrons
+let bx = atom.x;
+let by = atom.y - atom.r - 12;
+if (state.molecule === 'H2O' && idx !== 1) {
+by = atom.y + atom.r + 16;
+} else if (by < 16) {
+by = atom.y + atom.r + 16;
+}
+out += `<rect x="${(bx - 27).toFixed(1)}" y="${(by - 10).toFixed(1)}" width="54" height="19" rx="9.5" fill="${pillFill}"/>`;
+out += `<text x="${bx.toFixed(1)}" y="${(by + 3.5).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff">${pillText}</text>`;
+}
+
+out += `</g>`;
+});
+
+// 3. Electrostatic attraction arrows from positive nuclei toward shared pair(s)
+geom.arrows.forEach((ar) => {
+const opacity = inspectingSingle ? 0.35 : 0.92;
+out += `<line x1="${ar.x1.toFixed(1)}" y1="${ar.y1.toFixed(1)}" x2="${ar.x2.toFixed(1)}" y2="${ar.y2.toFixed(1)}" stroke="#b45309" stroke-width="2" stroke-linecap="round" marker-end="url(#attract-arrow)" opacity="${opacity}"/>`;
+});
+
+// 4. Electrons (Dots vs Crosses)
+geom.electrons.forEach((el) => {
+const belongsToInspected = !inspectingSingle || el.owners.includes(inspectIdx);
+const opacity = belongsToInspected ? 1 : 0.18;
+const x = el.x.toFixed(1);
+const y = el.y.toFixed(1);
+
+out += `<g opacity="${opacity}">`;
+if (inspectingSingle && belongsToInspected) {
+out += `<circle cx="${x}" cy="${y}" r="8.5" fill="rgba(4, 120, 87, 0.16)" stroke="#047857" stroke-width="1.2"/>`;
+}
+if (el.type === 'dot') {
+out += `<circle cx="${x}" cy="${y}" r="5.3" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.6"/>`;
+} else {
+out += `<g transform="translate(${x},${y})">`;
+out += `<path d="M-4.3,-4.3 L4.3,4.3 M4.3,-4.3 L-4.3,4.3" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>`;
+out += `<path d="M-4.3,-4.3 L4.3,4.3 M4.3,-4.3 L-4.3,4.3" stroke="#c93336" stroke-width="2.4" stroke-linecap="round"/>`;
+out += `</g>`;
+}
+out += `</g>`;
+});
+
+// 5. Subtle educational annotation at bottom/top corner of overlap SVG
+if (bonded) {
+const sharedLabel = state.molecule === 'CO2'
+? 'Double covalent bonds: 2 shared pairs (4 e⁻) per bond'
+: state.molecule === 'H2O'
+? 'Shared bonding pairs + 2 lone pairs on O'
+: 'Shared electron pair attracted by both (+) nuclei';
+out += `<text x="330" y="221" text-anchor="middle" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="600" fill="#475569">${sharedLabel}</text>`;
+} else {
+out += `<text x="330" y="221" text-anchor="middle" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="600" fill="#b45309">Separated neutral atoms — incomplete outer shells (drag closer or press Animate Bond)</text>`;
+}
+
+// Preserve focus if user triggered Enter/Space on an SVG atom
+const focusedId = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('atom-group-')
+? document.activeElement.id
+: null;
+
+svgScene.innerHTML = out;
+
+if (focusedId) {
+const el = document.getElementById(focusedId);
+if (el) el.focus();
+}
+}
+
+// Initialize Discrete Cluster particles
+function initClusterParticles() {
+const anchors = [
+{ x: 118, y: 68, vx: 26, vy: 18, ang: 0.2, omega: 0.45 },
+{ x: 268, y: 158, vx: -22, vy: -19, ang: -0.5, omega: -0.35 },
+{ x: 356, y: 66, vx: 19, vy: 24, ang: 0.8, omega: 0.30 },
+{ x: 495, y: 155, vx: -25, vy: 15, ang: -0.3, omega: -0.42 },
+{ x: 560, y: 68, vx: -17, vy: -22, ang: 0.5, omega: 0.38 }
+];
+clusterParticles = anchors.map((a) => ({ ...a }));
+}
+
+// Step Cluster Simulation Physics
+function stepCluster(dt) {
+const speedScale = 0.25 + ((state.tempK - 100) / 400) * 1.65;
+const motionFactor = reducedMotion ? 0.35 : 1;
+const minX = 48, maxX = 612, minY = 40, maxY = 190;
+
+clusterParticles.forEach((p) => {
+p.x += p.vx * speedScale * motionFactor * dt;
+p.y += p.vy * speedScale * motionFactor * dt;
+p.ang += p.omega * speedScale * motionFactor * dt;
+
+if (p.x < minX) { p.x = minX; p.vx = Math.abs(p.vx); }
+if (p.x > maxX) { p.x = maxX; p.vx = -Math.abs(p.vx); }
+if (p.y < minY) { p.y = minY; p.vy = Math.abs(p.vy); }
+if (p.y > maxY) { p.y = maxY; p.vy = -Math.abs(p.vy); }
+});
+
+// Soft elastic separation so molecules bounce smoothly without colliding flat
+const minSep = 86;
+for (let i = 0; i < clusterParticles.length; i++) {
+for (let j = i + 1; j < clusterParticles.length; j++) {
+const a = clusterParticles[i];
+const b = clusterParticles[j];
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const dist = Math.hypot(dx, dy) || 1;
+if (dist < minSep) {
+const nx = dx / dist;
+const ny = dy / dist;
+const push = (minSep - dist) * 0.5;
+a.x -= nx * push;
+a.y -= ny * push;
+b.x += nx * push;
+b.y += ny * push;
+
+const dvx = a.vx - b.vx;
+const dvy = a.vy - b.vy;
+const vn = dvx * nx + dvy * ny;
+if (vn > 0) {
+a.vx -= vn * nx;
+a.vy -= vn * ny;
+b.vx += vn * nx;
+b.vy += vn * ny;
+}
+}
+}
+}
+}
+
+// Render Discrete Molecule Cluster SVG
+function renderClusterView() {
+clipDefs.innerHTML = '';
+let out = '';
+
+// 1. Weak intermolecular forces (dashed lines between nearby discrete molecules)
+const threshold = 175;
+let weakCount = 0;
+for (let i = 0; i < clusterParticles.length; i++) {
+for (let j = i + 1; j < clusterParticles.length; j++) {
+const a = clusterParticles[i];
+const b = clusterParticles[j];
+const dist = Math.hypot(b.x - a.x, b.y - a.y);
+if (dist < threshold) {
+weakCount++;
+const op = clamp((1 - (dist - 82) / (threshold - 82)) * 0.85, 0.14, 0.85);
+out += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" opacity="${op.toFixed(2)}"/>`;
+}
+}
+}
+
+// 2. Render each discrete covalent molecule
+clusterParticles.forEach((p) => {
+const deg = (p.ang * 180) / Math.PI;
+out += `<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${deg.toFixed(1)})">`;
+
+if (state.molecule === 'H2') {
+out += `<line x1="-14" y1="0" x2="14" y2="0" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>`;
+out += `<circle cx="-14" cy="0" r="11" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>`;
+out += `<circle cx="14" cy="0" r="11" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>`;
+out += `<text x="-14" y="3.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">H</text>`;
+out += `<text x="14" y="3.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">H</text>`;
+} else if (state.molecule === 'H2O') {
+const hx = 19, hy = 15;
+out += `<line x1="0" y1="-4" x2="-${hx}" y2="${hy}" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>`;
+out += `<line x1="0" y1="-4" x2="${hx}" y2="${hy}" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>`;
+out += `<circle cx="0" cy="-4" r="14" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>`;
+out += `<text x="0" y="0" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">O</text>`;
+out += `<circle cx="-${hx}" cy="${hy}" r="10" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>`;
+out += `<text x="-${hx}" y="${hy + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">H</text>`;
+out += `<circle cx="${hx}" cy="${hy}" r="10" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>`;
+out += `<text x="${hx}" y="${hy + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">H</text>`;
+} else if (state.molecule === 'Cl2') {
+out += `<line x1="-17" y1="0" x2="17" y2="0" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round"/>`;
+out += `<circle cx="-17" cy="0" r="14.5" fill="#047857" stroke="#065f46" stroke-width="1.5"/>`;
+out += `<circle cx="17" cy="0" r="14.5" fill="#047857" stroke="#065f46" stroke-width="1.5"/>`;
+out += `<text x="-17" y="4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">Cl</text>`;
+out += `<text x="17" y="4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">Cl</text>`;
+} else if (state.molecule === 'CO2') {
+// Double covalent bond bars
+out += `<line x1="-26" y1="-3.2" x2="26" y2="-3.2" stroke="#0f172a" stroke-width="2.6"/>`;
+out += `<line x1="-26" y1="3.2" x2="26" y2="3.2" stroke="#0f172a" stroke-width="2.6"/>`;
+out += `<circle cx="-26" cy="0" r="12.5" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>`;
+out += `<circle cx="0" cy="0" r="13" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>`;
+out += `<circle cx="26" cy="0" r="12.5" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>`;
+out += `<text x="-26" y="3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">O</text>`;
+out += `<text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">C</text>`;
+out += `<text x="26" y="3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">O</text>`;
+}
+
+out += `</g>`;
+});
+
+const msg = weakCount > 0
+? '5 discrete molecules: strong internal covalent bonds stay intact; weak dashed forces pull lightly between molecules'
+: 'Molecules separated across space — weak intermolecular forces break easily without breaking covalent bonds';
+out += `<text x="330" y="221" text-anchor="middle" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="600" fill="#475569">${msg}</text>`;
+
+svgScene.innerHTML = out;
+}
+
+// Render Legend Strip
+function renderLegend() {
+const mol = MOLECULES[state.molecule];
+if (state.view === 'overlap') {
+legendStrip.innerHTML = `
+<div class="legend-items">
+<span class="legend-item">
+<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#1d4ed8"/></svg>
+${mol.legendDot}
+</span>
+<span class="legend-item">
+<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M3,3 L11,11 M11,3 L3,11" stroke="#c93336" stroke-width="2.4" stroke-linecap="round"/></svg>
+${mol.legendCross}
+</span>
+<span class="legend-item">
+<svg width="20" height="12" viewBox="0 0 22 12" aria-hidden="true">
+<line x1="1" y1="6" x2="15" y2="6" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+<path d="M13,2.5 L20,6 L13,9.5 z" fill="#b45309"/>
+</svg>
+Attraction (+ nucleus to shared e&#8315;)
+</span>
+</div>
+<span class="legend-note">Dots &amp; crosses trace atom origin; all electrons are identical.</span>
+`;
+} else {
+legendStrip.innerHTML = `
+<div class="legend-items">
+<span class="legend-item">
+<svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><line x1="2" y1="6" x2="20" y2="6" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/></svg>
+Strong covalent bond (within molecule)
+</span>
+<span class="legend-item">
+<svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><line x1="2" y1="6" x2="20" y2="6" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/></svg>
+Weak intermolecular force (between molecules)
+</span>
+</div>
+<span class="legend-note">Click any molecule view or compare networks above.</span>
+`;
+}
+}
+
+// Render Per-Atom Inspector Bar (when Highlight Full Shells is ON in Overlap view)
+function renderInspectBar() {
+const mol = MOLECULES[state.molecule];
+const showBar = state.view === 'overlap' && state.highlightShells;
+atomInspectBar.hidden = !showBar;
+if (!showBar) return;
+
+const bonded = isBonded();
+let chipsHtml = `<button type="button" class="atom-chip" data-inspect="all" aria-pressed="${state.inspectedAtom === 'all'}">All Shells</button>`;
+mol.atoms.forEach((atom, idx) => {
+const active = String(state.inspectedAtom) === String(idx);
+const total = bonded ? atom.loneBonded + atom.sharedBonded : atom.initialValence;
+chipsHtml += `<button type="button" class="atom-chip" data-inspect="${idx}" aria-pressed="${active}">${atom.label} (${total}/${atom.capacity})</button>`;
+});
+atomChips.innerHTML = chipsHtml;
+
+if (state.inspectedAtom === 'all') {
+atomInspectSummary.textContent = bonded
+? 'All outer shells highlighted: shared pairs count for both atoms'
+: 'Separated atoms: outer shells are incomplete';
+} else {
+const atom = mol.atoms[Number(state.inspectedAtom)];
+const lone = bonded ? atom.loneBonded : atom.initialValence;
+const shared = bonded ? atom.sharedBonded : 0;
+const total = lone + shared;
+atomInspectSummary.textContent = bonded
+? `${atom.label}: ${lone} lone + ${shared} shared = ${total}/${atom.capacity} e\u207b \u2713`
+: `${atom.label}: ${lone}/${atom.capacity} e\u207b (needs ${atom.capacity - lone} more)`;
+}
+}
+
+// Render Right Panel: Verifier Table, Takeaway, Controls
+function renderRightPanel() {
+const mol = MOLECULES[state.molecule];
+const bonded = state.view === 'cluster' ? true : isBonded();
+
+bondTypeTag.textContent = mol.bondLabel;
+
+// Overall status badge
+if (bonded) {
+verifierBadge.className = 'verifier-badge is-full';
+verifierBadge.innerHTML = '&#10003; All Shells Full';
+} else {
+verifierBadge.className = 'verifier-badge is-incomplete';
+verifierBadge.innerHTML = '! Incomplete Shells';
+}
+
+// Table rows
+let rowsHtml = '';
+mol.atoms.forEach((atom, idx) => {
+const lone = bonded ? atom.loneBonded : atom.initialValence;
+const shared = bonded ? atom.sharedBonded : 0;
+const total = lone + shared;
+const full = total === atom.capacity;
+const isSelected = state.view === 'overlap' && state.highlightShells && String(state.inspectedAtom) === String(idx);
+const symbolTag = atom.origin === 'dot' ? '\u2022' : '\u00d7';
+const symbolColor = atom.origin === 'dot' ? '#1d4ed8' : '#c93336';
+
+rowsHtml += `
+<tr class="${state.view === 'overlap' ? 'row-clickable' : ''} ${isSelected ? 'row-active' : ''}" data-row-atom="${idx}">
+<td><span style="color:${symbolColor};font-weight:700;margin-right:4px;">${symbolTag}</span>${atom.label}</td>
+<td class="num-cell">${lone}</td>
+<td class="num-cell">${shared}</td>
+<td class="num-cell">${total}/${atom.capacity}</td>
+<td class="${full ? 'status-full' : 'status-need'}">${full ? '\u2713 Full' : `Needs ${atom.capacity - total}`}</td>
+</tr>
+`;
+});
+verifierTbody.innerHTML = rowsHtml;
+
+// Takeaway text
+if (state.view === 'cluster') {
+takeawayText.textContent = `Discrete ${mol.plainName} molecules have strong covalent bonds inside each unit, but only weak forces between separate molecules—making them easy to separate when heated.`;
+} else {
+takeawayText.textContent = mol.takeaway;
+}
+}
+
+// Render Controls & Slider Readout
+function renderControls() {
+const mol = MOLECULES[state.molecule];
+
+// View toggle buttons
+btnViewOverlap.setAttribute('aria-pressed', String(state.view === 'overlap'));
+btnViewCluster.setAttribute('aria-pressed', String(state.view === 'cluster'));
+
+// Highlight shells button (available in overlap view; dimmed/disabled feel or auto-switches back in cluster)
+btnHighlight.setAttribute('aria-pressed', String(state.highlightShells));
+btnHighlight.disabled = state.view === 'cluster';
+btnHighlight.style.opacity = state.view === 'cluster' ? '0.5' : '1';
+
+// Molecule buttons
+molButtons.forEach((btn) => {
+btn.setAttribute('aria-pressed', String(btn.dataset.mol === state.molecule));
+});
+
+// Slider & Play/Pause text
+if (state.view === 'overlap') {
+const pm = Math.round(lerp(mol.sepPm, mol.eqPm, state.overlapProgress));
+const status = isBonded() ? '(Bonded)' : '(Separated)';
+sliderLabel.innerHTML = `Distance: ${pm} pm <span class="slider-status">${status}</span>`;
+stageSlider.min = '0';
+stageSlider.max = '100';
+stageSlider.value = String(Math.round(state.overlapProgress * 100));
+stageSlider.setAttribute('aria-valuetext', `${pm} picometers ${status}`);
+
+playIcon.innerHTML = state.playing ? '&#10074;&#10074;' : '&#9654;';
+playText.textContent = state.playing ? 'Pause' : 'Animate Bond';
+btnPlayPause.setAttribute('aria-pressed', String(state.playing));
+} else {
+sliderLabel.innerHTML = `Temperature: ${state.tempK} K <span class="slider-status">(Kinetic motion)</span>`;
+stageSlider.min = '100';
+stageSlider.max = '500';
+stageSlider.value = String(state.tempK);
+stageSlider.setAttribute('aria-valuetext', `${state.tempK} Kelvin`);
+
+playIcon.innerHTML = state.playing ? '&#10074;&#10074;' : '&#9654;';
+playText.textContent = state.playing ? 'Pause' : 'Play Motion';
+btnPlayPause.setAttribute('aria-pressed', String(state.playing));
+}
+}
+
+// Master Render
+function renderAll() {
+renderLegend();
+renderControls();
+renderInspectBar();
+renderRightPanel();
+if (state.view === 'overlap') {
+simSvg.setAttribute('aria-label', `${MOLECULES[state.molecule].plainName} dot-and-cross covalent shell overlap diagram`);
+renderOverlapView();
+} else {
+simSvg.setAttribute('aria-label', `${MOLECULES[state.molecule].plainName} discrete molecule cluster simulation`);
+renderClusterView();
+}
+}
+
+// Animation Loop
+function stopAnimation() {
+state.playing = false;
+if (rafId !== null) {
+cancelAnimationFrame(rafId);
+rafId = null;
+}
+renderControls();
+}
+
+function tick(ts) {
+if (!state.playing) return;
+if (!lastTs) lastTs = ts;
+const dt = Math.min((ts - lastTs) / 1000, 0.05);
+lastTs = ts;
+
+if (state.view === 'overlap') {
+if (reducedMotion) {
+state.overlapProgress = 1;
+stopAnimation();
+renderAll();
+return;
+}
+state.overlapProgress = Math.min(1, state.overlapProgress + dt * 0.55);
+renderControls();
+renderInspectBar();
+renderRightPanel();
+renderOverlapView();
+
+if (state.overlapProgress >= 1) {
+stopAnimation();
+renderAll();
+return;
+}
+} else {
+stepCluster(dt);
+renderClusterView();
+}
+
+rafId = requestAnimationFrame(tick);
+}
+
+function startAnimation() {
+if (state.view === 'overlap') {
+if (state.overlapProgress >= 0.99) {
+state.overlapProgress = 0;
+}
+if (reducedMotion) {
+state.overlapProgress = 1;
+renderAll();
+return;
+}
+}
+state.playing = true;
+lastTs = 0;
+renderControls();
+if (rafId !== null) cancelAnimationFrame(rafId);
+rafId = requestAnimationFrame(tick);
+}
+
+// Event Listeners
+molButtons.forEach((btn) => {
+btn.addEventListener('click', () => {
+const nextMol = btn.dataset.mol;
+if (nextMol === state.molecule) return;
+state.molecule = nextMol;
+state.exploredMols.add(nextMol);
+state.inspectedAtom = 'all';
+if (state.view === 'overlap') {
+stopAnimation();
+state.overlapProgress = 1;
+}
+renderAll();
+});
+});
+
+btnViewOverlap.addEventListener('click', () => {
+if (state.view === 'overlap') return;
+stopAnimation();
+state.view = 'overlap';
+state.exploredViews.add('overlap');
+renderAll();
+});
+
+btnViewCluster.addEventListener('click', () => {
+if (state.view === 'cluster') return;
+stopAnimation();
+state.view = 'cluster';
+state.exploredViews.add('cluster');
+if (!reducedMotion) {
+state.playing = true;
+lastTs = 0;
+renderAll();
+rafId = requestAnimationFrame(tick);
+} else {
+renderAll();
+}
+});
+
+btnHighlight.addEventListener('click', () => {
+if (state.view === 'cluster') return;
+state.highlightShells = !state.highlightShells;
+if (state.highlightShells) {
+state.inspectedShellsUsed = true;
+} else {
+state.inspectedAtom = 'all';
+}
+renderAll();
+});
+
+// Delegated clicks for per-atom inspector chips
+atomChips.addEventListener('click', (e) => {
+const chip = e.target.closest('.atom-chip');
+if (!chip) return;
+state.inspectedAtom = chip.dataset.inspect;
+renderAll();
+});
+
+// Clickable SVG atoms for per-atom inspection
+svgScene.addEventListener('click', (e) => {
+if (state.view !== 'overlap') return;
+const group = e.target.closest('.atom-shell-group');
+if (!group) return;
+const idx = group.dataset.atomIdx;
+state.highlightShells = true;
+state.inspectedShellsUsed = true;
+state.inspectedAtom = (String(state.inspectedAtom) === String(idx)) ? 'all' : idx;
+renderAll();
+});
+
+svgScene.addEventListener('keydown', (e) => {
+if (state.view !== 'overlap') return;
+if (e.key !== 'Enter' && e.key !== ' ') return;
+const group = e.target.closest('.atom-shell-group');
+if (!group) return;
+e.preventDefault();
+const idx = group.dataset.atomIdx;
+state.highlightShells = true;
+state.inspectedShellsUsed = true;
+state.inspectedAtom = (String(state.inspectedAtom) === String(idx)) ? 'all' : idx;
+renderAll();
+});
+
+// Clickable verifier table rows
+verifierTbody.addEventListener('click', (e) => {
+if (state.view !== 'overlap') return;
+const row = e.target.closest('tr[data-row-atom]');
+if (!row) return;
+const idx = row.dataset.rowAtom;
+state.highlightShells = true;
+state.inspectedShellsUsed = true;
+state.inspectedAtom = (String(state.inspectedAtom) === String(idx)) ? 'all' : idx;
+renderAll();
+});
+
+stageSlider.addEventListener('input', () => {
+if (state.view === 'overlap') {
+stopAnimation();
+state.overlapProgress = Number(stageSlider.value) / 100;
+renderControls();
+renderInspectBar();
+renderRightPanel();
+renderOverlapView();
+} else {
+state.tempK = Number(stageSlider.value);
+renderControls();
+if (!state.playing) renderClusterView();
+}
+});
+
+btnPlayPause.addEventListener('click', () => {
+if (state.playing) {
+stopAnimation();
+} else {
+startAnimation();
+}
+});
+
+btnReset.addEventListener('click', () => {
+stopAnimation();
+state.molecule = 'H2';
+state.view = 'overlap';
+state.overlapProgress = 1;
+state.tempK = 298;
+state.highlightShells = false;
+state.inspectedAtom = 'all';
+state.compareOpen = false;
+compareOverlay.hidden = true;
+btnCompare.setAttribute('aria-pressed', 'false');
+initClusterParticles();
+renderAll();
+});
+
+// Compare Discrete vs Network Toggle
+function setCompareOpen(open) {
+state.compareOpen = open;
+compareOverlay.hidden = !open;
+btnCompare.setAttribute('aria-pressed', String(open));
+if (open) {
+btnCloseCompare.focus();
+} else {
+btnCompare.focus();
+}
+}
+
+btnCompare.addEventListener('click', () => setCompareOpen(!state.compareOpen));
+btnCloseCompare.addEventListener('click', () => setCompareOpen(false));
+document.addEventListener('keydown', (e) => {
+if (e.key === 'Escape' && state.compareOpen) {
+setCompareOpen(false);
+}
+});
+
+// Completion Hook
+btnComplete.addEventListener('click', () => {
+const molList = Array.from(state.exploredMols).join(', ');
+const viewsUsed = Array.from(state.exploredViews).join(' & ');
+const shellNote = state.inspectedShellsUsed ? 'verified full valence shells via inspection' : 'verified shared valence pairs';
+const summary = `Explored ${molList} (${viewsUsed}): ${shellNote} (2 e- for H; 8 e- for O, Cl, C) held by nuclear attraction.`;
+
+try {
+window.parent?.postMessage({
+type: 'sim-complete',
+activityId: 'l6-sim-covalent-sharing',
+summary
+}, '*');
+} catch (err) {
+// Graceful fallback if parent postMessage is restricted
+}
+
+state.logged = true;
+completionStatus.className = 'completion-status logged';
+completionStatus.textContent = `\u2713 Logged: ${molList} shell sharing verified.`;
+});
+
+// Initial Boot
+initClusterParticles();
+renderAll();
+})();
+</script>
+</body>
+</html>

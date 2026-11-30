@@ -54,10 +54,10 @@ export const LESSONS = [
     title: 'Radiation: Alpha, Beta & Gamma Decay',
     href: './lesson-4.html',
     summary:
-      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
+      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
     successCriteria: [
       'Explain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.',
-      'Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β⁻, β⁺, and γ equations.',
+      'Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.',
       'Compare the ionizing power, penetrating power, shielding, and safe uses of alpha, beta, and gamma radiation.',
       'Interpret half-life as the time for half of the unstable nuclei in a sample to decay.',
     ],
@@ -85,11 +85,11 @@ export const LESSONS = [
     planHref: './lesson-6-plan.html',
     worksheetHref: './lesson-6-worksheet.html',
     summary:
-      'Compare what valence electrons do in ionic, covalent and metallic bonding, then interpret formulas and write formulas for simple ionic compounds.',
+      'Use Periodic Table position and electronegativity to predict ionic, covalent, and metallic bonding, model how valence electrons behave, and read, balance, and fix chemical formulas.',
     successCriteria: [
-      'I can use periodic-table position to predict the likely bonding in familiar examples and use electronegativity to explain how strongly atoms attract shared electrons.',
-      'I can describe what happens to valence electrons in ionic, covalent and metallic bonding and identify the structure formed in each example.',
-      'I can read and write simple formulas using correct element symbols and subscripts and explain what those subscripts represent.',
+      'I can use Periodic Table position and electronegativity to predict ionic, covalent, or metallic bonding and explain how strongly atoms pull on valence electrons.',
+      'I can describe what happens to valence electrons in ionic, covalent, and metallic bonding and identify the structure formed in each.',
+      'I can read, balance, and write simple chemical formulas using correct element symbols, capitalisation, and subscripts.',
     ],
   },
   {

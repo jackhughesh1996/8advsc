@@ -1,0 +1,2056 @@
+
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ionic Electron Transfer &amp; NaCl Lattice Explorer</title>
+<style>
+:root {
+--bg-canvas: #f8fafc;
+--bg-surface: #ffffff;
+--bg-tray: #f1f5f9;
+--border: #e2e8f0;
+--border-strong: #cbd5e1;
+--text-heading: #0f172a;
+--text-body: #374151;
+--text-muted: #475569;
+--text-subtle: #64748b;
+--accent: #c93336;
+--accent-hover: #ad2629;
+--success: #047857;
+--success-bg: #ecfdf5;
+--warning: #b45309;
+--warning-bg: #fffbeb;
+--cation-text: #991b1b;
+--cation-bg: #fee2e2;
+--cation-border: #fca5a5;
+--anion-text: #075985;
+--anion-bg: #e0f2fe;
+--anion-border: #7dd3fc;
+--font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+--font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+Code
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-body);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.sim-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 1200px;
+  height: 100vh;
+  min-height: 400px;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left Zone: Stage */
+.stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.sim-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legend-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.legend-glyph.cation {
+  background: var(--cation-bg);
+  color: var(--cation-text);
+  border: 1.5px solid var(--accent);
+}
+
+.legend-glyph.anion {
+  background: var(--anion-bg);
+  color: var(--anion-text);
+  border: 1.5px dashed #0369a1;
+}
+
+.canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+canvas#simCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+canvas#simCanvas.lattice-interactive {
+  cursor: grab;
+  touch-action: none;
+}
+
+canvas#simCanvas.lattice-interactive:active {
+  cursor: grabbing;
+}
+
+.stage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--bg-tray);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.playback-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.status-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons */
+button {
+  font-family: var(--font-body);
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn-dark {
+  background: var(--text-heading);
+  color: #ffffff;
+  border-color: var(--text-heading);
+}
+
+.btn-dark:hover {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-body);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-canvas);
+  border-color: #94a3b8;
+}
+
+.btn-toggle[aria-pressed="true"] {
+  background: var(--warning-bg);
+  color: #78350f;
+  border-color: var(--warning);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  width: 100%;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Right Zone: Controls & Readouts */
+.control-panel {
+  padding: 8px 10px;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.pair-tray {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg-tray);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.pair-btn {
+  min-height: 40px;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.pair-btn:hover {
+  color: var(--text-heading);
+}
+
+.pair-btn[aria-pressed="true"] {
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.pair-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.step-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.step-btn {
+  min-height: 40px;
+  padding: 4px 8px;
+  background: var(--bg-surface);
+  color: var(--text-body);
+  border: 1px solid var(--border-strong);
+  font-size: 11.5px;
+  line-height: 1.15;
+  font-weight: 600;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.step-btn:hover {
+  background: var(--bg-canvas);
+  border-color: #94a3b8;
+}
+
+.step-btn[aria-pressed="true"] {
+  background: var(--text-heading);
+  color: #ffffff;
+  border-color: var(--text-heading);
+}
+
+.readout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.species-readout {
+  background: var(--bg-tray);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.species-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 1px;
+}
+
+.species-name {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+
+.charge-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.charge-badge.is-cation {
+  background: var(--cation-bg);
+  color: var(--cation-text);
+  border-color: var(--cation-border);
+}
+
+.charge-badge.is-anion {
+  background: var(--anion-bg);
+  color: var(--anion-text);
+  border-color: var(--anion-border);
+  border-style: dashed;
+}
+
+.data-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.data-label {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.data-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-heading);
+  white-space: nowrap;
+}
+
+.concept-summary {
+  flex: 1 1 auto;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.concept-title {
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  margin-bottom: 2px;
+}
+
+.concept-text {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.36;
+  color: var(--text-body);
+}
+
+.action-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.action-footer .btn-primary {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.logged-badge {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid #a7f3d0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.logged-badge.visible {
+  display: inline-flex;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Responsive adaptation down to 360px mobile */
+@media (max-width: 840px) {
+  .sim-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
+    padding: 8px;
+  }
+
+  .canvas-wrap {
+    height: 310px;
+    flex: none;
+  }
+
+  .stage-header {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+
+  .sim-title {
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .control-panel {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .concept-summary {
+    min-height: 70px;
+  }
+}
+
+@media (max-width: 440px) {
+  .sim-shell {
+    padding: 6px;
+    gap: 8px;
+  }
+
+  .canvas-wrap {
+    height: 280px;
+  }
+
+  .stage-footer {
+    padding: 6px 8px;
+  }
+
+  .stage-meta {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .action-footer {
+    flex-wrap: wrap;
+  }
+
+  .logged-badge {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="sim-shell" aria-label="Ionic Electron Transfer and Lattice Simulation">
+<!-- Left / Top Zone (65%): Interactive Bohr Shell & 3D Lattice Canvas -->
+<section class="card" aria-label="Interactive visualisation stage">
+<header class="stage-header">
+<h1 class="sim-title">Ionic Electron Transfer &amp; NaCl Lattice Explorer</h1>
+<div class="legend-row" aria-label="Ion legend">
+<span class="legend-item">
+<span class="legend-glyph cation" aria-hidden="true">+</span>
+<span>Cation (smaller)</span>
+</span>
+<span class="legend-item">
+<span class="legend-glyph anion" aria-hidden="true">&minus;</span>
+<span>Anion (larger)</span>
+</span>
+</div>
+</header>
+Code
+<div class="canvas-wrap">
+    <canvas id="simCanvas" role="img" aria-label="Bohr atom and ionic lattice visualisation"></canvas>
+  </div>
+
+  <div class="stage-footer">
+    <div class="playback-group">
+      <button type="button" id="playBtn" class="btn-dark" aria-pressed="false">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" id="playIcon">
+          <path d="M4 2.5v11l9-5.5-9-5.5z"/>
+        </svg>
+        <span id="playLabel">Play</span>
+      </button>
+      <button type="button" id="resetBtn" class="btn-secondary">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 7.5a5.5 5.5 0 1 1 1.4 3.7"/>
+          <path d="M2.5 3.5v4h4"/>
+        </svg>
+        <span>Reset</span>
+      </button>
+    </div>
+
+    <div class="stage-meta">
+      <button type="button" id="neighboursBtn" class="btn-secondary btn-toggle" aria-pressed="false" hidden>
+        <span>Highlight 6 Neighbours</span>
+      </button>
+      <span class="status-text" id="stageStatus">Step 1 of 4 &middot; Neutral atoms</span>
+    </div>
+  </div>
+</section>
+
+<!-- Right / Bottom Zone (35%): Controls, Electron Readout & Concept Summary -->
+<aside class="card control-panel" aria-label="Simulation controls and electron readouts">
+  <div class="pair-tray" role="group" aria-label="Select ionic pair">
+    <button type="button" class="pair-btn" id="pairNacl" data-pair="nacl" aria-pressed="true">
+      <span>Na + Cl</span>
+      <span class="pair-sub">(1 e&minus;)</span>
+    </button>
+    <button type="button" class="pair-btn" id="pairMgo" data-pair="mgo" aria-pressed="false">
+      <span>Mg + O</span>
+      <span class="pair-sub">(2 e&minus;)</span>
+    </button>
+  </div>
+
+  <div class="step-grid" role="tablist" aria-label="Simulation steps">
+    <button type="button" role="tab" class="step-btn" data-step="0" aria-selected="true" aria-pressed="true">1. Neutral Atoms</button>
+    <button type="button" role="tab" class="step-btn" data-step="1" aria-selected="false" aria-pressed="false">2. Electron Transfer</button>
+    <button type="button" role="tab" class="step-btn" data-step="2" aria-selected="false" aria-pressed="false">3. Opposite Ions Attract</button>
+    <button type="button" role="tab" class="step-btn" data-step="3" aria-selected="false" aria-pressed="false">4. 3D Ionic Lattice</button>
+  </div>
+
+  <div class="readout-grid" aria-label="Electron shell counts and net charges">
+    <div class="species-readout" id="metalReadout">
+      <div class="species-head">
+        <span class="species-name" id="metalSymbol">Na (Sodium)</span>
+        <span class="charge-badge" id="metalCharge">0</span>
+      </div>
+      <div class="data-line">
+        <span class="data-label">Nucleus</span>
+        <span class="data-val" id="metalNucleus">+11</span>
+      </div>
+      <div class="data-line">
+        <span class="data-label">Shells</span>
+        <span class="data-val" id="metalShells">2, 8, 1</span>
+      </div>
+      <div class="data-line">
+        <span class="data-label">Electrons</span>
+        <span class="data-val" id="metalElectrons">11 e&minus;</span>
+      </div>
+    </div>
+
+    <div class="species-readout" id="nonmetalReadout">
+      <div class="species-head">
+        <span class="species-name" id="nonmetalSymbol">Cl (Chlorine)</span>
+        <span class="charge-badge" id="nonmetalCharge">0</span>
+      </div>
+      <div class="data-line">
+        <span class="data-label">Nucleus</span>
+        <span class="data-val" id="nonmetalNucleus">+17</span>
+      </div>
+      <div class="data-line">
+        <span class="data-label">Shells</span>
+        <span class="data-val" id="nonmetalShells">2, 8, 7</span>
+      </div>
+      <div class="data-line">
+        <span class="data-label">Electrons</span>
+        <span class="data-val" id="nonmetalElectrons">17 e&minus;</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="concept-summary" aria-live="polite">
+    <div class="concept-title" id="conceptHeading">Step 1 &middot; Neutral Atoms</div>
+    <p class="concept-text" id="conceptText"></p>
+  </div>
+
+  <div class="action-footer">
+    <button type="button" id="completeBtn" class="btn-primary">
+      <span>Log Observation &amp; Complete</span>
+    </button>
+    <div class="logged-badge" id="loggedBadge" role="status" aria-live="polite">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 8.5l3 3 6-7"/>
+      </svg>
+      <span>Logged</span>
+    </div>
+  </div>
+</aside>
+</main>
+<div id="liveAnnouncer" class="sr-only" aria-live="polite"></div>
+<script>
+(function () {
+'use strict';
+
+const PAIRS = {
+nacl: {
+key: 'nacl',
+compound: 'NaCl',
+transferCount: 1,
+metal: {
+symbol: 'Na',
+name: 'Sodium',
+ionSymbol: 'Na\u207a',
+latticeLabel: 'Na\u207a',
+nucleus: '+11',
+neutralShells: [2, 8, 1],
+ionShells: [2, 8],
+neutralCount: 11,
+ionCount: 10,
+ionChargeNum: '+1',
+ionChargeSign: '+',
+valenceAngles: [0],
+ionRadiusScale: 0.64,
+latticeRadiusRatio: 0.72
+},
+nonmetal: {
+symbol: 'Cl',
+name: 'Chlorine',
+ionSymbol: 'Cl\u207b',
+latticeLabel: 'Cl\u207b',
+nucleus: '+17',
+neutralShells: [2, 8, 7],
+ionShells: [2, 8, 8],
+neutralCount: 17,
+ionCount: 18,
+ionChargeNum: '-1',
+ionChargeSign: '\u2212',
+openSlots: [4], // index 4 of 8 -> 180 deg (facing left toward Na)
+ionRadiusScale: 1.04,
+latticeRadiusRatio: 1.0
+},
+summaries: [
+'Neutral sodium (Na: 2,8,1) has 1 valence electron in its 3rd shell. Neutral chlorine (Cl: 2,8,7) has 7 valence electrons and 1 open slot in its 3rd shell.',
+'Sodium transfers its single 3rd-shell electron onto the open slot in chlorine\u2019s 3rd shell. Both atoms become ionised with stable full outer shells: Na\u207a (2,8) and Cl\u207b (2,8,8).',
+'Now ionised, positive Na\u207a (+1) and negative Cl\u207b (-1) are drawn together by electrostatic attraction, which acts on neighbouring ions in all directions.',
+'Zooming out shows how electrostatic attraction binds each Na\u207a to 6 neighbouring Cl\u207b ions (and vice versa), building a repeating 3D NaCl ionic lattice.'
+]
+},
+mgo: {
+key: 'mgo',
+compound: 'MgO',
+transferCount: 2,
+metal: {
+symbol: 'Mg',
+name: 'Magnesium',
+ionSymbol: 'Mg\u00b2\u207a',
+latticeLabel: 'Mg\u00b2\u207a',
+nucleus: '+12',
+neutralShells: [2, 8, 2],
+ionShells: [2, 8],
+neutralCount: 12,
+ionCount: 10,
+ionChargeNum: '+2',
+ionChargeSign: '2+',
+valenceAngles: [-Math.PI / 4, Math.PI / 4],
+ionRadiusScale: 0.60,
+latticeRadiusRatio: 0.66
+},
+nonmetal: {
+symbol: 'O',
+name: 'Oxygen',
+ionSymbol: 'O\u00b2\u207b',
+latticeLabel: 'O\u00b2\u207b',
+nucleus: '+8',
+neutralShells: [2, 6],
+ionShells: [2, 8],
+neutralCount: 8,
+ionCount: 10,
+ionChargeNum: '-2',
+ionChargeSign: '2\u2212',
+openSlots: [5, 3], // 225 deg (top-left) and 135 deg (bottom-left)
+ionRadiusScale: 0.78,
+latticeRadiusRatio: 1.0
+},
+summaries: [
+'Neutral magnesium (Mg: 2,8,2) has 2 valence electrons in its 3rd shell. Neutral oxygen (O: 2,6) has 6 electrons in its 2nd shell, leaving 2 open slots.',
+'Magnesium transfers both 3rd-shell electrons into the 2 open slots in oxygen\u2019s 2nd shell. Both become ionised with stable octets: Mg\u00b2\u207a (2,8) and O\u00b2\u207b (2,8).',
+'Oppositely charged Mg\u00b2\u207a (+2) and O\u00b2\u207b (-2) ions attract strongly via electrostatic forces\u2014stronger than Na\u207a/Cl\u207b due to double ionic charges.',
+'Electrostatic attraction links each Mg\u00b2\u207a ion to 6 neighbouring O\u00b2\u207b ions (and vice versa) in a tightly bound, repeating 3D MgO cubic ionic lattice.'
+]
+}
+};
+
+const STEP_TITLES = [
+'1. Neutral Atoms',
+'2. Electron Transfer',
+'3. Opposite Ions Attract',
+'4. 3D Ionic Lattice'
+];
+
+const STEP_DURATIONS = [1.8, 3.2, 2.7, 2.1]; // seconds per step in sequence play
+
+const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+const state = {
+pairKey: 'nacl',
+step: 0,
+stepProgress: 0,
+isSequencePlaying: false,
+isSingleStepAnimating: false,
+orbitAngle: 0,
+yaw: 0.56,
+pitch: 0.34,
+highlightNeighbours: false,
+dragging: false,
+lastPointerX: 0,
+lastPointerY: 0,
+visitedPairs: new Set(['nacl']),
+visitedSteps: new Set([0]),
+hasLogged: false,
+reducedMotion: motionQuery ? motionQuery.matches : false
+};
+
+// DOM elements
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const playBtn = document.getElementById('playBtn');
+const playIcon = document.getElementById('playIcon');
+const playLabel = document.getElementById('playLabel');
+const resetBtn = document.getElementById('resetBtn');
+const neighboursBtn = document.getElementById('neighboursBtn');
+const stageStatus = document.getElementById('stageStatus');
+
+const pairNaclBtn = document.getElementById('pairNacl');
+const pairMgoBtn = document.getElementById('pairMgo');
+const stepBtns = Array.from(document.querySelectorAll('.step-btn'));
+
+const metalSymbolEl = document.getElementById('metalSymbol');
+const metalChargeEl = document.getElementById('metalCharge');
+const metalNucleusEl = document.getElementById('metalNucleus');
+const metalShellsEl = document.getElementById('metalShells');
+const metalElectronsEl = document.getElementById('metalElectrons');
+
+const nonmetalSymbolEl = document.getElementById('nonmetalSymbol');
+const nonmetalChargeEl = document.getElementById('nonmetalCharge');
+const nonmetalNucleusEl = document.getElementById('nonmetalNucleus');
+const nonmetalShellsEl = document.getElementById('nonmetalShells');
+const nonmetalElectronsEl = document.getElementById('nonmetalElectrons');
+
+const conceptHeadingEl = document.getElementById('conceptHeading');
+const conceptTextEl = document.getElementById('conceptText');
+const completeBtn = document.getElementById('completeBtn');
+const loggedBadge = document.getElementById('loggedBadge');
+const liveAnnouncer = document.getElementById('liveAnnouncer');
+
+let canvasW = 660;
+let canvasH = 320;
+let dpr = 1;
+
+if (motionQuery) {
+const onMotionChange = (e) => {
+state.reducedMotion = e.matches;
+if (state.reducedMotion) {
+state.isSequencePlaying = false;
+state.isSingleStepAnimating = false;
+if (state.step > 0) state.stepProgress = 1;
+updateUI();
+draw();
+}
+};
+if (motionQuery.addEventListener) {
+motionQuery.addEventListener('change', onMotionChange);
+} else if (motionQuery.addListener) {
+motionQuery.addListener(onMotionChange);
+}
+}
+
+// Utility easing & interpolation
+function clamp(v, min, max) {
+return Math.max(min, Math.min(max, v));
+}
+
+function lerp(a, b, t) {
+return a + (b - a) * t;
+}
+
+function easeInOut(t) {
+const c = clamp(t, 0, 1);
+return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+}
+
+function easeOutCubic(t) {
+const c = clamp(t, 0, 1);
+return 1 - Math.pow(1 - c, 3);
+}
+
+function quadBezier(p0, p1, p2, t) {
+const u = 1 - t;
+return {
+x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y
+};
+}
+
+function isIonisedNow() {
+if (state.step >= 2) return true;
+if (state.step === 1 && state.stepProgress >= 0.78) return true;
+return false;
+}
+
+function isTransferInFlight() {
+return state.step === 1 && state.stepProgress >= 0.14 && state.stepProgress < 0.78;
+}
+
+// Update right-hand DOM & controls
+function updateUI() {
+const pair = PAIRS[state.pairKey];
+const ionised = isIonisedNow();
+const inFlight = isTransferInFlight();
+
+// Pair buttons
+pairNaclBtn.setAttribute('aria-pressed', state.pairKey === 'nacl' ? 'true' : 'false');
+pairMgoBtn.setAttribute('aria-pressed', state.pairKey === 'mgo' ? 'true' : 'false');
+
+// Step buttons
+stepBtns.forEach((btn, idx) => {
+const active = idx === state.step;
+btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+btn.setAttribute('aria-selected', active ? 'true' : 'false');
+});
+
+// Play / Pause button
+const animating = state.isSequencePlaying || state.isSingleStepAnimating;
+playBtn.setAttribute('aria-pressed', animating ? 'true' : 'false');
+if (animating) {
+playLabel.textContent = 'Pause';
+playIcon.innerHTML = '<rect x="3" y="2.5" width="3.5" height="11" rx="0.8"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="0.8"/>';
+} else {
+playLabel.textContent = 'Play';
+playIcon.innerHTML = '<path d="M4 2.5v11l9-5.5-9-5.5z"/>';
+}
+
+// Neighbours button visibility (Step 4 only)
+if (state.step === 3) {
+neighboursBtn.hidden = false;
+neighboursBtn.setAttribute('aria-pressed', state.highlightNeighbours ? 'true' : 'false');
+canvas.classList.add('lattice-interactive');
+} else {
+neighboursBtn.hidden = true;
+canvas.classList.remove('lattice-interactive');
+}
+
+// Metal readout
+metalSymbolEl.textContent = ionised
+? `${pair.metal.ionSymbol} (${pair.metal.name})`
+: `${pair.metal.symbol} (${pair.metal.name})`;
+metalNucleusEl.textContent = pair.metal.nucleus;
+
+if (ionised) {
+metalChargeEl.textContent = pair.metal.ionChargeNum;
+metalChargeEl.className = 'charge-badge is-cation';
+metalShellsEl.textContent = pair.metal.ionShells.join(', ');
+metalElectronsEl.textContent = `${pair.metal.ionCount} e\u2212`;
+} else {
+metalChargeEl.textContent = inFlight ? 'transferring' : '0 (neutral)';
+metalChargeEl.className = 'charge-badge';
+metalShellsEl.textContent = pair.metal.neutralShells.join(', ');
+metalElectronsEl.textContent = `${pair.metal.neutralCount} e\u2212`;
+}
+
+// Non-metal readout
+nonmetalSymbolEl.textContent = ionised
+? `${pair.nonmetal.ionSymbol} (${pair.nonmetal.name})`
+: `${pair.nonmetal.symbol} (${pair.nonmetal.name})`;
+nonmetalNucleusEl.textContent = pair.nonmetal.nucleus;
+
+if (ionised) {
+nonmetalChargeEl.textContent = pair.nonmetal.ionChargeNum;
+nonmetalChargeEl.className = 'charge-badge is-anion';
+nonmetalShellsEl.textContent = pair.nonmetal.ionShells.join(', ');
+nonmetalElectronsEl.textContent = `${pair.nonmetal.ionCount} e\u2212`;
+} else {
+nonmetalChargeEl.textContent = inFlight ? 'accepting' : '0 (neutral)';
+nonmetalChargeEl.className = 'charge-badge';
+nonmetalShellsEl.textContent = pair.nonmetal.neutralShells.join(', ');
+nonmetalElectronsEl.textContent = `${pair.nonmetal.neutralCount} e\u2212`;
+}
+
+// Concept summary
+conceptHeadingEl.textContent = `Step ${state.step + 1} \u00b7 ${STEP_TITLES[state.step].slice(3)} (${pair.compound})`;
+conceptTextEl.textContent = pair.summaries[state.step];
+
+// Stage status bar text
+let stageDetail = '';
+if (state.step === 0) stageDetail = `${pair.metal.symbol} & ${pair.nonmetal.symbol} neutral`;
+else if (state.step === 1) {
+if (state.stepProgress < 0.14) stageDetail = `Valence e\u2212 ready`;
+else if (state.stepProgress < 0.78) stageDetail = `${pair.transferCount} e\u2212 in transit`;
+else stageDetail = `Ionised: ${pair.metal.ionSymbol} & ${pair.nonmetal.ionSymbol}`;
+} else if (state.step === 2) stageDetail = `Electrostatic attraction`;
+else stageDetail = `Drag to rotate 3D lattice`;
+
+stageStatus.textContent = `Step ${state.step + 1} of 4 \u00b7 ${stageDetail}`;
+
+// Accessible canvas description
+canvas.setAttribute(
+'aria-label',
+`${STEP_TITLES[state.step]} for ${pair.compound}. ${pair.summaries[state.step]}`
+);
+}
+
+// Draw helpers
+function drawRoundedPill(x, y, text, opts = {}) {
+const font = opts.font || '600 11.5px "DM Sans", system-ui, sans-serif';
+ctx.font = font;
+const textW = ctx.measureText(text).width;
+const padX = opts.padX !== undefined ? opts.padX : 9;
+const h = opts.height || 22;
+const w = textW + padX * 2;
+const rx = x - w / 2;
+const ry = y - h / 2;
+const r = h / 2;
+
+ctx.save();
+ctx.beginPath();
+ctx.roundRect(rx, ry, w, h, r);
+ctx.fillStyle = opts.bg || '#ffffff';
+ctx.fill();
+ctx.lineWidth = opts.lineWidth || 1.25;
+ctx.strokeStyle = opts.border || '#cbd5e1';
+if (opts.dashed) ctx.setLineDash([4, 3]);
+ctx.stroke();
+ctx.setLineDash([]);
+
+ctx.fillStyle = opts.color || '#0f172a';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(text, x, y + 0.5);
+ctx.restore();
+}
+
+function drawElectron(x, y, r, highlighted, alpha = 1) {
+if (alpha <= 0.01) return;
+ctx.save();
+ctx.globalAlpha = alpha;
+
+if (highlighted) {
+// Highlight halo around valence electron
+ctx.beginPath();
+ctx.arc(x, y, r + 4.5, 0, Math.PI * 2);
+ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+ctx.fill();
+ctx.lineWidth = 1.3;
+ctx.strokeStyle = '#b45309';
+ctx.stroke();
+
+ctx.beginPath();
+ctx.arc(x, y, r, 0, Math.PI * 2);
+ctx.fillStyle = '#f59e0b';
+ctx.fill();
+ctx.lineWidth = 1.6;
+ctx.strokeStyle = '#78350f';
+ctx.stroke();
+} else {
+ctx.beginPath();
+ctx.arc(x, y, r, 0, Math.PI * 2);
+ctx.fillStyle = '#0369a1';
+ctx.fill();
+ctx.lineWidth = 1.3;
+ctx.strokeStyle = '#ffffff';
+ctx.stroke();
+}
+ctx.restore();
+}
+
+function drawOpenSlot(x, y, r, alpha = 1) {
+if (alpha <= 0.01) return;
+ctx.save();
+ctx.globalAlpha = alpha;
+ctx.beginPath();
+ctx.arc(x, y, r + 1.2, 0, Math.PI * 2);
+ctx.fillStyle = '#ffffff';
+ctx.fill();
+ctx.lineWidth = 1.8;
+ctx.setLineDash([3.2, 2.5]);
+ctx.strokeStyle = '#b45309';
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.restore();
+}
+
+function drawNucleus(x, y, r, chargeText, isCationSide, ionised, scale = 1) {
+ctx.save();
+ctx.beginPath();
+ctx.arc(x, y, r * scale, 0, Math.PI * 2);
+if (isCationSide) {
+ctx.fillStyle = ionised ? '#fecaca' : '#fee2e2';
+ctx.strokeStyle = '#c93336';
+} else {
+ctx.fillStyle = ionised ? '#bae6fd' : '#e0f2fe';
+ctx.strokeStyle = '#0369a1';
+}
+ctx.fill();
+ctx.lineWidth = 2 * scale;
+ctx.stroke();
+
+ctx.fillStyle = isCationSide ? '#7f1d1d' : '#0c4a6e';
+const fontSize = Math.max(9, Math.round(r * 0.72 * scale));
+ctx.font = `700 ${fontSize}px "IBM Plex Mono", ui-monospace, monospace`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(chargeText, x, y + 0.5);
+ctx.restore();
+}
+
+function drawArrowHead(x, y, angle, size, color, alpha = 1) {
+ctx.save();
+ctx.globalAlpha = alpha;
+ctx.translate(x, y);
+ctx.rotate(angle);
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.lineTo(-size, -size * 0.55);
+ctx.lineTo(-size * 0.75, 0);
+ctx.lineTo(-size, size * 0.55);
+ctx.closePath();
+ctx.fillStyle = color;
+ctx.fill();
+ctx.restore();
+}
+
+// Compute Bohr shell geometry cleanly for Steps 1-3 (and start of Step 4 morph)
+function getBohrLayout(pair, step, t) {
+const marginSide = canvasW < 420 ? 18 : 34;
+const rMaxH = (canvasH - 70) / 2;
+const rMaxW = (canvasW - marginSide * 2 - 42) / 4;
+const rMax = clamp(Math.min(rMaxH, rMaxW), 46, 114);
+
+const rNuc = clamp(rMax * 0.19, 11, 21);
+const shellRadii = [
+rMax * 0.39,
+rMax * 0.69,
+rMax * 1.00
+];
+
+const cx = canvasW / 2;
+const cy = canvasH / 2 + 2;
+
+// Separation in Steps 1 & 2 vs Step 3
+const wideGap = clamp(canvasW * 0.13, 44, 108);
+const wideX1 = cx - (rMax + wideGap / 2);
+const wideX2 = cx + (rMax + wideGap / 2);
+
+const metalOuterR = rMax * pair.metal.ionRadiusScale;
+const nonmetalOuterR = rMax * pair.nonmetal.ionRadiusScale;
+const attractGap = clamp(canvasW * 0.085, 34, 60);
+const totalPairSpan = metalOuterR + attractGap + nonmetalOuterR;
+const closeX1 = cx - totalPairSpan / 2 + metalOuterR;
+const closeX2 = cx + totalPairSpan / 2 - nonmetalOuterR;
+
+let x1 = wideX1;
+let x2 = wideX2;
+if (step === 2) {
+const p = easeInOut(clamp(t / 0.75, 0, 1));
+x1 = lerp(wideX1, closeX1, p);
+x2 = lerp(wideX2, closeX2, p);
+} else if (step === 3) {
+x1 = closeX1;
+x2 = closeX2;
+}
+
+return { cx, cy, rMax, rNuc, shellRadii, x1, x2, metalOuterR, nonmetalOuterR };
+}
+
+function drawBohrStage(pair, step, t, globalAlpha = 1) {
+if (globalAlpha <= 0.01) return;
+ctx.save();
+ctx.globalAlpha = globalAlpha;
+
+const L = getBohrLayout(pair, step, t);
+const { cx, cy, rMax, rNuc, shellRadii, x1, x2 } = L;
+
+const ionised = step >= 2 || (step === 1 && t >= 0.78);
+const eR = clamp(rMax * 0.044, 3.2, 4.8);
+const valER = clamp(rMax * 0.062, 4.4, 6.6);
+
+// Metal shell contraction after losing valence electron(s)
+let metalContract = 1;
+if (step === 1 && t > 0.3) {
+metalContract = lerp(1, pair.metal.ionRadiusScale / 0.69, easeInOut((t - 0.3) / 0.55));
+} else if (step >= 2) {
+metalContract = pair.metal.ionRadiusScale / 0.69;
+}
+
+// Metal 3rd shell fade out during Step 2
+let metalShell3Alpha = 1;
+if (step === 1) {
+metalShell3Alpha = t < 0.18 ? 1 : clamp(1 - (t - 0.18) / 0.65, 0, 1);
+} else if (step >= 2) {
+metalShell3Alpha = 0;
+}
+
+// Nonmetal valence shell slight expansion upon gaining electron(s)
+const nonmetalValIndex = pair.nonmetal.neutralShells.length - 1; // 2 for Cl, 1 for O
+let nonmetalExpand = 1;
+if (step === 1 && t > 0.65) {
+const targetExpand = pair.nonmetal.ionRadiusScale / (nonmetalValIndex === 2 ? 1.0 : 0.69);
+nonmetalExpand = lerp(1, targetExpand, easeInOut((t - 0.65) / 0.35));
+} else if (step >= 2) {
+nonmetalExpand = pair.nonmetal.ionRadiusScale / (nonmetalValIndex === 2 ? 1.0 : 0.69);
+}
+
+// Draw subtle ion boundary ring in Step 3
+if (step === 2) {
+const ringAlpha = easeInOut(clamp((t - 0.1) / 0.5, 0, 1));
+ctx.save();
+ctx.globalAlpha = globalAlpha * ringAlpha * 0.32;
+ctx.beginPath();
+ctx.arc(x1, cy, L.metalOuterR + 8, 0, Math.PI * 2);
+ctx.fillStyle = '#fee2e2';
+ctx.fill();
+ctx.beginPath();
+ctx.arc(x2, cy, L.nonmetalOuterR + 8, 0, Math.PI * 2);
+ctx.fillStyle = '#e0f2fe';
+ctx.fill();
+ctx.restore();
+}
+
+// --- METAL ATOM / CATION (LEFT) ---
+const mR1 = shellRadii[0] * metalContract;
+const mR2 = shellRadii[1] * metalContract;
+const mR3 = shellRadii[2];
+
+// Shell circles
+[mR1, mR2].forEach((r, idx) => {
+ctx.beginPath();
+ctx.arc(x1, cy, r, 0, Math.PI * 2);
+ctx.strokeStyle = idx === 1 && ionised ? '#c93336' : '#94a3b8';
+ctx.lineWidth = idx === 1 && ionised ? 1.75 : 1.25;
+ctx.stroke();
+});
+
+if (metalShell3Alpha > 0.01) {
+ctx.save();
+ctx.globalAlpha = globalAlpha * metalShell3Alpha;
+ctx.beginPath();
+ctx.arc(x1, cy, mR3, 0, Math.PI * 2);
+ctx.strokeStyle = '#64748b';
+ctx.lineWidth = 1.3;
+if (step === 1 && t > 0.18) ctx.setLineDash([4, 4]);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.restore();
+}
+
+// Metal inner electrons (Shell 1: 2, Shell 2: 8)
+for (let i = 0; i < 2; i++) {
+const ang = state.orbitAngle * 0.7 + i * Math.PI;
+drawElectron(x1 + mR1 * Math.cos(ang), cy + mR1 * Math.sin(ang), eR, false);
+}
+for (let i = 0; i < 8; i++) {
+const ang = -state.orbitAngle * 0.45 + (i * Math.PI) / 4;
+drawElectron(x1 + mR2 * Math.cos(ang), cy + mR2 * Math.sin(ang), eR, false);
+}
+
+// Metal nucleus
+drawNucleus(x1, cy, rNuc, pair.metal.nucleus, true, ionised);
+
+// --- NON-METAL ATOM / ANION (RIGHT) ---
+const nmRadii = pair.nonmetal.neutralShells.map((_, idx) => {
+if (idx === nonmetalValIndex) return shellRadii[idx] * nonmetalExpand;
+return shellRadii[idx];
+});
+
+nmRadii.forEach((r, idx) => {
+ctx.beginPath();
+ctx.arc(x2, cy, r, 0, Math.PI * 2);
+ctx.strokeStyle = idx === nonmetalValIndex ? (ionised ? '#0369a1' : '#64748b') : '#94a3b8';
+ctx.lineWidth = idx === nonmetalValIndex ? 1.65 : 1.25;
+if (idx === nonmetalValIndex && ionised) {
+ctx.setLineDash([6, 3]);
+}
+ctx.stroke();
+ctx.setLineDash([]);
+});
+
+// Inner shells of Non-metal
+for (let i = 0; i < 2; i++) {
+const ang = state.orbitAngle * 0.65 + i * Math.PI + 0.4;
+drawElectron(x2 + nmRadii[0] * Math.cos(ang), cy + nmRadii[0] * Math.sin(ang), eR, false);
+}
+if (nonmetalValIndex === 2) {
+// Cl shell 2 (8 electrons)
+for (let i = 0; i < 8; i++) {
+const ang = -state.orbitAngle * 0.4 + (i * Math.PI) / 4;
+drawElectron(x2 + nmRadii[1] * Math.cos(ang), cy + nmRadii[1] * Math.sin(ang), eR, false);
+}
+}
+
+// Non-metal valence shell (8 octet positions; some filled, some open slots)
+const valR_nm = nmRadii[nonmetalValIndex];
+const openSet = new Set(pair.nonmetal.openSlots);
+const slotCoords = [];
+for (let k = 0; k < 8; k++) {
+const ang = (k * Math.PI) / 4;
+const sx = x2 + valR_nm * Math.cos(ang);
+const sy = cy + valR_nm * Math.sin(ang);
+if (openSet.has(k)) {
+slotCoords.push({ k, x: sx, y: sy });
+if (!ionised) {
+drawOpenSlot(sx, sy, valER, 1);
+}
+} else {
+drawElectron(sx, sy, eR, false);
+}
+}
+
+// Non-metal nucleus
+drawNucleus(x2, cy, rNuc, pair.nonmetal.nucleus, false, ionised);
+
+// --- VALENCE ELECTRON(S) & TRANSFER ANIMATION ---
+const valAngles = pair.metal.valenceAngles;
+const flightT = step === 0 ? 0 : step === 1 ? easeInOut(clamp((t - 0.14) / 0.64, 0, 1)) : 1;
+
+valAngles.forEach((ang, idx) => {
+const startPos = {
+x: x1 + mR3 * Math.cos(ang),
+y: cy + mR3 * Math.sin(ang)
+};
+const endPos = slotCoords[idx];
+const midX = (startPos.x + endPos.x) / 2;
+const arcLift = valAngles.length === 1
+? -Math.min(72, canvasH * 0.24)
+: (idx === 0 ? -Math.min(58, canvasH * 0.19) : Math.min(58, canvasH * 0.19));
+const ctrl = { x: midX, y: (startPos.y + endPos.y) / 2 + arcLift };
+
+// Draw transfer trajectory guide during Step 2 (and faint preview arrow in Step 1? No, clean in Step 2!)
+if (step === 1) {
+const guideAlpha = t >= 0.78 ? 0.45 : 0.85;
+ctx.save();
+ctx.globalAlpha = globalAlpha * guideAlpha;
+ctx.beginPath();
+ctx.moveTo(startPos.x, startPos.y);
+ctx.quadraticCurveTo(ctrl.x, ctrl.y, endPos.x, endPos.y);
+ctx.strokeStyle = '#b45309';
+ctx.lineWidth = 1.8;
+ctx.setLineDash([5, 4]);
+ctx.stroke();
+ctx.setLineDash([]);
+
+// Arrowhead near target slot
+const tip = quadBezier(startPos, ctrl, endPos, 0.91);
+const pre = quadBezier(startPos, ctrl, endPos, 0.82);
+const arrowAng = Math.atan2(tip.y - pre.y, tip.x - pre.x);
+drawArrowHead(tip.x, tip.y, arrowAng, 7.5, '#b45309', guideAlpha);
+ctx.restore();
+}
+
+// Electron position & style
+let ePos;
+if (step === 0) {
+ePos = startPos;
+} else if (step === 1) {
+ePos = quadBezier(startPos, ctrl, endPos, flightT);
+} else {
+ePos = endPos;
+}
+
+const keepHighlighted = step === 0 || (step === 1 && t < 0.96);
+if (keepHighlighted) {
+drawElectron(ePos.x, ePos.y, valER, true);
+} else {
+// Settled into octet in Step 2 end / Step 3
+drawElectron(ePos.x, ePos.y, eR + 0.6, false);
+if (step === 1) {
+// Subtle completion ring around newly filled slot
+ctx.save();
+ctx.beginPath();
+ctx.arc(ePos.x, ePos.y, valER + 3, 0, Math.PI * 2);
+ctx.strokeStyle = '#047857';
+ctx.lineWidth = 1.5;
+ctx.stroke();
+ctx.restore();
+}
+}
+
+// Helpful callout tag for Step 1 (Valence e- and Open slot)
+if (step === 0 && idx === 0 && canvasW >= 420) {
+drawRoundedPill(
+startPos.x + (valAngles.length === 1 ? 0 : -4),
+startPos.y - 19,
+valAngles.length === 1 ? '1 valence e\u2212' : '2 valence e\u2212',
+{
+font: '600 10.5px "DM Sans", sans-serif',
+bg: '#fffbeb',
+border: '#b45309',
+color: '#78350f',
+height: 19,
+padX: 7
+}
+);
+drawRoundedPill(
+endPos.x,
+endPos.y - 19,
+valAngles.length === 1 ? 'Open slot' : '2 open slots',
+{
+font: '600 10.5px "DM Sans", sans-serif',
+bg: '#ffffff',
+border: '#0369a1',
+color: '#075985',
+height: 19,
+padX: 7,
+dashed: true
+}
+);
+}
+});
+
+// Step 2 flight label
+if (step === 1 && canvasW >= 380) {
+const transferBadgeY = pair.transferCount === 1
+? cy - Math.min(54, canvasH * 0.17)
+: cy;
+const badgeText = ionised
+? `Octet complete`
+: `${pair.transferCount} e\u2212 transferred`;
+drawRoundedPill(cx, transferBadgeY, badgeText, {
+font: '600 11px "IBM Plex Mono", monospace',
+bg: ionised ? '#ecfdf5' : '#fffbeb',
+border: ionised ? '#047857' : '#b45309',
+color: ionised ? '#047857' : '#78350f',
+height: 21,
+padX: 8
+});
+}
+
+// --- STEP 3: ELECTROSTATIC ATTRACTION LINES ---
+if (step === 2) {
+const attractAlpha = easeInOut(clamp((t - 0.35) / 0.45, 0, 1));
+if (attractAlpha > 0.02) {
+const leftEdge = x1 + L.metalOuterR + 4;
+const rightEdge = x2 - L.nonmetalOuterR - 4;
+if (rightEdge > leftEdge + 12) {
+ctx.save();
+ctx.globalAlpha = globalAlpha * attractAlpha;
+const offsets = [-14, 0, 14];
+offsets.forEach((dy) => {
+ctx.beginPath();
+ctx.moveTo(leftEdge, cy + dy);
+ctx.lineTo(rightEdge, cy + dy);
+ctx.strokeStyle = '#b45309';
+ctx.lineWidth = dy === 0 ? 2 : 1.35;
+ctx.setLineDash([4, 3]);
+ctx.stroke();
+ctx.setLineDash([]);
+
+if (dy === 0) {
+drawArrowHead(leftEdge + 2, cy, Math.PI, 6.5, '#b45309', attractAlpha);
+drawArrowHead(rightEdge - 2, cy, 0, 6.5, '#b45309', attractAlpha);
+}
+});
+
+// Caption above & below attraction zone
+drawRoundedPill(cx, cy - L.nonmetalOuterR - 2, 'Electrostatic attraction (+ / \u2212)', {
+font: '600 11px "DM Sans", sans-serif',
+bg: '#fffbeb',
+border: '#b45309',
+color: '#78350f',
+height: 21,
+padX: 9
+});
+
+// Outward subtle attraction hints foreshadowing 3D lattice
+if (canvasW >= 460) {
+const hintAlpha = attractAlpha * 0.72;
+ctx.globalAlpha = globalAlpha * hintAlpha;
+const leftHintX = x1 - L.metalOuterR - 10;
+const rightHintX = x2 + L.nonmetalOuterR + 10;
+ctx.strokeStyle = '#64748b';
+ctx.lineWidth = 1.3;
+ctx.setLineDash([3, 3]);
+ctx.beginPath();
+ctx.moveTo(leftHintX, cy);
+ctx.lineTo(leftHintX - 22, cy);
+ctx.moveTo(rightHintX, cy);
+ctx.lineTo(rightHintX + 22, cy);
+ctx.stroke();
+ctx.setLineDash([]);
+drawArrowHead(leftHintX - 24, cy, Math.PI, 5.5, '#64748b', hintAlpha);
+drawArrowHead(rightHintX + 24, cy, 0, 5.5, '#64785b', hintAlpha);
+}
+ctx.restore();
+}
+}
+}
+
+// --- TOP CHARGE BADGES & BOTTOM SHELL READOUTS ---
+const topBadgeY = 19;
+const botLabelY = canvasH - 14;
+
+// Metal top pill
+drawRoundedPill(
+x1,
+topBadgeY,
+ionised
+? `${pair.metal.ionSymbol} ${pair.metal.ionChargeNum}`
+: `${pair.metal.symbol} (0)`,
+ionised
+? { bg: '#fee2e2', border: '#c93336', color: '#991b1b', font: '700 12px "IBM Plex Mono", monospace', height: 23 }
+: { bg: '#ffffff', border: '#cbd5e1', color: '#374151', font: '600 12px "IBM Plex Mono", monospace', height: 23 }
+);
+
+// Non-metal top pill
+drawRoundedPill(
+x2,
+topBadgeY,
+ionised
+? `${pair.nonmetal.ionSymbol} ${pair.nonmetal.ionChargeNum}`
+: `${pair.nonmetal.symbol} (0)`,
+ionised
+? { bg: '#e0f2fe', border: '#0369a1', color: '#075985', font: '700 12px "IBM Plex Mono", monospace', height: 23, dashed: true }
+: { bg: '#ffffff', border: '#cbd5e1', color: '#374151', font: '600 12px "IBM Plex Mono", monospace', height: 23 }
+);
+
+// Bottom shell configuration readouts
+ctx.font = '600 11.5px "IBM Plex Mono", ui-monospace, monospace';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillStyle = '#374151';
+
+const metalBotText = ionised
+? `(${pair.metal.ionShells.join(',')}) \u00b7 Cation`
+: `(${pair.metal.neutralShells.join(',')}) \u00b7 Neutral`;
+const nonmetalBotText = ionised
+? `(${pair.nonmetal.ionShells.join(',')}) \u00b7 Anion`
+: `(${pair.nonmetal.neutralShells.join(',')}) \u00b7 Neutral`;
+
+ctx.fillText(metalBotText, x1, botLabelY);
+ctx.fillText(nonmetalBotText, x2, botLabelY);
+
+ctx.restore();
+}
+
+// Draw 3D Ionic Lattice (Step 4)
+function drawLatticeStage(pair, t) {
+const cx = canvasW / 2;
+const cy = canvasH / 2 + 2;
+
+// Smooth zoom out & Bohr -> 3D crossfade
+const morphT = easeOutCubic(clamp(t / 0.45, 0, 1));
+if (t < 0.35) {
+drawBohrStage(pair, 2, 1, 1 - clamp(t / 0.35, 0, 1));
+}
+
+const latticeFade = easeOutCubic(clamp(t / 0.25, 0, 1));
+if (latticeFade <= 0.01) return;
+
+const baseSpacing = Math.min(canvasW, canvasH) * 0.215;
+const zoomScale = lerp(1.65, 1.0, morphT);
+const spacing = baseSpacing * zoomScale;
+const focal = 540;
+
+// Smoothly pan from pair midpoint (+0.5, 0, 0) to lattice centre (0, 0, 0)
+const panX = lerp(-0.5, 0, morphT) * spacing;
+
+const cosY = Math.cos(state.yaw);
+const sinY = Math.sin(state.yaw);
+const cosP = Math.cos(state.pitch);
+const sinP = Math.sin(state.pitch);
+
+function project(ix, iy, iz) {
+const x = ix * spacing + panX;
+const y = iy * spacing;
+const z = iz * spacing;
+
+const x1 = x * cosY + z * sinY;
+const z1 = -x * sinY + z * cosY;
+const y2 = y * cosP - z1 * sinP;
+const z2 = y * sinP + z1 * cosP;
+
+const pScale = focal / (focal + z2);
+return {
+sx: cx + x1 * pScale,
+sy: cy + y2 * pScale,
+z: z2,
+pScale
+};
+}
+
+// Build 3x3x3 nodes
+const nodes = new Map();
+const renderItems = [];
+
+for (let i = -1; i <= 1; i++) {
+for (let j = -1; j <= 1; j++) {
+for (let k = -1; k <= 1; k++) {
+const dist = Math.abs(i) + Math.abs(j) + Math.abs(k);
+// Central pair (0,0,0) and (1,0,0) appear immediately, outer ions scale in nicely
+const isSeedPair = (i === 0 && j === 0 && k === 0) || (i === 1 && j === 0 && k === 0);
+const appearStart = isSeedPair ? 0 : 0.14 + (dist - 1) * 0.11;
+const appearAlpha = isSeedPair ? 1 : easeOutCubic(clamp((t - appearStart) / 0.35, 0, 1));
+if (appearAlpha <= 0.01) continue;
+
+const isCation = ((i + j + k) % 2 === 0);
+const isFocusNode = (i === 0 && j === 0 && k === 0) || (dist === 1);
+const proj = project(i, j, k);
+
+const node = {
+i, j, k, dist, isCation, isFocusNode, appearAlpha, proj
+};
+nodes.set(`${i},${j},${k}`, node);
+
+renderItems.push({
+type: 'ion',
+z: proj.z,
+node
+});
+}
+}
+}
+
+// Build nearest-neighbour electrostatic attraction bonds
+const dirs = [
+[1, 0, 0],
+[0, 1, 0],
+[0, 0, 1]
+];
+nodes.forEach((a) => {
+dirs.forEach(([dx, dy, dz]) => {
+const b = nodes.get(`${a.i + dx},${a.j + dy},${a.k + dz}`);
+if (!b) return;
+const isCentreBond =
+(a.i === 0 && a.j === 0 && a.k === 0) ||
+(b.i === 0 && b.j === 0 && b.k === 0);
+
+const bondAlpha = Math.min(a.appearAlpha, b.appearAlpha);
+if (bondAlpha <= 0.02) return;
+
+renderItems.push({
+type: 'bond',
+z: (a.proj.z + b.proj.z) / 2 + 1.5, // slightly behind spheres at same depth
+a,
+b,
+isCentreBond,
+bondAlpha
+});
+});
+});
+
+// Sort back-to-front (largest z first)
+renderItems.sort((u, v) => v.z - u.z);
+
+const baseAnionR = clamp(Math.min(canvasW, canvasH) * 0.072, 14, 23) * lerp(1.15, 1.0, morphT);
+const baseCationR = baseAnionR * pair.metal.latticeRadiusRatio;
+
+ctx.save();
+ctx.globalAlpha = latticeFade;
+
+renderItems.forEach((item) => {
+if (item.type === 'bond') {
+const { a, b, isCentreBond, bondAlpha } = item;
+let alpha = bondAlpha * 0.45;
+let stroke = '#64748b';
+let width = 1.4;
+let dashed = true;
+
+if (state.highlightNeighbours) {
+if (isCentreBond) {
+alpha = bondAlpha * 0.96;
+stroke = '#b45309';
+width = 2.6;
+dashed = true;
+} else {
+alpha = bondAlpha * 0.1;
+stroke = '#94a3b8';
+width = 1.0;
+}
+}
+
+ctx.save();
+ctx.globalAlpha = latticeFade * alpha;
+ctx.beginPath();
+ctx.moveTo(a.proj.sx, a.proj.sy);
+ctx.lineTo(b.proj.sx, b.proj.sy);
+ctx.strokeStyle = stroke;
+ctx.lineWidth = width;
+if (dashed) ctx.setLineDash([4, 3]);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.restore();
+} else {
+const { node } = item;
+const { sx, sy, pScale, z } = node.proj;
+const rawR = node.isCation ? baseCationR : baseAnionR;
+const scalePop = node.appearAlpha;
+const r = rawR * pScale * scalePop;
+if (r < 2) return;
+
+let dimAlpha = node.appearAlpha;
+if (state.highlightNeighbours && !node.isFocusNode) {
+dimAlpha *= 0.24;
+}
+
+ctx.save();
+ctx.globalAlpha = latticeFade * dimAlpha;
+
+// 3D sphere radial gradient
+const grad = ctx.createRadialGradient(
+sx - r * 0.32, sy - r * 0.32, r * 0.12,
+sx, sy, r
+);
+
+if (node.isCation) {
+grad.addColorStop(0, '#fecaca');
+grad.addColorStop(0.42, '#c93336');
+grad.addColorStop(1, '#7f1d1d');
+} else {
+grad.addColorStop(0, '#e0f2fe');
+grad.addColorStop(0.45, '#0284c7');
+grad.addColorStop(1, '#0c4a6e');
+}
+
+ctx.beginPath();
+ctx.arc(sx, sy, r, 0, Math.PI * 2);
+ctx.fillStyle = grad;
+ctx.fill();
+
+ctx.lineWidth = node.isCation ? 1.4 : 1.5;
+ctx.strokeStyle = node.isCation ? '#7f1d1d' : '#082f49';
+if (!node.isCation && (z < spacing * 0.4 || state.highlightNeighbours && node.isFocusNode)) {
+ctx.setLineDash([4, 2.5]);
+}
+ctx.stroke();
+ctx.setLineDash([]);
+
+// Highlight ring on central ion when "Highlight 6 Neighbours" is ON
+if (state.highlightNeighbours && node.i === 0 && node.j === 0 && node.k === 0) {
+ctx.beginPath();
+ctx.arc(sx, sy, r + 4, 0, Math.PI * 2);
+ctx.strokeStyle = '#b45309';
+ctx.lineWidth = 2;
+ctx.stroke();
+}
+
+// Text label inside sphere (never rely on colour alone)
+const showFullFormula =
+(state.highlightNeighbours && node.isFocusNode) ||
+(!state.highlightNeighbours && z < spacing * 0.45);
+const label = showFullFormula
+? (node.isCation ? pair.metal.latticeLabel : pair.nonmetal.latticeLabel)
+: (node.isCation ? pair.metal.ionChargeSign : pair.nonmetal.ionChargeSign);
+
+const fontSize = clamp(r * (label.length > 2 ? 0.56 : 0.72), 8, 13);
+ctx.font = `700 ${fontSize}px "IBM Plex Mono", ui-monospace, monospace`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillStyle = '#ffffff';
+ctx.fillText(label, sx, sy + 0.5);
+
+ctx.restore();
+}
+});
+
+// Top & bottom lattice callouts
+if (t > 0.4) {
+const capAlpha = easeInOut(clamp((t - 0.4) / 0.35, 0, 1));
+ctx.save();
+ctx.globalAlpha = capAlpha;
+const topText = state.highlightNeighbours
+? `1 central ${pair.metal.ionSymbol} surrounded by 6 neighbouring ${pair.nonmetal.ionSymbol} ions`
+: `Repeating 3D ${pair.compound} ionic lattice (1:1 alternating ions)`;
+drawRoundedPill(cx, 19, topText, {
+font: '600 11px "DM Sans", sans-serif',
+bg: state.highlightNeighbours ? '#fffbeb' : '#ffffff',
+border: state.highlightNeighbours ? '#b45309' : '#cbd5e1',
+color: state.highlightNeighbours ? '#78350f' : '#0f172a',
+height: 22,
+padX: 10
+});
+ctx.restore();
+}
+
+ctx.restore();
+}
+
+// Main draw entry point
+function draw() {
+ctx.clearRect(0, 0, canvasW, canvasH);
+
+// Crisp subtle canvas background
+ctx.fillStyle = '#f8fafc';
+ctx.fillRect(0, 0, canvasW, canvasH);
+
+const pair = PAIRS[state.pairKey];
+if (state.step < 3) {
+drawBohrStage(pair, state.step, state.stepProgress, 1);
+} else {
+drawLatticeStage(pair, state.stepProgress);
+}
+}
+
+// Canvas resize handling
+function resizeCanvas() {
+const rect = canvas.parentElement.getBoundingClientRect();
+if (rect.width <= 0 || rect.height <= 0) return;
+dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvasW = rect.width;
+canvasH = rect.height;
+canvas.width = Math.round(canvasW * dpr);
+canvas.height = Math.round(canvasH * dpr);
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+draw();
+}
+
+if (typeof ResizeObserver !== 'undefined') {
+const ro = new ResizeObserver(() => resizeCanvas());
+ro.observe(canvas.parentElement);
+} else {
+window.addEventListener('resize', resizeCanvas);
+}
+
+// Animation loop
+let lastTime = performance.now();
+function tick(now) {
+const dt = Math.min((now - lastTime) / 1000, 0.05);
+lastTime = now;
+
+let needsUI = false;
+const prevIonised = isIonisedNow();
+const prevInFlight = isTransferInFlight();
+
+if (!state.reducedMotion && (state.isSequencePlaying || state.isSingleStepAnimating)) {
+state.orbitAngle += dt * 0.38;
+}
+
+if (state.isSequencePlaying) {
+const dur = STEP_DURATIONS[state.step];
+state.stepProgress += dt / dur;
+
+if (state.stepProgress >= 1) {
+if (state.step < 3) {
+state.step += 1;
+state.stepProgress = 0;
+state.visitedSteps.add(state.step);
+needsUI = true;
+} else {
+state.stepProgress = 1;
+if (!state.dragging && !state.reducedMotion) {
+state.yaw += dt * 0.24;
+}
+}
+}
+} else if (state.isSingleStepAnimating) {
+const dur = state.step === 1 ? 2.4 : state.step === 2 ? 1.8 : 1.7;
+state.stepProgress += dt / dur;
+if (state.stepProgress >= 1) {
+state.stepProgress = 1;
+state.isSingleStepAnimating = false;
+needsUI = true;
+}
+}
+
+if (prevIonised !== isIonisedNow() || prevInFlight !== isTransferInFlight()) {
+needsUI = true;
+}
+
+if (needsUI) updateUI();
+draw();
+requestAnimationFrame(tick);
+}
+
+// Control handlers
+function selectStep(stepIdx) {
+state.step = stepIdx;
+state.visitedSteps.add(stepIdx);
+state.isSequencePlaying = false;
+
+if (stepIdx === 0) {
+state.stepProgress = 0;
+state.isSingleStepAnimating = false;
+} else if (state.reducedMotion) {
+state.stepProgress = 1;
+state.isSingleStepAnimating = false;
+} else {
+state.stepProgress = 0;
+state.isSingleStepAnimating = true;
+}
+
+updateUI();
+draw();
+announce(`Selected ${STEP_TITLES[stepIdx]}`);
+}
+
+function selectPair(pairKey) {
+if (state.pairKey === pairKey) return;
+state.pairKey = pairKey;
+state.visitedPairs.add(pairKey);
+
+if (state.step > 0 && !state.reducedMotion) {
+state.stepProgress = 0;
+state.isSingleStepAnimating = !state.isSequencePlaying;
+} else if (state.step > 0 && state.reducedMotion) {
+state.stepProgress = 1;
+}
+
+updateUI();
+draw();
+announce(`Switched ionic pair to ${PAIRS[pairKey].metal.symbol} plus ${PAIRS[pairKey].nonmetal.symbol}`);
+}
+
+function togglePlay() {
+const animating = state.isSequencePlaying || state.isSingleStepAnimating;
+if (animating) {
+state.isSequencePlaying = false;
+state.isSingleStepAnimating = false;
+} else {
+if (state.reducedMotion) {
+// In reduced motion, clicking Play advances cleanly step by step
+if (state.step < 3) {
+state.step += 1;
+state.stepProgress = 1;
+state.visitedSteps.add(state.step);
+} else {
+state.step = 0;
+state.stepProgress = 0;
+}
+} else {
+state.isSingleStepAnimating = false;
+state.isSequencePlaying = true;
+if (state.step < 3 && state.stepProgress >= 0.99) {
+state.step += 1;
+state.stepProgress = 0;
+state.visitedSteps.add(state.step);
+}
+}
+}
+updateUI();
+draw();
+}
+
+function resetSim() {
+state.step = 0;
+state.stepProgress = 0;
+state.isSequencePlaying = false;
+state.isSingleStepAnimating = false;
+state.orbitAngle = 0;
+state.yaw = 0.56;
+state.pitch = 0.34;
+state.highlightNeighbours = false;
+updateUI();
+draw();
+announce('Simulation reset to Step 1: Neutral Atoms.');
+}
+
+function logCompletion() {
+const testedBoth = state.visitedPairs.has('nacl') && state.visitedPairs.has('mgo');
+const activePair = PAIRS[state.pairKey];
+let summary;
+
+if (testedBoth) {
+summary = 'Explored electron transfer and 3D ionic lattices for both Na+Cl (1 e\u2212, Na\u207a/Cl\u207b) and Mg+O (2 e\u2212, Mg\u00b2\u207a/O\u00b2\u207b).';
+} else if (state.pairKey === 'nacl') {
+summary = 'Observed Na (2,8,1) transfer 1 valence electron to Cl (2,8,7), forming Na\u207a (2,8) and Cl\u207b (2,8,8) ions in a 3D NaCl lattice.';
+} else {
+summary = `Observed ${activePair.metal.symbol} (${activePair.metal.neutralShells.join(',')}) transfer ${activePair.transferCount} valence electrons to ${activePair.nonmetal.symbol} (${activePair.nonmetal.neutralShells.join(',')}), forming a 3D ${activePair.compound} lattice.`;
+}
+
+state.hasLogged = true;
+loggedBadge.classList.add('visible');
+completeBtn.querySelector('span').textContent = 'Update Logged Observation';
+
+try {
+if (window.parent && window.parent !== window) {
+window.parent.postMessage({
+type: 'sim-complete',
+activityId: 'l6-sim-ionic-transfer',
+summary
+}, '*');
+} else {
+window.parent?.postMessage({
+type: 'sim-complete',
+activityId: 'l6-sim-ionic-transfer',
+summary
+}, '*');
+}
+} catch (err) {
+// Graceful no-op if parent origin restricts messaging
+}
+
+announce('Observation logged and activity marked complete.');
+}
+
+function announce(msg) {
+liveAnnouncer.textContent = msg;
+}
+
+// Event listeners
+stepBtns.forEach((btn) => {
+btn.addEventListener('click', () => {
+selectStep(Number(btn.dataset.step));
+});
+});
+
+pairNaclBtn.addEventListener('click', () => selectPair('nacl'));
+pairMgoBtn.addEventListener('click', () => selectPair('mgo'));
+playBtn.addEventListener('click', togglePlay);
+resetBtn.addEventListener('click', resetSim);
+
+neighboursBtn.addEventListener('click', () => {
+state.highlightNeighbours = !state.highlightNeighbours;
+updateUI();
+draw();
+announce(state.highlightNeighbours
+? 'Highlighting 1 central ion and its 6 neighbouring ions.'
+: 'Showing full 3D ionic lattice.');
+});
+
+completeBtn.addEventListener('click', logCompletion);
+
+// Interactive pointer drag to rotate 3D lattice in Step 4
+canvas.addEventListener('pointerdown', (e) => {
+if (state.step !== 3) return;
+state.dragging = true;
+state.lastPointerX = e.clientX;
+state.lastPointerY = e.clientY;
+if (canvas.setPointerCapture) {
+canvas.setPointerCapture(e.pointerId);
+}
+});
+
+canvas.addEventListener('pointermove', (e) => {
+if (!state.dragging || state.step !== 3) return;
+const dx = e.clientX - state.lastPointerX;
+const dy = e.clientY - state.lastPointerY;
+state.lastPointerX = e.clientX;
+state.lastPointerY = e.clientY;
+state.yaw += dx * 0.01;
+state.pitch = clamp(state.pitch + dy * 0.01, -1.25, 1.25);
+draw();
+});
+
+function endDrag(e) {
+if (!state.dragging) return;
+state.dragging = false;
+if (canvas.releasePointerCapture && e.pointerId !== undefined) {
+try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+}
+}
+
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// Initialize
+resizeCanvas();
+updateUI();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

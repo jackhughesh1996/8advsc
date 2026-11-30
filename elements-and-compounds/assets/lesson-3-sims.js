@@ -1356,7 +1356,15 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
                 <text x="${left - 7}" y="${y + 4}" text-anchor="end" class="abundance-axis-text">${label}</text>`;
             })
             .join('')
-        : [[-2, '10⁻²'], [0, '1'], [2, '10²'], [4, '10⁴'], [6, '10⁶'], [8, '10⁸'], [10, '10¹⁰']]
+        : [
+            [-2, '10<tspan baseline-shift="super" font-size="72%">−2</tspan>'],
+            [0, '1'],
+            [2, '10<tspan baseline-shift="super" font-size="72%">2</tspan>'],
+            [4, '10<tspan baseline-shift="super" font-size="72%">4</tspan>'],
+            [6, '10<tspan baseline-shift="super" font-size="72%">6</tspan>'],
+            [8, '10<tspan baseline-shift="super" font-size="72%">8</tspan>'],
+            [10, '10<tspan baseline-shift="super" font-size="72%">10</tspan>'],
+          ]
             .map(
               ([exp, label]) => `<line x1="${left}" y1="${baseline - ((exp + 3) / 14) * (baseline - top)}" x2="${right}" y2="${baseline - ((exp + 3) / 14) * (baseline - top)}" class="abundance-gridline" />
                 <text x="${left - 7}" y="${baseline - ((exp + 3) / 14) * (baseline - top) + 4}" text-anchor="end" class="abundance-axis-text">${label}</text>`
@@ -1694,7 +1702,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
 
   const CASES = {
     he4: {
-      name: 'Helium-4 (⁴He)',
+      name: 'Helium-4 (<sup>4</sup>He)',
       Z: 2,
       N: 2,
       stable: true,
@@ -1704,7 +1712,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
       desc: 'Small and perfectly balanced (2 protons, 2 neutrons). Every nucleon touches its neighbours, so the short-range strong force easily beats proton repulsion.',
     },
     c12: {
-      name: 'Carbon-12 (¹²C)',
+      name: 'Carbon-12 (<sup>12</sup>C)',
       Z: 6,
       N: 6,
       stable: true,
@@ -1714,7 +1722,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
       desc: 'Equal protons and neutrons (6p, 6n) keep the nucleus compact and well inside the reach of the strong nuclear force.',
     },
     c14: {
-      name: 'Carbon-14 (¹⁴C) — Too Many Neutrons',
+      name: 'Carbon-14 (<sup>14</sup>C) — Too Many Neutrons',
       Z: 6,
       N: 8,
       stable: false,
@@ -1725,7 +1733,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
       desc: 'Adding extra neutrons throws off the balance! Too many neutrons makes the nucleus unstable, so one neutron turns into a proton (decaying into stable Nitrogen-14).',
     },
     o14: {
-      name: 'Oxygen-14 (¹⁴O) — Too Few Neutrons',
+      name: 'Oxygen-14 (<sup>14</sup>O) — Too Few Neutrons',
       Z: 8,
       N: 6,
       stable: false,
@@ -1736,7 +1744,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
       desc: 'With 8 protons packed together and only 6 neutrons to space them out, proton–proton repulsion overwhelms the strong force and the nucleus quickly decays.',
     },
     fe56: {
-      name: 'Iron-56 (⁵⁶Fe)',
+      name: 'Iron-56 (<sup>56</sup>Fe)',
       Z: 26,
       N: 30,
       stable: true,
@@ -1746,7 +1754,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
       desc: 'Medium-heavy nuclei need slightly MORE neutrons than protons (30n vs 26p) to add strong-force glue without adding positive charge. Iron-56 is one of the tightest nuclei known.',
     },
     u238: {
-      name: 'Uranium-238 (²³⁸U) — Too Many Nucleons',
+      name: 'Uranium-238 (<sup>238</sup>U) — Too Many Nucleons',
       Z: 92,
       N: 146,
       stable: false,
@@ -1775,7 +1783,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
       statusPill.classList.toggle('is-stable', item.stable);
       statusPill.classList.toggle('is-unstable', !item.stable);
     }
-    if (titleEl) titleEl.textContent = item.name;
+    if (titleEl) titleEl.innerHTML = item.name;
     if (countsEl) {
       countsEl.textContent = `Protons: ${item.Z}  ·  Neutrons: ${item.N}  ·  Total nucleons: ${item.Z + item.N}`;
     }
@@ -1913,15 +1921,15 @@ export function initEarthCrustComparison(container, lessonId, totalActivities, c
     { el: 'Hydrogen (H)', universe: 73.8, crust: 0.14, role: 'Light gas — escaped weak Earth gravity' },
     { el: 'Helium (He)', universe: 24.9, crust: 0.0, role: 'Unreactive light gas — drifted into space' },
     { el: 'Oxygen (O)', universe: 0.8, crust: 46.1, role: 'Locked into solid silicate rocks & minerals' },
-    { el: 'Silicon (Si)', universe: 0.07, crust: 28.2, role: 'Backbone of crust rocks & sand (SiO₂)' },
-    { el: 'Aluminium (Al)', universe: 0.006, crust: 8.2, role: 'Common metal locked inside clay & feldspar' },
+    { el: 'Silicon (Si)', universe: 0.07, crust: 28.2, role: 'Backbone of crust rocks &amp; sand (SiO<sub>2</sub>)' },
+    { el: 'Aluminium (Al)', universe: 0.006, crust: 8.2, role: 'Common metal locked inside clay &amp; feldspar' },
     { el: 'Iron (Fe)', universe: 0.11, crust: 5.6, role: 'Dense metal — most sank to Earth’s core!' },
     { el: 'Ca, Na, Mg, K', universe: 0.02, crust: 10.9, role: 'Rock-forming metals concentrated in crust' },
     { el: 'Carbon (C)', universe: 0.3, crust: 0.02, role: 'Essential for life, tiny share of rock mass' },
   ];
 
   const EXPLANATIONS = {
-    hhe: '<strong>1. Where did Hydrogen &amp; Helium go?</strong> Hydrogen and Helium are ultra-light gases. When the hot young Earth formed, its gravity was too weak to hold onto free H₂ and He gas—so they escaped into space (unlike massive gas giants like Jupiter).',
+    hhe: '<strong>1. Where did Hydrogen &amp; Helium go?</strong> Hydrogen and Helium are ultra-light gases. When the hot young Earth formed, its gravity was too weak to hold onto free H<sub>2</sub> and He gas—so they escaped into space (unlike massive gas giants like Jupiter).',
     osi: '<strong>2. Why are Oxygen &amp; Silicon almost 75% of Earth’s crust?</strong> Oxygen and Silicon—forged inside massive stars—bond strongly together into solid silicate minerals (like quartz and feldspar). Because those rocks do not boil away easily, they stayed behind to build Earth’s rocky crust.',
     fe: '<strong>3. Where did most of Earth’s Iron go?</strong> Iron actually makes up ~32% of the whole Earth! When young Earth was molten, dense Iron sank to the centre to form Earth’s metallic core, leaving ~5.6% behind in the crust.',
     rare: '<strong>4. Why are Gold &amp; Uranium still rare on Earth?</strong> Elements heavier than Iron can only form in rare neutron-capture events (supernovae and colliding neutron stars), and very heavy nuclei (Z &gt; 82) are unstable—so Earth inherited very little of them to begin with.',

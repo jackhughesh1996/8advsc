@@ -46,6 +46,16 @@
       overflow-x: hidden;
     }
 
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+
+    sup { top: -0.42em; }
+    sub { bottom: -0.22em; }
+
     button {
       font-family: inherit;
       cursor: pointer;
@@ -932,7 +942,7 @@
               <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
               <circle cx="8" cy="2" r="2" fill="currentColor"/>
             </svg>
-            <span id="btnValenceLabel">Highlight Valence e⁻</span>
+            <span id="btnValenceLabel">Highlight Valence e<sup>−</sup></span>
           </button>
 
           <button type="button" id="btnPlayPause" class="tool-btn" aria-pressed="true">
@@ -958,7 +968,7 @@
               <span id="badgeSymbol" class="nucleus-badge">Na</span>
               <div>
                 <div id="readoutName" class="element-full-name">Sodium</div>
-                <div id="readoutZ" class="element-sub">Atomic Number Z = 11 · 11 e⁻</div>
+                <div id="readoutZ" class="element-sub">Atomic Number Z = 11 · 11 e<sup>−</sup></div>
               </div>
             </div>
           </div>
@@ -967,7 +977,7 @@
             <div id="coordGroupCell" class="coord-cell active-axis">
               <span class="coord-k">Group (Column)</span>
               <span id="readoutGroup" class="coord-v">Group 1</span>
-              <span id="readoutValence" class="coord-sub">1 valence e⁻</span>
+              <span id="readoutValence" class="coord-sub">1 valence e<sup>−</sup></span>
             </div>
             <div id="coordPeriodCell" class="coord-cell">
               <span class="coord-k">Period (Row)</span>
@@ -1318,10 +1328,10 @@
         elHeroZ.textContent = `Z = ${el.z}`;
 
         if (state.highlightValence) {
-          elHeroFoot.textContent = `Outer shell (n = ${el.shells.length}) highlighted: ${valenceCount} valence e⁻`;
+          elHeroFoot.innerHTML = `Outer shell (n = ${el.shells.length}) highlighted: ${valenceCount} valence e<sup>−</sup>`;
           elHeroFoot.classList.add('valence-on');
         } else {
-          elHeroFoot.textContent = `${el.shells.length} occupied shell${el.shells.length > 1 ? 's' : ''} · ${valenceCount} outer e⁻`;
+          elHeroFoot.innerHTML = `${el.shells.length} occupied shell${el.shells.length > 1 ? 's' : ''} · ${valenceCount} outer e<sup>−</sup>`;
           elHeroFoot.classList.remove('valence-on');
         }
 
@@ -1413,10 +1423,10 @@
           items = ELEMENTS.filter(el => el.group === selected.group).sort((a, b) => a.period - b.period);
           elCompareTitle.textContent = `Group ${selected.group} (Column) Comparison`;
           if (selected.group === 18) {
-            elCompareRule.textContent = 'Full outer shell: 8 valence e⁻ (He has 2 in shell 1)';
+            elCompareRule.innerHTML = 'Full outer shell: 8 valence e<sup>−</sup> (He has 2 in shell 1)';
           } else {
             const v = selected.shells[selected.shells.length - 1];
-            elCompareRule.textContent = `Same outer count: ${v} valence e⁻ in every atom`;
+            elCompareRule.innerHTML = `Same outer count: ${v} valence e<sup>−</sup> in every atom`;
           }
         } else {
           items = ELEMENTS.filter(el => el.period === selected.period).sort((a, b) => a.group - b.group);
@@ -1454,7 +1464,7 @@
           const metric = document.createElement('div');
           metric.className = 'mini-metric';
           if (state.mode === 'group') {
-            metric.textContent = `${valence} val e⁻`;
+            metric.innerHTML = `${valence} val e<sup>−</sup>`;
           } else {
             metric.textContent = `${el.shells.length} ring${el.shells.length > 1 ? 's' : ''}`;
           }
@@ -1486,7 +1496,7 @@
         elReadoutZ.textContent = `Z = ${el.z} · ${el.z} electron${el.z > 1 ? 's' : ''}`;
 
         elReadoutGroup.textContent = `Group ${el.group}`;
-        elReadoutValence.textContent = `${valence} valence e⁻`;
+        elReadoutValence.innerHTML = `${valence} valence e<sup>−</sup>`;
         elReadoutPeriod.textContent = `Period ${el.period}`;
         elReadoutShellCount.textContent = `${shellCount} occupied shell${shellCount > 1 ? 's' : ''}`;
 
@@ -1517,10 +1527,10 @@
         } else {
           if (el.period === 1) {
             elInsightBox.innerHTML =
-              `<strong>Period 1 Pattern (H → He):</strong> Both atoms have exactly <strong>1 occupied electron shell</strong>, holding 1 e⁻ in H and 2 e⁻ in He.`;
+              `<strong>Period 1 Pattern (H → He):</strong> Both atoms have exactly <strong>1 occupied electron shell</strong>, holding 1 e<sup>−</sup> in H and 2 e<sup>−</sup> in He.`;
           } else if (el.period === 4) {
             elInsightBox.innerHTML =
-              `<strong>Period 4 Pattern (K → Kr):</strong> Every main-group atom uses <strong>4 occupied shells</strong>. Shell 3 holds 8 e⁻ in Groups 1–2 (K, Ca) and 18 e⁻ in Groups 13–18 (Ga–Kr) while shell 4 increases from 1 to 8.`;
+              `<strong>Period 4 Pattern (K → Kr):</strong> Every main-group atom uses <strong>4 occupied shells</strong>. Shell 3 holds 8 e<sup>−</sup> in Groups 1–2 (K, Ca) and 18 e<sup>−</sup> in Groups 13–18 (Ga–Kr) while shell 4 increases from 1 to 8.`;
           } else {
             const rowEls = ELEMENTS.filter(item => item.period === el.period);
             const first = rowEls[0].sym;
@@ -1540,7 +1550,7 @@
 
         btnValence.classList.toggle('valence-active', state.highlightValence);
         btnValence.setAttribute('aria-pressed', state.highlightValence ? 'true' : 'false');
-        btnValenceLabel.textContent = state.highlightValence ? 'Valence e⁻: ON' : 'Highlight Valence e⁻';
+        btnValenceLabel.innerHTML = state.highlightValence ? 'Valence e<sup>−</sup>: ON' : 'Highlight Valence e<sup>−</sup>';
 
         btnPlayPause.setAttribute('aria-pressed', state.isPlaying ? 'true' : 'false');
         btnPlayLabel.textContent = state.isPlaying ? 'Pause' : 'Play';

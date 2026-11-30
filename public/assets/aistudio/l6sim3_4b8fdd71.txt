@@ -1,0 +1,3095 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metallic Lattice &amp; Sea of Delocalised Electrons</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-tray: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #374151;
+      --text-muted: #475569;
+      --accent-primary: #c93336;
+      --accent-primary-hover: #ad2629;
+      --accent-success: #047857;
+      --accent-success-bg: #ecfdf5;
+      --accent-warning: #b45309;
+      --electron-blue: #1d4ed8;
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .sim-shell {
+      width: 100%;
+      height: 100vh;
+      min-height: 360px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Zone: 65% Animated Lattice Canvas */
+    .canvas-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .sim-title {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-heading);
+      background: var(--bg-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .canvas-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 200px;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .strike-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .strike-btn:hover {
+      background: var(--bg-tray);
+      border-color: var(--text-muted);
+    }
+
+    .strike-btn[hidden] {
+      display: none;
+    }
+
+    .control-tray {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 10px;
+      background: var(--bg-tray);
+      border-top: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-control {
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-control:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .btn-control[aria-pressed="false"]#btn-play {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+      justify-content: flex-end;
+    }
+
+    .slider-label {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-heading);
+      white-space: nowrap;
+    }
+
+    .slider-label output {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 124px;
+      max-width: 145px;
+      height: 40px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+      margin-top: -6px;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+    }
+
+    /* Right Zone: 35% Controls, Legend & Macro-Property Card */
+    .controls-card {
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      overflow-y: auto;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .block-label {
+      font-family: var(--font-heading);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .segmented-grid {
+      display: grid;
+      gap: 5px;
+    }
+
+    .segmented-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .segmented-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .seg-btn {
+      min-height: 40px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-tray);
+      color: var(--text-heading);
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .seg-btn:hover:not(.active) {
+      background: #e2e8f0;
+    }
+
+    .seg-btn.active {
+      background: var(--text-heading);
+      border-color: var(--text-heading);
+      color: #ffffff;
+    }
+
+    .seg-btn.mono-sub {
+      font-family: var(--font-body);
+    }
+
+    .legend-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 11.5px;
+      color: var(--text-body);
+      line-height: 1.3;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .swatch-cation {
+      width: 18px;
+      height: 18px;
+      font-size: 11px;
+      background: #92400e;
+      border: 1px solid #78350f;
+    }
+
+    .swatch-electron {
+      width: 15px;
+      height: 15px;
+      font-size: 9px;
+      background: var(--electron-blue);
+    }
+
+    .macro-block {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .macro-heading {
+      font-family: var(--font-heading);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.25;
+    }
+
+    .macro-text {
+      margin: 0;
+      font-size: 11.8px;
+      line-height: 1.38;
+      color: var(--text-body);
+    }
+
+    .ionic-contrast {
+      margin-top: 3px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      line-height: 1.32;
+      color: var(--text-body);
+    }
+
+    .ionic-contrast[hidden] {
+      display: none;
+    }
+
+    .ionic-contrast strong {
+      color: var(--accent-warning);
+    }
+
+    .ionic-svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .completion-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent-primary);
+      color: #ffffff;
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .completion-status {
+      min-height: 15px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.25;
+    }
+
+    .completion-status.logged {
+      color: var(--accent-success);
+    }
+
+    /* Accessible Focus Rings */
+    button:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--text-heading);
+      outline-offset: 2px;
+    }
+
+    /* Reduced Motion Preferences */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* Responsive Tablet / Mobile Adaptation down to 360px */
+    @media (max-width: 820px) {
+      .sim-shell {
+        height: auto;
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        padding: 8px;
+        gap: 10px;
+      }
+
+      .canvas-header {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+      }
+
+      .canvas-stage {
+        height: 245px;
+        flex: none;
+      }
+
+      .control-tray {
+        flex-wrap: wrap;
+        padding: 6px 10px;
+        gap: 6px 10px;
+      }
+
+      .slider-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      input[type="range"] {
+        flex: 1 1 auto;
+        max-width: none;
+        width: auto;
+      }
+
+      .controls-card {
+        overflow-y: visible;
+        padding: 12px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sim-shell">
+    <!-- Left Zone (65%): Animated Metallic Lattice Canvas -->
+    <section class="card canvas-card" aria-label="Metallic Lattice Visualisation">
+      <header class="canvas-header">
+        <h1 class="sim-title">Metallic Lattice &amp; Sea of Delocalised Electrons</h1>
+        <div class="status-pill" id="canvas-status-pill">Normal Lattice · Na⁺ (24 e⁻)</div>
+      </header>
+
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="sim-canvas" role="img" aria-label="Metallic crystal lattice showing positive metal cations vibrating in a regular grid surrounded by freely moving delocalised valence electrons."></canvas>
+        <button type="button" class="strike-btn" id="btn-strike" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          Strike Again
+        </button>
+      </div>
+
+      <div class="control-tray">
+        <div class="transport-group">
+          <button type="button" class="btn-control" id="btn-play" aria-pressed="true">
+            <svg id="icon-play-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+            <span id="label-play">Pause</span>
+          </button>
+          <button type="button" class="btn-control" id="btn-step" aria-label="Step simulation forward one static frame">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="5,4 15,12 5,20"/><rect x="17" y="4" width="3" height="16" rx="1"/>
+            </svg>
+            <span>Step</span>
+          </button>
+          <button type="button" class="btn-control" id="btn-reset">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div class="slider-group">
+          <label for="speed-slider" class="slider-label">
+            <span>Electron Speed:</span>
+            <output id="speed-output" for="speed-slider">100% (300 K)</output>
+          </label>
+          <input id="speed-slider" type="range" min="50" max="200" step="25" value="100">
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Zone (35%): Mode Selector, Legend, Macro-Property Link & Completion -->
+    <aside class="card controls-card" aria-label="Simulation Controls and Macro-Property Link">
+      <div class="control-block">
+        <span class="block-label" id="mode-label">Mode Selector</span>
+        <div class="segmented-grid cols-3" role="group" aria-labelledby="mode-label">
+          <button type="button" class="seg-btn active" data-mode="normal" aria-pressed="true">Normal<br>Lattice</button>
+          <button type="button" class="seg-btn" data-mode="voltage" aria-pressed="false">Apply<br>Voltage</button>
+          <button type="button" class="seg-btn" data-mode="hammer" aria-pressed="false">Hammer<br>Force</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <span class="block-label" id="valence-label">Valence Charge &amp; Electron Density</span>
+        <div class="segmented-grid cols-2" role="group" aria-labelledby="valence-label">
+          <button type="button" class="seg-btn active" data-valence="na" aria-pressed="true">Na⁺ (1e⁻ / atom)</button>
+          <button type="button" class="seg-btn" data-valence="mg" aria-pressed="false">Mg²⁺ (2e⁻ / atom)</button>
+        </div>
+      </div>
+
+      <div class="legend-block">
+        <span class="block-label">Particle Legend</span>
+        <div class="legend-row">
+          <span class="legend-item">
+            <span class="swatch swatch-cation" aria-hidden="true">+</span>
+            <span id="legend-cation-text">Na⁺ metal cation core</span>
+          </span>
+          <span class="legend-item">
+            <span class="swatch swatch-electron" aria-hidden="true">e⁻</span>
+            <span id="legend-electron-text">Delocalised e⁻ (24)</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="macro-block" aria-live="polite">
+        <div class="macro-heading" id="macro-title">Metallic Bond &amp; Delocalised Sea</div>
+        <p class="macro-text" id="macro-text">Positive Na⁺ ion cores vibrate in a fixed lattice while 1 delocalised electron per atom weaves freely. Mutual attraction to this shared sea holds the metal together.</p>
+        <div class="ionic-contrast" id="ionic-contrast" hidden>
+          <svg class="ionic-svg" width="54" height="32" viewBox="0 0 54 32" aria-hidden="true">
+            <circle cx="15" cy="8" r="6" fill="#c93336"/>
+            <text x="15" y="11" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">+</text>
+            <circle cx="31" cy="8" r="6" fill="#1d4ed8"/>
+            <text x="31" y="11" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">−</text>
+            <circle cx="15" cy="24" r="6" fill="#c93336"/>
+            <text x="15" y="27" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">+</text>
+            <circle cx="31" cy="24" r="6" fill="#1d4ed8"/>
+            <text x="31" y="27" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">−</text>
+            <path d="M41 9 L50 9 M47 6 L50 9 L47 12" stroke="#b45309" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M23 13 L23 19 M20.5 15 L23 12.5 L25.5 15 M20.5 17 L23 19.5 L25.5 17" stroke="#b45309" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          </svg>
+          <div><strong>Brittle ionic contrast:</strong> Shifting an ionic crystal 1 position aligns + with + and − with −, causing repulsion and shattering.</div>
+        </div>
+      </div>
+
+      <div class="completion-block">
+        <button type="button" class="btn-primary" id="btn-complete">Log Observation &amp; Complete</button>
+        <div class="completion-status" id="completion-status" role="status" aria-live="polite">
+          <span id="status-default-msg">Explore modes, then log your observation.</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- Constants & Model Parameters ---
+      const COLS = 6;
+      const ROWS = 4;
+      const CATION_COUNT = COLS * ROWS;
+      const HAMMER_DURATION = 1.45; // seconds from approach to settled +1 shift
+
+      const VALENCE_DATA = {
+        na: {
+          symbol: 'Na⁺',
+          electronsPerAtom: 1,
+          totalElectrons: 24,
+          vibrationScale: 1.0,
+          radiusScale: 1.0,
+          coreFillTop: '#d97706',
+          coreFillBottom: '#92400e',
+          coreStroke: '#78350f',
+          seaTint: 'rgba(14, 165, 233, 0.08)'
+        },
+        mg: {
+          symbol: 'Mg²⁺',
+          electronsPerAtom: 2,
+          totalElectrons: 48,
+          vibrationScale: 0.72,
+          radiusScale: 0.89,
+          coreFillTop: '#b45309',
+          coreFillBottom: '#78350f',
+          coreStroke: '#451a03',
+          seaTint: 'rgba(2, 132, 199, 0.14)'
+        }
+      };
+
+      const MACRO_COPY = {
+        normal: {
+          na: {
+            title: 'Metallic Bond & Delocalised Sea',
+            text: 'Positive Na⁺ ion cores vibrate in a fixed lattice while 1 delocalised electron per atom weaves freely. Attraction to this shared sea binds the crystal.'
+          },
+          mg: {
+            title: 'Stronger Bond with 2e⁻ per Atom',
+            text: 'Each Mg atom releases 2 delocalised electrons, doubling the electron sea density around Mg²⁺ cores. Stronger electrostatic pull reduces ion vibration and raises melting point.'
+          }
+        },
+        voltage: {
+          na: {
+            title: 'Electrical Conductivity (Voltage On)',
+            text: 'An electric field drives mobile delocalised electrons to drift coherently toward the positive (+) terminal while Na⁺ cations stay fixed, conducting electric current.'
+          },
+          mg: {
+            title: 'Higher Charge Carrier Density',
+            text: 'With twice as many delocalised valence electrons (2e⁻ per Mg²⁺) drifting coherently toward the positive (+) terminal, more charge flows across the lattice per second.'
+          }
+        },
+        hammer: {
+          na: {
+            title: 'Malleability: Layers Slide Without Breaking',
+            text: 'Hammer force slides the top Na⁺ row one position. Because the delocalised electron sea flows and cushions every cation, the metallic bond holds—so the metal behaves malleably.'
+          },
+          mg: {
+            title: 'Cushioned Shear in Mg²⁺ Lattice',
+            text: 'As force slides the top Mg²⁺ layer one position, the dense 2e⁻ electron sea continuously surrounds the displaced cations, preserving attraction so the metal bends rather than snaps.'
+          }
+        }
+      };
+
+      // --- Reduced Motion Detection ---
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let prefersReducedMotion = reducedMotionQuery.matches;
+
+      // --- Application State ---
+      const state = {
+        mode: 'normal',       // 'normal' | 'voltage' | 'hammer'
+        valence: 'na',        // 'na' | 'mg'
+        speedPct: 100,        // 50 .. 200
+        isPlaying: !prefersReducedMotion,
+        simTime: 0,
+        hammerElapsed: 0,     // 0 .. HAMMER_DURATION
+        hammerSettled: false,
+        visitedModes: new Set(['normal']),
+        visitedValences: new Set(['na']),
+        logged: false
+      };
+
+      // --- DOM Elements ---
+      const canvas = document.getElementById('sim-canvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('canvas-stage');
+      const statusPillEl = document.getElementById('canvas-status-pill');
+      const strikeBtn = document.getElementById('btn-strike');
+
+      const playBtn = document.getElementById('btn-play');
+      const playIconEl = document.getElementById('icon-play-pause');
+      const playLabelEl = document.getElementById('label-play');
+      const stepBtn = document.getElementById('btn-step');
+      const resetBtn = document.getElementById('btn-reset');
+      const speedSlider = document.getElementById('speed-slider');
+      const speedOutput = document.getElementById('speed-output');
+
+      const modeButtons = Array.from(document.querySelectorAll('[data-mode]'));
+      const valenceButtons = Array.from(document.querySelectorAll('[data-valence]'));
+      const legendCationEl = document.getElementById('legend-cation-text');
+      const legendElectronEl = document.getElementById('legend-electron-text');
+      const macroTitleEl = document.getElementById('macro-title');
+      const macroTextEl = document.getElementById('macro-text');
+      const ionicContrastEl = document.getElementById('ionic-contrast');
+
+      const completeBtn = document.getElementById('btn-complete');
+      const completionStatusEl = document.getElementById('completion-status');
+
+      // --- Particle Entities ---
+      const cations = [];
+      let electrons = [];
+
+      function initCations() {
+        cations.length = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const idx = r * COLS + c;
+            cations.push({
+              row: r,
+              col: c,
+              phaseX: (idx * 1.73) % (Math.PI * 2),
+              phaseY: (idx * 2.41 + 0.8) % (Math.PI * 2)
+            });
+          }
+        }
+      }
+
+      function createElectron(index, total) {
+        // Spread evenly across the lattice grid initially
+        const colsSpread = 8;
+        const rowsSpread = Math.ceil(total / colsSpread);
+        const ci = index % colsSpread;
+        const ri = Math.floor(index / colsSpread);
+        const gx = -0.3 + (ci + 0.5) * (5.6 / colsSpread) + ((index * 0.37) % 0.35 - 0.17);
+        const gy = -0.3 + (ri + 0.5) * (3.6 / rowsSpread) + ((index * 0.53) % 0.32 - 0.16);
+        const angle = (index * 2.39996) % (Math.PI * 2);
+
+        return {
+          gx,
+          gy,
+          vx: Math.cos(angle),
+          vy: Math.sin(angle),
+          angle,
+          speedFactor: 0.88 + ((index * 19) % 25) / 100,
+          seedA: (index * 1.37) % (Math.PI * 2),
+          seedB: (index * 2.19) % (Math.PI * 2),
+          trail: []
+        };
+      }
+
+      function syncElectronCount(targetCount) {
+        if (electrons.length === targetCount) return;
+        if (electrons.length < targetCount) {
+          const start = electrons.length;
+          for (let i = start; i < targetCount; i++) {
+            electrons.push(createElectron(i, targetCount));
+          }
+        } else {
+          electrons = electrons.slice(0, targetCount);
+        }
+      }
+
+      function resetElectrons() {
+        const count = VALENCE_DATA[state.valence].totalElectrons;
+        electrons = [];
+        for (let i = 0; i < count; i++) {
+          electrons.push(createElectron(i, count));
+        }
+      }
+
+      // --- Hammer Shear Curve ---
+      function getHammerProgress() {
+        if (state.mode !== 'hammer') return 0;
+        // Approach from 0 to 0.25s, slide from 0.25s to 1.25s, settle 1.25s..1.45s
+        const t = state.hammerElapsed;
+        if (t <= 0.25) return 0;
+        const raw = Math.min(1, (t - 0.25) / 1.0);
+        // Smooth ease-in-out cubic
+        return raw < 0.5
+          ? 4 * raw * raw * raw
+          : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+      }
+
+      function getHammerApproach() {
+        if (state.mode !== 'hammer') return 0;
+        const t = state.hammerElapsed;
+        if (t <= 0.25) return t / 0.25; // 0 -> 1 approaching strike
+        if (t <= 1.25) return 1;        // pushing layer
+        const retreat = Math.min(1, (t - 1.25) / 0.3);
+        return 1 - retreat * 0.35;      // settles slightly back
+      }
+
+      // --- Physics Step ---
+      function stepPhysics(dt) {
+        state.simTime += dt;
+        const speedMult = state.speedPct / 100;
+        const vInfo = VALENCE_DATA[state.valence];
+
+        if (state.mode === 'hammer' && state.hammerElapsed < HAMMER_DURATION) {
+          state.hammerElapsed = Math.min(HAMMER_DURATION, state.hammerElapsed + dt);
+          if (state.hammerElapsed >= HAMMER_DURATION && !state.hammerSettled) {
+            state.hammerSettled = true;
+            updateUI();
+          }
+        }
+
+        const shearOffset = getHammerProgress();
+        const isVoltage = state.mode === 'voltage';
+        const thermalBase = 1.28 * speedMult;
+        const driftVx = isVoltage ? 1.65 * speedMult : 0;
+
+        for (let i = 0; i < electrons.length; i++) {
+          const e = electrons[i];
+
+          // Smooth directional wandering
+          const steer =
+            Math.sin(state.simTime * 2.1 + e.seedA) * 1.9 +
+            Math.cos(state.simTime * 1.45 + e.seedB) * 1.4;
+          e.angle += steer * dt;
+
+          let vx = Math.cos(e.angle) * thermalBase * e.speedFactor + driftVx;
+          let vy = Math.sin(e.angle) * thermalBase * e.speedFactor;
+
+          // Gentle Pauli/core-exclusion steering around cation centres so e⁻ weave cleanly between ions
+          for (let k = 0; k < cations.length; k++) {
+            const cat = cations[k];
+            const cx = cat.col + (cat.row === 0 ? shearOffset : 0);
+            const cy = cat.row;
+            const dx = e.gx - cx;
+            const dy = e.gy - cy;
+            const d2 = dx * dx + dy * dy;
+            const minDist = 0.34;
+            if (d2 < minDist * minDist && d2 > 0.0001) {
+              const dist = Math.sqrt(d2);
+              const push = ((minDist - dist) / minDist) * 4.5;
+              vx += (dx / dist) * push;
+              vy += (dy / dist) * push;
+            }
+          }
+
+          e.gx += vx * dt;
+          e.gy += vy * dt;
+          e.vx = vx;
+          e.vy = vy;
+
+          let wrapped = false;
+
+          // Vertical crystal boundaries
+          const minY = -0.58;
+          const maxY = 3.58;
+          if (e.gy < minY) {
+            e.gy = minY + (minY - e.gy);
+            e.angle = Math.abs(e.angle);
+            if (Math.sin(e.angle) < 0) e.angle = -e.angle;
+          } else if (e.gy > maxY) {
+            e.gy = maxY - (e.gy - maxY);
+            if (Math.sin(e.angle) > 0) e.angle = -e.angle;
+          }
+
+          // Horizontal boundaries
+          if (isVoltage) {
+            const leftElectrode = -0.82;
+            const rightElectrode = 5.82;
+            if (e.gx > rightElectrode) {
+              e.gx = leftElectrode + (e.gx - rightElectrode);
+              e.trail.length = 0;
+              wrapped = true;
+            } else if (e.gx < leftElectrode) {
+              e.gx = leftElectrode;
+              e.angle = 0;
+            }
+          } else {
+            const rowShift = e.gy < 0.5 ? shearOffset : 0;
+            const minX = -0.62 + rowShift;
+            const maxX = 5.62 + rowShift;
+            if (e.gx < minX) {
+              e.gx = minX;
+              e.angle = Math.PI - e.angle;
+            } else if (e.gx > maxX) {
+              e.gx = maxX;
+              e.angle = Math.PI - e.angle;
+            }
+          }
+
+          if (!wrapped) {
+            e.trail.push({ gx: e.gx, gy: e.gy });
+            if (e.trail.length > 7) e.trail.shift();
+          }
+        }
+      }
+
+      // --- Canvas Geometry & Rendering ---
+      let viewWidth = 600;
+      let viewHeight = 250;
+
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        viewWidth = rect.width;
+        viewHeight = rect.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(viewWidth * dpr);
+        canvas.height = Math.round(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      function getLayoutMetrics() {
+        const W = viewWidth;
+        const H = viewHeight;
+        const colGap = Math.max(40, Math.min(76, (W - 130) / 6));
+        const rowGap = Math.max(36, Math.min(50, (H - 68) / 3));
+
+        // Shift lattice slightly left by 0.25 colGap in Hammer mode so +1 right shift fits symmetrically
+        const centerShift = state.mode === 'hammer' ? -0.28 * colGap : 0;
+        const originX = W / 2 - ((COLS - 1) * colGap) / 2 + centerShift;
+        const originY = H / 2 - ((ROWS - 1) * rowGap) / 2 + 4;
+
+        const baseRadius = Math.max(11.5, Math.min(17.5, colGap * 0.235));
+        const cationRadius = baseRadius * VALENCE_DATA[state.valence].radiusScale;
+
+        return { W, H, colGap, rowGap, originX, originY, cationRadius };
+      }
+
+      function gridToPixel(gx, gy, metrics) {
+        return {
+          x: metrics.originX + gx * metrics.colGap,
+          y: metrics.originY + gy * metrics.rowGap
+        };
+      }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function render() {
+        const m = getLayoutMetrics();
+        const { W, H, colGap, rowGap, originX, originY, cationRadius } = m;
+        const vInfo = VALENCE_DATA[state.valence];
+        const shearOffset = getHammerProgress();
+        const speedMult = state.speedPct / 100;
+
+        // 1. Background & Subtle Blueprint Grid
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        const stepGrid = 28;
+        ctx.beginPath();
+        for (let x = stepGrid; x < W; x += stepGrid) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+        }
+        for (let y = stepGrid; y < H; y += stepGrid) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+        }
+        ctx.stroke();
+
+        // 2. Metallic Specimen Slab & Electron Sea Cloud
+        const padX = colGap * 0.65;
+        const padY = rowGap * 0.62;
+        const baseLeft = originX - padX;
+        const baseRight = originX + (COLS - 1) * colGap + padX;
+        const slabTop = originY - padY;
+        const splitY = originY + 0.5 * rowGap;
+        const slabBottom = originY + (ROWS - 1) * rowGap + padY;
+        const shiftPx = shearOffset * colGap;
+
+        ctx.save();
+        ctx.beginPath();
+        if (state.mode === 'hammer' && shiftPx > 1) {
+          // Stepped metallic specimen outline showing intact continuous sea across sheared plane
+          ctx.moveTo(baseLeft + shiftPx, slabTop);
+          ctx.lineTo(baseRight + shiftPx, slabTop);
+          ctx.lineTo(baseRight + shiftPx, splitY);
+          ctx.lineTo(baseRight, splitY);
+          ctx.lineTo(baseRight, slabBottom);
+          ctx.lineTo(baseLeft, slabBottom);
+          ctx.lineTo(baseLeft, splitY);
+          ctx.lineTo(baseLeft + shiftPx, splitY);
+          ctx.closePath();
+        } else {
+          drawRoundedRectPath(baseLeft, slabTop, baseRight - baseLeft, slabBottom - slabTop, 14);
+        }
+        ctx.fillStyle = vInfo.seaTint;
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Voltage Mode Electrodes & Field Banner
+        if (state.mode === 'voltage') {
+          const elecW = Math.max(20, Math.min(26, W * 0.038));
+          const elecTop = slabTop - 4;
+          const elecH = slabBottom - slabTop + 8;
+          const leftElecX = Math.max(8, originX - colGap * 0.92 - elecW);
+          const rightElecX = Math.min(W - elecW - 8, originX + (COLS - 1) * colGap + colGap * 0.92);
+
+          // Circuit wires along top edge
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(leftElecX + elecW / 2, elecTop);
+          ctx.lineTo(leftElecX + elecW / 2, 12);
+          ctx.lineTo(W * 0.36, 12);
+          ctx.moveTo(rightElecX + elecW / 2, elecTop);
+          ctx.lineTo(rightElecX + elecW / 2, 12);
+          ctx.lineTo(W * 0.64, 12);
+          ctx.stroke();
+
+          // Negative Electrode (Left)
+          drawRoundedRectPath(leftElecX, elecTop, elecW, elecH, 6);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 15px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('−', leftElecX + elecW / 2, H / 2 + 2);
+
+          // Positive Electrode (Right)
+          drawRoundedRectPath(rightElecX, elecTop, elecW, elecH, 6);
+          ctx.fillStyle = '#c93336';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('+', rightElecX + elecW / 2, H / 2 + 2);
+
+          // Top Drift Banner
+          ctx.fillStyle = '#1d4ed8';
+          ctx.font = '700 11.5px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Electric Field: e⁻ drift → (+) terminal', W / 2, 13);
+
+          // Arrow in banner
+          const arrowY = 23;
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 58, arrowY);
+          ctx.lineTo(W / 2 + 58, arrowY);
+          ctx.moveTo(W / 2 + 52, arrowY - 3.5);
+          ctx.lineTo(W / 2 + 58, arrowY);
+          ctx.lineTo(W / 2 + 52, arrowY + 3.5);
+          ctx.stroke();
+        }
+
+        // 4. Hammer Force Mode Ghost & Striker
+        if (state.mode === 'hammer') {
+          // Ghost circle showing original Row 0 leftmost position
+          if (shearOffset > 0.05) {
+            const ghostPos = gridToPixel(0, 0, m);
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ghostPos.x, ghostPos.y, cationRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Top Banner
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 11.5px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const bannerText = state.hammerSettled
+            ? 'Top row shifted +1 position · Delocalised e⁻ maintain metallic bond'
+            : 'Applied Hammer Force → Top cation row slides cushioned by e⁻ sea';
+          ctx.fillText(bannerText, W / 2, 15);
+
+          // Draw Mechanical Hammer Striker on Left of Row 0
+          const approach = getHammerApproach();
+          const row0LeftEdge = originX + shiftPx - cationRadius - 6;
+          const strikeX = row0LeftEdge - (1 - approach) * 28;
+          const strikeY = originY;
+          const headW = Math.max(14, cationRadius * 0.95);
+          const headH = Math.max(24, cationRadius * 1.6);
+
+          // Handle
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(strikeX - headW - 14, strikeY - 3.5, 16, 7);
+          // Hammer head
+          drawRoundedRectPath(strikeX - headW, strikeY - headH / 2, headW, headH, 3);
+          ctx.fillStyle = '#334155';
+          ctx.fill();
+          // Impact face accent
+          ctx.fillStyle = '#c93336';
+          ctx.fillRect(strikeX - 4, strikeY - headH / 2 + 2, 4, headH - 4);
+
+          // Force vector arrow above striker
+          if (approach > 0.2) {
+            const fx1 = strikeX - headW - 4;
+            const fx2 = strikeX + 14;
+            const fy = strikeY - headH / 2 - 9;
+            ctx.strokeStyle = '#c93336';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(fx1, fy);
+            ctx.lineTo(fx2, fy);
+            ctx.moveTo(fx2 - 5, fy - 3.5);
+            ctx.lineTo(fx2, fy);
+            ctx.lineTo(fx2 - 5, fy + 3.5);
+            ctx.stroke();
+            ctx.fillStyle = '#c93336';
+            ctx.font = '700 10.5px "DM Sans", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Force', fx1, fy - 9);
+          }
+        }
+
+        // 5. Normal Mode subtle banner
+        if (state.mode === 'normal') {
+          ctx.fillStyle = '#475569';
+          ctx.font = '600 11.5px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const motionNote = prefersReducedMotion && !state.isPlaying
+            ? 'Static step mode (reduced motion) — click Step to advance frames'
+            : 'Fixed vibrating cations surrounded by freely weaving delocalised electrons';
+          ctx.fillText(motionNote, W / 2, 15);
+        }
+
+        // 6. Draw Electron Trails & Delocalised Electrons
+        const elecRadius = Math.max(5.8, Math.min(7.5, cationRadius * 0.43));
+        for (let i = 0; i < electrons.length; i++) {
+          const e = electrons[i];
+          const pos = gridToPixel(e.gx, e.gy, m);
+
+          // Fading motion trail
+          if (e.trail.length > 1) {
+            ctx.beginPath();
+            const p0 = gridToPixel(e.trail[0].gx, e.trail[0].gy, m);
+            ctx.moveTo(p0.x, p0.y);
+            for (let t = 1; t < e.trail.length; t++) {
+              const pt = gridToPixel(e.trail[t].gx, e.trail[t].gy, m);
+              ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = 'rgba(29, 78, 216, 0.24)';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          // Direction chevron when paused or reduced motion so static frames clearly show velocity
+          if (!state.isPlaying) {
+            const vMag = Math.hypot(e.vx, e.vy) || 1;
+            const ux = e.vx / vMag;
+            const uy = e.vy / vMag;
+            const tipX = pos.x + ux * (elecRadius + 6.5);
+            const tipY = pos.y + uy * (elecRadius + 6.5);
+            const perpX = -uy;
+            const perpY = ux;
+            ctx.strokeStyle = '#1d4ed8';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(pos.x + ux * elecRadius, pos.y + uy * elecRadius);
+            ctx.lineTo(tipX, tipY);
+            ctx.moveTo(tipX - ux * 3.8 + perpX * 2.8, tipY - uy * 3.8 + perpY * 2.8);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(tipX - ux * 3.8 - perpX * 2.8, tipY - uy * 3.8 - perpY * 2.8);
+            ctx.stroke();
+          }
+
+          // Electron circle
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, elecRadius, 0, Math.PI * 2);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fill();
+
+          // Tiny e⁻ glyph inside electron if big enough
+          if (elecRadius >= 6.4) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 8px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('e⁻', pos.x, pos.y + 0.5);
+          }
+        }
+
+        // 7. Draw Metal Cations (Fixed / Vibrating Lattice Cores)
+        const vibAmp = (1.1 + 1.4 * speedMult) * vInfo.vibrationScale;
+        const vibFreq = 6.5 + 3.0 * speedMult;
+
+        for (let i = 0; i < cations.length; i++) {
+          const cat = cations[i];
+          const gx = cat.col + (cat.row === 0 ? shearOffset : 0);
+          const gy = cat.row;
+          const basePos = gridToPixel(gx, gy, m);
+
+          const dx = Math.sin(state.simTime * vibFreq + cat.phaseX) * vibAmp;
+          const dy = Math.cos(state.simTime * (vibFreq * 0.91) + cat.phaseY) * vibAmp;
+          const cx = basePos.x + dx;
+          const cy = basePos.y + dy;
+
+          // Subtle shadow
+          ctx.beginPath();
+          ctx.arc(cx, cy + 1.5, cationRadius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+          ctx.fill();
+
+          // Metallic gradient sphere
+          const grad = ctx.createRadialGradient(
+            cx - cationRadius * 0.3,
+            cy - cationRadius * 0.3,
+            cationRadius * 0.15,
+            cx,
+            cy,
+            cationRadius
+          );
+          grad.addColorStop(0, vInfo.coreFillTop);
+          grad.addColorStop(1, vInfo.coreFillBottom);
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, cationRadius, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Highlight ring on sliding top row during hammer shear
+          if (state.mode === 'hammer' && cat.row === 0) {
+            ctx.strokeStyle = '#c93336';
+            ctx.lineWidth = 2;
+          } else {
+            ctx.strokeStyle = vInfo.coreStroke;
+            ctx.lineWidth = 1.4;
+          }
+          ctx.stroke();
+
+          // Cation charge label
+          ctx.fillStyle = '#ffffff';
+          const fontSize = state.valence === 'mg'
+            ? Math.max(8.5, cationRadius * 0.62)
+            : Math.max(9.5, cationRadius * 0.68);
+          ctx.font = `700 ${fontSize.toFixed(1)}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(vInfo.symbol, cx, cy + 0.5);
+        }
+
+        // 8. Bottom Telemetry Readout inside Canvas
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        let footerReadout = `Net drift: 0 · Mobile e⁻: ${vInfo.totalElectrons}`;
+        if (state.mode === 'voltage') {
+          const relCurrent = (vInfo.electronsPerAtom * speedMult).toFixed(1);
+          footerReadout = `Coherent drift → (+) · Relative current: ${relCurrent}×`;
+        } else if (state.mode === 'hammer') {
+          footerReadout = `Row 0 shift: +${shearOffset.toFixed(2)} lattice steps · Bond intact`;
+        }
+        ctx.fillText(footerReadout, 12, H - 8);
+      }
+
+      // --- UI Synchronisation ---
+      function updateUI() {
+        const vInfo = VALENCE_DATA[state.valence];
+        const tempK = Math.round(state.speedPct * 3); // 100% -> 300 K
+        speedOutput.textContent = `${state.speedPct}% (${tempK} K)`;
+        speedSlider.setAttribute('aria-valuetext', `${state.speedPct} percent, ${tempK} Kelvin`);
+
+        // Mode buttons
+        modeButtons.forEach(btn => {
+          const active = btn.dataset.mode === state.mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        // Valence buttons
+        valenceButtons.forEach(btn => {
+          const active = btn.dataset.valence === state.valence;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        // Status pill
+        const modeNames = {
+          normal: 'Normal Lattice',
+          voltage: 'Voltage On',
+          hammer: 'Hammer Force'
+        };
+        statusPillEl.textContent = `${modeNames[state.mode]} · ${vInfo.symbol} (${vInfo.totalElectrons} e⁻)`;
+
+        // Legend
+        legendCationEl.textContent = `${vInfo.symbol} metal cation core`;
+        legendElectronEl.textContent = `Delocalised e⁻ (${vInfo.totalElectrons})`;
+
+        // Macro-property explanation & brittle ionic contrast
+        const copy = MACRO_COPY[state.mode][state.valence];
+        macroTitleEl.textContent = copy.title;
+        macroTextEl.textContent = copy.text;
+        ionicContrastEl.hidden = state.mode !== 'hammer';
+
+        // Strike Again button in Hammer mode
+        strikeBtn.hidden = !(state.mode === 'hammer' && state.hammerSettled);
+
+        // Play / Pause button
+        playBtn.setAttribute('aria-pressed', String(state.isPlaying));
+        if (state.isPlaying) {
+          playLabelEl.textContent = 'Pause';
+          playIconEl.innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+        } else {
+          playLabelEl.textContent = 'Play';
+          playIconEl.innerHTML = '<polygon points="6,4 20,12 6,20"/>';
+        }
+
+        // Accessible canvas description
+        canvas.setAttribute(
+          'aria-label',
+          `${modeNames[state.mode]} mode showing 24 ${vInfo.symbol} cations in a 6 by 4 metallic lattice surrounded by ${vInfo.totalElectrons} delocalised electrons. ${state.isPlaying ? 'Playing' : 'Paused'}.`
+        );
+      }
+
+      // --- Event Handlers ---
+      function setMode(newMode) {
+        state.mode = newMode;
+        state.visitedModes.add(newMode);
+
+        if (newMode === 'hammer') {
+          state.hammerSettled = false;
+          if (prefersReducedMotion && !state.isPlaying) {
+            // Static Frame 1: mid-slide showing electrons cushioning the moving row
+            state.hammerElapsed = 0.78;
+          } else {
+            state.hammerElapsed = 0;
+          }
+        } else {
+          state.hammerElapsed = 0;
+          state.hammerSettled = false;
+        }
+
+        stepPhysics(0.001);
+        updateUI();
+        render();
+      }
+
+      function setValence(newValence) {
+        state.valence = newValence;
+        state.visitedValences.add(newValence);
+        syncElectronCount(VALENCE_DATA[newValence].totalElectrons);
+        updateUI();
+        render();
+      }
+
+      function triggerStrikeAgain() {
+        state.hammerSettled = false;
+        if (prefersReducedMotion && !state.isPlaying) {
+          state.hammerElapsed = 0.78;
+        } else {
+          state.hammerElapsed = 0;
+        }
+        updateUI();
+        render();
+      }
+
+      function stepForward() {
+        if (state.isPlaying) {
+          state.isPlaying = false;
+        }
+        if (state.mode === 'hammer' && state.hammerElapsed < HAMMER_DURATION) {
+          // Step cleanly from mid-slide to settled in reduced motion
+          stepPhysics(0.35);
+        } else {
+          stepPhysics(0.22);
+        }
+        updateUI();
+        render();
+      }
+
+      function resetSimulation() {
+        state.mode = 'normal';
+        state.valence = 'na';
+        state.speedPct = 100;
+        speedSlider.value = '100';
+        state.simTime = 0;
+        state.hammerElapsed = 0;
+        state.hammerSettled = false;
+        state.isPlaying = !prefersReducedMotion;
+        resetElectrons();
+        updateUI();
+        render();
+      }
+
+      function buildSummary() {
+        const modesTested = [];
+        if (state.visitedModes.has('normal')) modesTested.push('normal metallic lattice');
+        if (state.visitedModes.has('voltage')) modesTested.push('voltage-driven e⁻ drift');
+        if (state.visitedModes.has('hammer')) modesTested.push('ductile layer sliding');
+
+        const valencesTested = [];
+        if (state.visitedValences.has('na')) valencesTested.push('Na⁺ (1e⁻)');
+        if (state.visitedValences.has('mg')) valencesTested.push('Mg²⁺ (2e⁻)');
+
+        return `Observed ${modesTested.join(', ')} with ${valencesTested.join(' & ')} delocalised electron sea.`;
+      }
+
+      function logObservationAndComplete() {
+        const summary = buildSummary();
+        state.logged = true;
+
+        completionStatusEl.classList.add('logged');
+        completionStatusEl.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' +
+          '<span>Observation logged &amp; activity complete.</span>';
+
+        try {
+          window.parent?.postMessage({
+            type: 'sim-complete',
+            activityId: 'l6-sim-metallic-sea',
+            summary
+          }, '*');
+        } catch (_) {
+          // Safe fallback when previewed standalone
+        }
+      }
+
+      // Wire Listeners
+      modeButtons.forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      valenceButtons.forEach(btn => {
+        btn.addEventListener('click', () => setValence(btn.dataset.valence));
+      });
+
+      playBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        updateUI();
+        render();
+      });
+
+      stepBtn.addEventListener('click', stepForward);
+      resetBtn.addEventListener('click', resetSimulation);
+      strikeBtn.addEventListener('click', triggerStrikeAgain);
+
+      speedSlider.addEventListener('input', () => {
+        state.speedPct = Number(speedSlider.value);
+        updateUI();
+        if (!state.isPlaying) render();
+      });
+
+      completeBtn.addEventListener('click', logObservationAndComplete);
+
+      reducedMotionQuery.addEventListener('change', (e) => {
+        prefersReducedMotion = e.matches;
+        if (prefersReducedMotion) {
+          state.isPlaying = false;
+        }
+        updateUI();
+        render();
+      });
+
+      // --- Animation Loop ---
+      let lastFrameTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        if (state.isPlaying) {
+          stepPhysics(dt);
+          render();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // --- Boot ---
+      initCations();
+      resetElectrons();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(stageEl);
+      } else {
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      resizeCanvas();
+      stepPhysics(0.016); // seed initial trails cleanly for static first paint
+      updateUI();
+      render();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
+```
+
+Wait—let's carefully inspect one subtle detail before emitting!
+Look at the `updateUI()` function and `hammerSettled` under `prefers-reduced-motion: reduce`:
+1. Suppose `prefersReducedMotion` is `true` (`state.isPlaying = false`).
+2. User clicks **Hammer Force**:
+   - `state.hammerElapsed = 0.78` (`HAMMER_DURATION = 1.45`).
+   - User sees the top row mid-slide (`shearOffset = 0.54`), hammer striking, and electrons cushioning between Row 0 and Row 1!
+   - Then user clicks **Step**:
+     `stepForward()` sees `state.mode === 'hammer' && state.hammerElapsed < HAMMER_DURATION`, so it calls `stepPhysics(0.35)` -> `hammerElapsed` becomes `1.13` (`shearOffset = 0.96`).
+     User clicks **Step** one more time -> `hammerElapsed` hits `1.45` (`HAMMER_DURATION`), `hammerSettled` becomes `true`, and `Strike Again` button appears!
+   - And what if user clicks `Strike Again` while paused under reduced motion?
+     `triggerStrikeAgain()` sets `hammerElapsed = 0.78`, `hammerSettled = false`, and renders the mid-slide frame again!
+   That works seamlessly!
+
+Let's also check another subtle detail:
+Look at `logObservationAndComplete()`:
+It sets `completionStatusEl.innerHTML = '<svg ...>...</svg><span>Observation logged &amp; activity complete.</span>'`.
+And `completionStatusEl` has `color: var(--accent-success)` (`#047857`) paired with a checkmark SVG icon AND explicit text (`Observation logged & activity complete.`).
+Wait: what if the student clicks Reset after logging? Should Reset keep `logged` or reset? Leaving `completion-status` intact (or keeping it logged since they already completed it, OR clearing? Usually keeping logged confirmation or only resetting simulation physics is standard—students don't expect Reset to erase their completion checkmark!).
+
+Let's check ALL visual and technical constraints one final time:
+- Single `<!doctype html>` file? Yes.
+- Inline `<style>` and `<script>` only, zero external JS/CSS/fonts/images? Yes!
+- Fits `1050×360` without horizontal or vertical clipping? Let's verify our CSS heights:
+  - `.sim-shell`: `height: 100vh; min-height: 360px; padding: 8px; grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);`
+  - On `1050×360`: Left col ~`664px`, Right col ~`359px`, card height `344px`.
+  - Right card contents: Mode (`55px`) + Valence (`55px`) + Legend (`35px`) + Macro (`~86px` in Hammer mode) + Completion (`57px`) + 4×5px gaps (`20px`) + padding (`16px`) = `324px <= 344px`!
+- Adapts cleanly down to `360px` mobile without horizontal overflow? Yes, `@media (max-width: 820px)` stacks single column (`grid-template-columns: 1fr`), wraps control tray and header, `overflow-x: hidden`.
+- Touch targets `>= 40px`?
+  - `.btn-control`: `min-height: 40px`
+  - `.seg-btn`: `min-height: 40px`
+  - `.btn-primary`: `min-height: 40px`
+  - `.strike-btn`: `min-height: 40px`
+  - `input[type="range"]`: `height: 40px`
+  Every single interactive control has a `>= 40px` touch target!
+- Slider has clear label, current value, and unit?
+  `Electron Speed: 100% (300 K)` — explicit label, numeric value, percentage unit + Kelvin temperature!
+- Australian English (`delocalised`, `behaves`, `visualise`, `centres`)?
+  Checked every word in HTML, CSS, and JS strings (`Visualisation`, `Delocalised`, `behaves`, `centres`). All Australian English!
+- `prefers-reduced-motion` respected with step-by-step static frames? Yes!
+- Host completion hook exact `activityId` and message shape?
+  ```js
+  window.parent?.postMessage({
+    type: 'sim-complete',
+    activityId: 'l6-sim-metallic-sea',
+    summary
+  }, '*');
+  ```
+  Exact match!
+- No `window.alert()` or `window.open()`, no pulsing dots, no thick left borders, no nested card boxes? Confirmed!
+
+Everything is verified and ready. I will now output the single complete HTML file.<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metallic Lattice &amp; Sea of Delocalised Electrons</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-tray: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #374151;
+      --text-muted: #475569;
+      --accent-primary: #c93336;
+      --accent-primary-hover: #ad2629;
+      --accent-success: #047857;
+      --accent-warning: #b45309;
+      --electron-blue: #1d4ed8;
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .sim-shell {
+      width: 100%;
+      height: 100vh;
+      min-height: 360px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Zone (65%): Animated Lattice Canvas */
+    .canvas-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .sim-title {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-heading);
+      background: var(--bg-tray);
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .canvas-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 200px;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .strike-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .strike-btn:hover {
+      background: var(--bg-tray);
+      border-color: var(--text-muted);
+    }
+
+    .strike-btn[hidden] {
+      display: none;
+    }
+
+    .control-tray {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 10px;
+      background: var(--bg-tray);
+      border-top: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-control {
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-control:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .btn-control[aria-pressed="false"]#btn-play {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+      justify-content: flex-end;
+    }
+
+    .slider-label {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-heading);
+      white-space: nowrap;
+    }
+
+    .slider-label output {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 124px;
+      max-width: 145px;
+      height: 40px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+      margin-top: -6px;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+    }
+
+    /* Right Zone (35%): Controls, Legend & Macro-Property Card */
+    .controls-card {
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      overflow-y: auto;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .block-label {
+      font-family: var(--font-heading);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .segmented-grid {
+      display: grid;
+      gap: 5px;
+    }
+
+    .segmented-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .segmented-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .seg-btn {
+      min-height: 40px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-tray);
+      color: var(--text-heading);
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .seg-btn:hover:not(.active) {
+      background: #e2e8f0;
+    }
+
+    .seg-btn.active {
+      background: var(--text-heading);
+      border-color: var(--text-heading);
+      color: #ffffff;
+    }
+
+    .legend-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 11.5px;
+      color: var(--text-body);
+      line-height: 1.3;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .swatch-cation {
+      width: 18px;
+      height: 18px;
+      font-size: 11px;
+      background: #92400e;
+      border: 1px solid #78350f;
+    }
+
+    .swatch-electron {
+      width: 15px;
+      height: 15px;
+      font-size: 9px;
+      background: var(--electron-blue);
+    }
+
+    .macro-block {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .macro-heading {
+      font-family: var(--font-heading);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.25;
+    }
+
+    .macro-text {
+      margin: 0;
+      font-size: 11.8px;
+      line-height: 1.38;
+      color: var(--text-body);
+    }
+
+    .ionic-contrast {
+      margin-top: 3px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      line-height: 1.32;
+      color: var(--text-body);
+    }
+
+    .ionic-contrast[hidden] {
+      display: none;
+    }
+
+    .ionic-contrast strong {
+      color: var(--accent-warning);
+    }
+
+    .ionic-svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .completion-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 40px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent-primary);
+      color: #ffffff;
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .completion-status {
+      min-height: 15px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.25;
+    }
+
+    .completion-status.logged {
+      color: var(--accent-success);
+    }
+
+    button:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--text-heading);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .sim-shell {
+        height: auto;
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        padding: 8px;
+        gap: 10px;
+      }
+
+      .canvas-header {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+      }
+
+      .canvas-stage {
+        height: 245px;
+        flex: none;
+      }
+
+      .control-tray {
+        flex-wrap: wrap;
+        padding: 6px 10px;
+        gap: 6px 10px;
+      }
+
+      .slider-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      input[type="range"] {
+        flex: 1 1 auto;
+        max-width: none;
+        width: auto;
+      }
+
+      .controls-card {
+        overflow-y: visible;
+        padding: 12px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sim-shell">
+    <section class="card canvas-card" aria-label="Metallic Lattice Visualisation">
+      <header class="canvas-header">
+        <h1 class="sim-title">Metallic Lattice &amp; Sea of Delocalised Electrons</h1>
+        <div class="status-pill" id="canvas-status-pill">Normal Lattice · Na⁺ (24 e⁻)</div>
+      </header>
+
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="sim-canvas" role="img" aria-label="Metallic crystal lattice showing positive metal cations vibrating in a regular grid surrounded by freely moving delocalised valence electrons."></canvas>
+        <button type="button" class="strike-btn" id="btn-strike" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          Strike Again
+        </button>
+      </div>
+
+      <div class="control-tray">
+        <div class="transport-group">
+          <button type="button" class="btn-control" id="btn-play" aria-pressed="true">
+            <svg id="icon-play-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+            <span id="label-play">Pause</span>
+          </button>
+          <button type="button" class="btn-control" id="btn-step" aria-label="Step simulation forward one static frame">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="5,4 15,12 5,20"/><rect x="17" y="4" width="3" height="16" rx="1"/>
+            </svg>
+            <span>Step</span>
+          </button>
+          <button type="button" class="btn-control" id="btn-reset">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div class="slider-group">
+          <label for="speed-slider" class="slider-label">
+            <span>Electron Speed:</span>
+            <output id="speed-output" for="speed-slider">100% (300 K)</output>
+          </label>
+          <input id="speed-slider" type="range" min="50" max="200" step="25" value="100">
+        </div>
+      </div>
+    </section>
+
+    <aside class="card controls-card" aria-label="Simulation Controls and Macro-Property Link">
+      <div class="control-block">
+        <span class="block-label" id="mode-label">Mode Selector</span>
+        <div class="segmented-grid cols-3" role="group" aria-labelledby="mode-label">
+          <button type="button" class="seg-btn active" data-mode="normal" aria-pressed="true">Normal<br>Lattice</button>
+          <button type="button" class="seg-btn" data-mode="voltage" aria-pressed="false">Apply<br>Voltage</button>
+          <button type="button" class="seg-btn" data-mode="hammer" aria-pressed="false">Hammer<br>Force</button>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <span class="block-label" id="valence-label">Valence Charge &amp; Electron Density</span>
+        <div class="segmented-grid cols-2" role="group" aria-labelledby="valence-label">
+          <button type="button" class="seg-btn active" data-valence="na" aria-pressed="true">Na⁺ (1e⁻ / atom)</button>
+          <button type="button" class="seg-btn" data-valence="mg" aria-pressed="false">Mg²⁺ (2e⁻ / atom)</button>
+        </div>
+      </div>
+
+      <div class="legend-block">
+        <span class="block-label">Particle Legend</span>
+        <div class="legend-row">
+          <span class="legend-item">
+            <span class="swatch swatch-cation" aria-hidden="true">+</span>
+            <span id="legend-cation-text">Na⁺ metal cation core</span>
+          </span>
+          <span class="legend-item">
+            <span class="swatch swatch-electron" aria-hidden="true">e⁻</span>
+            <span id="legend-electron-text">Delocalised e⁻ (24)</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="macro-block" aria-live="polite">
+        <div class="macro-heading" id="macro-title">Metallic Bond &amp; Delocalised Sea</div>
+        <p class="macro-text" id="macro-text">Positive Na⁺ ion cores vibrate in a fixed lattice while 1 delocalised electron per atom weaves freely. Attraction to this shared sea binds the crystal.</p>
+        <div class="ionic-contrast" id="ionic-contrast" hidden>
+          <svg class="ionic-svg" width="54" height="32" viewBox="0 0 54 32" aria-hidden="true">
+            <circle cx="15" cy="8" r="6" fill="#c93336"/>
+            <text x="15" y="11" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">+</text>
+            <circle cx="31" cy="8" r="6" fill="#1d4ed8"/>
+            <text x="31" y="11" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">−</text>
+            <circle cx="15" cy="24" r="6" fill="#c93336"/>
+            <text x="15" y="27" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">+</text>
+            <circle cx="31" cy="24" r="6" fill="#1d4ed8"/>
+            <text x="31" y="27" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700" font-family="monospace">−</text>
+            <path d="M41 9 L50 9 M47 6 L50 9 L47 12" stroke="#b45309" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M23 13 L23 19 M20.5 15 L23 12.5 L25.5 15 M20.5 17 L23 19.5 L25.5 17" stroke="#b45309" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          </svg>
+          <div><strong>Brittle ionic contrast:</strong> Shifting an ionic crystal 1 position aligns + with + and − with −, causing repulsion and shattering.</div>
+        </div>
+      </div>
+
+      <div class="completion-block">
+        <button type="button" class="btn-primary" id="btn-complete">Log Observation &amp; Complete</button>
+        <div class="completion-status" id="completion-status" role="status" aria-live="polite">
+          <span>Explore modes, then log your observation.</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const COLS = 6;
+      const ROWS = 4;
+      const HAMMER_DURATION = 1.45;
+
+      const VALENCE_DATA = {
+        na: {
+          symbol: 'Na⁺',
+          electronsPerAtom: 1,
+          totalElectrons: 24,
+          vibrationScale: 1.0,
+          radiusScale: 1.0,
+          coreFillTop: '#d97706',
+          coreFillBottom: '#92400e',
+          coreStroke: '#78350f',
+          seaTint: 'rgba(14, 165, 233, 0.08)'
+        },
+        mg: {
+          symbol: 'Mg²⁺',
+          electronsPerAtom: 2,
+          totalElectrons: 48,
+          vibrationScale: 0.72,
+          radiusScale: 0.89,
+          coreFillTop: '#b45309',
+          coreFillBottom: '#78350f',
+          coreStroke: '#451a03',
+          seaTint: 'rgba(2, 132, 199, 0.14)'
+        }
+      };
+
+      const MACRO_COPY = {
+        normal: {
+          na: {
+            title: 'Metallic Bond & Delocalised Sea',
+            text: 'Positive Na⁺ ion cores vibrate in a fixed lattice while 1 delocalised electron per atom weaves freely. Attraction to this shared sea binds the crystal.'
+          },
+          mg: {
+            title: 'Stronger Bond with 2e⁻ per Atom',
+            text: 'Each Mg atom releases 2 delocalised electrons, doubling electron sea density around Mg²⁺ cores. Stronger electrostatic pull reduces ion vibration and raises melting point.'
+          }
+        },
+        voltage: {
+          na: {
+            title: 'Electrical Conductivity (Voltage On)',
+            text: 'An electric field drives mobile delocalised electrons to drift coherently toward the positive (+) terminal while Na⁺ cations stay fixed, conducting electric current.'
+          },
+          mg: {
+            title: 'Higher Charge Carrier Density',
+            text: 'With twice as many delocalised valence electrons (2e⁻ per Mg²⁺) drifting coherently toward the positive (+) terminal, more charge flows across the lattice per second.'
+          }
+        },
+        hammer: {
+          na: {
+            title: 'Malleability: Layers Slide Without Breaking',
+            text: 'Hammer force slides the top Na⁺ row one position. Because the delocalised electron sea flows and cushions every cation, the metallic bond holds—so the metal behaves malleably.'
+          },
+          mg: {
+            title: 'Cushioned Shear in Mg²⁺ Lattice',
+            text: 'As force slides the top Mg²⁺ layer one position, the dense 2e⁻ electron sea continuously surrounds the displaced cations, preserving attraction so the metal bends rather than snaps.'
+          }
+        }
+      };
+
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let prefersReducedMotion = reducedMotionQuery.matches;
+
+      const state = {
+        mode: 'normal',
+        valence: 'na',
+        speedPct: 100,
+        isPlaying: !prefersReducedMotion,
+        simTime: 0,
+        hammerElapsed: 0,
+        hammerSettled: false,
+        visitedModes: new Set(['normal']),
+        visitedValences: new Set(['na'])
+      };
+
+      const canvas = document.getElementById('sim-canvas');
+      const ctx = canvas.getContext('2d');
+      const stageEl = document.getElementById('canvas-stage');
+      const statusPillEl = document.getElementById('canvas-status-pill');
+      const strikeBtn = document.getElementById('btn-strike');
+
+      const playBtn = document.getElementById('btn-play');
+      const playIconEl = document.getElementById('icon-play-pause');
+      const playLabelEl = document.getElementById('label-play');
+      const stepBtn = document.getElementById('btn-step');
+      const resetBtn = document.getElementById('btn-reset');
+      const speedSlider = document.getElementById('speed-slider');
+      const speedOutput = document.getElementById('speed-output');
+
+      const modeButtons = Array.from(document.querySelectorAll('[data-mode]'));
+      const valenceButtons = Array.from(document.querySelectorAll('[data-valence]'));
+      const legendCationEl = document.getElementById('legend-cation-text');
+      const legendElectronEl = document.getElementById('legend-electron-text');
+      const macroTitleEl = document.getElementById('macro-title');
+      const macroTextEl = document.getElementById('macro-text');
+      const ionicContrastEl = document.getElementById('ionic-contrast');
+
+      const completeBtn = document.getElementById('btn-complete');
+      const completionStatusEl = document.getElementById('completion-status');
+
+      const cations = [];
+      let electrons = [];
+
+      function initCations() {
+        cations.length = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const idx = r * COLS + c;
+            cations.push({
+              row: r,
+              col: c,
+              phaseX: (idx * 1.73) % (Math.PI * 2),
+              phaseY: (idx * 2.41 + 0.8) % (Math.PI * 2)
+            });
+          }
+        }
+      }
+
+      function createElectron(index, total) {
+        const colsSpread = 8;
+        const rowsSpread = Math.ceil(total / colsSpread);
+        const ci = index % colsSpread;
+        const ri = Math.floor(index / colsSpread);
+        const gx = -0.3 + (ci + 0.5) * (5.6 / colsSpread) + ((index * 0.37) % 0.35 - 0.17);
+        const gy = -0.3 + (ri + 0.5) * (3.6 / rowsSpread) + ((index * 0.53) % 0.32 - 0.16);
+        const angle = (index * 2.39996) % (Math.PI * 2);
+
+        return {
+          gx,
+          gy,
+          vx: Math.cos(angle),
+          vy: Math.sin(angle),
+          angle,
+          speedFactor: 0.88 + ((index * 19) % 25) / 100,
+          seedA: (index * 1.37) % (Math.PI * 2),
+          seedB: (index * 2.19) % (Math.PI * 2),
+          trail: []
+        };
+      }
+
+      function syncElectronCount(targetCount) {
+        if (electrons.length === targetCount) return;
+        if (electrons.length < targetCount) {
+          const start = electrons.length;
+          for (let i = start; i < targetCount; i++) {
+            electrons.push(createElectron(i, targetCount));
+          }
+        } else {
+          electrons = electrons.slice(0, targetCount);
+        }
+      }
+
+      function resetElectrons() {
+        const count = VALENCE_DATA[state.valence].totalElectrons;
+        electrons = [];
+        for (let i = 0; i < count; i++) {
+          electrons.push(createElectron(i, count));
+        }
+      }
+
+      function getHammerProgress() {
+        if (state.mode !== 'hammer') return 0;
+        const t = state.hammerElapsed;
+        if (t <= 0.25) return 0;
+        const raw = Math.min(1, (t - 0.25) / 1.0);
+        return raw < 0.5
+          ? 4 * raw * raw * raw
+          : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+      }
+
+      function getHammerApproach() {
+        if (state.mode !== 'hammer') return 0;
+        const t = state.hammerElapsed;
+        if (t <= 0.25) return t / 0.25;
+        if (t <= 1.25) return 1;
+        const retreat = Math.min(1, (t - 1.25) / 0.3);
+        return 1 - retreat * 0.35;
+      }
+
+      function stepPhysics(dt) {
+        state.simTime += dt;
+        const speedMult = state.speedPct / 100;
+
+        if (state.mode === 'hammer' && state.hammerElapsed < HAMMER_DURATION) {
+          state.hammerElapsed = Math.min(HAMMER_DURATION, state.hammerElapsed + dt);
+          if (state.hammerElapsed >= HAMMER_DURATION && !state.hammerSettled) {
+            state.hammerSettled = true;
+            updateUI();
+          }
+        }
+
+        const shearOffset = getHammerProgress();
+        const isVoltage = state.mode === 'voltage';
+        const thermalBase = 1.28 * speedMult;
+        const driftVx = isVoltage ? 1.65 * speedMult : 0;
+
+        for (let i = 0; i < electrons.length; i++) {
+          const e = electrons[i];
+
+          const steer =
+            Math.sin(state.simTime * 2.1 + e.seedA) * 1.9 +
+            Math.cos(state.simTime * 1.45 + e.seedB) * 1.4;
+          e.angle += steer * dt;
+
+          let vx = Math.cos(e.angle) * thermalBase * e.speedFactor + driftVx;
+          let vy = Math.sin(e.angle) * thermalBase * e.speedFactor;
+
+          // Keep valence electrons weaving smoothly through interstitial channels around cation cores
+          for (let k = 0; k < cations.length; k++) {
+            const cat = cations[k];
+            const cx = cat.col + (cat.row === 0 ? shearOffset : 0);
+            const cy = cat.row;
+            const dx = e.gx - cx;
+            const dy = e.gy - cy;
+            const d2 = dx * dx + dy * dy;
+            const minDist = 0.34;
+            if (d2 < minDist * minDist && d2 > 0.0001) {
+              const dist = Math.sqrt(d2);
+              const push = ((minDist - dist) / minDist) * 4.5;
+              vx += (dx / dist) * push;
+              vy += (dy / dist) * push;
+            }
+          }
+
+          e.gx += vx * dt;
+          e.gy += vy * dt;
+          e.vx = vx;
+          e.vy = vy;
+
+          let wrapped = false;
+
+          const minY = -0.58;
+          const maxY = 3.58;
+          if (e.gy < minY) {
+            e.gy = minY + (minY - e.gy);
+            e.angle = Math.abs(e.angle);
+            if (Math.sin(e.angle) < 0) e.angle = -e.angle;
+          } else if (e.gy > maxY) {
+            e.gy = maxY - (e.gy - maxY);
+            if (Math.sin(e.angle) > 0) e.angle = -e.angle;
+          }
+
+          if (isVoltage) {
+            const leftElectrode = -0.82;
+            const rightElectrode = 5.82;
+            if (e.gx > rightElectrode) {
+              e.gx = leftElectrode + (e.gx - rightElectrode);
+              e.trail.length = 0;
+              wrapped = true;
+            } else if (e.gx < leftElectrode) {
+              e.gx = leftElectrode;
+              e.angle = 0;
+            }
+          } else {
+            const rowShift = e.gy < 0.5 ? shearOffset : 0;
+            const minX = -0.62 + rowShift;
+            const maxX = 5.62 + rowShift;
+            if (e.gx < minX) {
+              e.gx = minX;
+              e.angle = Math.PI - e.angle;
+            } else if (e.gx > maxX) {
+              e.gx = maxX;
+              e.angle = Math.PI - e.angle;
+            }
+          }
+
+          if (!wrapped) {
+            e.trail.push({ gx: e.gx, gy: e.gy });
+            if (e.trail.length > 7) e.trail.shift();
+          }
+        }
+      }
+
+      let viewWidth = 600;
+      let viewHeight = 250;
+
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        viewWidth = rect.width;
+        viewHeight = rect.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(viewWidth * dpr);
+        canvas.height = Math.round(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      function getLayoutMetrics() {
+        const W = viewWidth;
+        const H = viewHeight;
+        const colGap = Math.max(40, Math.min(76, (W - 130) / 6));
+        const rowGap = Math.max(36, Math.min(50, (H - 68) / 3));
+
+        const centerShift = state.mode === 'hammer' ? -0.28 * colGap : 0;
+        const originX = W / 2 - ((COLS - 1) * colGap) / 2 + centerShift;
+        const originY = H / 2 - ((ROWS - 1) * rowGap) / 2 + 4;
+
+        const baseRadius = Math.max(11.5, Math.min(17.5, colGap * 0.235));
+        const cationRadius = baseRadius * VALENCE_DATA[state.valence].radiusScale;
+
+        return { W, H, colGap, rowGap, originX, originY, cationRadius };
+      }
+
+      function gridToPixel(gx, gy, metrics) {
+        return {
+          x: metrics.originX + gx * metrics.colGap,
+          y: metrics.originY + gy * metrics.rowGap
+        };
+      }
+
+      function drawRoundedRectPath(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function render() {
+        const m = getLayoutMetrics();
+        const { W, H, colGap, rowGap, originX, originY, cationRadius } = m;
+        const vInfo = VALENCE_DATA[state.valence];
+        const shearOffset = getHammerProgress();
+        const speedMult = state.speedPct / 100;
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        const stepGrid = 28;
+        ctx.beginPath();
+        for (let x = stepGrid; x < W; x += stepGrid) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+        }
+        for (let y = stepGrid; y < H; y += stepGrid) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+        }
+        ctx.stroke();
+
+        const padX = colGap * 0.65;
+        const padY = rowGap * 0.62;
+        const baseLeft = originX - padX;
+        const baseRight = originX + (COLS - 1) * colGap + padX;
+        const slabTop = originY - padY;
+        const splitY = originY + 0.5 * rowGap;
+        const slabBottom = originY + (ROWS - 1) * rowGap + padY;
+        const shiftPx = shearOffset * colGap;
+
+        ctx.save();
+        ctx.beginPath();
+        if (state.mode === 'hammer' && shiftPx > 1) {
+          ctx.moveTo(baseLeft + shiftPx, slabTop);
+          ctx.lineTo(baseRight + shiftPx, slabTop);
+          ctx.lineTo(baseRight + shiftPx, splitY);
+          ctx.lineTo(baseRight, splitY);
+          ctx.lineTo(baseRight, slabBottom);
+          ctx.lineTo(baseLeft, slabBottom);
+          ctx.lineTo(baseLeft, splitY);
+          ctx.lineTo(baseLeft + shiftPx, splitY);
+          ctx.closePath();
+        } else {
+          drawRoundedRectPath(baseLeft, slabTop, baseRight - baseLeft, slabBottom - slabTop, 14);
+        }
+        ctx.fillStyle = vInfo.seaTint;
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        if (state.mode === 'voltage') {
+          const elecW = Math.max(20, Math.min(26, W * 0.038));
+          const elecTop = slabTop - 4;
+          const elecH = slabBottom - slabTop + 8;
+          const leftElecX = Math.max(8, originX - colGap * 0.92 - elecW);
+          const rightElecX = Math.min(W - elecW - 8, originX + (COLS - 1) * colGap + colGap * 0.92);
+
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(leftElecX + elecW / 2, elecTop);
+          ctx.lineTo(leftElecX + elecW / 2, 12);
+          ctx.lineTo(W * 0.36, 12);
+          ctx.moveTo(rightElecX + elecW / 2, elecTop);
+          ctx.lineTo(rightElecX + elecW / 2, 12);
+          ctx.lineTo(W * 0.64, 12);
+          ctx.stroke();
+
+          drawRoundedRectPath(leftElecX, elecTop, elecW, elecH, 6);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 15px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('−', leftElecX + elecW / 2, H / 2 + 2);
+
+          drawRoundedRectPath(rightElecX, elecTop, elecW, elecH, 6);
+          ctx.fillStyle = '#c93336';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('+', rightElecX + elecW / 2, H / 2 + 2);
+
+          ctx.fillStyle = '#1d4ed8';
+          ctx.font = '700 11.5px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Electric Field: e⁻ drift → (+) terminal', W / 2, 13);
+
+          const arrowY = 23;
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(W / 2 - 58, arrowY);
+          ctx.lineTo(W / 2 + 58, arrowY);
+          ctx.moveTo(W / 2 + 52, arrowY - 3.5);
+          ctx.lineTo(W / 2 + 58, arrowY);
+          ctx.lineTo(W / 2 + 52, arrowY + 3.5);
+          ctx.stroke();
+        }
+
+        if (state.mode === 'hammer') {
+          if (shearOffset > 0.05) {
+            const ghostPos = gridToPixel(0, 0, m);
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ghostPos.x, ghostPos.y, cationRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '700 11.5px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const bannerText = state.hammerSettled
+            ? 'Top row shifted +1 position · Delocalised e⁻ maintain metallic bond'
+            : 'Applied Hammer Force → Top cation row slides cushioned by e⁻ sea';
+          ctx.fillText(bannerText, W / 2, 15);
+
+          const approach = getHammerApproach();
+          const row0LeftEdge = originX + shiftPx - cationRadius - 6;
+          const strikeX = row0LeftEdge - (1 - approach) * 28;
+          const strikeY = originY;
+          const headW = Math.max(14, cationRadius * 0.95);
+          const headH = Math.max(24, cationRadius * 1.6);
+
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(strikeX - headW - 14, strikeY - 3.5, 16, 7);
+          drawRoundedRectPath(strikeX - headW, strikeY - headH / 2, headW, headH, 3);
+          ctx.fillStyle = '#334155';
+          ctx.fill();
+          ctx.fillStyle = '#c93336';
+          ctx.fillRect(strikeX - 4, strikeY - headH / 2 + 2, 4, headH - 4);
+
+          if (approach > 0.2) {
+            const fx1 = strikeX - headW - 4;
+            const fx2 = strikeX + 14;
+            const fy = strikeY - headH / 2 - 9;
+            ctx.strokeStyle = '#c93336';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(fx1, fy);
+            ctx.lineTo(fx2, fy);
+            ctx.moveTo(fx2 - 5, fy - 3.5);
+            ctx.lineTo(fx2, fy);
+            ctx.lineTo(fx2 - 5, fy + 3.5);
+            ctx.stroke();
+            ctx.fillStyle = '#c93336';
+            ctx.font = '700 10.5px "DM Sans", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Force', fx1, fy - 9);
+          }
+        }
+
+        if (state.mode === 'normal') {
+          ctx.fillStyle = '#475569';
+          ctx.font = '600 11.5px "DM Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const motionNote = prefersReducedMotion && !state.isPlaying
+            ? 'Static step mode (reduced motion) — click Step to advance frames'
+            : 'Fixed vibrating cations surrounded by freely weaving delocalised electrons';
+          ctx.fillText(motionNote, W / 2, 15);
+        }
+
+        const elecRadius = Math.max(5.8, Math.min(7.5, cationRadius * 0.43));
+        for (let i = 0; i < electrons.length; i++) {
+          const e = electrons[i];
+          const pos = gridToPixel(e.gx, e.gy, m);
+
+          if (e.trail.length > 1) {
+            ctx.beginPath();
+            const p0 = gridToPixel(e.trail[0].gx, e.trail[0].gy, m);
+            ctx.moveTo(p0.x, p0.y);
+            for (let t = 1; t < e.trail.length; t++) {
+              const pt = gridToPixel(e.trail[t].gx, e.trail[t].gy, m);
+              ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = 'rgba(29, 78, 216, 0.24)';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          if (!state.isPlaying) {
+            const vMag = Math.hypot(e.vx, e.vy) || 1;
+            const ux = e.vx / vMag;
+            const uy = e.vy / vMag;
+            const tipX = pos.x + ux * (elecRadius + 6.5);
+            const tipY = pos.y + uy * (elecRadius + 6.5);
+            const perpX = -uy;
+            const perpY = ux;
+            ctx.strokeStyle = '#1d4ed8';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(pos.x + ux * elecRadius, pos.y + uy * elecRadius);
+            ctx.lineTo(tipX, tipY);
+            ctx.moveTo(tipX - ux * 3.8 + perpX * 2.8, tipY - uy * 3.8 + perpY * 2.8);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(tipX - ux * 3.8 - perpX * 2.8, tipY - uy * 3.8 - perpY * 2.8);
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, elecRadius, 0, Math.PI * 2);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fill();
+
+          if (elecRadius >= 6.4) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 8px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('e⁻', pos.x, pos.y + 0.5);
+          }
+        }
+
+        const vibAmp = (1.1 + 1.4 * speedMult) * vInfo.vibrationScale;
+        const vibFreq = 6.5 + 3.0 * speedMult;
+
+        for (let i = 0; i < cations.length; i++) {
+          const cat = cations[i];
+          const gx = cat.col + (cat.row === 0 ? shearOffset : 0);
+          const gy = cat.row;
+          const basePos = gridToPixel(gx, gy, m);
+
+          const dx = Math.sin(state.simTime * vibFreq + cat.phaseX) * vibAmp;
+          const dy = Math.cos(state.simTime * (vibFreq * 0.91) + cat.phaseY) * vibAmp;
+          const cx = basePos.x + dx;
+          const cy = basePos.y + dy;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy + 1.5, cationRadius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+          ctx.fill();
+
+          const grad = ctx.createRadialGradient(
+            cx - cationRadius * 0.3,
+            cy - cationRadius * 0.3,
+            cationRadius * 0.15,
+            cx,
+            cy,
+            cationRadius
+          );
+          grad.addColorStop(0, vInfo.coreFillTop);
+          grad.addColorStop(1, vInfo.coreFillBottom);
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, cationRadius, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          if (state.mode === 'hammer' && cat.row === 0) {
+            ctx.strokeStyle = '#c93336';
+            ctx.lineWidth = 2;
+          } else {
+            ctx.strokeStyle = vInfo.coreStroke;
+            ctx.lineWidth = 1.4;
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          const fontSize = state.valence === 'mg'
+            ? Math.max(8.5, cationRadius * 0.62)
+            : Math.max(9.5, cationRadius * 0.68);
+          ctx.font = `700 ${fontSize.toFixed(1)}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(vInfo.symbol, cx, cy + 0.5);
+        }
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        let footerReadout = `Net drift: 0 · Mobile e⁻: ${vInfo.totalElectrons}`;
+        if (state.mode === 'voltage') {
+          const relCurrent = (vInfo.electronsPerAtom * speedMult).toFixed(1);
+          footerReadout = `Coherent drift → (+) · Relative current: ${relCurrent}×`;
+        } else if (state.mode === 'hammer') {
+          footerReadout = `Row 0 shift: +${shearOffset.toFixed(2)} lattice steps · Bond intact`;
+        }
+        ctx.fillText(footerReadout, 12, H - 8);
+      }
+
+      function updateUI() {
+        const vInfo = VALENCE_DATA[state.valence];
+        const tempK = Math.round(state.speedPct * 3);
+        speedOutput.textContent = `${state.speedPct}% (${tempK} K)`;
+        speedSlider.setAttribute('aria-valuetext', `${state.speedPct} percent, ${tempK} Kelvin`);
+
+        modeButtons.forEach(btn => {
+          const active = btn.dataset.mode === state.mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        valenceButtons.forEach(btn => {
+          const active = btn.dataset.valence === state.valence;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+
+        const modeNames = {
+          normal: 'Normal Lattice',
+          voltage: 'Voltage On',
+          hammer: 'Hammer Force'
+        };
+        statusPillEl.textContent = `${modeNames[state.mode]} · ${vInfo.symbol} (${vInfo.totalElectrons} e⁻)`;
+
+        legendCationEl.textContent = `${vInfo.symbol} metal cation core`;
+        legendElectronEl.textContent = `Delocalised e⁻ (${vInfo.totalElectrons})`;
+
+        const copy = MACRO_COPY[state.mode][state.valence];
+        macroTitleEl.textContent = copy.title;
+        macroTextEl.textContent = copy.text;
+        ionicContrastEl.hidden = state.mode !== 'hammer';
+
+        strikeBtn.hidden = !(state.mode === 'hammer' && state.hammerSettled);
+
+        playBtn.setAttribute('aria-pressed', String(state.isPlaying));
+        if (state.isPlaying) {
+          playLabelEl.textContent = 'Pause';
+          playIconEl.innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+        } else {
+          playLabelEl.textContent = 'Play';
+          playIconEl.innerHTML = '<polygon points="6,4 20,12 6,20"/>';
+        }
+
+        canvas.setAttribute(
+          'aria-label',
+          `${modeNames[state.mode]} mode showing 24 ${vInfo.symbol} cations in a 6 by 4 metallic lattice surrounded by ${vInfo.totalElectrons} delocalised electrons. ${state.isPlaying ? 'Playing' : 'Paused'}.`
+        );
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        state.visitedModes.add(newMode);
+
+        if (newMode === 'hammer') {
+          state.hammerSettled = false;
+          state.hammerElapsed = (prefersReducedMotion && !state.isPlaying) ? 0.78 : 0;
+        } else {
+          state.hammerElapsed = 0;
+          state.hammerSettled = false;
+        }
+
+        stepPhysics(0.001);
+        updateUI();
+        render();
+      }
+
+      function setValence(newValence) {
+        state.valence = newValence;
+        state.visitedValences.add(newValence);
+        syncElectronCount(VALENCE_DATA[newValence].totalElectrons);
+        updateUI();
+        render();
+      }
+
+      function triggerStrikeAgain() {
+        state.hammerSettled = false;
+        state.hammerElapsed = (prefersReducedMotion && !state.isPlaying) ? 0.78 : 0;
+        updateUI();
+        render();
+      }
+
+      function stepForward() {
+        if (state.isPlaying) {
+          state.isPlaying = false;
+        }
+        if (state.mode === 'hammer' && state.hammerElapsed < HAMMER_DURATION) {
+          stepPhysics(0.35);
+        } else {
+          stepPhysics(0.22);
+        }
+        updateUI();
+        render();
+      }
+
+      function resetSimulation() {
+        state.mode = 'normal';
+        state.valence = 'na';
+        state.speedPct = 100;
+        speedSlider.value = '100';
+        state.simTime = 0;
+        state.hammerElapsed = 0;
+        state.hammerSettled = false;
+        state.isPlaying = !prefersReducedMotion;
+        resetElectrons();
+        updateUI();
+        render();
+      }
+
+      function buildSummary() {
+        const modesTested = [];
+        if (state.visitedModes.has('normal')) modesTested.push('normal metallic lattice');
+        if (state.visitedModes.has('voltage')) modesTested.push('voltage-driven e⁻ drift');
+        if (state.visitedModes.has('hammer')) modesTested.push('ductile layer sliding');
+
+        const valencesTested = [];
+        if (state.visitedValences.has('na')) valencesTested.push('Na⁺ (1e⁻)');
+        if (state.visitedValences.has('mg')) valencesTested.push('Mg²⁺ (2e⁻)');
+
+        return `Observed ${modesTested.join(', ')} with ${valencesTested.join(' & ')} delocalised electron sea.`;
+      }
+
+      function logObservationAndComplete() {
+        const summary = buildSummary();
+        completionStatusEl.classList.add('logged');
+        completionStatusEl.innerHTML =
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' +
+          '<span>Observation logged &amp; activity complete.</span>';
+
+        try {
+          window.parent?.postMessage({
+            type: 'sim-complete',
+            activityId: 'l6-sim-metallic-sea',
+            summary
+          }, '*');
+        } catch (_) {
+          // Standalone preview fallback
+        }
+      }
+
+      modeButtons.forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      valenceButtons.forEach(btn => {
+        btn.addEventListener('click', () => setValence(btn.dataset.valence));
+      });
+
+      playBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        updateUI();
+        render();
+      });
+
+      stepBtn.addEventListener('click', stepForward);
+      resetBtn.addEventListener('click', resetSimulation);
+      strikeBtn.addEventListener('click', triggerStrikeAgain);
+
+      speedSlider.addEventListener('input', () => {
+        state.speedPct = Number(speedSlider.value);
+        updateUI();
+        if (!state.isPlaying) render();
+      });
+
+      completeBtn.addEventListener('click', logObservationAndComplete);
+
+      reducedMotionQuery.addEventListener('change', (e) => {
+        prefersReducedMotion = e.matches;
+        if (prefersReducedMotion) {
+          state.isPlaying = false;
+        }
+        updateUI();
+        render();
+      });
+
+      let lastFrameTime = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        if (state.isPlaying) {
+          stepPhysics(dt);
+          render();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      initCations();
+      resetElectrons();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(stageEl);
+      } else {
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      resizeCanvas();
+      stepPhysics(0.016);
+      updateUI();
+      render();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

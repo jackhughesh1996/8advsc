@@ -44,6 +44,16 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+
+    sup { top: -0.42em; }
+    sub { bottom: -0.22em; }
+
     button, input, select {
       font-family: inherit;
     }
@@ -901,7 +911,7 @@
               </span>
               <span class="legend-item">
                 <span class="legend-swatch" style="color: var(--beta);">&#8605;</span>
-                <span>&beta;&#8315;/&beta;&#8314; (&plusmn;1e, light)</span>
+                <span>&beta;<sup>−</sup>/&beta;<sup>+</sup> (&plusmn;1e, light)</span>
               </span>
               <span class="legend-item">
                 <span class="legend-swatch" style="color: var(--gamma);">&#8767;</span>
@@ -1007,7 +1017,7 @@
                 <span>Alpha</span>
               </button>
               <button type="button" class="src-btn" data-source="beta" aria-pressed="false">
-                <span class="src-sym">&beta;&#8315;/&beta;&#8314;</span>
+                <span class="src-sym">&beta;<sup>−</sup>/&beta;<sup>+</sup></span>
                 <span>Beta</span>
               </button>
               <button type="button" class="src-btn" data-source="gamma" aria-pressed="false">
@@ -1094,14 +1104,14 @@
           copy: 'Heavy, slow +2e helium nuclei pull strongly on atomic electrons along straight tracks. Because each ionization steals kinetic energy, α loses energy fastest (~5 cm in air) and stops inside a single sheet of paper.'
         },
         beta: {
-          title: 'Beta (β⁻ / β⁺) — Moderate Ionization & Range',
+          title: 'Beta (β<sup>−</sup> / β<sup>+</sup>) — Moderate Ionization & Range',
           specs: [
             { k: 'Mass', v: '1/1836 u' },
             { k: 'Charge', v: '−1e / +1e' },
             { k: 'Ionizing', v: 'Moderate' },
             { k: 'Stopped By', v: '3 mm Al' }
           ],
-          copy: 'High-speed electrons (β⁻) and positrons (β⁺) have tiny mass and half the charge of α. They ionize far less densely, scatter slightly as they pass straight through paper, and stop inside ~3 mm aluminium.'
+          copy: 'High-speed electrons (β<sup>−</sup>) and positrons (β<sup>+</sup>) have tiny mass and half the charge of α. They ionize far less densely, scatter slightly as they pass straight through paper, and stop inside ~3 mm aluminium.'
         },
         gamma: {
           title: 'Gamma (γ) — Low Ionization, Deep Penetration',
@@ -1114,10 +1124,10 @@
           copy: 'Uncharged electromagnetic waves travel at light speed and rarely strike electrons. Passing straight through paper and 3 mm aluminium, γ rays require dense, thick lead to strongly attenuate the beam (~94% blocked).'
         },
         all: {
-          title: 'Comparing α, β⁻/β⁺ & γ Penetration',
+          title: 'Comparing α, β<sup>−</sup>/β<sup>+</sup> & γ Penetration',
           rows: [
             { sym: 'α',     mc: '4 u, +2e',      ion: 'Very High', stop: 'Paper (~0.1 mm)', color: 'var(--alpha)' },
-            { sym: 'β⁻/β⁺', mc: '1/1836 u, ±1e', ion: 'Moderate',  stop: '3 mm Aluminium',  color: 'var(--beta)' },
+            { sym: 'β<sup>−</sup>/β<sup>+</sup>', mc: '1/1836 u, ±1e', ion: 'Moderate',  stop: '3 mm Aluminium',  color: 'var(--beta)' },
             { sym: 'γ',     mc: '0 u, 0e',       ion: 'Low',       stop: 'Thick Pb (~94%)', color: 'var(--gamma)' }
           ],
           copy: 'Higher mass and charge increase ionizing collisions, draining particle energy sooner. Uncharged γ waves lose little energy in paper or aluminium and need thick lead to attenuate.'
@@ -1293,8 +1303,8 @@
 
       function updatePhysicsCard() {
         const info = PHYSICS_INFO[state.source];
-        physicsTitleEl.textContent = info.title;
-        physicsCopyEl.textContent = info.copy;
+        physicsTitleEl.innerHTML = info.title;
+        physicsCopyEl.innerHTML = info.copy;
 
         if (state.source === 'all') {
           let html = '<div class="all-compare-table">';
@@ -1363,7 +1373,7 @@
         const vy = ny * 0.18;
         return {
           type,
-          sub: type === 'beta' ? (Math.random() < 0.75 ? 'β⁻' : 'β⁺') : type,
+          sub: type === 'beta' ? (Math.random() < 0.75 ? 'beta-' : 'beta+') : type,
           nx: startNx !== undefined ? startNx : SOURCE_X,
           ny,
           vx,
@@ -1876,10 +1886,39 @@
         ctx.font = '700 ' + (compact ? '11px' : '12.5px') + ' "IBM Plex Mono", ui-monospace, monospace';
         ctx.textAlign = 'center';
         const srcLabel = state.source === 'alpha' ? 'α'
-          : state.source === 'beta' ? 'β⁻/β⁺'
+          : state.source === 'beta' ? 'β<sup>−</sup>/β<sup>+</sup>'
           : state.source === 'gamma' ? 'γ'
           : 'αβγ';
-        ctx.fillText(srcLabel, srcLeft + 6 + Math.max(20, srcW - 16) / 2, cy + 4);
+        {
+          const baseFont = ctx.font;
+          const m = baseFont.match(/(\d+(?:\.\d+)?)px/);
+          const basePx = m ? parseFloat(m[1]) : 12;
+          const supFont = baseFont.replace(/(\d+(?:\.\d+)?)px/, (basePx * 0.72).toFixed(1) + 'px');
+          const runs = [];
+          const re = /<sup>(.*?)<\/sup>/g;
+          let last = 0;
+          let match;
+          while ((match = re.exec(srcLabel)) !== null) {
+            if (match.index > last) runs.push({ text: srcLabel.slice(last, match.index), sup: false });
+            runs.push({ text: match[1], sup: true });
+            last = re.lastIndex;
+          }
+          if (last < srcLabel.length) runs.push({ text: srcLabel.slice(last), sup: false });
+          let totalW = 0;
+          for (const r of runs) {
+            ctx.font = r.sup ? supFont : baseFont;
+            totalW += ctx.measureText(r.text).width;
+          }
+          ctx.save();
+          ctx.textAlign = 'left';
+          let curX = srcLeft + 6 + Math.max(20, srcW - 16) / 2 - totalW / 2;
+          for (const r of runs) {
+            ctx.font = r.sup ? supFont : baseFont;
+            ctx.fillText(r.text, curX, r.sup ? cy + 4 - basePx * 0.36 : cy + 4);
+            curX += ctx.measureText(r.text).width;
+          }
+          ctx.restore();
+        }
 
         ctx.fillStyle = '#0f172a';
         ctx.font = '700 ' + (compact ? '10.5px' : '11.5px') + ' "DM Sans", system-ui, sans-serif';

@@ -197,8 +197,9 @@ function renderStabilityDiagrams() {
 
   const CASES = [
     {
-      title: 'Helium-4 (⁴He)',
-      meta: '2p⁺, 2n⁰ · Stable',
+      title: 'Helium-4 (<sup>4</sup>He)',
+      ariaTitle: 'Helium-4 (4He)',
+      meta: '2p<sup>+</sup>, 2n<sup>0</sup> · Stable',
       Z: 2,
       total: 4,
       draw: 4,
@@ -206,8 +207,9 @@ function renderStabilityDiagrams() {
       caption: 'Balanced & compact: neutrons space protons apart.',
     },
     {
-      title: 'Oxygen-14 (¹⁴O)',
-      meta: '8p⁺, 6n⁰ · Unstable',
+      title: 'Oxygen-14 (<sup>14</sup>O)',
+      ariaTitle: 'Oxygen-14 (14O)',
+      meta: '8p<sup>+</sup>, 6n<sup>0</sup> · Unstable',
       Z: 8,
       total: 14,
       draw: 14,
@@ -215,8 +217,9 @@ function renderStabilityDiagrams() {
       caption: 'Too few neutrons: close protons repel hard.',
     },
     {
-      title: 'Uranium-238 (²³⁸U)',
-      meta: '92p⁺, 146n⁰ · Unstable',
+      title: 'Uranium-238 (<sup>238</sup>U)',
+      ariaTitle: 'Uranium-238 (238U)',
+      meta: '92p<sup>+</sup>, 146n<sup>0</sup> · Unstable',
       Z: 92,
       total: 238,
       draw: 42,
@@ -290,7 +293,7 @@ function renderStabilityDiagrams() {
           <strong>${c.title}</strong>
           <span class="tabular-nums">${c.meta}</span>
         </div>
-        <svg class="ws-l3-svg" viewBox="0 0 150 92" role="img" aria-label="${c.title} nucleus model">
+        <svg class="ws-l3-svg" viewBox="0 0 150 92" role="img" aria-label="${c.ariaTitle} nucleus model">
           <rect width="150" height="92" rx="4" fill="#F8FAFC" stroke="#E2E8F0" />
           ${reachCircle}
           ${repelSvg}

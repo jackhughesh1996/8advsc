@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { LESSONS, PUBLISHED_LESSONS } from '../elements-and-compounds/assets/lessons.js';
 
@@ -110,3 +111,84 @@ for (const [kind, storageId, key] of [
     await expect(page.locator('[data-slide-id="inserted"] h1')).toHaveText('Inserted title');
   });
 }
+
+async function collectUnitFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await collectUnitFiles(fullPath)));
+    } else if (entry.name.endsWith('.html') || entry.name.endsWith('.js')) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+test('superscripts and subscripts avoid Unicode script characters and render uniformly', { tag: '@core' }, async ({ page }) => {
+  const unitDir = path.resolve(process.cwd(), 'elements-and-compounds');
+  const files = await collectUnitFiles(unitDir);
+  expect(files.length).toBeGreaterThan(10);
+
+  const literalUnicodeScript = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻]/;
+  const escapedUnicodeScript = /&#831\d;|&#832\d;|&#185;|&#178;|&#179;|&sup[123];|\\u207[0-9a-fA-F]|\\u208[0-9a-fA-F]|\\u00[bB][239]/;
+  const normalizerPath = path.join(unitDir, 'assets', 'lesson-6-activities.js');
+
+  const violations = [];
+  for (const file of files) {
+    const content = await readFile(file, 'utf8');
+    const lines = content.split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      if (literalUnicodeScript.test(line)) {
+        violations.push(`${path.relative(unitDir, file)}:${idx + 1}: literal Unicode script`);
+      }
+      if (escapedUnicodeScript.test(line)) {
+        const isAllowedNormalizer = file === normalizerPath && line.includes('[\\u2080-\\u2089]');
+        if (!isAllowedNormalizer) {
+          violations.push(`${path.relative(unitDir, file)}:${idx + 1}: escaped Unicode script`);
+        }
+      }
+    });
+  }
+  expect(violations).toEqual([]);
+
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto(unit + 'lesson-3-worksheet.html');
+  const sup14 = page.locator('.ws-q-stem sup', { hasText: /^14$/ }).first();
+  await expect(sup14).toBeVisible();
+
+  const metrics = await sup14.evaluate((el) => {
+    const parentSize = parseFloat(getComputedStyle(el.parentElement).fontSize);
+    const supSize = parseFloat(getComputedStyle(el).fontSize);
+    const textNode = el.firstChild;
+    const r1 = document.createRange();
+    r1.setStart(textNode, 0);
+    r1.setEnd(textNode, 1);
+    const r2 = document.createRange();
+    r2.setStart(textNode, 1);
+    r2.setEnd(textNode, 2);
+    const rect1 = r1.getBoundingClientRect();
+    const rect2 = r2.getBoundingClientRect();
+    return {
+      parentSize,
+      supSize,
+      topDiff: Math.abs(rect1.top - rect2.top),
+      heightDiff: Math.abs(rect1.height - rect2.height)
+    };
+  });
+
+  expect(metrics.supSize).toBeLessThan(metrics.parentSize);
+  expect(metrics.topDiff).toBeLessThan(1);
+  expect(metrics.heightDiff).toBeLessThan(1);
+
+  await page.goto(unit + 'lesson-4.html');
+  await expect(page.locator('#slideshow-stage')).toBeVisible();
+  await page.goto(unit + 'lesson-6.html');
+  await expect(page.locator('#slideshow-stage')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+

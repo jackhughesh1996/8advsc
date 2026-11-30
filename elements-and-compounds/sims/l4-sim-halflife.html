@@ -45,6 +45,16 @@ html, body {
   line-height: 1.4;
 }
 
+sub, sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sup { top: -0.42em; }
+sub { bottom: -0.22em; }
+
 .app {
   max-width: 1120px;
   margin: 0 auto;
@@ -773,7 +783,7 @@ html, body {
       <button type="button" id="idealToggleBtn" class="switch-btn" role="switch" aria-checked="false">
         <span class="switch-label-group">
           <span>Overlay Ideal Curve</span>
-          <span class="switch-formula">100·2⁻ᵗ</span>
+          <span class="switch-formula">100·2<sup>−t</sup></span>
         </span>
         <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
       </button>
