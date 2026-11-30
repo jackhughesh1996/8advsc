@@ -10,7 +10,7 @@
     />
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
-  <body data-lesson-id="lesson-2" class="is-slideshow-mode">
+  <body data-lesson-id="lesson-2" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
       <div class="site-header-accent"></div>
       <div class="lesson-topbar-inner">
@@ -24,10 +24,6 @@
         <div class="topbar-center">
           <div class="topbar-lesson-row">
             <span class="topbar-lesson-title">Lesson 2: Inside the Atom &amp; Fundamental Forces</span>
-            <span class="topbar-progress-label" data-progress-label>0 / 2 completed</span>
-          </div>
-          <div class="progress-track" aria-hidden="true">
-            <div class="progress-fill" data-progress-fill></div>
           </div>
         </div>
 
@@ -318,9 +314,13 @@
             <div>
               <h2 class="activity-title slide-title-md" id="atom-sea-heading">Build the Atom &amp; Release the Sea of Electrons</h2>
               <p class="activity-prompt">
-                Add protons and neutrons to watch element identity, mass, charge, and nuclear stability change—then click Release Electrons to balance the charge.
+                Demonstrate live on the projector: add protons and neutrons, then click Release Electrons to show how net positive charge pulls electrons into shells.
               </p>
             </div>
+          </div>
+
+          <div class="book-prompt-banner">
+            <strong>Predict in your exercise book:</strong> Before changing the model, write what will change (<strong>element</strong>, <strong>mass number</strong>, <strong>net charge</strong>, or <strong>stability</strong>) when we add or remove <strong>one</strong> proton, neutron, or electron.
           </div>
 
           <div class="sandbox-split">
@@ -410,6 +410,15 @@
               </div>
             </div>
           </div>
+
+          <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Answer — Changing One Particle Count: Hidden while students predict — press Space, →, or ↓ to reveal">
+            <span class="reveal-answer-heading">What Changes When One Particle Count Changes?</span>
+            <p>
+              <strong>Change protons (p<sup>+</sup>):</strong> Changes the <strong>element (Z)</strong>, increases <strong>mass number (A)</strong>, and shifts net charge (+1 per proton).
+              <strong>Change neutrons (n<sup>0</sup>):</strong> Changes <strong>mass number (A)</strong> and <strong>nuclear stability</strong> (creates a different isotope), keeping the same element.
+              <strong>Change electrons (e<sup>−</sup>):</strong> Changes only the <strong>net charge</strong> (forms an ion); element and mass stay effectively unchanged.
+            </p>
+          </div>
         </section>
 
         <!-- Slide 5: Electron Shell Filling Pattern (2, 8, 8, 18, 18, 32, 32) -->
@@ -478,9 +487,13 @@
             <div>
               <h2 class="activity-title slide-title-md" id="shell-builder-heading">Electron Shell Builder</h2>
               <p class="activity-prompt">
-                Demonstrate Carbon, Neon, and Calcium together by clicking rings or + / − buttons (or use Reveal Answer to verify on screen).
+                Select Carbon, Neon, or Calcium and click rings or + / − buttons to demonstrate the <strong>2, 8, 8, 2</strong> filling order (use Reveal Answer to show the completed shells).
               </p>
             </div>
+          </div>
+
+          <div class="book-prompt-banner">
+            <strong>Write in your exercise book first:</strong> Write the electron shell numbers for <strong>Carbon (6)</strong>, <strong>Neon (10)</strong>, and <strong>Calcium (20)</strong> before the teacher builds or reveals each atom.
           </div>
 
           <div class="sandbox-split">
@@ -547,8 +560,7 @@
               </div>
 
               <div class="classify-actions" style="margin-top: auto;">
-                <button type="button" class="btn btn-primary btn-sm" data-shell-check>Check Configuration</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-shell-autofill>Reveal Answer</button>
+                <button type="button" class="btn btn-primary btn-sm" data-shell-autofill>Reveal Answer</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-shell-clear>Clear Atom</button>
               </div>
             </div>
@@ -636,15 +648,138 @@
           </div>
         </section>
 
-        <!-- Slide 8: Worked Problem Set (Q1–Q5, Projector Step-by-Step Reveal) -->
+        <!-- Slide 8: Worked Comparison — Physical Mixing vs. Chemical Reaction vs. Nuclear Change -->
+        <section class="slide" data-slide-title="Mixing vs. Chemical vs. Nuclear Change" aria-labelledby="l2-changes-heading">
+          <div class="slide-header-meta">
+            <span class="slide-kicker">Slide 08 · Comparing Three Kinds of Change</span>
+          </div>
+          <div class="slide-centered-body" style="gap: 14px;">
+            <h2 class="slide-title-md" id="l2-changes-heading">Physical Mixing vs. Chemical Reaction vs. Nuclear Change</h2>
+            <div class="book-prompt-banner">
+              <strong>Compare in your exercise book:</strong> For each diagram, write <strong>which part of the atom changes</strong> and whether <strong>new elements</strong> or <strong>new compounds</strong> form before the teacher reveals each rule.
+            </div>
+
+            <div class="worked-compare-grid">
+              <article class="reveal-diagram-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <span class="worked-step-badge">1. Physical Mixing</span>
+                  <span class="tabular-nums" style="font-size: 0.8125rem; font-weight: 700; color: var(--text-muted);">O<sub>2</sub> + H<sub>2</sub></span>
+                </div>
+                <h3 style="font-size: 1.05rem;">Particles Share One Space</h3>
+                <div class="particle-svg-frame">
+                  <svg viewBox="0 0 210 112" width="200" height="106" aria-label="Mixture of separate oxygen O2 and hydrogen H2 molecules">
+                    <circle cx="48" cy="38" r="11" fill="#EF4444" stroke="#991B1B" stroke-width="1.8" />
+                    <text x="48" y="42" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="700" font-size="9">O</text>
+                    <circle cx="69" cy="38" r="11" fill="#EF4444" stroke="#991B1B" stroke-width="1.8" />
+                    <text x="69" y="42" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="700" font-size="9">O</text>
+
+                    <circle cx="136" cy="34" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="136" y="37" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+                    <circle cx="152" cy="34" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="152" y="37" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+
+                    <circle cx="88" cy="80" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="88" y="83" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+                    <circle cx="104" cy="80" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="104" y="83" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+
+                    <g class="diagram-highlight">
+                      <rect x="33" y="23" width="51" height="30" rx="15" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="4 2" />
+                      <rect x="123" y="21" width="42" height="26" rx="13" fill="none" stroke="#D97706" stroke-width="2.2" stroke-dasharray="4 2" />
+                      <rect x="36" y="92" width="138" height="16" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+                      <text x="105" y="103" text-anchor="middle" fill="#047857" font-family="sans-serif" font-weight="700" font-size="8.5">No bonds broken or formed</text>
+                    </g>
+                  </svg>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Rule 1 (Physical Mixing): Hidden — click or press → / ↓ to reveal">
+                  <span class="reveal-answer-heading">Mixing Rule</span>
+                  <p><strong>What changes:</strong> Only spacing and mixing—molecules remain separate.</p>
+                  <p><strong>Substances &amp; nuclei:</strong> Same substances (O<sub>2</sub> and H<sub>2</sub>); outer electrons and nuclei are unchanged.</p>
+                </div>
+              </article>
+
+              <article class="reveal-diagram-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <span class="worked-step-badge">2. Chemical Reaction</span>
+                  <span class="tabular-nums" style="font-size: 0.8125rem; font-weight: 700; color: var(--text-muted);">2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O</span>
+                </div>
+                <h3 style="font-size: 1.05rem;">Electrons Rearrange Bonds</h3>
+                <div class="particle-svg-frame">
+                  <svg viewBox="0 0 210 112" width="200" height="106" aria-label="Water molecules formed by rearranging bonds between hydrogen and oxygen atoms">
+                    <circle cx="62" cy="40" r="11" fill="#EF4444" stroke="#991B1B" stroke-width="1.8" />
+                    <text x="62" y="44" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="700" font-size="9">O</text>
+                    <circle cx="48" cy="54" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="48" y="57" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+                    <circle cx="76" cy="54" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="76" y="57" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+
+                    <circle cx="146" cy="40" r="11" fill="#EF4444" stroke="#991B1B" stroke-width="1.8" />
+                    <text x="146" y="44" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="700" font-size="9">O</text>
+                    <circle cx="132" cy="54" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="132" y="57" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+                    <circle cx="160" cy="54" r="8.5" fill="#38BDF8" stroke="#0369A1" stroke-width="1.8" />
+                    <text x="160" y="57" text-anchor="middle" fill="#0F172A" font-family="sans-serif" font-weight="700" font-size="8">H</text>
+
+                    <g class="diagram-highlight">
+                      <rect x="34" y="24" width="56" height="44" rx="12" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="4 2" />
+                      <rect x="118" y="24" width="56" height="44" rx="12" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="4 2" />
+                      <rect x="26" y="88" width="158" height="18" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+                      <text x="105" y="100" text-anchor="middle" fill="#047857" font-family="sans-serif" font-weight="700" font-size="8.5">New bonds formed; same nuclei</text>
+                    </g>
+                  </svg>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Rule 2 (Chemical Reaction): Hidden — click or press → / ↓ to reveal">
+                  <span class="reveal-answer-heading">Chemical Reaction Rule</span>
+                  <p><strong>What changes:</strong> Outer <strong>electrons</strong> shift to break old bonds and build new compounds (H<sub>2</sub>O).</p>
+                  <p><strong>Elements &amp; nuclei:</strong> Same elements (O, H) and atom counts; <strong>nuclei never change</strong>.</p>
+                </div>
+              </article>
+
+              <article class="reveal-diagram-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <span class="worked-step-badge">3. Nuclear Change</span>
+                  <span class="tabular-nums" style="font-size: 0.8125rem; font-weight: 700; color: var(--text-muted);">Z changes</span>
+                </div>
+                <h3 style="font-size: 1.05rem;">Nucleus Transforms</h3>
+                <div class="particle-svg-frame">
+                  <svg viewBox="0 0 210 112" width="200" height="106" aria-label="Nuclear change transforming a Carbon-14 nucleus with 6 protons into a Nitrogen-14 nucleus with 7 protons">
+                    <circle cx="54" cy="46" r="24" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" />
+                    <text x="54" y="42" text-anchor="middle" fill="#0F172A" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="10">6p + 8n</text>
+                    <text x="54" y="56" text-anchor="middle" fill="#B91C1C" font-family="sans-serif" font-weight="700" font-size="9.5">C (Z = 6)</text>
+
+                    <line x1="84" y1="46" x2="114" y2="46" stroke="#475569" stroke-width="2.4" />
+                    <polygon points="122,46 112,41 112,51" fill="#475569" />
+
+                    <circle cx="154" cy="46" r="24" fill="#EFF6FF" stroke="#0284C7" stroke-width="2" />
+                    <text x="154" y="42" text-anchor="middle" fill="#0F172A" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="10">7p + 7n</text>
+                    <text x="154" y="56" text-anchor="middle" fill="#0369A1" font-family="sans-serif" font-weight="700" font-size="9.5">N (Z = 7)</text>
+
+                    <g class="diagram-highlight">
+                      <circle cx="154" cy="46" r="29" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="4 2" />
+                      <rect x="24" y="88" width="162" height="18" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.2" />
+                      <text x="105" y="100" text-anchor="middle" fill="#047857" font-family="sans-serif" font-weight="700" font-size="8.5">Proton count Z changes → new element</text>
+                    </g>
+                  </svg>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Rule 3 (Nuclear Change): Hidden — click or press → / ↓ to reveal">
+                  <span class="reveal-answer-heading">Nuclear Change Rule</span>
+                  <p><strong>What changes:</strong> Protons and neutrons inside the <strong>nucleus</strong> (fusion or nuclear decay).</p>
+                  <p><strong>Elements &amp; energy:</strong> Changing <strong>Z</strong> creates a <strong>new element</strong> and releases millions of times more energy.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 9: Worked Problem Set (Q1–Q5, Projector Step-by-Step Reveal) -->
         <section class="slide" data-slide-title="Worked Problem Set (Q1–Q5)" aria-labelledby="prob-calc-heading">
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 08 · Worksheet Solutions (Q1–Q5)</span>
+            <span class="slide-kicker">Slide 09 · Worksheet Solutions (Q1–Q5)</span>
           </div>
           <div class="slide-centered-body">
             <h2 class="slide-title-md" id="prob-calc-heading">Worked Problem Set</h2>
             <p class="slide-concept-intro">
-              Review each worksheet question on screen—press → or ↓ to reveal each worked answer step by step.
+              Write each answer in your exercise book or worksheet first—press → or ↓ to reveal each worked answer step by step.
             </p>
 
             <div class="worked-q-layout">
@@ -713,12 +848,12 @@
           </div>
         </section>
 
-        <!-- Slide 9: Key Ideas Summary & Wrap-Up -->
-        <section class="slide key-ideas-card" data-slide-title="Key Ideas Summary" aria-labelledby="l2-key-ideas-heading">
+        <!-- Slide 10: Key Ideas Summary & Exit Ticket -->
+        <section class="slide key-ideas-card" data-slide-title="Key Ideas &amp; Exit Ticket" aria-labelledby="l2-key-ideas-heading">
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 09 · Summary</span>
+            <span class="slide-kicker">Slide 10 · Summary &amp; Exit Ticket</span>
           </div>
-          <h2 class="slide-title-md" id="l2-key-ideas-heading">Key Ideas Summary</h2>
+          <h2 class="slide-title-md" id="l2-key-ideas-heading">Key Ideas Summary &amp; Exit Ticket</h2>
           <ul class="key-ideas-list">
             <li data-reveal-step data-reveal-label="Key Idea 1: Subatomic Particles — press → or ↓ to reveal">
               <strong>Subatomic Particles:</strong> Protons (+1, 1 amu) and neutrons (0, 1 amu) form the dense nucleus; tiny electrons (−1, ~1/1836 amu) occupy shells.
@@ -727,24 +862,28 @@
               <strong>Shell Pattern:</strong> Electrons follow the <strong>2, 8, 8, 18, 18, 32, 32</strong> pattern across Periods 1–7—starting with <strong>2, 8, 8, 2</strong> for elements 1–20.
             </li>
             <li data-reveal-step data-reveal-label="Key Idea 3: Holding the Atom Together — press → or ↓ to reveal">
-              <strong>Forces in the Atom:</strong> Electrostatic attraction (+ ↔ −) holds electrons in shells; strong nuclear glue and neutron buffers overcome proton repulsion in the nucleus.
-            </li>
-            <li data-reveal-step data-reveal-label="Key Idea 4: Atomic Accounting — press → or ↓ to reveal">
-              <strong>Atomic Accounting:</strong> Atomic Number (Z) = protons; Mass Number (A) = protons + neutrons; Net Charge = protons − electrons.
+              <strong>Forces &amp; Types of Change:</strong> Electrostatic attraction holds electrons in shells; strong nuclear glue binds nuclei. Mixing leaves molecules unchanged, chemical reactions rearrange outer electrons, and nuclear changes alter the nucleus (Z).
             </li>
           </ul>
 
-          <nav class="lesson-footer-nav" aria-label="Lesson tools and pagination" style="margin-top: auto;">
+          <div class="exit-ticket-card">
+            <div class="book-prompt-banner">
+              <strong>Exit Ticket (write in your exercise book):</strong> (1) Explain why a nucleus stays together despite proton repulsion, and (2) write the electron shell arrangement and net charge of a fluoride ion (F<sup>−</sup>, Z = 9, 10 e<sup>−</sup>).
+            </div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Exit Ticket Answer: Hidden while students write — press Space, →, or ↓ to reveal">
+              <span class="reveal-answer-heading">Exit Ticket Model Answer</span>
+              <p>
+                <strong>(1)</strong> The short-range <strong>strong nuclear force</strong> (aided by <strong>neutrons</strong>) pulls nucleons together more strongly than electrostatic repulsion pushes protons apart.
+                <strong>(2)</strong> F<sup>−</sup> has <strong>2, 8</strong> (10 electrons) and net charge <strong>9 − 10 = −1</strong>, while remaining Fluorine because it still has 9 protons.
+              </p>
+            </div>
+          </div>
+
+          <nav class="lesson-footer-nav" aria-label="Lesson navigation" style="margin-top: auto;">
             <div class="lesson-footer-tools">
               <a class="btn btn-secondary btn-sm" href="./lesson-2-worksheet.html">
                 Printable Worksheet &amp; Key
               </a>
-              <button type="button" class="btn btn-secondary btn-sm" data-export-summary>
-                Print / Export Summary
-              </button>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-reset-progress>
-                Reset My Progress
-              </button>
             </div>
             <div class="lesson-footer-pager">
               <a class="btn btn-secondary btn-sm" href="./lesson-1.html">Prev: Lesson 1</a>

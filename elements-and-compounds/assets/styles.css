@@ -6980,8 +6980,198 @@ body.is-slide-edit-mode .slide svg text.is-editing-svg-focused {
   line-height: 1.4;
 }
 
+/* Lesson 1 Teacher-Led Projection & Diagram Highlight Reveals */
+.projection-concept-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
 
+.projection-concept-pill {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--text-body);
+}
 
+.atom-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--text-heading);
+  font-weight: 600;
+}
+
+.atom-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.atom-legend-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.atom-legend-dot.atom-o {
+  background-color: #ef4444;
+  border: 2px solid #991b1b;
+  color: #ffffff;
+}
+
+.atom-legend-dot.atom-h {
+  background-color: #38bdf8;
+  border: 2px solid #0369a1;
+  color: #0f172a;
+}
+
+.atom-legend-dot.atom-c {
+  background-color: #475569;
+  border: 2px solid #0f172a;
+  color: #ffffff;
+}
+
+.worked-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .worked-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reveal-diagram-card {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.worked-step-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background-color: var(--accent-soft);
+  color: var(--accent-accessible);
+  border: 1px solid var(--accent-border);
+}
+
+.book-prompt-banner {
+  padding: 11px 16px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+.unfamiliar-check-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .unfamiliar-check-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.particle-svg-frame-lg {
+  height: auto;
+  min-height: 220px;
+  padding: 14px;
+}
+
+.reveal-answer-box {
+  background-color: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: var(--text-heading);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reveal-answer-heading {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--success);
+}
+
+.diagram-highlight {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+  pointer-events: none;
+}
+
+.reveal-diagram-card:has([data-reveal-step]:not(.is-reveal-hidden)) .diagram-highlight {
+  opacity: 1;
+}
+
+.exit-ticket-card {
+  padding: 16px 18px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.exit-ticket-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .exit-ticket-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 @media print {
   .worksheet-page:has(.ws-l3-table) .ws-sheet {

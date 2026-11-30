@@ -10,7 +10,7 @@
     />
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
-  <body data-lesson-id="lesson-3" class="is-slideshow-mode">
+  <body data-lesson-id="lesson-3" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
       <div class="site-header-accent"></div>
       <div class="lesson-topbar-inner">
@@ -24,10 +24,6 @@
         <div class="topbar-center">
           <div class="topbar-lesson-row">
             <span class="topbar-lesson-title">Lesson 3: Where Elements Come From &amp; Why Abundances Vary</span>
-            <span class="topbar-progress-label" data-progress-label>0 / 9 completed</span>
-          </div>
-          <div class="progress-track" aria-hidden="true">
-            <div class="progress-fill" data-progress-fill></div>
           </div>
         </div>
 
@@ -116,12 +112,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="cosmic-timeline-heading">From Protons &amp; Neutrons to Stars &amp; Planets</h2>
               <p class="activity-prompt">
-                Step through time using <strong>↓</strong> / <strong>↑</strong> arrow keys or the buttons below. Watch how cosmic proportions change.
+                Demonstrate chronologically using <strong>↓</strong> / <strong>↑</strong> arrow keys or stage tabs. Ask students to note how cosmic element proportions change over time.
               </p>
             </div>
-            <span class="tabular-nums" data-cosmic-visited style="font-size: 0.8125rem; color: var(--text-muted);">
-              Stages explored: 1 / 4
-            </span>
           </div>
 
           <div class="cosmic-stage-tabs" role="group" aria-label="Chronological cosmic stages">
@@ -205,12 +198,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="fusion-box-heading">Why Does Each Element Need a Hotter Star Core?</h2>
               <p class="activity-prompt">
-                <strong>Predict first:</strong> Which fuel needs the highest temperature to fuse—Hydrogen, Carbon, or Silicon? Test each fuel and raise the temperature slider.
+                <strong>Predict in your exercise book first:</strong> Which fuel needs the highest temperature to fuse—Hydrogen, Carbon, or Silicon—and why? Then test each fuel on the projector.
               </p>
             </div>
-            <span class="tabular-nums" data-fusion-explored style="font-size: 0.8125rem; color: var(--text-muted);">
-              Fuels tested: 1 / 5
-            </span>
           </div>
 
           <div class="fusion-box-controls" role="group" aria-label="Choose nuclear fuel">
@@ -274,12 +264,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="star-layers-heading">Inside a Star: How Mass Decides Which Elements Form</h2>
               <p class="activity-prompt">
-                Compare a Sun-like star with a massive star. Click any shell layer to see the exact atomic reaction happening inside it.
+                Compare a Sun-like star with a massive star on the projector. Click any shell layer to show the atomic reaction happening inside it.
               </p>
             </div>
-            <span class="tabular-nums" data-star-explored style="font-size: 0.8125rem; color: var(--text-muted);">
-              Explored: 1 views
-            </span>
           </div>
 
           <div class="cosmic-controls" role="group" aria-label="Choose star mass">
@@ -319,12 +306,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="extreme-conditions-heading">Why Don’t New Elements Form on Earth?</h2>
               <p class="activity-prompt">
-                Click the temperature milestones or drag the scale below to compare Earth’s hottest places with the extreme conditions inside stars and supernovae.
+                Use the temperature milestones and log slider on the projector to compare Earth’s hottest places with the extreme cores of stars and supernovae.
               </p>
             </div>
-            <span class="tabular-nums" data-extreme-visited style="font-size: 0.8125rem; color: var(--text-muted);">
-              Landmarks explored: 1 / 6
-            </span>
           </div>
 
           <div class="extreme-landmark-row" role="group" aria-label="Earth and space temperature landmarks">
@@ -399,12 +383,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="origins-pt-heading">Where Every Element Came From</h2>
               <p class="activity-prompt">
-                Filter by cosmic origin or click any element tile to see the proportions of each event that built it.
+                Filter by cosmic origin or click element tiles on the projector to examine the proportions of each event that built them.
               </p>
             </div>
-            <span class="tabular-nums" data-origins-visited style="font-size: 0.8125rem; color: var(--text-muted);">
-              Origins explored: 0 / 5
-            </span>
           </div>
 
           <div class="opt-filter-bar" role="group" aria-label="Filter Periodic Table by cosmic origin">
@@ -441,16 +422,16 @@
             <div>
               <h2 class="activity-title slide-title-md" id="abundance-heading">Solar System Element Abundances (Z = 1–92)</h2>
               <p class="activity-prompt" data-ab-status>
-                Sketch your predicted trend across the chart, then click Reveal real data.
+                Step through H + He, Even vs. Odd Z, and Decline Past Iron (Z &gt; 26) on the projector, or inspect any element.
               </p>
-            </div>
-            <div class="cosmic-controls">
-              <button type="button" class="btn btn-primary btn-sm" data-ab-reveal>Reveal real data</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-ab-retry hidden>Try prediction again</button>
             </div>
           </div>
 
-          <div class="ab-controls-bar" data-ab-controls hidden>
+          <div class="book-prompt-banner">
+            <strong>Write in your exercise book:</strong> As we examine the graph, record <strong>one overall observation/pattern</strong> and <strong>one exception</strong> before the teacher reveals example answers.
+          </div>
+
+          <div class="ab-controls-bar" data-ab-controls>
             <div class="ab-control-group" role="group" aria-label="Chart scale">
               <span style="font-size: 0.82rem; font-weight: 700;">Scale:</span>
               <button type="button" class="btn btn-primary btn-sm" data-ab-scale="log" aria-pressed="true">Log (100× steps)</button>
@@ -460,6 +441,7 @@
               <span style="font-size: 0.82rem; font-weight: 700;">Highlight:</span>
               <button type="button" class="btn btn-primary btn-sm" data-abundance-mode="light" aria-pressed="true">H + He</button>
               <button type="button" class="btn btn-secondary btn-sm" data-abundance-mode="oddo" aria-pressed="false">Even vs. Odd Z</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-abundance-mode="decline" aria-pressed="false">Decline Past Iron (Z &gt; 26)</button>
               <button type="button" class="btn btn-secondary btn-sm" data-abundance-mode="li" aria-pressed="false">Li–Be–B Dip</button>
               <button type="button" class="btn btn-secondary btn-sm" data-abundance-mode="fe" aria-pressed="false">Iron Peak</button>
             </div>
@@ -500,6 +482,16 @@
               <div data-alpha-info style="font-size: 0.83rem; color: var(--text-body);"></div>
             </div>
             <svg id="alpha-ladder-svg" class="alpha-ladder-svg" viewBox="0 0 120 120" role="img" aria-label="Nucleus cluster model of protons and neutrons"></svg>
+          </div>
+
+          <div class="reveal-answer-box" data-reveal-step data-reveal-label="Valid Observation &amp; Exception Examples: Hidden while students write — press Space, →, or ↓ to reveal">
+            <span class="reveal-answer-heading">Examples of Valid Observations &amp; Exceptions</span>
+            <p>
+              <strong>Valid Observations:</strong> (1) <strong>Hydrogen and Helium</strong> account for over 98% of atoms; (2) <strong>Even-Z elements</strong> form peaks above adjacent odd-Z elements (Oddo–Harkins zig-zag); (3) Abundance <strong>declines broadly past Iron (Z &gt; 26)</strong>.
+            </p>
+            <p>
+              <strong>Valid Exceptions:</strong> (1) <strong>Li, Be, and B (Z = 3–5)</strong> dip millions of times below He and C because stars burn them rapidly; (2) The <strong>Iron peak (Z = 24–28)</strong> rises sharply against the downward trend; (3) <strong>Technetium (Z = 43)</strong> and <strong>Promethium (Z = 61)</strong> have no stable isotopes.
+            </p>
           </div>
         </section>
 
@@ -553,12 +545,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="nuclear-stability-heading">Why Do Very Heavy or Imbalanced Nuclei Fall Apart?</h2>
               <p class="activity-prompt">
-                Test different nuclei to see how <strong>too many nucleons</strong> or an <strong>imbalance of protons and neutrons</strong> causes radioactive instability.
+                Switch presets on the projector to show how <strong>too many nucleons</strong> or an <strong>imbalanced proton-to-neutron ratio</strong> causes radioactive decay.
               </p>
             </div>
-            <span class="tabular-nums" data-stab-visited style="font-size: 0.8125rem; color: var(--text-muted);">
-              Cases explored: 1 / 6
-            </span>
           </div>
 
           <div class="fusion-box-controls" role="group" aria-label="Choose a nucleus to inspect">
@@ -615,12 +604,9 @@
             <div>
               <h2 class="activity-title slide-title-md" id="earth-crust-heading">If the Universe Is 98.7% H &amp; He, Why Is Earth’s Crust Rock?</h2>
               <p class="activity-prompt">
-                Compare element percentages by mass, then click all 4 questions below to explain why Earth’s crust looks completely different from space.
+                Compare element percentages by mass on the projector, then ask students to explain in their exercise books before revealing each of the 4 cards below.
               </p>
             </div>
-            <span class="tabular-nums" data-crust-explored style="font-size: 0.8125rem; color: var(--text-muted);">
-              Key reasons checked: 1 / 4
-            </span>
           </div>
 
           <div class="cosmic-controls" role="group" aria-label="Comparison view">
@@ -643,77 +629,65 @@
           </div>
         </section>
 
-        <!-- Slide 11: Concept Check Quiz -->
+        <!-- Slide 11: Concept Check (Exercise Book + Teacher Reveal) -->
         <section
-          class="slide activity-card"
-          data-slide-title="Concept Check Quiz"
-          data-activity="multi-quiz"
-          data-activity-id="l3-concept-quiz"
+          class="slide"
+          data-slide-title="Concept Check"
           aria-labelledby="l3-quiz-heading"
         >
           <div class="slide-header-meta">
             <span class="slide-kicker">Slide 11 · Concept Check</span>
           </div>
-          <div class="activity-header">
+          <div class="slide-centered-body" style="gap: 14px;">
             <div>
               <h2 class="activity-title slide-title-md" id="l3-quiz-heading">Concept Check: Cosmic Origins, Stability &amp; Abundances</h2>
-              <p class="activity-prompt">
-                Test your understanding of how stars form, why fusion stops, why heavy nuclei decay, and why Earth’s crust differs from space.
-              </p>
+              <div class="book-prompt-banner" style="margin-top: 8px;">
+                <strong>Write in your exercise book:</strong> Answer questions 1–4 in full sentences before the teacher reveals each model answer.
+              </div>
+            </div>
+
+            <div class="multi-quiz-grid">
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">1. How did the first stars form from Big Bang Hydrogen and Helium?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 1: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Model Answer 1</span>
+                  <p><strong>Gravity</strong> pulled H and He gas clouds inward, compressing and heating the core until <strong>nuclear fusion</strong> started (supernovae happened only after massive stars died).</p>
+                </div>
+              </article>
+
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">2. Why is Oxygen (Z = 8) much more abundant in space than Nitrogen (Z = 7)?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 2: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Model Answer 2</span>
+                  <p>The Alpha Ladder adds <strong>Helium-4 (+2 protons)</strong>, stepping through even atomic numbers (C = 6 → O = 8 → Ne = 10), and paired nucleons in <strong>even-Z</strong> nuclei are extra stable.</p>
+                </div>
+              </article>
+
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">3. Why do nuclei heavier than Lead (Z &gt; 82) become unstable and radioactive?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 3: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Model Answer 3</span>
+                  <p>The <strong>short-range strong nuclear force</strong> only grips immediate neighbour nucleons, while long-range <strong>proton repulsion</strong> pushes across the entire oversized nucleus.</p>
+                </div>
+              </article>
+
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">4. Why is Earth’s crust ~74% Oxygen and Silicon instead of Hydrogen and Helium?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 4: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Model Answer 4</span>
+                  <p>Light <strong>H and He gases escaped</strong> Earth’s gravity into space, whereas star-made <strong>Oxygen and Silicon</strong> bonded into dense, solid silicate rocks (and much Iron sank to the core).</p>
+                </div>
+              </article>
             </div>
           </div>
-
-          <div class="multi-quiz-grid">
-            <article class="mini-quiz-card" data-q-id="q1" data-answer="b">
-              <p class="mini-quiz-stem">1. How did the first stars form from Big Bang Hydrogen and Helium?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="Supernovae only happened AFTER the first massive stars lived and died.">Supernova shockwaves built the first stars from Iron</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Gravity pulled H and He clouds inward, squeezing and heating the core until fusion began.">Gravity pulled gas clouds together, heating the core until fusion started</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="Space cooled after the Big Bang—gravity had to compress the gas to reheat it.">The Big Bang stayed hot forever without cooling</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-
-            <article class="mini-quiz-card" data-q-id="q2" data-answer="a">
-              <p class="mini-quiz-stem">2. Why is Oxygen (Z = 8) much more abundant in space than Nitrogen (Z = 7)?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="Adding Helium-4 (+2 protons) skips odd proton counts, and paired nucleons in even-Z nuclei are extra stable.">Stars add Helium-4 (+2 protons) and even-Z nuclei have extra stability</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Nitrogen is stable—it is simply bypassed by the Helium-4 fusion ladder.">Nitrogen is radioactive and decays away</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="More protons actually increase repulsion; Helium-4 steps explain the even-Z peak.">Heavier nuclei always form faster</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-
-            <article class="mini-quiz-card" data-q-id="q3" data-answer="c">
-              <p class="mini-quiz-stem">3. Why do nuclei heavier than Lead (Z &gt; 82) become unstable and radioactive?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="Heavy nuclei actually contain many more neutrons than protons, not zero.">They have no neutrons inside the nucleus</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Gravity is far too weak at the atomic scale to affect individual nuclei.">Earth’s gravity crushes heavy atoms</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="The strong force only grips immediate neighbours, while proton repulsion pushes across the entire oversized nucleus.">The nucleus gets too wide for the short-range strong force to beat proton repulsion</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-
-            <article class="mini-quiz-card" data-q-id="q4" data-answer="b">
-              <p class="mini-quiz-stem">4. Why is Earth’s crust ~74% Oxygen and Silicon instead of Hydrogen and Helium?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="Earth’s crust never fused Hydrogen into Oxygen—Oxygen came from earlier generations of stars.">Earth’s crust fused Hydrogen into Oxygen and Silicon</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Light H and He gases escaped Earth’s gravity, while star-made O and Si bonded into solid silicate rocks.">Light H &amp; He gases escaped into space, while O &amp; Si locked into solid rock</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="The Universe as a whole is still ~98.7% Hydrogen and Helium.">The Universe ran out of Hydrogen and Helium</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-          </div>
-
-          <div class="activity-feedback" aria-live="polite"></div>
         </section>
 
-        <!-- Slide 12: Key Ideas Summary & Wrap-Up -->
-        <section class="slide key-ideas-card" data-slide-title="Key Ideas Summary" aria-labelledby="l3-key-ideas-heading">
+        <!-- Slide 12: Key Ideas Summary & Exit Ticket -->
+        <section class="slide key-ideas-card" data-slide-title="Key Ideas &amp; Exit Ticket" aria-labelledby="l3-key-ideas-heading">
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 12 · Summary</span>
+            <span class="slide-kicker">Slide 12 · Summary &amp; Exit Ticket</span>
           </div>
-          <h2 class="slide-title-md" id="l3-key-ideas-heading">Key Ideas Summary</h2>
+          <h2 class="slide-title-md" id="l3-key-ideas-heading">Key Ideas Summary &amp; Exit Ticket</h2>
           <ul class="key-ideas-list">
             <li data-reveal-step data-reveal-label="Key Idea 1: Big Bang &amp; First Stars — press → or ↓ to reveal">
               <strong>Big Bang to First Stars:</strong> Free protons and neutrons cooled into ~75% Hydrogen and ~25% Helium. Gravity pulled gas clouds inward until cores grew hot enough for fusion to ignite and balance gravity.
@@ -729,14 +703,21 @@
             </li>
           </ul>
 
-          <nav class="lesson-footer-nav" aria-label="Lesson tools and pagination" style="margin-top: auto;">
+          <div class="exit-ticket-card">
+            <div class="book-prompt-banner">
+              <strong>Exit Ticket (write in your exercise book):</strong> Why cannot new elements form inside Earth’s core (~6,000 °C), even though Iron is melted there?
+            </div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Exit Ticket Answer: Hidden while students write — press Space, →, or ↓ to reveal">
+              <span class="reveal-answer-heading">Exit Ticket Model Answer</span>
+              <p>Earth’s core (~6,000 °C) is thousands of times too cool to give positively charged nuclei enough kinetic energy to overcome <strong>electrostatic repulsion</strong>—so only <strong>stellar cores</strong> (millions to billions of °C) and cosmic explosions can trigger nuclear fusion.</p>
+            </div>
+          </div>
+
+          <nav class="lesson-footer-nav" aria-label="Lesson navigation" style="margin-top: auto;">
             <div class="lesson-footer-tools">
-              <button type="button" class="btn btn-secondary btn-sm" data-export-summary>
-                Print / Export Summary
-              </button>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-reset-progress>
-                Reset My Progress
-              </button>
+              <a class="btn btn-secondary btn-sm" href="./lesson-3-worksheet.html">
+                Printable Worksheet &amp; Key
+              </a>
             </div>
             <div class="lesson-footer-pager">
               <a class="btn btn-secondary btn-sm" href="./lesson-2.html">Prev: Lesson 2</a>

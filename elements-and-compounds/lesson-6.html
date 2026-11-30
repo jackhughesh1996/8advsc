@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="./assets/styles.css" />
     <link rel="stylesheet" href="./assets/lesson-6.css" />
   </head>
-  <body data-lesson-id="lesson-6" data-content-id="chemical-bonding" data-legacy-content-id="lesson-6" class="is-slideshow-mode">
+  <body data-lesson-id="lesson-6" data-content-id="chemical-bonding" data-legacy-content-id="lesson-6" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
       <div class="site-header-accent"></div>
       <div class="lesson-topbar-inner">
@@ -25,10 +25,6 @@
         <div class="topbar-center">
           <div class="topbar-lesson-row">
             <span class="topbar-lesson-title">Lesson 6: Chemical Bonding &amp; Basic Formulas</span>
-            <span class="topbar-progress-label" data-progress-label>0 / 5 activities</span>
-          </div>
-          <div class="progress-track" aria-hidden="true">
-            <div class="progress-fill" data-progress-fill></div>
           </div>
         </div>
 
@@ -64,7 +60,7 @@
                   In Lesson 1, we saw that noble gases exist as single atoms, while most other elements form molecules or repeating lattices. Why don’t all atoms stay alone?
                 </p>
                 <div class="l6-callout" data-edit-id="lesson5-bridge">
-                  <strong>Link to Lesson 5:</strong> Atoms are most stable with a <strong>full valence shell</strong>, and their <strong>electronegativity</strong> determines how strongly they pull on valence electrons.
+                  <strong>Link to Lesson 5:</strong> Atoms settle into stable outer-shell arrangements (such as an outer octet of <span class="tabular-nums">8</span>), and their <strong>electronegativity</strong> measures how strongly they pull on shared bonding electrons.
                 </div>
                 <div>
                   <button type="button" class="btn btn-secondary btn-sm" data-open-periodic-table>
@@ -142,7 +138,7 @@
                   </span>
                   <span class="l6-pt-legend-item">
                     <span class="l6-pt-swatch zone-noble-gas" aria-hidden="true"></span>
-                    <span>Noble Gases (full shell)</span>
+                    <span>Noble Gases (rarely bond)</span>
                   </span>
                 </div>
               </div>
@@ -153,17 +149,17 @@
                 <div class="slide-panel l6-zone-card">
                   <h3 data-edit-id="metals-title">Metals (Left &amp; Middle)</h3>
                   <span class="l6-zone-meta" data-edit-id="metals-meta">Few valence e<sup>−</sup> · Low electronegativity</span>
-                  <p data-edit-id="metals-desc">Weak pull on outer electrons → <strong>lose valence electrons easily</strong>.</p>
+                  <p data-edit-id="metals-desc">Weak inward pull on outer electrons → <strong>lose valence electrons easily</strong>.</p>
                 </div>
                 <div class="slide-panel l6-zone-card">
                   <h3 data-edit-id="nonmetals-title">Non-metals (Top Right + H)</h3>
-                  <span class="l6-zone-meta" data-edit-id="nonmetals-meta">Almost full shells · High electronegativity</span>
-                  <p data-edit-id="nonmetals-desc">Strong pull on outer electrons → <strong>attract electrons strongly</strong>.</p>
+                  <span class="l6-zone-meta" data-edit-id="nonmetals-meta">Near outer octet · High electronegativity</span>
+                  <p data-edit-id="nonmetals-desc">Strong pull on bonding electrons → <strong>gain or share electrons</strong>.</p>
                 </div>
                 <div class="slide-panel l6-zone-card">
                   <h3 data-edit-id="noble-title">Noble Gases (Group 18)</h3>
-                  <span class="l6-zone-meta" data-edit-id="noble-meta">Full valence shells</span>
-                  <p data-edit-id="noble-desc">Already stable → <strong>generally unreactive</strong> (stay as single atoms).</p>
+                  <span class="l6-zone-meta" data-edit-id="noble-meta">Stable outer valence shells</span>
+                  <p data-edit-id="noble-desc">Already stable → <strong>rarely form bonds</strong> (stay as single atoms).</p>
                 </div>
               </div>
             </div>
@@ -174,45 +170,35 @@
           </div>
         </section>
 
-        <!-- Slide 03: Predicting Bond Type (The Electronegativity Tug-of-War) + Activity 1 -->
-        <section
-          class="slide activity-card"
-          data-slide-id="predict-bonding"
-          data-slide-title="Predicting Bond Type (Electronegativity Tug-of-War)"
-          data-activity="bond-predictor"
-          data-activity-id="l6-predict-bonds"
-        >
+        <!-- Slide 03: Predicting Bond Type (The Electronegativity Tug-of-War) -->
+        <section class="slide" data-slide-id="predict-bonding" data-slide-title="Predicting Bond Type (Electronegativity Tug-of-War)">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Predicting Bond Type · Activity 1</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Predicting Bond Type</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <div class="activity-header">
-              <div>
-                <h2 class="activity-title slide-title-md" data-edit-id="title">The Electronegativity Tug-of-War</h2>
-                <p class="activity-prompt" data-edit-id="prompt">
-                  Compare Periodic Table positions and electronegativity difference (ΔEN) to predict the bond type for each pair.
-                </p>
-              </div>
-            </div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">The Electronegativity Tug-of-War</h2>
+            <p class="slide-concept-intro" data-edit-id="prompt">
+              Compare Periodic Table positions and electronegativity difference (ΔEN) to predict how valence electrons behave when two atoms meet.
+            </p>
 
             <div class="l6-grid-3">
               <div class="l6-mini-panel">
                 <h3 data-edit-id="metallic-head">Metallic Bond</h3>
-                <p data-edit-id="metallic-rule"><strong>Metal + Metal</strong><br />Both have low EN; neither holds electrons tightly.</p>
+                <p data-edit-id="metallic-rule"><strong>Metal + Metal</strong><br />Both have low EN; neither holds valence electrons tightly.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="ionic-head">Ionic Bond</h3>
-                <p data-edit-id="ionic-rule"><strong>Metal + Non-metal</strong><br />Large ΔEN; non-metal wins the tug-of-war.</p>
+                <p data-edit-id="ionic-rule"><strong>Metal + Non-metal</strong><br />Large ΔEN; non-metal wins the tug-of-war and transfers e<sup>−</sup>.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="covalent-head">Covalent Bond</h3>
-                <p data-edit-id="covalent-rule"><strong>Non-metal + Non-metal</strong><br />Both have high EN / small ΔEN; neither gives up electrons, so they share.</p>
+                <p data-edit-id="covalent-rule"><strong>Non-metal + Non-metal</strong><br />Both have high EN / smaller ΔEN; they share electron pairs.</p>
               </div>
             </div>
 
             <div class="l6-en-strip">
               <span class="l6-en-title" data-edit-id="en-ref-label">Pauling EN Reference:</span>
-              <div class="l6-en-list" aria-label="Electronegativity values for Activity 1 elements">
+              <div class="l6-en-list" aria-label="Electronegativity values for Slide 03 pairs">
                 <span class="l6-en-item"><strong>Na</strong> 0.93</span>
                 <span class="l6-en-item"><strong>Mg</strong> 1.31</span>
                 <span class="l6-en-item"><strong>Zn</strong> 1.65</span>
@@ -228,63 +214,51 @@
               </button>
             </div>
 
-            <div class="l6-predict-list" role="group" aria-label="Predict the bond type for five element pairs">
-              <div class="l6-predict-row" data-pair-id="nacl">
-                <span class="l6-predict-pair">Na + Cl</span>
-                <div class="l6-segmented">
-                  <button type="button" class="l6-seg-btn" data-bond-choice="ionic" aria-pressed="false">Ionic</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="covalent" aria-pressed="false">Covalent</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="metallic" aria-pressed="false">Metallic</button>
-                </div>
-                <span class="l6-row-note" data-pair-feedback hidden></span>
-              </div>
-
-              <div class="l6-predict-row" data-pair-id="co">
-                <span class="l6-predict-pair">C + O</span>
-                <div class="l6-segmented">
-                  <button type="button" class="l6-seg-btn" data-bond-choice="ionic" aria-pressed="false">Ionic</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="covalent" aria-pressed="false">Covalent</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="metallic" aria-pressed="false">Metallic</button>
-                </div>
-                <span class="l6-row-note" data-pair-feedback hidden></span>
-              </div>
-
-              <div class="l6-predict-row" data-pair-id="cuzn">
-                <span class="l6-predict-pair">Cu + Zn</span>
-                <div class="l6-segmented">
-                  <button type="button" class="l6-seg-btn" data-bond-choice="ionic" aria-pressed="false">Ionic</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="covalent" aria-pressed="false">Covalent</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="metallic" aria-pressed="false">Metallic</button>
-                </div>
-                <span class="l6-row-note" data-pair-feedback hidden></span>
-              </div>
-
-              <div class="l6-predict-row" data-pair-id="mgf">
-                <span class="l6-predict-pair">Mg + F</span>
-                <div class="l6-segmented">
-                  <button type="button" class="l6-seg-btn" data-bond-choice="ionic" aria-pressed="false">Ionic</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="covalent" aria-pressed="false">Covalent</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="metallic" aria-pressed="false">Metallic</button>
-                </div>
-                <span class="l6-row-note" data-pair-feedback hidden></span>
-              </div>
-
-              <div class="l6-predict-row" data-pair-id="hcl">
-                <span class="l6-predict-pair">H + Cl</span>
-                <div class="l6-segmented">
-                  <button type="button" class="l6-seg-btn" data-bond-choice="ionic" aria-pressed="false">Ionic</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="covalent" aria-pressed="false">Covalent</button>
-                  <button type="button" class="l6-seg-btn" data-bond-choice="metallic" aria-pressed="false">Metallic</button>
-                </div>
-                <span class="l6-row-note" data-pair-feedback hidden></span>
-              </div>
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Write in your exercise book:</strong> Predict whether each pair forms an <strong>ionic</strong>, <strong>covalent</strong>, or <strong>metallic</strong> bond and state your reason (metal/non-metal position and ΔEN).
             </div>
 
-            <div class="l6-actions-bar">
-              <button type="button" class="btn btn-primary btn-sm" data-bond-check>Check Predictions</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-bond-reset>Reset</button>
+            <div class="l6-predict-list" aria-label="Projected bonding prediction pairs">
+              <div class="l6-predict-row-proj">
+                <span class="l6-predict-pair">1. Na + Cl</span>
+                <span class="l6-pair-meta">Na (0.93) + Cl (3.16)</span>
+                <span class="l6-pair-answer" data-edit-id="ans-nacl" data-reveal-step data-reveal-label="Reveal bond prediction 1: Na + Cl">
+                  <strong>Ionic</strong> — metal + non-metal; large ΔEN = <span class="tabular-nums">2.23</span> (Cl takes e<sup>−</sup> from Na).
+                </span>
+              </div>
+
+              <div class="l6-predict-row-proj">
+                <span class="l6-predict-pair">2. C + O</span>
+                <span class="l6-pair-meta">C (2.55) + O (3.44)</span>
+                <span class="l6-pair-answer" data-edit-id="ans-co" data-reveal-step data-reveal-label="Reveal bond prediction 2: C + O">
+                  <strong>Covalent</strong> — non-metal + non-metal; ΔEN = <span class="tabular-nums">0.89</span> (both pull strongly and share e<sup>−</sup>).
+                </span>
+              </div>
+
+              <div class="l6-predict-row-proj">
+                <span class="l6-predict-pair">3. Cu + Zn</span>
+                <span class="l6-pair-meta">Cu (1.90) + Zn (1.65)</span>
+                <span class="l6-pair-answer" data-edit-id="ans-cuzn" data-reveal-step data-reveal-label="Reveal bond prediction 3: Cu + Zn">
+                  <strong>Metallic</strong> — metal + metal; both have low EN and release e<sup>−</sup> into a shared sea.
+                </span>
+              </div>
+
+              <div class="l6-predict-row-proj">
+                <span class="l6-predict-pair">4. Mg + F</span>
+                <span class="l6-pair-meta">Mg (1.31) + F (3.98)</span>
+                <span class="l6-pair-answer" data-edit-id="ans-mgf" data-reveal-step data-reveal-label="Reveal bond prediction 4: Mg + F">
+                  <strong>Ionic</strong> — metal + non-metal; very large ΔEN = <span class="tabular-nums">2.67</span> (F wins valence e<sup>−</sup>).
+                </span>
+              </div>
+
+              <div class="l6-predict-row-proj">
+                <span class="l6-predict-pair">5. H + Cl</span>
+                <span class="l6-pair-meta">H (2.20) + Cl (3.16)</span>
+                <span class="l6-pair-answer" data-edit-id="ans-hcl" data-reveal-step data-reveal-label="Reveal bond prediction 5: H + Cl">
+                  <strong>Covalent (polar)</strong> — non-metal + non-metal; ΔEN = <span class="tabular-nums">0.96</span> (shared pair pulled closer to Cl).
+                </span>
+              </div>
             </div>
-            <div class="activity-feedback" aria-live="polite"></div>
           </div>
         </section>
 
@@ -293,12 +267,12 @@
           <div class="slide-header-meta">
             <span class="slide-kicker" data-edit-id="slide-label">Slide 04 · Ionic Bonding</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
+          <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Ionic Bonding — Electron Transfer</h2>
             <div class="l6-concept-strip">
               <div class="l6-mini-panel">
                 <h3 data-edit-id="behave-head">How Electrons Behave</h3>
-                <p data-edit-id="behave-copy">One or more valence electrons are <strong>transferred</strong> from the metal atom to the non-metal atom so both achieve full shells.</p>
+                <p data-edit-id="behave-copy">Valence electrons are <strong>transferred</strong> from the metal atom to the non-metal atom so both reach stable outer electron arrangements.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="lesson2-head">Link to Lesson 2</h3>
@@ -306,8 +280,12 @@
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="hold-head">What Holds It Together</h3>
-                <p data-edit-id="hold-copy">Strong electrostatic attraction between opposite charges forms a repeating <strong>3D ionic lattice</strong> (e.g. Na<sup>+</sup> and Cl<sup>−</sup> in NaCl).</p>
+                <p data-edit-id="hold-copy">Strong electrostatic attraction between opposite charges builds a continuous <strong>3D ionic lattice</strong> (e.g. Na<sup>+</sup> and Cl<sup>−</sup> in NaCl).</p>
               </div>
+            </div>
+
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Worksheet Part A Q1 &amp; Part B Q2:</strong> Watch the projector demonstration of Na + Cl, then record the bonding model, electron transfer, and repeating lattice structure on your worksheet.
             </div>
 
             <div
@@ -315,7 +293,7 @@
               data-activity-id="l6-sim-ionic-transfer"
               data-sim-src="./sims/l6-sim-ionic-transfer.html"
               data-sim-title="Ionic Electron Transfer &amp; NaCl Lattice Explorer"
-              data-sim-height="440px"
+              data-sim-height="410px"
             ></div>
           </div>
         </section>
@@ -325,12 +303,12 @@
           <div class="slide-header-meta">
             <span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Covalent Bonding</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
+          <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Covalent Bonding — Electron Sharing</h2>
             <div class="l6-concept-strip">
               <div class="l6-mini-panel">
                 <h3 data-edit-id="behave-head">How Electrons Behave</h3>
-                <p data-edit-id="behave-copy">Non-metal atoms <strong>share</strong> one or more pairs of valence electrons so each atom counts a stable full outer shell.</p>
+                <p data-edit-id="behave-copy">Non-metal atoms <strong>share</strong> one or more pairs of valence electrons so each atom counts a stable outer valence shell.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="hold-head">What Holds It Together</h3>
@@ -338,8 +316,12 @@
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="struct-head">Resulting Structure (Lesson 1)</h3>
-                <p data-edit-id="struct-copy">Usually forms <strong>discrete molecules</strong> (H<sub>2</sub>O, CO<sub>2</sub>, Cl<sub>2</sub>). <em>Optional extension:</em> some form covalent networks such as diamond or quartz.</p>
+                <p data-edit-id="struct-copy">Usually forms <strong>discrete molecules</strong> (Cl<sub>2</sub>, H<sub>2</sub>O, CO<sub>2</sub>). <em>Optional extension:</em> some form covalent networks such as diamond or quartz.</p>
               </div>
+            </div>
+
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Worksheet Part A Q2 &amp; Part B Q1:</strong> Watch Cl<sub>2</sub> and HCl on the projector, then record what happens to valence electrons in Cl<sub>2</sub> and why the shared pair sits closer to Cl in HCl.
             </div>
 
             <div
@@ -347,43 +329,33 @@
               data-activity-id="l6-sim-covalent-sharing"
               data-sim-src="./sims/l6-sim-covalent-sharing.html"
               data-sim-title="Covalent Dot-and-Cross &amp; Shell Overlap Explorer"
-              data-sim-height="440px"
+              data-sim-height="410px"
             ></div>
           </div>
         </section>
 
-        <!-- Slide 06: Metallic Bonding – The "Sea of Electrons" + Activity 2 -->
-        <section
-          class="slide activity-card"
-          data-slide-id="metallic-bonding"
-          data-slide-title="Metallic Bonding: The Sea of Electrons"
-          data-activity="classify"
-          data-activity-id="l6-bond-match"
-        >
+        <!-- Slide 06: Metallic Bonding – The "Sea of Electrons" + Worksheet Part A Reveal -->
+        <section class="slide" data-slide-id="metallic-bonding" data-slide-title="Metallic Bonding: The Sea of Electrons">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Metallic Bonding &amp; Activity 2</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Metallic Bonding</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <div class="activity-header">
-              <div>
-                <h2 class="activity-title slide-title-md" data-edit-id="title">Metallic Bonding — The &ldquo;Sea of Electrons&rdquo;</h2>
-                <p class="activity-prompt" data-edit-id="prompt">
-                  Explore how delocalised electrons hold metal ions together in the simulation, log your observation, then sort the electron behaviours and structures below.
-                </p>
-              </div>
-            </div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Metallic Bonding — The &ldquo;Sea of Electrons&rdquo;</h2>
+            <p class="slide-concept-intro" data-edit-id="prompt">
+              Metal atoms do not pull strongly enough to hold outer electrons locally—instead, delocalised valence electrons move freely throughout a lattice of positive ions.
+            </p>
 
             <div class="l6-concept-strip">
               <div class="l6-mini-panel">
                 <h3 data-edit-id="behave-head">How Electrons Behave</h3>
-                <p data-edit-id="behave-copy">Metal atoms release outer valence electrons, which become <strong>delocalised</strong>—free to move throughout the whole structure.</p>
+                <p data-edit-id="behave-copy">Metal atoms release outer valence electrons, which become <strong>delocalised</strong>—free to move throughout the whole solid.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="hold-head">What Holds It Together</h3>
                 <p data-edit-id="hold-copy">Electrostatic attraction between the lattice of <strong>positive metal ions</strong> and the surrounding <strong>sea of delocalised electrons</strong>.</p>
               </div>
               <div class="l6-mini-panel">
-                <h3 data-edit-id="macro-head">Macro-Scale Preview (Lesson 7)</h3>
+                <h3 data-edit-id="macro-head">Macro-Scale Link (Slide 08 &amp; L7)</h3>
                 <p data-edit-id="macro-copy">Mobile electrons carry electric charge (<strong>conductivity</strong>), and non-directional attraction lets ion layers slide without shattering (<strong>malleability</strong>).</p>
               </div>
             </div>
@@ -393,44 +365,20 @@
               data-activity-id="l6-sim-metallic-sea"
               data-sim-src="./sims/l6-sim-metallic-sea.html"
               data-sim-title="Metallic Lattice &amp; Sea of Delocalised Electrons"
-              data-sim-height="380px"
+              data-sim-height="360px"
             ></div>
 
-            <div class="l6-classify-wrap">
-              <div class="l6-classify-head">
-                <h3 data-edit-id="act2-head">Activity 2: Match Electron Behaviour &amp; Structure to Each Bond Type</h3>
-                <span class="meta-line" data-edit-id="act2-hint">Click or drag each card into its matching bonding bin</span>
-              </div>
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Complete Worksheet Part A Q1–Q3 (NaCl, Cl<sub>2</sub>, Mg)</strong> now before revealing the summary below.
+            </div>
 
-              <div class="classify-bank" aria-label="Cards to sort">
-                <button type="button" class="classify-item" draggable="true" data-item-id="transferred" data-target="ionic">Transferred (metal → non-metal)</button>
-                <button type="button" class="classify-item" draggable="true" data-item-id="shared" data-target="covalent">Shared electron pairs</button>
-                <button type="button" class="classify-item" draggable="true" data-item-id="delocalised" data-target="metallic">Delocalised sea of electrons</button>
-                <button type="button" class="classify-item" draggable="true" data-item-id="ionic-lattice" data-target="ionic">3D ionic lattice</button>
-                <button type="button" class="classify-item" draggable="true" data-item-id="molecules" data-target="covalent">Discrete molecules</button>
-                <button type="button" class="classify-item" draggable="true" data-item-id="metallic-lattice" data-target="metallic">Metallic lattice of positive ions</button>
-              </div>
-
-              <div class="classify-bins">
-                <div class="classify-bin" data-bin="ionic">
-                  <div class="classify-bin-title">Ionic Bonding</div>
-                  <div class="classify-bin-items"></div>
-                </div>
-                <div class="classify-bin" data-bin="covalent">
-                  <div class="classify-bin-title">Covalent Bonding</div>
-                  <div class="classify-bin-items"></div>
-                </div>
-                <div class="classify-bin" data-bin="metallic">
-                  <div class="classify-bin-title">Metallic Bonding</div>
-                  <div class="classify-bin-items"></div>
-                </div>
-              </div>
-
-              <div class="classify-actions">
-                <button type="button" class="btn btn-primary btn-sm" data-classify-check>Check Matches</button>
-                <button type="button" class="btn btn-secondary btn-sm" data-classify-reset>Reset</button>
-              </div>
-              <div class="activity-feedback" aria-live="polite"></div>
+            <div class="reveal-answer-box" data-edit-id="part-a-summary" data-reveal-step data-reveal-label="Reveal Worksheet Part A Q1–Q3 summary">
+              <span class="reveal-answer-heading">Worksheet Part A Model Summary (Q1–Q3)</span>
+              <p>
+                <strong>1. NaCl (Ionic):</strong> Na transfers <span class="tabular-nums">1</span> e<sup>−</sup> to Cl → repeating 3D lattice of Na<sup>+</sup> and Cl<sup>−</sup> ions.
+                <strong>2. Cl<sub>2</sub> (Covalent):</strong> Each Cl contributes <span class="tabular-nums">1</span> e<sup>−</sup> to a shared pair → separate diatomic molecules.
+                <strong>3. Mg (Metallic):</strong> Valence e<sup>−</sup> spread through the solid → lattice of Mg<sup>2+</sup> ions in a sea of delocalised electrons.
+              </p>
             </div>
           </div>
         </section>
@@ -493,216 +441,305 @@
           </div>
         </section>
 
-        <!-- Slide 08: Reading Chemical Formulas – Rules of the Code + Activity 3 -->
-        <section
-          class="slide activity-card"
-          data-slide-id="reading-formulas"
-          data-slide-title="Reading Chemical Formulas: Rules of the Code"
-          data-activity="formula-counter"
-          data-activity-id="l6-count-formulas"
-        >
+        <!-- Slide 08: Electrical Conductivity Observations & Particle Explanations -->
+        <section class="slide" data-slide-id="conductivity-check" data-slide-title="Conductivity Observations: What Carries Charge?">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Reading Chemical Formulas · Activity 3</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Conductivity &amp; Charge Carriers</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <div class="activity-header">
-              <div>
-                <h2 class="activity-title slide-title-md" data-edit-id="title">Reading Chemical Formulas — Rules of the Code</h2>
-                <p class="activity-prompt" data-edit-id="prompt">
-                  A chemical formula tells us which elements are present and how many atoms or ions of each are in the unit.
-                </p>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Observed Conductivity: What Carries Electric Charge?</h2>
+            <p class="slide-concept-intro" data-edit-id="prompt">
+              A material conducts electricity only when <strong>charged particles are free to move</strong>. Look at the lab observations below before explaining why each occurs.
+            </p>
+
+            <div class="l6-cond-obs-grid">
+              <div class="l6-cond-obs-card">
+                <h3 data-edit-id="obs-metal-title">Metallic (Mg, Cu)</h3>
+                <div class="l6-cond-status-row"><span>Solid state</span><span class="l6-cond-yes">Conducts</span></div>
+                <div class="l6-cond-status-row"><span>Molten (liquid)</span><span class="l6-cond-yes">Conducts</span></div>
+              </div>
+
+              <div class="l6-cond-obs-card">
+                <h3 data-edit-id="obs-ionic-title">Ionic Lattice (NaCl)</h3>
+                <div class="l6-cond-status-row"><span>Solid crystal</span><span class="l6-cond-no">Does NOT conduct</span></div>
+                <div class="l6-cond-status-row"><span>Molten or dissolved (aq)</span><span class="l6-cond-yes">Conducts</span></div>
+              </div>
+
+              <div class="l6-cond-obs-card">
+                <h3 data-edit-id="obs-cov-title">Covalent Molecular (H<sub>2</sub>O, wax)</h3>
+                <div class="l6-cond-status-row"><span>Solid state</span><span class="l6-cond-no">Does NOT conduct</span></div>
+                <div class="l6-cond-status-row"><span>Pure liquid</span><span class="l6-cond-no">Does NOT conduct</span></div>
               </div>
             </div>
+
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Write in your exercise book &amp; Worksheet Part B Q3:</strong> Which charged particles move through solid magnesium? And why does solid NaCl not conduct electricity until it is melted or dissolved?
+            </div>
+
+            <div class="worked-compare-grid">
+              <div class="reveal-diagram-card">
+                <svg class="l6-cond-svg" viewBox="0 0 260 96" role="img" aria-label="Metallic lattice showing positive metal ions and moving delocalised electrons">
+                  <rect x="0" y="0" width="260" height="96" fill="#f8fafc" />
+                  <circle cx="55" cy="34" r="13" fill="#fee2e2" stroke="#c93336" stroke-width="1.5" />
+                  <text x="55" y="38" text-anchor="middle" fill="#991b1b" font-size="9.5" font-weight="700">Mg<tspan baseline-shift="super" font-size="72%">2+</tspan></text>
+                  <circle cx="130" cy="34" r="13" fill="#fee2e2" stroke="#c93336" stroke-width="1.5" />
+                  <text x="130" y="38" text-anchor="middle" fill="#991b1b" font-size="9.5" font-weight="700">Mg<tspan baseline-shift="super" font-size="72%">2+</tspan></text>
+                  <circle cx="205" cy="34" r="13" fill="#fee2e2" stroke="#c93336" stroke-width="1.5" />
+                  <text x="205" y="38" text-anchor="middle" fill="#991b1b" font-size="9.5" font-weight="700">Mg<tspan baseline-shift="super" font-size="72%">2+</tspan></text>
+                  <circle cx="42" cy="72" r="4" fill="#0284c7" />
+                  <circle cx="110" cy="72" r="4" fill="#0284c7" />
+                  <circle cx="178" cy="72" r="4" fill="#0284c7" />
+                  <g class="diagram-highlight">
+                    <path d="M50 72 L96 72" stroke="#0284c7" stroke-width="2" />
+                    <polygon points="94,68.5 101,72 94,75.5" fill="#0284c7" />
+                    <path d="M118 72 L164 72" stroke="#0284c7" stroke-width="2" />
+                    <polygon points="162,68.5 169,72 162,75.5" fill="#0284c7" />
+                    <path d="M186 72 L232 72" stroke="#0284c7" stroke-width="2" />
+                    <polygon points="230,68.5 237,72 230,75.5" fill="#0284c7" />
+                    <text x="130" y="89" text-anchor="middle" fill="#0369a1" font-size="8.5" font-weight="700">Free e<tspan baseline-shift="super" font-size="72%">−</tspan> carry charge in solid &amp; liquid</text>
+                  </g>
+                </svg>
+                <div class="reveal-answer-box" data-edit-id="ans-metal" data-reveal-step data-reveal-label="Reveal particle explanation 1: Metals">
+                  <span class="reveal-answer-heading">1. Metals · Mobile Electrons</span>
+                  <p>Delocalised valence electrons move freely past fixed Mg<sup>2+</sup> ions and carry electric charge in both solid and molten states (<strong>Worksheet Part B Q3</strong>).</p>
+                </div>
+              </div>
+
+              <div class="reveal-diagram-card">
+                <svg class="l6-cond-svg" viewBox="0 0 260 96" role="img" aria-label="Ionic solid locked lattice compared with free moving ions when molten or dissolved">
+                  <rect x="0" y="0" width="260" height="96" fill="#f8fafc" />
+                  <!-- Left: Solid locked -->
+                  <rect x="10" y="10" width="106" height="76" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+                  <circle cx="40" cy="36" r="10" fill="#fee2e2" stroke="#c93336" stroke-width="1.3" />
+                  <text x="40" y="39" text-anchor="middle" fill="#991b1b" font-size="8" font-weight="700">+</text>
+                  <circle cx="62" cy="36" r="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3" />
+                  <text x="62" y="39" text-anchor="middle" fill="#1e40af" font-size="8" font-weight="700">−</text>
+                  <circle cx="84" cy="36" r="10" fill="#fee2e2" stroke="#c93336" stroke-width="1.3" />
+                  <text x="84" y="39" text-anchor="middle" fill="#991b1b" font-size="8" font-weight="700">+</text>
+                  <text x="63" y="68" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700">Solid: locked ions</text>
+                  <!-- Right: Molten/aq free -->
+                  <rect x="128" y="10" width="122" height="76" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+                  <circle cx="155" cy="35" r="10" fill="#fee2e2" stroke="#c93336" stroke-width="1.3" />
+                  <text x="155" y="38" text-anchor="middle" fill="#991b1b" font-size="8" font-weight="700">+</text>
+                  <circle cx="218" cy="40" r="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3" />
+                  <text x="218" y="43" text-anchor="middle" fill="#1e40af" font-size="8" font-weight="700">−</text>
+                  <g class="diagram-highlight">
+                    <path d="M167 35 L186 35" stroke="#c93336" stroke-width="1.8" />
+                    <polygon points="184,32 190,35 184,38" fill="#c93336" />
+                    <path d="M206 40 L189 40" stroke="#1d4ed8" stroke-width="1.8" />
+                    <polygon points="191,37 185,40 191,43" fill="#1d4ed8" />
+                    <text x="189" y="68" text-anchor="middle" fill="#047857" font-size="8.5" font-weight="700">Molten/aq: free ions move</text>
+                  </g>
+                </svg>
+                <div class="reveal-answer-box" data-edit-id="ans-ionic" data-reveal-step data-reveal-label="Reveal particle explanation 2: Ionic compounds">
+                  <span class="reveal-answer-heading">2. Ionic · Mobile Ions Only When Melted/Dissolved</span>
+                  <p>In a solid crystal, Na<sup>+</sup> and Cl<sup>−</sup> ions are locked in place. Melting or dissolving frees the ions so positive and negative ions move and carry charge.</p>
+                </div>
+              </div>
+
+              <div class="reveal-diagram-card">
+                <svg class="l6-cond-svg" viewBox="0 0 260 96" role="img" aria-label="Neutral covalent water molecules with electrons locked in shared pairs">
+                  <rect x="0" y="0" width="260" height="96" fill="#f8fafc" />
+                  <circle cx="76" cy="44" r="12" fill="#fee2e2" stroke="#c93336" stroke-width="1.4" />
+                  <text x="76" y="48" text-anchor="middle" fill="#991b1b" font-size="9" font-weight="700">O</text>
+                  <circle cx="58" cy="54" r="8.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3" />
+                  <text x="58" y="57" text-anchor="middle" fill="#0369a1" font-size="8" font-weight="700">H</text>
+                  <circle cx="94" cy="54" r="8.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3" />
+                  <text x="94" y="57" text-anchor="middle" fill="#0369a1" font-size="8" font-weight="700">H</text>
+
+                  <circle cx="182" cy="40" r="12" fill="#fee2e2" stroke="#c93336" stroke-width="1.4" />
+                  <text x="182" y="44" text-anchor="middle" fill="#991b1b" font-size="9" font-weight="700">O</text>
+                  <circle cx="164" cy="50" r="8.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3" />
+                  <text x="164" y="53" text-anchor="middle" fill="#0369a1" font-size="8" font-weight="700">H</text>
+                  <circle cx="200" cy="50" r="8.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3" />
+                  <text x="200" y="53" text-anchor="middle" fill="#0369a1" font-size="8" font-weight="700">H</text>
+                  <g class="diagram-highlight">
+                    <text x="130" y="84" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="700">Neutral molecules · e<tspan baseline-shift="super" font-size="72%">−</tspan> held in shared pairs</text>
+                  </g>
+                </svg>
+                <div class="reveal-answer-box" data-edit-id="ans-cov" data-reveal-step data-reveal-label="Reveal particle explanation 3: Covalent molecular">
+                  <span class="reveal-answer-heading">3. Covalent Molecules · No Mobile Charge</span>
+                  <p>Electrons stay held in shared pairs between nuclei and molecules carry no net charge—so there are neither free electrons nor free ions to carry electricity.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 09: Reading Chemical Formulas – Molecule Counts vs. Lattice Ratios -->
+        <section class="slide" data-slide-id="reading-formulas" data-slide-title="Reading Chemical Formulas: Molecules vs. Lattices">
+          <div class="slide-header-meta">
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Reading Chemical Formulas</span>
+          </div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Reading Chemical Formulas — Molecule Counts vs. Lattice Ratios</h2>
+            <p class="slide-concept-intro" data-edit-id="prompt">
+              A formula shows which elements are present—and tells us either the <strong>exact atoms per discrete molecule</strong> or the <strong>simplest ion ratio in a continuous lattice</strong>.
+            </p>
 
             <div class="l6-grid-3">
               <div class="l6-mini-panel">
                 <h3 data-edit-id="rule1-head">1. Capitalisation Matters</h3>
-                <p data-edit-id="rule1-copy">First letter is always <strong>UPPERCASE</strong>; second letter is always <strong>lowercase</strong>. <strong>Co</strong> = Cobalt (1 element) vs. <strong>CO</strong> = Carbon + Oxygen (2 elements).</p>
+                <p data-edit-id="rule1-copy">First letter is <strong>UPPERCASE</strong>; second is <strong>lowercase</strong>. <strong>Co</strong> = Cobalt (<span class="tabular-nums">1</span> element) vs. <strong>CO</strong> = Carbon + Oxygen (<span class="tabular-nums">2</span> elements).</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="rule2-head">2. Subscripts Apply Left Only</h3>
-                <p data-edit-id="rule2-copy">Small numbers below the line count only the element immediately before them: <strong>H<sub>2</sub>O</strong> = 2 H, 1 O; <strong>CO<sub>2</sub></strong> = 1 C, 2 O.</p>
+                <p data-edit-id="rule2-copy">Small numbers count only the symbol before them: <strong>H<sub>2</sub>O</strong> = <span class="tabular-nums">2</span> H, <span class="tabular-nums">1</span> O; <strong>CO<sub>2</sub></strong> = <span class="tabular-nums">1</span> C, <span class="tabular-nums">2</span> O.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="rule3-head">3. Never Write &ldquo;1&rdquo;</h3>
-                <p data-edit-id="rule3-copy">No subscript means 1 atom/ion. Write <strong>NaCl</strong> (1 Na and 1 Cl), never Na<sub>1</sub>Cl<sub>1</sub>.</p>
+                <p data-edit-id="rule3-copy">No subscript means <span class="tabular-nums">1</span> atom or ion in the ratio. Write <strong>NaCl</strong>, never Na<sub>1</sub>Cl<sub>1</sub>.</p>
               </div>
             </div>
 
-            <div class="l6-counter-grid" aria-label="Count the elements and atoms in sample formulas">
-              <div class="l6-counter-card" data-counter-id="h2o">
-                <span class="l6-formula-display">H<sub>2</sub>O</span>
-                <div class="l6-counter-fields">
-                  <div class="l6-field-col">
-                    <label for="cnt-h2o-el">Elements</label>
-                    <input id="cnt-h2o-el" type="number" min="1" max="10" class="l6-input is-mono" data-counter-field="elements" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-h2o-at">Total atoms</label>
-                    <input id="cnt-h2o-at" type="number" min="1" max="20" class="l6-input is-mono" data-counter-field="atoms" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-h2o-br">Atom breakdown</label>
-                    <input id="cnt-h2o-br" type="text" class="l6-input is-mono" placeholder="e.g. 2 H, 1 O" autocomplete="off" spellcheck="false" data-counter-field="breakdown" />
-                  </div>
-                </div>
-                <span class="l6-row-note" data-counter-feedback hidden></span>
+            <div class="l6-struct-contrast">
+              <div class="l6-contrast-card" data-edit-id="contrast-mol">
+                <strong>Discrete Molecules (e.g. H<sub>2</sub>O, CO<sub>2</sub>, CH<sub>4</sub>):</strong> Subscripts count the <strong>exact atoms inside one separate molecule</strong>.
               </div>
-
-              <div class="l6-counter-card" data-counter-id="ch4">
-                <span class="l6-formula-display">CH<sub>4</sub></span>
-                <div class="l6-counter-fields">
-                  <div class="l6-field-col">
-                    <label for="cnt-ch4-el">Elements</label>
-                    <input id="cnt-ch4-el" type="number" min="1" max="10" class="l6-input is-mono" data-counter-field="elements" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-ch4-at">Total atoms</label>
-                    <input id="cnt-ch4-at" type="number" min="1" max="20" class="l6-input is-mono" data-counter-field="atoms" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-ch4-br">Atom breakdown</label>
-                    <input id="cnt-ch4-br" type="text" class="l6-input is-mono" placeholder="e.g. 1 C, 4 H" autocomplete="off" spellcheck="false" data-counter-field="breakdown" />
-                  </div>
-                </div>
-                <span class="l6-row-note" data-counter-feedback hidden></span>
-              </div>
-
-              <div class="l6-counter-card" data-counter-id="al2o3">
-                <span class="l6-formula-display">Al<sub>2</sub>O<sub>3</sub></span>
-                <div class="l6-counter-fields">
-                  <div class="l6-field-col">
-                    <label for="cnt-al2o3-el">Elements</label>
-                    <input id="cnt-al2o3-el" type="number" min="1" max="10" class="l6-input is-mono" data-counter-field="elements" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-al2o3-at">Total atoms</label>
-                    <input id="cnt-al2o3-at" type="number" min="1" max="20" class="l6-input is-mono" data-counter-field="atoms" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-al2o3-br">Atom breakdown</label>
-                    <input id="cnt-al2o3-br" type="text" class="l6-input is-mono" placeholder="e.g. 2 Al, 3 O" autocomplete="off" spellcheck="false" data-counter-field="breakdown" />
-                  </div>
-                </div>
-                <span class="l6-row-note" data-counter-feedback hidden></span>
-              </div>
-
-              <div class="l6-counter-card" data-counter-id="cocl2">
-                <span class="l6-formula-display">CoCl<sub>2</sub></span>
-                <div class="l6-counter-fields">
-                  <div class="l6-field-col">
-                    <label for="cnt-cocl2-el">Elements</label>
-                    <input id="cnt-cocl2-el" type="number" min="1" max="10" class="l6-input is-mono" data-counter-field="elements" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-cocl2-at">Total atoms</label>
-                    <input id="cnt-cocl2-at" type="number" min="1" max="20" class="l6-input is-mono" data-counter-field="atoms" />
-                  </div>
-                  <div class="l6-field-col">
-                    <label for="cnt-cocl2-br">Atom breakdown</label>
-                    <input id="cnt-cocl2-br" type="text" class="l6-input is-mono" placeholder="Watch Co vs C+O" autocomplete="off" spellcheck="false" data-counter-field="breakdown" />
-                  </div>
-                </div>
-                <span class="l6-row-note" data-counter-feedback hidden></span>
+              <div class="l6-contrast-card is-lattice" data-edit-id="contrast-lat">
+                <strong>Continuous Lattices (e.g. NaCl, MgCl<sub>2</sub>, Al<sub>2</sub>O<sub>3</sub>):</strong> No separate molecules exist—subscripts show the <strong>simplest whole-number ratio of ions</strong> repeating through the crystal.
               </div>
             </div>
 
-            <div class="l6-actions-bar">
-              <button type="button" class="btn btn-primary btn-sm" data-counter-check>Check Counts</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-counter-reset>Reset</button>
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Complete Worksheet Part C Q1–Q4</strong> (and work out <strong>CH<sub>4</sub></strong>, <strong>Al<sub>2</sub>O<sub>3</sub></strong>, and <strong>CoCl<sub>2</sub></strong> in your book): give the count or ratio, and state whether it counts atoms per molecule or ions in a lattice.
             </div>
-            <div class="activity-feedback" aria-live="polite"></div>
+
+            <div class="l6-counter-grid" aria-label="Projected formula reading examples">
+              <div class="l6-counter-card">
+                <div class="l6-formula-prompt-head">
+                  <span class="l6-formula-display">H<sub>2</sub>O</span>
+                  <span class="l6-formula-type-hint">Covalent · Worksheet Part C Q1</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="ans-h2o" data-reveal-step data-reveal-label="Reveal H2O formula breakdown">
+                  <span class="reveal-answer-heading">Atoms Per Molecule</span>
+                  <p><span class="tabular-nums">2</span> elements (<span class="tabular-nums">3</span> atoms total): <strong>2 H and 1 O atoms inside one separate water molecule</strong>.</p>
+                </div>
+              </div>
+
+              <div class="l6-counter-card">
+                <div class="l6-formula-prompt-head">
+                  <span class="l6-formula-display">CH<sub>4</sub></span>
+                  <span class="l6-formula-type-hint">Covalent · Non-metals</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="ans-ch4" data-reveal-step data-reveal-label="Reveal CH4 formula breakdown">
+                  <span class="reveal-answer-heading">Atoms Per Molecule</span>
+                  <p><span class="tabular-nums">2</span> elements (<span class="tabular-nums">5</span> atoms total): <strong>1 C and 4 H atoms in one discrete methane molecule</strong>.</p>
+                </div>
+              </div>
+
+              <div class="l6-counter-card">
+                <div class="l6-formula-prompt-head">
+                  <span class="l6-formula-display">Al<sub>2</sub>O<sub>3</sub></span>
+                  <span class="l6-formula-type-hint">Ionic · Metal + Non-metal</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="ans-al2o3" data-reveal-step data-reveal-label="Reveal Al2O3 formula breakdown">
+                  <span class="reveal-answer-heading">Simplest Ion Ratio in a Lattice</span>
+                  <p><span class="tabular-nums">2</span> elements: <strong>2 Al<sup>3+</sup> ions for every 3 O<sup>2−</sup> ions</strong>—the simplest ratio in a continuous lattice (not a 5-atom molecule).</p>
+                </div>
+              </div>
+
+              <div class="l6-counter-card">
+                <div class="l6-formula-prompt-head">
+                  <span class="l6-formula-display">CoCl<sub>2</sub></span>
+                  <span class="l6-formula-type-hint">Ionic · Watch Co vs. CO (Part C Q4)</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="ans-cocl2" data-reveal-step data-reveal-label="Reveal CoCl2 formula breakdown">
+                  <span class="reveal-answer-heading">Simplest Ion Ratio + Capitalisation Check</span>
+                  <p><span class="tabular-nums">2</span> elements (Cobalt + Chlorine): <strong>1 Co<sup>2+</sup> ion to 2 Cl<sup>−</sup> ions</strong> in the lattice. Lowercase <em>o</em> means Cobalt, not Carbon + Oxygen!</p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- Slide 09: Writing Simple Ionic Formulas (Balancing Charges) -->
-        <section class="slide" data-slide-id="ionic-formulas" data-slide-title="Writing Simple Ionic Formulas: Balancing Charges">
+        <!-- Slide 10: Writing Simple Ionic Formulas (Modelled -> Guided -> Fresh) -->
+        <section class="slide" data-slide-id="ionic-formulas" data-slide-title="Writing Ionic Formulas: Modelled, Guided &amp; Fresh">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Writing Simple Ionic Formulas</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Writing Ionic Formulas</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" data-edit-id="title">Balancing Charges to Net Zero</h2>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Balancing Charges to Write Simplest Ion Ratios</h2>
             <div class="l6-callout" data-edit-id="zero-rule">
-              <strong>Core Rule:</strong> Ionic compounds have a <strong>net charge of zero</strong> (total positive charge = total negative charge).
+              <strong>Core Rule:</strong> An ionic formula shows the <strong>simplest whole-number ratio of ions</strong> in a lattice whose total charge equals <strong>zero</strong>.
             </div>
 
             <div class="l6-grid-3">
               <div class="l6-mini-panel">
                 <h3 data-edit-id="step1-head">Step 1 · Find Ion Charges</h3>
-                <p data-edit-id="step1-copy">Use the Periodic Table Group (Lessons 2 &amp; 5): Group 1 = <strong>1+</strong>, Group 2 = <strong>2+</strong>, Group 17 = <strong>1−</strong>, Group 16 = <strong>2−</strong>.</p>
+                <p data-edit-id="step1-copy">G1 = <strong>1+</strong>, G2 = <strong>2+</strong>, G13 = <strong>3+</strong>, G17 = <strong>1−</strong>, G16 = <strong>2−</strong>.</p>
               </div>
               <div class="l6-mini-panel">
                 <h3 data-edit-id="step2-head">Step 2 · Balance to Zero</h3>
-                <p data-edit-id="step2-copy">Match positive and negative charge blocks until the total equals <strong>0</strong> (smallest whole-number ratio).</p>
+                <p data-edit-id="step2-copy">Find the smallest whole-number ratio where positive charge + negative charge = <strong>0</strong>.</p>
               </div>
               <div class="l6-mini-panel">
-                <h3 data-edit-id="step3-head">Step 3 · Write the Formula</h3>
-                <p data-edit-id="step3-copy">Write the <strong>metal first</strong>, <strong>non-metal second</strong>, using subscripts for counts above 1.</p>
+                <h3 data-edit-id="step3-head">Step 3 · Write Simplest Ratio</h3>
+                <p data-edit-id="step3-copy">Write <strong>metal first</strong>, <strong>non-metal second</strong>, with subscripts (never divide out further, e.g. MgCl<sub>2</sub> not Mg<sub>2</sub>Cl<sub>4</sub>).</p>
               </div>
+            </div>
+
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Gradual Release (Worksheet Part D Q1–Q4):</strong> Watch <strong>Example 1</strong> modelled, solve <strong>Example 2</strong> together, then write your working and final formula for <strong>Example 3</strong> (and Worksheet Part D Q1–Q4) before revealing.
             </div>
 
             <div class="l6-grid-3">
               <div class="slide-panel">
-                <h3 data-edit-id="ex1-head">Example 1 · Na<sup>+</sup> and Cl<sup>−</sup></h3>
-                <div class="l6-charge-blocks" aria-label="One sodium plus 1 ion balances one chloride minus 1 ion">
-                  <span class="l6-ion-block is-cation">Na<sup>+</sup> (+1)</span>
-                  <span class="l6-ion-block is-anion">Cl<sup>−</sup> (−1)</span>
-                </div>
-                <span class="l6-charge-sum" data-edit-id="ex1-sum">+1 − 1 = 0</span>
-                <p data-edit-id="ex1-answer" data-reveal-step data-reveal-label="Reveal Example 1 ionic formula">
-                  1 : 1 ratio → formula is <strong>NaCl</strong>.
-                </p>
-              </div>
-
-              <div class="slide-panel">
-                <h3 data-edit-id="ex2-head">Example 2 · Mg<sup>2+</sup> and Cl<sup>−</sup></h3>
-                <div class="l6-charge-blocks" aria-label="One magnesium plus 2 ion needs two chloride minus 1 ions">
+                <span class="l6-stage-tag">1. Teacher Models</span>
+                <h3 data-edit-id="ex1-head">Mg<sup>2+</sup> and Cl<sup>−</sup></h3>
+                <div class="l6-charge-blocks" aria-label="One magnesium plus 2 ion balances two chloride minus 1 ions">
                   <span class="l6-ion-block is-cation">Mg<sup>2+</sup> (+2)</span>
                   <span class="l6-ion-block is-anion">Cl<sup>−</sup> (−1)</span>
                   <span class="l6-ion-block is-anion">Cl<sup>−</sup> (−1)</span>
                 </div>
-                <span class="l6-charge-sum" data-edit-id="ex2-sum">+2 − 1 − 1 = 0</span>
-                <p data-edit-id="ex2-answer" data-reveal-step data-reveal-label="Reveal Example 2 ionic formula">
-                  Needs two Cl<sup>−</sup> ions → formula is <strong>MgCl<sub>2</sub></strong>.
-                </p>
+                <span class="l6-charge-sum" data-edit-id="ex1-sum">+2 − 1 − 1 = 0</span>
+                <div class="reveal-answer-box" data-edit-id="ex1-answer" data-reveal-step data-reveal-label="Reveal Modelled Example 1: Mg2+ and Cl-">
+                  <span class="reveal-answer-heading">Modelled Working &amp; Formula</span>
+                  <p>One Mg<sup>2+</sup> (<span class="tabular-nums">+2</span>) needs two Cl<sup>−</sup> (<span class="tabular-nums">−1</span> each) to reach <span class="tabular-nums">0</span>. Simplest lattice ratio 1 : 2 → <strong>MgCl<sub>2</sub></strong>.</p>
+                </div>
               </div>
 
               <div class="slide-panel">
-                <h3 data-edit-id="ex3-head">Example 3 · Li<sup>+</sup> and O<sup>2−</sup></h3>
-                <div class="l6-charge-blocks" aria-label="Two lithium plus 1 ions balance one oxide minus 2 ion">
-                  <span class="l6-ion-block is-cation">Li<sup>+</sup> (+1)</span>
+                <span class="l6-stage-tag is-guided">2. Complete Together</span>
+                <h3 data-edit-id="ex2-head">Li<sup>+</sup> and O<sup>2−</sup></h3>
+                <div class="l6-charge-blocks" aria-label="Lithium plus 1 ion and oxide minus 2 ion">
                   <span class="l6-ion-block is-cation">Li<sup>+</sup> (+1)</span>
                   <span class="l6-ion-block is-anion">O<sup>2−</sup> (−2)</span>
                 </div>
-                <span class="l6-charge-sum" data-edit-id="ex3-sum">+1 + 1 − 2 = 0</span>
-                <p data-edit-id="ex3-answer" data-reveal-step data-reveal-label="Reveal Example 3 ionic formula">
-                  Needs two Li<sup>+</sup> ions → formula is <strong>Li<sub>2</sub>O</strong>.
-                </p>
+                <p style="font-size: 0.86rem; color: var(--text-muted);" data-edit-id="ex2-prompt">How many Li<sup>+</sup> ions balance one O<sup>2−</sup> ion?</p>
+                <div class="reveal-answer-box" data-edit-id="ex2-answer" data-reveal-step data-reveal-label="Reveal Guided Example 2: Li+ and O2-">
+                  <span class="reveal-answer-heading">Guided Working &amp; Formula</span>
+                  <p>Two Li<sup>+</sup> (<span class="tabular-nums">+1 + 1</span>) balance one O<sup>2−</sup> (<span class="tabular-nums">−2</span>): <span class="tabular-nums">+2 − 2 = 0</span>. Ratio 2 : 1 → <strong>Li<sub>2</sub>O</strong>.</p>
+                </div>
+              </div>
+
+              <div class="slide-panel">
+                <span class="l6-stage-tag is-practice">3. Your Turn on Paper</span>
+                <h3 data-edit-id="ex3-head">Al<sup>3+</sup> and O<sup>2−</sup></h3>
+                <div class="l6-charge-blocks" aria-label="Aluminium plus 3 ion and oxide minus 2 ion">
+                  <span class="l6-ion-block is-cation">Al<sup>3+</sup> (+3)</span>
+                  <span class="l6-ion-block is-anion">O<sup>2−</sup> (−2)</span>
+                </div>
+                <p style="font-size: 0.86rem; color: var(--text-muted);" data-edit-id="ex3-prompt">Show your charge tally in your book before writing the formula.</p>
+                <div class="reveal-answer-box" data-edit-id="ex3-answer" data-reveal-step data-reveal-label="Reveal Fresh Example 3: Al3+ and O2-">
+                  <span class="reveal-answer-heading">Worked Answer &amp; Formula</span>
+                  <p>Match at <span class="tabular-nums">±6</span>: two Al<sup>3+</sup> (<span class="tabular-nums">+6</span>) + three O<sup>2−</sup> (<span class="tabular-nums">−6</span>) = <span class="tabular-nums">0</span>. Simplest lattice ratio 2 : 3 → <strong>Al<sub>2</sub>O<sub>3</sub></strong>.</p>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Slide 10: Writing Simple Covalent Formulas & "Spot the Mistake" + Activity 4 -->
-        <section
-          class="slide activity-card"
-          data-slide-id="formula-mistakes"
-          data-slide-title="Covalent Formulas &amp; Spot the Mistake"
-          data-activity="formula-fixer"
-          data-activity-id="l6-formula-fixer"
-        >
+        <!-- Slide 11: Covalent Formulas & "Spot the Mistake" -->
+        <section class="slide" data-slide-id="formula-mistakes" data-slide-title="Covalent Formulas &amp; Spot the Mistake">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Covalent Formulas &amp; Spot the Mistake · Activity 4</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Covalent Formulas &amp; Spot the Mistake</span>
           </div>
           <div class="slide-centered-body" style="gap: 10px;">
-            <div class="activity-header">
-              <div>
-                <h2 class="activity-title slide-title-md" data-edit-id="title">Covalent Formulas &amp; Fix the Formula</h2>
-                <p class="activity-prompt" data-edit-id="prompt">
-                  In covalent formulas, subscripts show exact molecule counts (e.g. 1 C + 2 O = <strong>CO<sub>2</sub></strong>; 1 N + 3 H = <strong>NH<sub>3</sub></strong>). Diagnose and fix all 6 broken formulas below.
-                </p>
-              </div>
-            </div>
+            <h2 class="slide-title-md" data-edit-id="title">Covalent Formulas &amp; Spot the Mistake</h2>
+            <p class="slide-concept-intro" data-edit-id="prompt">
+              In covalent formulas, subscripts show exact atoms per molecule (e.g. <span class="tabular-nums">1</span> C + <span class="tabular-nums">2</span> O = <strong>CO<sub>2</sub></strong>; <span class="tabular-nums">1</span> N + <span class="tabular-nums">3</span> H = <strong>NH<sub>3</sub></strong>).
+            </p>
 
             <div class="l6-mistake-strip" aria-label="Five common formula mistakes">
               <div class="l6-mistake-chip" data-edit-id="err-case"><strong>Wrong capitalisation</strong>nacl, H2o → NaCl, H<sub>2</sub>O</div>
@@ -712,225 +749,126 @@
               <div class="l6-mistake-chip" data-edit-id="err-order"><strong>Non-metal written first</strong>ClNa → NaCl</div>
             </div>
 
-            <form class="l6-form" data-formula-form>
-              <div class="l6-fixer-list">
-                <div class="l6-fixer-row" data-fixer-row="nacl">
-                  <span class="l6-broken-code">nacl</span>
-                  <select class="l6-select" aria-label="Mistake in nacl">
-                    <option value="">Choose mistake…</option>
-                    <option value="capitalisation">Wrong capitalisation</option>
-                    <option value="subscript">Big number instead of subscript</option>
-                    <option value="omit-one">Writing the number 1</option>
-                    <option value="charge-balance">Unbalanced ionic charges</option>
-                    <option value="element-order">Non-metal written first</option>
-                  </select>
-                  <input class="l6-input is-mono" aria-label="Fixed formula for nacl" placeholder="Fix…" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <span class="l6-fixer-feedback" data-formula-feedback hidden></span>
-                </div>
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Write in your exercise book:</strong> For all six broken formulas below, name the rule broken and write the corrected formula before reveals.
+            </div>
 
-                <div class="l6-fixer-row" data-fixer-row="h2o">
-                  <span class="l6-broken-code">H2o</span>
-                  <select class="l6-select" aria-label="Mistake in H2o">
-                    <option value="">Choose mistake…</option>
-                    <option value="capitalisation">Wrong capitalisation</option>
-                    <option value="subscript">Big number instead of subscript</option>
-                    <option value="omit-one">Writing the number 1</option>
-                    <option value="charge-balance">Unbalanced ionic charges</option>
-                    <option value="element-order">Non-metal written first</option>
-                  </select>
-                  <input class="l6-input is-mono" aria-label="Fixed formula for H2o" placeholder="Fix…" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <span class="l6-fixer-feedback" data-formula-feedback hidden></span>
+            <div class="l6-fixer-list">
+              <div class="l6-fixer-proj-card">
+                <div class="l6-fixer-proj-head">
+                  <span class="l6-broken-code">1. nacl</span>
+                  <span class="l6-formula-type-hint">Sodium chloride</span>
                 </div>
-
-                <div class="l6-fixer-row" data-fixer-row="mgcl2">
-                  <span class="l6-broken-code">MgCl<span class="l6-big-num">2</span></span>
-                  <select class="l6-select" aria-label="Mistake in MgCl2">
-                    <option value="">Choose mistake…</option>
-                    <option value="capitalisation">Wrong capitalisation</option>
-                    <option value="subscript">Big number instead of subscript</option>
-                    <option value="omit-one">Writing the number 1</option>
-                    <option value="charge-balance">Unbalanced ionic charges</option>
-                    <option value="element-order">Non-metal written first</option>
-                  </select>
-                  <input class="l6-input is-mono" aria-label="Fixed formula for MgCl2" placeholder="MgCl2" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <span class="l6-fixer-feedback" data-formula-feedback hidden></span>
-                </div>
-
-                <div class="l6-fixer-row" data-fixer-row="kbr">
-                  <span class="l6-broken-code">K<sub>1</sub>Br<sub>1</sub></span>
-                  <select class="l6-select" aria-label="Mistake in K1Br1">
-                    <option value="">Choose mistake…</option>
-                    <option value="capitalisation">Wrong capitalisation</option>
-                    <option value="subscript">Big number instead of subscript</option>
-                    <option value="omit-one">Writing the number 1</option>
-                    <option value="charge-balance">Unbalanced ionic charges</option>
-                    <option value="element-order">Non-metal written first</option>
-                  </select>
-                  <input class="l6-input is-mono" aria-label="Fixed formula for K1Br1" placeholder="Fix…" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <span class="l6-fixer-feedback" data-formula-feedback hidden></span>
-                </div>
-
-                <div class="l6-fixer-row" data-fixer-row="cacl2">
-                  <span class="l6-broken-code">CaCl</span>
-                  <select class="l6-select" aria-label="Mistake in CaCl">
-                    <option value="">Choose mistake…</option>
-                    <option value="capitalisation">Wrong capitalisation</option>
-                    <option value="subscript">Big number instead of subscript</option>
-                    <option value="omit-one">Writing the number 1</option>
-                    <option value="charge-balance">Unbalanced ionic charges</option>
-                    <option value="element-order">Non-metal written first</option>
-                  </select>
-                  <input class="l6-input is-mono" aria-label="Fixed formula for CaCl" placeholder="Fix…" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <span class="l6-fixer-feedback" data-formula-feedback hidden></span>
-                </div>
-
-                <div class="l6-fixer-row" data-fixer-row="clna">
-                  <span class="l6-broken-code">ClNa</span>
-                  <select class="l6-select" aria-label="Mistake in ClNa">
-                    <option value="">Choose mistake…</option>
-                    <option value="capitalisation">Wrong capitalisation</option>
-                    <option value="subscript">Big number instead of subscript</option>
-                    <option value="omit-one">Writing the number 1</option>
-                    <option value="charge-balance">Unbalanced ionic charges</option>
-                    <option value="element-order">Non-metal written first</option>
-                  </select>
-                  <input class="l6-input is-mono" aria-label="Fixed formula for ClNa" placeholder="Fix…" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <span class="l6-fixer-feedback" data-formula-feedback hidden></span>
+                <div class="reveal-answer-box" data-edit-id="fix-nacl" data-reveal-step data-reveal-label="Reveal fix 1: nacl">
+                  <p><strong>Wrong capitalisation:</strong> First letter of each element must be uppercase → <strong>NaCl</strong>.</p>
                 </div>
               </div>
 
-              <div class="l6-actions-bar" style="margin-top: 10px;">
-                <button class="btn btn-primary btn-sm" type="submit">Check Formulas</button>
-                <button class="btn btn-secondary btn-sm" type="button" data-formula-reset>Reset</button>
-                <span class="meta-line" data-edit-id="subscript-tip">Tip: You may type ordinary digits (e.g. CaCl2) or subscripts (CaCl<sub>2</sub>).</span>
+              <div class="l6-fixer-proj-card">
+                <div class="l6-fixer-proj-head">
+                  <span class="l6-broken-code">2. H2o</span>
+                  <span class="l6-formula-type-hint">Water</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="fix-h2o" data-reveal-step data-reveal-label="Reveal fix 2: H2o">
+                  <p><strong>Capitalisation &amp; subscript:</strong> Oxygen is capital <strong>O</strong> and 2 is a subscript → <strong>H<sub>2</sub>O</strong>.</p>
+                </div>
               </div>
-              <div class="activity-feedback" data-formula-status role="status" aria-live="polite"></div>
-            </form>
+
+              <div class="l6-fixer-proj-card">
+                <div class="l6-fixer-proj-head">
+                  <span class="l6-broken-code">3. MgCl<span class="l6-big-num">2</span></span>
+                  <span class="l6-formula-type-hint">Magnesium chloride</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="fix-mgcl2" data-reveal-step data-reveal-label="Reveal fix 3: MgCl2">
+                  <p><strong>Full-size number instead of subscript:</strong> Drop the 2 below the baseline → <strong>MgCl<sub>2</sub></strong>.</p>
+                </div>
+              </div>
+
+              <div class="l6-fixer-proj-card">
+                <div class="l6-fixer-proj-head">
+                  <span class="l6-broken-code">4. K<sub>1</sub>Br<sub>1</sub></span>
+                  <span class="l6-formula-type-hint">Potassium bromide</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="fix-kbr" data-reveal-step data-reveal-label="Reveal fix 4: K1Br1">
+                  <p><strong>Writing &ldquo;1&rdquo;:</strong> Omit subscripts of 1 → <strong>KBr</strong>.</p>
+                </div>
+              </div>
+
+              <div class="l6-fixer-proj-card">
+                <div class="l6-fixer-proj-head">
+                  <span class="l6-broken-code">5. CaCl</span>
+                  <span class="l6-formula-type-hint">Calcium chloride (Ca<sup>2+</sup>, Cl<sup>−</sup>)</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="fix-cacl2" data-reveal-step data-reveal-label="Reveal fix 5: CaCl">
+                  <p><strong>Unbalanced ionic charges:</strong> <span class="tabular-nums">+2 − 1 ≠ 0</span>; one Ca<sup>2+</sup> needs two Cl<sup>−</sup> ions → <strong>CaCl<sub>2</sub></strong>.</p>
+                </div>
+              </div>
+
+              <div class="l6-fixer-proj-card">
+                <div class="l6-fixer-proj-head">
+                  <span class="l6-broken-code">6. ClNa</span>
+                  <span class="l6-formula-type-hint">Sodium chloride</span>
+                </div>
+                <div class="reveal-answer-box" data-edit-id="fix-clna" data-reveal-step data-reveal-label="Reveal fix 6: ClNa">
+                  <p><strong>Non-metal written first:</strong> Write the metal (cation) first → <strong>NaCl</strong>.</p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- Slide 11: Synthesis Challenge & Exit Check -->
-        <section
-          class="slide activity-card"
-          data-slide-id="synthesis-exit"
-          data-slide-title="Synthesis Challenge &amp; Exit Check"
-          data-activity="bonding-synthesis"
-          data-activity-id="l6-synthesis-check"
-        >
+        <!-- Slide 12: Synthesis Challenge & Exit Check -->
+        <section class="slide" data-slide-id="synthesis-exit" data-slide-title="Synthesis Challenge &amp; Exit Check">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Synthesis Challenge &amp; Exit Check</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 12 · Synthesis Challenge &amp; Exit Check</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <div class="activity-header">
-              <div>
-                <h2 class="activity-title slide-title-md" data-edit-id="title">Synthesis Challenge &amp; Unit Connection</h2>
-                <p class="activity-prompt" data-edit-id="prompt">
-                  Combine all 3 Success Criteria: locate each pair on the Periodic Table, compare electronegativity, predict bond type and electron behaviour, and write the formula.
-                </p>
-              </div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Synthesis Challenge &amp; Exit Check</h2>
+            <p class="slide-concept-intro" data-edit-id="prompt">
+              Combine all 3 Success Criteria: locate each pair on the Periodic Table, compare electronegativity, explain electron behaviour and structure, and write the formula or symbol.
+            </p>
+
+            <div class="book-prompt-banner" data-edit-id="book-prompt">
+              <strong>Exit Check (write in your exercise book):</strong> For each pair below, write the <strong>bond type</strong>, <strong>what valence electrons do</strong>, <strong>lattice vs. molecule</strong>, and the <strong>final formula or symbol</strong> with reasoning.
             </div>
 
-            <div class="l6-synth-list">
-              <div class="l6-synth-row" data-synth-id="ko">
+            <div class="l6-synth-proj-list">
+              <div class="l6-synth-proj-card">
                 <div class="l6-synth-pair">
-                  <strong>Potassium + Oxygen</strong>
+                  <strong>1. Potassium + Oxygen</strong>
                   <span>K (Group 1, EN 0.82) + O (Group 16, EN 3.44)</span>
                 </div>
-                <div class="l6-field-col">
-                  <label for="syn-ko-bond">Bond Type</label>
-                  <select id="syn-ko-bond" class="l6-select" data-synth-field="bond">
-                    <option value="">Choose…</option>
-                    <option value="ionic">Ionic</option>
-                    <option value="covalent">Covalent</option>
-                    <option value="metallic">Metallic</option>
-                  </select>
+                <div class="reveal-answer-box" data-edit-id="syn-ko" data-reveal-step data-reveal-label="Reveal synthesis 1: Potassium + Oxygen">
+                  <span class="reveal-answer-heading">Ionic · K<sub>2</sub>O</span>
+                  <p>Large ΔEN (<span class="tabular-nums">2.62</span>): K transfers e<sup>−</sup> to O forming a 3D lattice. Two K<sup>+</sup> (<span class="tabular-nums">+1</span> each) balance one O<sup>2−</sup> (<span class="tabular-nums">−2</span>) → simplest ion ratio <strong>K<sub>2</sub>O</strong>.</p>
                 </div>
-                <div class="l6-field-col">
-                  <label for="syn-ko-elec">What Electrons Do</label>
-                  <select id="syn-ko-elec" class="l6-select" data-synth-field="electrons">
-                    <option value="">Choose…</option>
-                    <option value="transfer">Transferred (metal → non-metal)</option>
-                    <option value="share">Shared in pairs</option>
-                    <option value="delocalised">Delocalised sea of electrons</option>
-                  </select>
-                </div>
-                <div class="l6-field-col">
-                  <label for="syn-ko-form">Formula</label>
-                  <input id="syn-ko-form" class="l6-input is-mono" placeholder="e.g. K2O" autocomplete="off" autocapitalize="off" spellcheck="false" data-synth-field="formula" />
-                </div>
-                <span class="l6-row-note" data-synth-feedback hidden></span>
               </div>
 
-              <div class="l6-synth-row" data-synth-id="cf">
+              <div class="l6-synth-proj-card">
                 <div class="l6-synth-pair">
-                  <strong>Carbon + Fluorine</strong>
+                  <strong>2. Carbon + Fluorine</strong>
                   <span>C (Group 14, EN 2.55) + F (Group 17, EN 3.98)</span>
                 </div>
-                <div class="l6-field-col">
-                  <label for="syn-cf-bond">Bond Type</label>
-                  <select id="syn-cf-bond" class="l6-select" data-synth-field="bond">
-                    <option value="">Choose…</option>
-                    <option value="ionic">Ionic</option>
-                    <option value="covalent">Covalent</option>
-                    <option value="metallic">Metallic</option>
-                  </select>
+                <div class="reveal-answer-box" data-edit-id="syn-cf" data-reveal-step data-reveal-label="Reveal synthesis 2: Carbon + Fluorine">
+                  <span class="reveal-answer-heading">Covalent · CF<sub>4</sub></span>
+                  <p>Non-metal + non-metal: atoms share <span class="tabular-nums">4</span> electron pairs (C shares with <span class="tabular-nums">4</span> F atoms) to form discrete molecules → <strong>CF<sub>4</sub></strong>.</p>
                 </div>
-                <div class="l6-field-col">
-                  <label for="syn-cf-elec">What Electrons Do</label>
-                  <select id="syn-cf-elec" class="l6-select" data-synth-field="electrons">
-                    <option value="">Choose…</option>
-                    <option value="transfer">Transferred (metal → non-metal)</option>
-                    <option value="share">Shared in pairs</option>
-                    <option value="delocalised">Delocalised sea of electrons</option>
-                  </select>
-                </div>
-                <div class="l6-field-col">
-                  <label for="syn-cf-form">Formula</label>
-                  <input id="syn-cf-form" class="l6-input is-mono" placeholder="e.g. CF4" autocomplete="off" autocapitalize="off" spellcheck="false" data-synth-field="formula" />
-                </div>
-                <span class="l6-row-note" data-synth-feedback hidden></span>
               </div>
 
-              <div class="l6-synth-row" data-synth-id="alal">
+              <div class="l6-synth-proj-card">
                 <div class="l6-synth-pair">
-                  <strong>Aluminium + Aluminium</strong>
+                  <strong>3. Aluminium + Aluminium</strong>
                   <span>Al (Group 13, EN 1.61) + Al (Group 13, EN 1.61)</span>
                 </div>
-                <div class="l6-field-col">
-                  <label for="syn-al-bond">Bond Type</label>
-                  <select id="syn-al-bond" class="l6-select" data-synth-field="bond">
-                    <option value="">Choose…</option>
-                    <option value="ionic">Ionic</option>
-                    <option value="covalent">Covalent</option>
-                    <option value="metallic">Metallic</option>
-                  </select>
+                <div class="reveal-answer-box" data-edit-id="syn-alal" data-reveal-step data-reveal-label="Reveal synthesis 3: Aluminium + Aluminium">
+                  <span class="reveal-answer-heading">Metallic · Al</span>
+                  <p>Metal + metal (low EN): valence e<sup>−</sup> become delocalised in a sea holding Al<sup>3+</sup> lattice ions together; written simply as symbol <strong>Al</strong>.</p>
                 </div>
-                <div class="l6-field-col">
-                  <label for="syn-al-elec">What Electrons Do</label>
-                  <select id="syn-al-elec" class="l6-select" data-synth-field="electrons">
-                    <option value="">Choose…</option>
-                    <option value="transfer">Transferred (metal → non-metal)</option>
-                    <option value="share">Shared in pairs</option>
-                    <option value="delocalised">Delocalised sea of electrons</option>
-                  </select>
-                </div>
-                <div class="l6-field-col">
-                  <label for="syn-al-form">Symbol</label>
-                  <input id="syn-al-form" class="l6-input is-mono" placeholder="e.g. Al" autocomplete="off" autocapitalize="off" spellcheck="false" data-synth-field="formula" />
-                </div>
-                <span class="l6-row-note" data-synth-feedback hidden></span>
               </div>
             </div>
 
-            <div class="l6-actions-bar">
-              <button type="button" class="btn btn-primary btn-sm" data-synth-check>Check Synthesis</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-synth-reveal>Show Worked Breakdown</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-synth-reset>Reset</button>
-            </div>
-            <div class="activity-feedback" aria-live="polite"></div>
-
             <div class="l6-callout" data-edit-id="unit-wrapup">
-              <strong>Unit Wrap-Up Connection:</strong> You have traced matter from protons, neutrons, and electrons (Lessons 1–2), to where elements were forged in stars (Lessons 3–4), to Periodic Table trends (Lesson 5), and now to how atoms bond into every substance around us—ready to explain macro-scale properties in Lesson 7!
+              <strong>Unit Wrap-Up Connection:</strong> You have traced matter from protons, neutrons, and electrons (Lessons 1–2), to where elements were forged in stars (Lessons 3–4), to Periodic Table trends (Lesson 5), and now to how atoms bond into molecules and lattices—ready for macro-scale properties in Lesson 7!
             </div>
 
             <nav class="lesson-footer-nav" aria-label="Lesson tools and pagination">

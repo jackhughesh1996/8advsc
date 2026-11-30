@@ -1303,14 +1303,14 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
   const numberFormat = new Intl.NumberFormat('en-AU', { maximumSignificantDigits: 4 });
   const saved = getLessonState(lessonId).activities?.[activityId] || {};
 
-  let revealed = Boolean(saved.revealed);
+  let revealed = true;
   let scale = saved.scale === 'lin' ? 'lin' : 'log';
-  let mode = saved.mode || 'light';
+  let mode = ['light', 'oddo', 'decline', 'li', 'fe'].includes(saved.mode) ? saved.mode : 'light';
   let selectedZ = Number.isInteger(saved.selectedZ) ? saved.selectedZ : 1;
   let alphaIdx = Number.isInteger(saved.alphaIdx) ? saved.alphaIdx : 0;
-  let pathPts = Array.isArray(saved.pathPts) ? saved.pathPts : [];
+  let pathPts = [];
   let drawing = false;
-  const seenModes = new Set(Array.isArray(saved.seenModes) ? saved.seenModes : []);
+  const seenModes = new Set(Array.isArray(saved.seenModes) ? saved.seenModes : ['light']);
 
   if (select) {
     select.innerHTML = SOLAR_ABUNDANCES.map(([z, symbol, name]) => `<option value="${z}">${z} · ${name} (${symbol})</option>`).join('');
@@ -1372,51 +1372,53 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
             .join('');
 
     let highlightBand = '';
-    if (revealed && mode === 'li') {
+    if (mode === 'decline') {
+      highlightBand = `<rect x="${ironBoundary}" y="${top}" width="${right - ironBoundary}" height="${baseline - top}" fill="rgba(180, 83, 9, 0.14)" />
+        <text x="${ironBoundary + 9}" y="${top + 34}" fill="#92400e" font-size="11.5" font-weight="700">Broad decline past Iron (Z &gt; 26)</text>`;
+    } else if (mode === 'li') {
       highlightBand = `<rect x="${xOf(3) - step}" y="${top}" width="${step * 4.5}" height="${baseline - top}" fill="rgba(190, 24, 93, 0.14)" />
         <text x="${xOf(4) + 12}" y="${top + 17}" fill="#9d174d" font-size="12" font-weight="700">Li–Be–B Dip (destroyed in stars)</text>`;
-    } else if (revealed && mode === 'fe') {
+    } else if (mode === 'fe') {
       highlightBand = `<rect x="${xOf(24) - step / 2}" y="${top}" width="${step * 5.2}" height="${baseline - top}" fill="rgba(217, 119, 6, 0.16)" />
         <text x="${xOf(26)}" y="${top + 17}" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">Iron Peak</text>`;
     }
 
-    const points = revealed
-      ? SOLAR_ABUNDANCES.map(([z, , , abundance]) => {
-          if (abundance === null) return '';
-          const y = yOf(abundance);
-          let color = '#64748b';
-          let highlighted = false;
-          if (mode === 'light') {
-            color = z <= 2 ? '#c2410c' : '#64748b';
-            highlighted = z <= 2;
-          } else if (mode === 'oddo') {
-            color = z % 2 === 0 ? '#0284c7' : '#be185d';
-            highlighted = [7, 8, 9].includes(z);
-          } else if (mode === 'li') {
-            color = z >= 3 && z <= 5 ? '#be185d' : '#64748b';
-            highlighted = z >= 3 && z <= 5;
-          } else if (mode === 'fe') {
-            color = z >= 24 && z <= 28 ? '#d97706' : '#64748b';
-            highlighted = z >= 24 && z <= 28;
-          }
-          return `<g data-ab-z="${z}" class="abundance-point ${highlighted ? 'is-highlighted' : ''} ${selectedZ === z ? 'is-selected' : ''}" style="color: ${color};">
-            <rect class="abundance-hit-area" x="${xOf(z) - step / 2}" y="${top}" width="${step}" height="${baseline - top}" fill="transparent" />
-            <line x1="${xOf(z)}" y1="${y}" x2="${xOf(z)}" y2="${baseline}" class="abundance-stem" />
-            <circle cx="${xOf(z)}" cy="${y}" r="2.8" class="abundance-dot" />
-          </g>`;
-        }).join('')
-      : `<text x="${(left + right) / 2}" y="${(top + baseline) / 2}" text-anchor="middle" fill="#94a3b8" font-size="18" font-weight="700">Click &amp; drag across the chart to predict the abundance trend</text>`;
+    const points = SOLAR_ABUNDANCES.map(([z, , , abundance]) => {
+      if (abundance === null) return '';
+      const y = yOf(abundance);
+      let color = '#64748b';
+      let highlighted = false;
+      if (mode === 'light') {
+        color = z <= 2 ? '#c2410c' : '#64748b';
+        highlighted = z <= 2;
+      } else if (mode === 'oddo') {
+        color = z % 2 === 0 ? '#0284c7' : '#be185d';
+        highlighted = [7, 8, 9].includes(z);
+      } else if (mode === 'decline') {
+        color = z > 26 ? '#b45309' : '#64748b';
+        highlighted = z > 26 && [38, 47, 56, 79, 82, 92].includes(z);
+      } else if (mode === 'li') {
+        color = z >= 3 && z <= 5 ? '#be185d' : '#64748b';
+        highlighted = z >= 3 && z <= 5;
+      } else if (mode === 'fe') {
+        color = z >= 24 && z <= 28 ? '#d97706' : '#64748b';
+        highlighted = z >= 24 && z <= 28;
+      }
+      return `<g data-ab-z="${z}" class="abundance-point ${highlighted ? 'is-highlighted' : ''} ${selectedZ === z ? 'is-selected' : ''}" style="color: ${color};">
+        <rect class="abundance-hit-area" x="${xOf(z) - step / 2}" y="${top}" width="${step}" height="${baseline - top}" fill="transparent" />
+        <line x1="${xOf(z)}" y1="${y}" x2="${xOf(z)}" y2="${baseline}" class="abundance-stem" />
+        <circle cx="${xOf(z)}" cy="${y}" r="2.8" class="abundance-dot" />
+      </g>`;
+    }).join('');
 
-    const alphaRings = revealed
-      ? ALPHA_LADDER.slice(0, alphaIdx + 1)
-          .map((item, idx) => {
-            const entry = elementByNumber.get(item.Z);
-            if (!entry || entry[3] === null) return '';
-            const cy = yOf(entry[3]);
-            return `<circle cx="${xOf(item.Z)}" cy="${cy}" r="${idx === alphaIdx ? 7.5 : 4.5}" fill="none" stroke="#d97706" stroke-width="${idx === alphaIdx ? 2.8 : 1.6}" />`;
-          })
-          .join('')
-      : '';
+    const alphaRings = ALPHA_LADDER.slice(0, alphaIdx + 1)
+      .map((item, idx) => {
+        const entry = elementByNumber.get(item.Z);
+        if (!entry || entry[3] === null) return '';
+        const cy = yOf(entry[3]);
+        return `<circle cx="${xOf(item.Z)}" cy="${cy}" r="${idx === alphaIdx ? 7.5 : 4.5}" fill="none" stroke="#d97706" stroke-width="${idx === alphaIdx ? 2.8 : 1.6}" />`;
+      })
+      .join('');
 
     const landmarks = [1, 2, 8, 14, 26, 38, 47, 56, 70, 79, 82, 92];
     const labels = landmarks
@@ -1438,7 +1440,6 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
       <text x="${ironBoundary + 9}" y="${top + 17}" class="abundance-region-label">Beyond iron (Z &gt; 26)</text>
       ${points}
       ${alphaRings}
-      <path id="ab-pred-path" d="${predPathD()}" fill="none" stroke="#7c3aed" stroke-width="3" stroke-linejoin="round" ${revealed ? 'stroke-dasharray="7 5" opacity="0.75"' : ''} />
       ${labels}
       <text x="${(left + right) / 2}" y="297" text-anchor="middle" class="abundance-region-label">Atomic number (proton count) →</text>`;
   }
@@ -1496,6 +1497,7 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
     const copy = {
       light: '<strong>Hydrogen &amp; Helium dominate</strong><p>Over 98% of ordinary matter was already H and He after the Big Bang—stars only converted a small fraction into heavier elements.</p>',
       oddo: '<strong>Oddo–Harkins zig-zag</strong><p><span class="abundance-even">Even Z</span> elements form peaks above <span class="abundance-odd">odd Z</span> neighbours because adding Helium-4 (+2 protons) builds even-Z nuclei and paired nucleons are extra stable.</p>',
+      decline: '<strong>Broad Decline Past Iron (Z &gt; 26)</strong><p>Normal stellar fusion stops releasing energy at Iron (Z = 26). Heavier elements require rare supernovae and neutron-star mergers, so abundances fall sharply.</p>',
       li: '<strong>The Li–Be–B Dip (Z = 3–5)</strong><p>Lithium, Beryllium and Boron are millions of times rarer than Carbon/Oxygen because hot stellar cores quickly burn them up into Helium.</p>',
       fe: '<strong>The Iron Peak (Z = 24–28)</strong><p>Elements near Iron (Z = 26) accumulate as stellar fusion hits its energy wall—causing a prominent peak before abundance drops steeply for Z &gt; 26.</p>',
     };
@@ -1503,15 +1505,12 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
   }
 
   function updateControlsUI() {
-    if (revealBtn) revealBtn.hidden = revealed;
-    if (retryBtn) retryBtn.hidden = !revealed;
-    if (controlsBar) controlsBar.hidden = !revealed;
+    if (revealBtn) revealBtn.hidden = true;
+    if (retryBtn) retryBtn.hidden = true;
+    if (controlsBar) controlsBar.hidden = false;
     if (statusEl) {
-      statusEl.textContent = revealed
-        ? pathPts.length
-          ? 'Your prediction is the dashed purple curve. Compare the modes below!'
-          : 'Click any bar or test the Alpha Ladder below.'
-        : 'Sketch your predicted trend across the chart, then click Reveal real data.';
+      statusEl.textContent =
+        'Step through H + He, Even vs. Odd Z, and Decline Past Iron (Z > 26) on the projector, or inspect any element.';
     }
     scaleBtns.forEach((b) => {
       const active = b.dataset.abScale === scale;
@@ -1620,6 +1619,7 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
       mode = b.dataset.abundanceMode;
       seenModes.add(mode);
       if (mode === 'oddo') updateInspector(8);
+      else if (mode === 'decline') updateInspector(79);
       else if (mode === 'li') updateInspector(3);
       else if (mode === 'fe') updateInspector(26);
       else updateInspector(1);
@@ -1638,7 +1638,6 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
   alphaAddBtn?.addEventListener('click', () => {
     if (alphaIdx < ALPHA_LADDER.length - 1) {
       alphaIdx += 1;
-      if (!revealed) revealed = true;
       seenModes.add('oddo');
       updateControlsUI();
       updateSummary();
@@ -1656,19 +1655,26 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
   });
 
   slideAdvanceHandlers.set(container, () => {
-    if (!revealed) {
-      revealBtn?.click();
-      return true;
-    }
     if (mode === 'light') {
       modeBtns.find((b) => b.dataset.abundanceMode === 'oddo')?.click();
+      return true;
+    }
+    if (mode === 'oddo') {
+      modeBtns.find((b) => b.dataset.abundanceMode === 'decline')?.click();
       return true;
     }
     return false;
   });
 
   slideRetreatHandlers.set(container, () => {
-    if (revealed && mode !== 'light') {
+    if (container.querySelector('[data-reveal-step]:not(.is-reveal-hidden)')) {
+      return false;
+    }
+    if (mode === 'decline') {
+      modeBtns.find((b) => b.dataset.abundanceMode === 'oddo')?.click();
+      return true;
+    }
+    if (mode === 'oddo') {
       modeBtns.find((b) => b.dataset.abundanceMode === 'light')?.click();
       return true;
     }

@@ -340,6 +340,12 @@ export function getCurrentLessonId() {
 
 export function updateLessonProgressBar(lessonId = getCurrentLessonId()) {
   if (!lessonId) return;
+  if (document.body?.dataset?.projectionDeck === 'true') {
+    document.querySelectorAll('.slide-num-btn.is-activity-done').forEach((btn) => {
+      btn.classList.remove('is-activity-done');
+    });
+    return;
+  }
   const activityEls = document.querySelectorAll('[data-activity]');
   const total = activityEls.length;
   const lessonState = getLessonState(lessonId);
@@ -390,7 +396,8 @@ export function renderUnitHubCards() {
 
   LESSONS.forEach((lesson) => {
     const isDraft = lesson.status !== 'published';
-    const { total, done } = getPublishedProgress(lesson, state);
+    const isProjection = Boolean(lesson.projectionDeck);
+    const { total, done } = isProjection ? { total: 0, done: 0 } : getPublishedProgress(lesson, state);
 
     totalCompletedActivities += done;
     totalPublishedActivities += total;
@@ -399,6 +406,8 @@ export function renderUnitHubCards() {
     let statusText = '○ Not started';
     if (isDraft) {
       statusText = 'In preparation';
+    } else if (total === 0) {
+      statusText = 'Teacher projection';
     } else if (total > 0 && done === total) {
       statusClass = 'is-complete';
       statusText = '✓ Completed';
@@ -418,7 +427,11 @@ export function renderUnitHubCards() {
       )
       .join('');
 
-    const progressMeta = isDraft ? 'Teacher preview' : `${done}/${total} activities`;
+    const progressMeta = isDraft
+      ? 'Teacher preview'
+      : total === 0
+        ? 'Teacher-led deck'
+        : `${done}/${total} activities`;
 
     card.innerHTML = `
       <div class="lesson-card-top">
@@ -458,23 +471,43 @@ export function renderUnitHubCards() {
     });
   });
 
-  // Update Unit Hub overall progress meter
+  // Update Unit Hub overall progress meter (or clean teacher-led unit summary)
+  const panelEl = document.querySelector('.hub-progress-panel');
+  const titleEl = panelEl?.querySelector('.hub-progress-title');
   const pctEl = document.getElementById('hub-progress-pct');
   const fillEl = document.getElementById('hub-progress-fill');
+  const trackEl = fillEl?.closest('.progress-track');
   const lessonsCountEl = document.getElementById('hub-lessons-count');
   const actsCountEl = document.getElementById('hub-activities-count');
 
-  const unitPct = totalPublishedActivities > 0
-    ? Math.round(100 * totalCompletedActivities / totalPublishedActivities)
-    : 0;
-
-  if (pctEl) pctEl.textContent = `${unitPct}%`;
-  if (fillEl) fillEl.style.width = `${unitPct}%`;
-  if (lessonsCountEl) {
-    lessonsCountEl.textContent = `${completedLessons} of ${PUBLISHED_LESSONS.length} published lessons complete`;
-  }
-  if (actsCountEl) {
-    actsCountEl.textContent = `${totalCompletedActivities} / ${totalPublishedActivities} activities complete`;
+  if (totalPublishedActivities === 0) {
+    if (titleEl) titleEl.textContent = 'Teacher-Led Unit';
+    if (pctEl) {
+      pctEl.hidden = true;
+      pctEl.textContent = '';
+    }
+    if (trackEl) trackEl.hidden = true;
+    if (lessonsCountEl) {
+      lessonsCountEl.textContent = `${PUBLISHED_LESSONS.length} published lessons ready for classroom projection`;
+    }
+    if (actsCountEl) {
+      actsCountEl.textContent = 'Interactive projector decks · Printed worksheets & LEARN plans below';
+    }
+  } else {
+    const unitPct = Math.round((100 * totalCompletedActivities) / totalPublishedActivities);
+    if (titleEl) titleEl.textContent = 'Your Unit Progress';
+    if (pctEl) {
+      pctEl.hidden = false;
+      pctEl.textContent = `${unitPct}%`;
+    }
+    if (trackEl) trackEl.hidden = false;
+    if (fillEl) fillEl.style.width = `${unitPct}%`;
+    if (lessonsCountEl) {
+      lessonsCountEl.textContent = `${completedLessons} of ${PUBLISHED_LESSONS.length} published lessons complete`;
+    }
+    if (actsCountEl) {
+      actsCountEl.textContent = `${totalCompletedActivities} / ${totalPublishedActivities} activities complete`;
+    }
   }
 }
 
@@ -2098,14 +2131,16 @@ export function initFirst20Explorer(container, lessonId, totalActivities) {
     container.querySelector('.activity-title')?.textContent?.trim() || 'First 20 Elements Explorer';
 
   const first20 = ELEMENTS.filter((el) => el.number <= 20);
-  const saved = getLessonState(lessonId).activities?.[activityId] || {};
+  const isTeacherDemo = !lessonId || !activityId || container.dataset.teacherDemo === 'first20';
+  const saved = !isTeacherDemo ? getLessonState(lessonId).activities?.[activityId] || {} : {};
 
-  let quizMode = Boolean(saved.quizMode);
+  let quizMode = !isTeacherDemo && Boolean(saved.quizMode);
   let selectedNumber = saved.selectedNumber || 1;
   const exploredSet = new Set(Array.isArray(saved.explored) ? saved.explored : [1]);
   const solvedSet = new Set(Array.isArray(saved.solved) ? saved.solved : []);
 
   function persist() {
+    if (isTeacherDemo) return;
     const completed = solvedSet.size >= 5 || exploredSet.size >= 6;
     if (scoreBadge) {
       scoreBadge.textContent = quizMode
@@ -3824,6 +3859,7 @@ export function initShellBuilder(container, lessonId, totalActivities) {
   const clearBtn = container.querySelector('[data-shell-clear]');
   const autofillBtn = container.querySelector('[data-shell-autofill]');
   const feedbackEl = container.querySelector('.activity-feedback');
+  const isProjection = Boolean(container.closest('[data-projection-deck="true"]'));
   const titleText =
     container.querySelector('.activity-title')?.textContent?.trim() || 'Electron Shell Builder';
 
@@ -3869,9 +3905,9 @@ export function initShellBuilder(container, lessonId, totalActivities) {
         title: titleText,
         activeKey,
         configs,
-        solved: Array.from(solvedSet),
+        solved: isProjection ? [] : Array.from(solvedSet),
         answerSummary: summary,
-        completed: allSolved,
+        completed: isProjection ? false : allSolved,
       },
       totalActivities
     );
@@ -3898,7 +3934,7 @@ export function initShellBuilder(container, lessonId, totalActivities) {
     tabBtns.forEach((btn) => {
       const key = btn.dataset.shellTarget;
       btn.classList.toggle('is-active', key === activeKey);
-      btn.classList.toggle('is-done', solvedSet.has(key));
+      btn.classList.toggle('is-done', !isProjection && solvedSet.has(key));
       btn.setAttribute('aria-pressed', key === activeKey ? 'true' : 'false');
     });
 
@@ -4030,11 +4066,13 @@ export function initShellBuilder(container, lessonId, totalActivities) {
   autofillBtn?.addEventListener('click', () => {
     const target = TARGETS[activeKey];
     configs[activeKey] = [...target.expected];
-    solvedSet.add(activeKey);
+    if (!isProjection) solvedSet.add(activeKey);
     if (feedbackEl) {
       feedbackEl.classList.add('is-visible', 'is-success');
       feedbackEl.classList.remove('is-error');
-      feedbackEl.textContent = `✓ ${target.name} (${target.symbol}) filled: [${formatArrangement(target.expected)}].`;
+      feedbackEl.textContent = isProjection
+        ? `${target.name} (${target.symbol}): [${formatArrangement(target.expected)}].`
+        : `✓ ${target.name} (${target.symbol}) filled: [${formatArrangement(target.expected)}].`;
     }
     render();
     persist();
@@ -4776,6 +4814,8 @@ export function initSlideshow(lessonId) {
     ? `Lesson ${lessonMeta.number}: ${lessonMeta.title}`
     : document.querySelector('.topbar-lesson-title')?.textContent?.trim() || 'Interactive Lesson';
 
+  const isProjectionDeck = document.body?.dataset?.projectionDeck === 'true';
+
   // Build Slim Dark Projector Top Bar (inside .slideshow-workspace so it persists in Fullscreen)
   const topBar = document.createElement('div');
   topBar.className = 'projector-topbar';
@@ -4794,12 +4834,16 @@ export function initSlideshow(lessonId) {
     </div>
 
     <div class="projector-topbar-center">
-      <div class="proj-progress-wrap" title="Lesson activity completion">
+      ${
+        isProjectionDeck
+          ? ''
+          : `<div class="proj-progress-wrap" title="Lesson activity completion">
         <div class="proj-progress-track" aria-hidden="true">
           <div class="proj-progress-fill" data-progress-fill></div>
         </div>
         <span class="proj-meta-text" data-progress-label>0 / 0 completed</span>
-      </div>
+      </div>`
+      }
       <span class="proj-meta-text" id="proj-slide-meta">Slide 1 / ${slides.length}</span>
     </div>
 
@@ -5222,10 +5266,14 @@ export function initSlideshow(lessonId) {
         const actId = slide.dataset.activityId || slide.querySelector('[data-activity]')?.dataset?.activityId;
         let statusHtml = '<span class="overview-card-status">Concept Slide</span>';
         if (actId) {
-          const isDone = Boolean(lessonState.activities?.[actId]?.completed);
-          statusHtml = isDone
-            ? '<span class="overview-card-status is-done">✓ Activity Done</span>'
-            : '<span class="overview-card-status">○ Interactive Activity</span>';
+          if (isProjectionDeck) {
+            statusHtml = '<span class="overview-card-status">Teacher Simulation</span>';
+          } else {
+            const isDone = Boolean(lessonState.activities?.[actId]?.completed);
+            statusHtml = isDone
+              ? '<span class="overview-card-status is-done">✓ Activity Done</span>'
+              : '<span class="overview-card-status">○ Interactive Activity</span>';
+          }
         }
 
         const card = document.createElement('button');
@@ -5530,6 +5578,10 @@ export async function initUnitApp() {
   }
   activityEls.forEach((el) => {
     handlers.get(el.dataset.activity)?.(el, lessonId, totalActivities, context);
+  });
+
+  document.querySelectorAll('[data-teacher-demo="first20"]').forEach((el) => {
+    initFirst20Explorer(el, null, 0);
   });
 
   const l6PeriodicEls = Array.from(document.querySelectorAll('[data-l6-periodic-table]'));

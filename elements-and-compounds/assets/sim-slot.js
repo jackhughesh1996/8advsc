@@ -355,16 +355,18 @@ export function initSimSlot(container, lessonId, totalActivities, ctx) {
   // ========================================================================
   // State B: Active Mounted Simulation Slot (Responsive iframe + Bridge)
   // ========================================================================
+  const isProjectionDeck = document.body?.dataset?.projectionDeck === 'true';
+
   mount.innerHTML = `
     <div class="sim-slot-card sim-slot-active">
       <div class="sim-slot-topbar">
         <div class="sim-slot-meta">
-          <span class="sim-status-tag ${isCompleted ? 'is-complete' : 'is-ready'}" data-sim-badge>
-            ${isCompleted ? '✓ Completed' : 'Interactive Simulation'}
+          <span class="sim-status-tag ${!isProjectionDeck && isCompleted ? 'is-complete' : 'is-ready'}" data-sim-badge>
+            ${isProjectionDeck ? 'Teacher Simulation' : isCompleted ? '✓ Completed' : 'Interactive Simulation'}
           </span>
           <span aria-hidden="true">·</span>
           <span class="sim-saved-summary" data-sim-summary>
-            ${escapeHtml(savedSummary || 'Interact with the simulation below')}
+            ${escapeHtml(isProjectionDeck ? 'Run interactively on the projector' : savedSummary || 'Interact with the simulation below')}
           </span>
         </div>
         <div class="sim-slot-actions">
@@ -374,14 +376,18 @@ export function initSimSlot(container, lessonId, totalActivities, ctx) {
           <button type="button" class="btn btn-secondary btn-sm" data-sim-reset>
             Reset Sim
           </button>
-          <button
+          ${
+            isProjectionDeck
+              ? ''
+              : `<button
             type="button"
             class="btn ${isCompleted ? 'btn-secondary' : 'btn-primary'} btn-sm"
             data-sim-complete-toggle
             aria-pressed="${isCompleted ? 'true' : 'false'}"
           >
             ${isCompleted ? 'Completed ✓' : 'Mark Complete'}
-          </button>
+          </button>`
+          }
         </div>
       </div>
 
@@ -407,6 +413,16 @@ export function initSimSlot(container, lessonId, totalActivities, ctx) {
 
   function syncCompletionUI(completed, summary) {
     isCompleted = completed;
+    if (isProjectionDeck) {
+      if (badgeEl) {
+        badgeEl.textContent = 'Teacher Simulation';
+        badgeEl.className = 'sim-status-tag is-ready';
+      }
+      if (summaryEl) {
+        summaryEl.textContent = 'Run interactively on the projector';
+      }
+      return;
+    }
     savedSummary = summary || (completed ? 'Simulation completed' : 'Interact with the simulation below');
     if (badgeEl) {
       badgeEl.textContent = completed ? '✓ Completed' : 'Interactive Simulation';

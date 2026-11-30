@@ -2,28 +2,31 @@ export const LESSONS = [
   {
     id: 'lesson-1',
     status: 'published',
+    projectionDeck: true,
     number: 1,
     title: 'What is an Element?',
     href: './lesson-1.html',
     planHref: './lesson-1-plan.html',
     summary:
-      'Define elements as pure substances of one kind of atom, explore the first 20 elements, and preview single atoms, molecules, and lattices.',
+      'Define elements, compounds, and mixtures, interpret chemical subscripts and particle diagrams (single atoms, molecules, lattices), and explore the first 20 elements.',
     successCriteria: [
-      'Define an element.',
-      'Distinguish between single atoms, molecules, and lattices (descriptive preview).',
+      'Define an element, a compound, and a mixture in terms of the kinds of atoms and particles present.',
+      'Distinguish single atoms, molecules, and lattices in particle diagrams, and explain what chemical subscripts (such as O<sub>2</sub> and H<sub>2</sub>O) mean.',
+      'Classify an unfamiliar particle diagram and justify the answer using diagram features.',
       'Identify the names and symbols of the first 20 elements.',
     ],
   },
   {
     id: 'lesson-2',
     status: 'published',
+    projectionDeck: true,
     number: 2,
     title: 'Inside the Atom & Fundamental Forces',
     href: './lesson-2.html',
     planHref: './lesson-2-plan.html',
     worksheetHref: './lesson-2-worksheet.html',
     summary:
-      'Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), and how the strong nuclear force and electrostatic force hold atoms together.',
+      'Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), how forces hold atoms together, and how mixing, chemical reactions, and nuclear changes differ.',
     successCriteria: [
       'State the relative mass and charge of protons, neutrons, and electrons.',
       'Use the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.',
@@ -34,6 +37,7 @@ export const LESSONS = [
   {
     id: 'lesson-3',
     status: 'published',
+    projectionDeck: true,
     number: 3,
     title: 'Where Elements Come From & Why Abundances Vary',
     href: './lesson-3.html',
@@ -50,6 +54,7 @@ export const LESSONS = [
   {
     id: 'lesson-4',
     status: 'published',
+    projectionDeck: true,
     number: 4,
     title: 'Radiation: Alpha, Beta & Gamma Decay',
     href: './lesson-4.html',
@@ -65,6 +70,7 @@ export const LESSONS = [
   {
     id: 'lesson-5',
     status: 'published',
+    projectionDeck: true,
     number: 5,
     title: 'Trends in the Periodic Table',
     href: './lesson-5.html',
@@ -79,6 +85,7 @@ export const LESSONS = [
   {
     id: 'lesson-6',
     status: 'published',
+    projectionDeck: true,
     number: 6,
     title: 'Chemical Bonding & Basic Formulas',
     href: './lesson-6.html',

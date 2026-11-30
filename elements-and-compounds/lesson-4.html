@@ -10,7 +10,7 @@
     />
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
-  <body data-lesson-id="lesson-4" class="is-slideshow-mode">
+  <body data-lesson-id="lesson-4" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
       <div class="site-header-accent"></div>
       <div class="lesson-topbar-inner">
@@ -24,10 +24,6 @@
         <div class="topbar-center">
           <div class="topbar-lesson-row">
             <span class="topbar-lesson-title">Lesson 4: Radiation (α, β<sup>−</sup>, β<sup>+</sup> &amp; γ Decay)</span>
-            <span class="topbar-progress-label" data-progress-label>0 / 6 completed</span>
-          </div>
-          <div class="progress-track" aria-hidden="true">
-            <div class="progress-fill" data-progress-fill></div>
           </div>
         </div>
 
@@ -198,7 +194,7 @@
             <div>
               <h2 class="activity-title slide-title-md" id="l4-sim-stability-heading">Unstable Nucleus Proton–Neutron Balance Visualizer</h2>
               <p class="activity-prompt">
-                Start with Helium-4, then test neutron-rich (Helium-6), proton-rich (Beryllium-7), and oversized (U-238) nuclei to see how nucleon balance drives decay.
+                Demonstrate Helium-4, neutron-rich Helium-6, proton-rich Beryllium-7, and oversized U-238 on the projector. Ask students to note in their exercise books which decay mode each imbalance triggers.
               </p>
             </div>
           </div>
@@ -380,7 +376,7 @@
             <div>
               <h2 class="activity-title slide-title-md" id="l4-sim-decay-heading">Nuclear Decay Explorer (α, β<sup>−</sup>, β<sup>+</sup> &amp; γ)</h2>
               <p class="activity-prompt">
-                Trigger each nuclear decay mode to watch nucleons transform inside the nucleus and check the daughter isotope’s mass and proton numbers.
+                Trigger each decay mode on the projector after students predict the daughter nucleus’s new A and Z in their exercise books.
               </p>
             </div>
           </div>
@@ -485,7 +481,7 @@
             <div>
               <h2 class="activity-title slide-title-md" id="l4-sim-penetration-heading">Alpha, Beta &amp; Gamma Penetration &amp; Shielding Tester</h2>
               <p class="activity-prompt">
-                Test paper, aluminium, and lead barriers against α, β, and γ sources to see how ionizing strength trades off against penetrating power.
+                Ask students to predict which barriers stop α, β, and γ before testing paper, aluminium, and lead live on the projector.
               </p>
             </div>
           </div>
@@ -542,7 +538,7 @@
           data-activity-id="l4-sim-halflife"
           data-sim-src="./sims/l4-sim-halflife.html"
           data-sim-title="Half-Life &amp; Random Decay Curve Simulator"
-          data-sim-height="520px"
+          data-sim-height="480px"
           aria-labelledby="l4-sim-halflife-heading"
         >
           <div class="slide-header-meta">
@@ -552,9 +548,25 @@
             <div>
               <h2 class="activity-title slide-title-md" id="l4-sim-halflife-heading">Half-Life &amp; Random Decay Curve Simulator</h2>
               <p class="activity-prompt">
-                Run multiple trials with 100 unstable nuclei to compare random individual decays against the predictable half-life curve.
+                Run repeated trials with 100 unstable nuclei from the projector so the class can compare individual random decays against the overall half-life curve.
               </p>
             </div>
+          </div>
+
+          <div class="book-prompt-banner">
+            <strong>Predict &amp; explain in your exercise book:</strong> Starting with <strong>100</strong> unstable nuclei: (1) Predict how many parent nuclei remain after <strong>1, 2, and 3 half-lives</strong>. (2) Compare repeated runs—explain the difference between <strong>individual random outcomes</strong> and the <strong>overall pattern</strong> before the teacher reveals the worked answer.
+          </div>
+
+          <div data-sim-mount></div>
+
+          <div class="reveal-answer-box" data-reveal-step data-reveal-label="Worked Answer — Half-Life Predictions &amp; Pattern: Hidden while students write — press Space, →, or ↓ to reveal">
+            <span class="reveal-answer-heading">Worked Answer · Predictions &amp; Individual vs. Overall Pattern</span>
+            <p class="tabular-nums">
+              <strong>Predicted remaining parent nuclei (from 100):</strong> After 1 half-life → <strong>50</strong> · after 2 half-lives → <strong>25</strong> · after 3 half-lives → <strong>12.5</strong> (~12–13 nuclei).
+            </p>
+            <p>
+              <strong>Individual outcomes vs. overall pattern:</strong> Each single nucleus decays at an unpredictable, <strong>random</strong> instant, so repeated trials give slightly different counts (e.g., 47 vs. 53 after 1 half-life). Across a large sample of nuclei, those random events average out into a reliable <strong>halving curve</strong>.
+            </p>
           </div>
         </section>
 
@@ -593,77 +605,69 @@
           </div>
         </section>
 
-        <!-- Slide 13: Multi-Question Concept Check -->
+        <!-- Slide 13: Concept Check (Exercise Book + Teacher Reveal) -->
         <section
-          class="slide activity-card"
+          class="slide"
           data-slide-title="Concept Check: Equations, Shielding &amp; Half-Life"
-          data-activity="multi-quiz"
-          data-activity-id="l4-concept-quiz"
           aria-labelledby="l4-quiz-heading"
         >
           <div class="slide-header-meta">
             <span class="slide-kicker">Slide 13 · Concept Check</span>
           </div>
-          <div class="activity-header">
+          <div class="slide-centered-body" style="gap: 14px;">
             <div>
               <h2 class="activity-title slide-title-md" id="l4-quiz-heading">Concept Check: Equations, β Decay, Shielding &amp; Half-Life</h2>
-              <p class="activity-prompt">
-                Answer all four checks below to verify balanced equations, nucleon changes, shielding trade-offs, and half-life calculations.
-              </p>
+              <div class="book-prompt-banner" style="margin-top: 8px;">
+                <strong>Write in your exercise book:</strong> Answer all four checks below before the teacher reveals each worked solution.
+              </div>
+            </div>
+
+            <div class="multi-quiz-grid">
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">1. Radium-226 (<span class="nuclide"><span class="nuclide-az"><span>226</span><span>88</span></span><span class="nuclide-sym">Ra</span></span>) undergoes alpha decay (<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>). Write the daughter nucleus and balanced equation.</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 1: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Worked Answer 1</span>
+                  <p class="tabular-nums">
+                    <strong><span class="nuclide"><span class="nuclide-az"><span>222</span><span>86</span></span><span class="nuclide-sym">Rn</span></span> (Radon-222):</strong> <span class="nuclide"><span class="nuclide-az"><span>226</span><span>88</span></span><span class="nuclide-sym">Ra</span></span> → <span class="nuclide"><span class="nuclide-az"><span>222</span><span>86</span></span><span class="nuclide-sym">Rn</span></span> + <span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span> (A drops by 4 to 222; Z drops by 2 to 86).
+                  </p>
+                </div>
+              </article>
+
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">2. Proton-rich Carbon-11 (<span class="nuclide"><span class="nuclide-az"><span>11</span><span>6</span></span><span class="nuclide-sym">C</span></span>) undergoes beta-plus (β<sup>+</sup>) decay. What changes inside the nucleus and what daughter forms?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 2: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Worked Answer 2</span>
+                  <p class="tabular-nums">
+                    A <strong>proton turns into a neutron</strong>, emitting a positron (<span class="nuclide"><span class="nuclide-az"><span>0</span><span>+1</span></span><span class="nuclide-sym">e</span></span>) and forming <strong><span class="nuclide"><span class="nuclide-az"><span>11</span><span>5</span></span><span class="nuclide-sym">B</span></span> (Boron-11)</strong>: A stays 11; Z drops to 5.
+                  </p>
+                </div>
+              </article>
+
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">3. Why does a single sheet of paper stop alpha (α) particles while gamma (γ) rays pass right through?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 3: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Worked Answer 3</span>
+                  <p>Heavy, +2 <strong>alpha (α)</strong> clusters have very high <strong>ionizing power</strong> and lose all kinetic energy in the first atoms they hit, whereas uncharged <strong>gamma (γ)</strong> photons rarely collide.</p>
+                </div>
+              </article>
+
+              <article class="mini-quiz-card">
+                <p class="mini-quiz-stem">4. A sample starts with 80 unstable nuclei and has a half-life of 4 days. How many parent nuclei remain after 12 days?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Answer 4: Hidden while students write — press Space, →, or ↓ to reveal">
+                  <span class="reveal-answer-heading">Worked Answer 4</span>
+                  <p class="tabular-nums">
+                    <strong>10 parent nuclei:</strong> 12 days ÷ 4 days = <strong>3 half-lives</strong>, so 80 → 40 → 20 → <strong>10</strong> remaining.
+                  </p>
+                </div>
+              </article>
             </div>
           </div>
-
-          <div class="multi-quiz-grid">
-            <article class="mini-quiz-card" data-q-id="q1" data-answer="b">
-              <p class="mini-quiz-stem">1. Radium-226 (<span class="nuclide"><span class="nuclide-az"><span>226</span><span>88</span></span><span class="nuclide-sym">Ra</span></span>) undergoes alpha decay (<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>). What daughter nucleus forms?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="Alpha emission removes 4 nucleons (2 protons + 2 neutrons), so A drops by 4 to 222, not 224."><span class="nuclide"><span class="nuclide-az"><span>224</span><span>86</span></span><span class="nuclide-sym">Rn</span></span> (A drops by 2, Z drops by 2)</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Correct! 226 − 4 = 222 and 88 − 2 = 86 (Radon), conserving both top and bottom numbers."><span class="nuclide"><span class="nuclide-az"><span>222</span><span>86</span></span><span class="nuclide-sym">Rn</span></span> (A drops by 4, Z drops by 2)</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="Increasing Z by 1 with unchanged A is beta-minus decay, not alpha decay."><span class="nuclide"><span class="nuclide-az"><span>226</span><span>89</span></span><span class="nuclide-sym">Ac</span></span> (A unchanged, Z rises by 1)</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-
-            <article class="mini-quiz-card" data-q-id="q2" data-answer="a">
-              <p class="mini-quiz-stem">2. Proton-rich Carbon-11 (<span class="nuclide"><span class="nuclide-az"><span>11</span><span>6</span></span><span class="nuclide-sym">C</span></span>) undergoes beta-plus (β<sup>+</sup>) decay. What changes inside the nucleus?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="In beta-plus decay, a proton turns into a neutron and emits a positron (beta+), leaving Boron-11 (Z = 5, A = 11).">Proton → neutron, forming <span class="nuclide"><span class="nuclide-az"><span>11</span><span>5</span></span><span class="nuclide-sym">B</span></span> + β<sup>+</sup></button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Neutron → proton describes beta-minus decay for neutron-rich nuclei, increasing Z rather than lowering it.">Neutron → proton, forming <span class="nuclide"><span class="nuclide-az"><span>11</span><span>7</span></span><span class="nuclide-sym">N</span></span> + β<sup>−</sup></button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="Gamma emission leaves A and Z unchanged; beta-plus decay changes one proton into a neutron.">Only γ leaves, keeping <span class="nuclide"><span class="nuclide-az"><span>11</span><span>6</span></span><span class="nuclide-sym">C</span></span> unchanged</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-
-            <article class="mini-quiz-card" data-q-id="q3" data-answer="c">
-              <p class="mini-quiz-stem">3. Why does a single sheet of paper stop alpha (α) particles while gamma (γ) rays pass right through?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="Alpha particles carry +2 charge and 4 nucleons, so they collide heavily rather than slipping through.">Alpha has zero charge so paper traps it silently</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Gamma rays are pure energy photons with zero mass; alpha clusters are far heavier.">Gamma photons are heavier and smash through paper</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="Correct! High ionizing power makes α dump all its energy in paper, whereas uncharged γ rarely collides.">Heavy +2 α ionizes intensely and stops quickly; uncharged γ rarely collides</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-
-            <article class="mini-quiz-card" data-q-id="q4" data-answer="b">
-              <p class="mini-quiz-stem">4. A sample starts with 80 unstable nuclei and has a half-life of 4 days. How many parent nuclei remain after 12 days?</p>
-              <div class="mini-quiz-options">
-                <button type="button" class="mini-quiz-opt" data-option="a" data-explanation="20 nuclei remain after 2 half-lives (8 days). 12 days is 3 half-lives.">20 parent nuclei</button>
-                <button type="button" class="mini-quiz-opt" data-option="b" data-explanation="Correct! 12 ÷ 4 = 3 half-lives: 80 → 40 → 20 → 10 parent nuclei remaining.">10 parent nuclei</button>
-                <button type="button" class="mini-quiz-opt" data-option="c" data-explanation="5 nuclei remain after 4 half-lives (16 days), one half-life too far.">5 parent nuclei</button>
-              </div>
-              <p class="mini-quiz-note" data-q-note hidden></p>
-            </article>
-          </div>
-
-          <div class="activity-feedback" aria-live="polite"></div>
         </section>
 
-        <!-- Slide 14: Key Ideas Summary & Exit Reflection -->
+        <!-- Slide 14: Key Ideas Summary & Exit Ticket -->
         <section
-          class="slide activity-card key-ideas-card"
-          data-slide-title="Key Ideas &amp; Exit Reflection"
-          data-activity="reflection"
-          data-activity-id="l4-reflect"
+          class="slide key-ideas-card"
+          data-slide-title="Key Ideas &amp; Exit Ticket"
           aria-labelledby="l4-key-ideas-heading"
         >
           <div class="slide-header-meta">
@@ -686,28 +690,20 @@
             </li>
           </ul>
 
-          <div class="reflection-box">
-            <label for="l4-reflect-input" class="reflection-label">
-              Exit Ticket: Explain why alpha particles are stopped by a single sheet of paper while gamma rays can pass through paper and aluminium—and why an alpha source is still dangerous if inhaled.
-            </label>
-            <textarea
-              id="l4-reflect-input"
-              class="reflection-textarea"
-              rows="3"
-              placeholder="Write your explanation here..."
-            ></textarea>
-            <span class="reflection-status" data-reflection-status>Type your response to auto-save</span>
+          <div class="exit-ticket-card">
+            <div class="book-prompt-banner">
+              <strong>Exit Ticket (write in your exercise book):</strong> Explain why alpha particles are stopped by a single sheet of paper while gamma rays can pass through paper and aluminium—and why an alpha source is still dangerous if inhaled.
+            </div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Exit Ticket Answer: Hidden while students write — press Space, →, or ↓ to reveal">
+              <span class="reveal-answer-heading">Exit Ticket Model Answer</span>
+              <p>
+                Alpha particles have +2 charge and 4 nucleons, giving them very high <strong>ionizing power</strong> so they stop in paper or dead outer skin. Gamma rays carry zero charge and rarely ionize, so they pass straight through light barriers. If an alpha emitter is inhaled, it reaches unprotected living lung cells directly—causing severe local ionization damage.
+              </p>
+            </div>
           </div>
 
-          <nav class="lesson-footer-nav" aria-label="Lesson tools and pagination" style="margin-top: auto;">
-            <div class="lesson-footer-tools">
-              <button type="button" class="btn btn-secondary btn-sm" data-export-summary>
-                Print / Export Summary
-              </button>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-reset-progress>
-                Reset My Progress
-              </button>
-            </div>
+          <nav class="lesson-footer-nav" aria-label="Lesson navigation" style="margin-top: auto;">
+            <div class="lesson-footer-tools"></div>
             <div class="lesson-footer-pager">
               <a class="btn btn-secondary btn-sm" href="./lesson-3.html">Prev: Lesson 3</a>
               <a class="btn btn-primary btn-sm" href="./lesson-5.html">Next: Lesson 5</a>

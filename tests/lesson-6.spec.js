@@ -6,9 +6,11 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
 });
 
-test('Lesson 6 is published with 11 slides and aligned classroom materials', { tag: '@core' }, async ({ page }) => {
+test('Lesson 6 is published with 12 slides as a teacher-led deck and aligned classroom materials', { tag: '@core' }, async ({ page }) => {
   await page.goto(unit + 'index.html');
   const card = page.locator('.lesson-card').filter({ hasText: 'Chemical Bonding & Basic Formulas' });
+  await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
+  await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   await expect(card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-6-plan.html');
   await expect(card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-6-worksheet.html');
 
@@ -17,8 +19,12 @@ test('Lesson 6 is published with 11 slides and aligned classroom materials', { t
   expect((await download).suggestedFilename()).toBe('lesson-6-compass.html');
 
   await card.getByRole('link', { name: 'Open Lesson 6' }).click();
-  await expect(page.locator('.slide')).toHaveCount(11);
+  await expect(page.locator('.slide')).toHaveCount(12);
   await expect(page.locator('#proj-next-slide')).toBeVisible();
+  await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
+  await expect(page.locator('#slideshow-workspace input, #slideshow-workspace select, #slideshow-workspace textarea')).toHaveCount(0);
+  await expect(page.locator('.l6-seg-btn, .classify-bin, [data-sim-complete-toggle]')).toHaveCount(0);
+
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('.criteria-list li').first()).toHaveClass(/is-revealed/);
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Lesson Plan' })).toBeVisible();
@@ -50,156 +56,136 @@ test('Slide 02 renders full 118-element Periodic Table with zone filters, metall
   await expect(inspector).toContainText('3.98');
 });
 
-test('Slides 04–06 mount interactive bonding simulations and record sim-complete observations', { tag: '@core' }, async ({ page }) => {
+test('Slides 04–06 mount interactive bonding simulations for projector demonstration without completion counters', { tag: '@core' }, async ({ page }) => {
   await page.goto(unit + 'lesson-6.html#slide-4');
   const ionicSlot = page.locator('[data-activity-id="l6-sim-ionic-transfer"]');
-  await expect(ionicSlot.locator('.sim-status-tag')).toHaveText('Interactive Simulation');
-  await expect(ionicSlot.locator('.sim-prompt-textarea')).toHaveCount(0);
+  await expect(ionicSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
+  await expect(ionicSlot.locator('[data-sim-complete-toggle]')).toHaveCount(0);
   const ionicFrame = ionicSlot.frameLocator('iframe');
   await expect(ionicFrame.getByRole('heading', { name: /Ionic Electron Transfer/ })).toBeVisible();
   await ionicFrame.getByRole('button', { name: /Mg \+ O/ }).click();
   await ionicFrame.getByRole('tab', { name: /4\. 3D Ionic Lattice/ }).click();
   await expect(ionicFrame.locator('#stageStatus')).toContainText('Step 4 of 4');
-  await ionicFrame.getByRole('button', { name: /Log Observation & Complete/ }).click();
-  await expect(ionicSlot.locator('.sim-status-tag')).toHaveText('✓ Completed');
 
   await page.locator('.slide-num-btn[data-slide-idx="4"]').click();
   const covSlot = page.locator('[data-activity-id="l6-sim-covalent-sharing"]');
-  await expect(covSlot.locator('.sim-status-tag')).toHaveText('Interactive Simulation');
+  await expect(covSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   const covFrame = covSlot.frameLocator('iframe');
   await expect(covFrame.getByRole('heading', { name: /Covalent Dot-and-Cross/ })).toBeVisible();
   await covFrame.getByRole('button', { name: /Water/ }).click();
   await covFrame.getByRole('button', { name: /Highlight Full Shells/ }).click();
   await expect(covFrame.locator('#atom-inspect-summary')).toContainText('shared pairs count');
-  await covFrame.getByRole('button', { name: /Log Observation & Complete/ }).click();
-  await expect(covSlot.locator('.sim-status-tag')).toHaveText('✓ Completed');
 
   await page.locator('.slide-num-btn[data-slide-idx="5"]').click();
   const metSlot = page.locator('[data-activity-id="l6-sim-metallic-sea"]');
-  await expect(metSlot.locator('.sim-status-tag')).toHaveText('Interactive Simulation');
+  await expect(metSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   const metFrame = metSlot.frameLocator('iframe');
   await expect(metFrame.getByRole('heading', { name: /Metallic Lattice/ })).toBeVisible();
   await metFrame.getByRole('button', { name: /Apply.*Voltage/i }).click();
   await metFrame.getByRole('button', { name: /Hammer.*Force/i }).click();
   await expect(metFrame.locator('#macro-title')).toContainText('Malleability');
-  await metFrame.getByRole('button', { name: /Log Observation & Complete/ }).click();
-  await expect(metSlot.locator('.sim-status-tag')).toHaveText('✓ Completed');
+
+  const partASummary = page.locator('[data-slide-id="metallic-bonding"] .reveal-answer-box[data-reveal-step]');
+  await expect(partASummary).toHaveClass(/is-reveal-hidden/);
+  await page.locator('[data-slide-id="metallic-bonding"] .slide-title-md').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(partASummary).not.toHaveClass(/is-reveal-hidden/);
 });
 
-test('Activities 1–5 and simulations evaluate, persist, and update Unit Hub progress', { tag: '@core' }, async ({ page }) => {
-  // Activity 1: Bond Predictor (Slide 03)
+test('Slides 03 and 08–12 keep answers hidden until teacher reveal and distinguish molecules from lattice ratios', { tag: '@core' }, async ({ page }) => {
+  // Slide 03: Bond predictor prompts
   await page.goto(unit + 'lesson-6.html#slide-3');
-  const expectedBonds = [
-    ['nacl', 'Ionic'],
-    ['co', 'Covalent'],
-    ['cuzn', 'Metallic'],
-    ['mgf', 'Ionic'],
-    ['hcl', 'Covalent'],
-  ];
-  for (const [pairId, label] of expectedBonds) {
-    await page.locator(`[data-pair-id="${pairId}"]`).getByRole('button', { name: label, exact: true }).click();
+  const s3Reveals = page.locator('[data-slide-id="predict-bonding"] [data-reveal-step]');
+  await expect(s3Reveals).toHaveCount(5);
+  await expect(s3Reveals.first()).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(s3Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
+  await expect(s3Reveals.first()).toContainText('Ionic');
+
+  // Slide 08: Conductivity observations visible immediately; particle explanations & highlights revealed sequentially
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6.html#slide-8');
+  const s8 = page.locator('[data-slide-id="conductivity-check"]');
+  await expect(s8).toContainText('Conducts');
+  await expect(s8).toContainText('Does NOT conduct');
+  await expect(s8).toContainText('Worksheet Part B Q3');
+  const s8Reveals = s8.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(s8Reveals).toHaveCount(3);
+  await expect(s8Reveals.first()).toHaveClass(/is-reveal-hidden/);
+  await expect(s8.locator('.diagram-highlight').first()).toHaveCSS('opacity', '0');
+  await page.keyboard.press('ArrowDown');
+  await expect(s8Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
+  await expect(s8.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
+  await expect(s8Reveals.first()).toContainText('Delocalised valence electrons');
+
+  // Slide 09: Molecule counts vs. lattice simplest ion ratios
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6.html#slide-9');
+  const s9 = page.locator('[data-slide-id="reading-formulas"]');
+  await expect(s9).toContainText('exact atoms inside one separate molecule');
+  await expect(s9).toContainText('simplest whole-number ratio of ions');
+  const s9Reveals = s9.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(s9Reveals).toHaveCount(4);
+  await expect(s9Reveals.nth(2)).toHaveClass(/is-reveal-hidden/);
+  for (let i = 0; i < 3; i += 1) {
+    await page.keyboard.press('ArrowDown');
   }
-  await page.getByRole('button', { name: 'Check Predictions' }).click();
-  await expect(page.locator('[data-slide-id="predict-bonding"] .activity-feedback')).toContainText('5 bond predictions correct');
+  await expect(s9Reveals.nth(2)).not.toHaveClass(/is-reveal-hidden/);
+  await expect(s9Reveals.nth(2)).toContainText('simplest ratio in a continuous lattice');
 
-  // Slide 04 Sim Complete
-  await page.locator('.slide-num-btn[data-slide-idx="3"]').click();
-  await page.locator('[data-activity-id="l6-sim-ionic-transfer"] [data-sim-complete-toggle]').click();
-
-  // Slide 05 Sim Complete
-  await page.locator('.slide-num-btn[data-slide-idx="4"]').click();
-  await page.locator('[data-activity-id="l6-sim-covalent-sharing"] [data-sim-complete-toggle]').click();
-
-  // Activity 2 & Metallic Sim (Slide 06)
-  await page.locator('.slide-num-btn[data-slide-idx="5"]').click();
-  await page.locator('[data-activity-id="l6-sim-metallic-sea"] [data-sim-complete-toggle]').click();
-  const cardPairs = [
-    ['transferred', 'ionic'],
-    ['ionic-lattice', 'ionic'],
-    ['shared', 'covalent'],
-    ['molecules', 'covalent'],
-    ['delocalised', 'metallic'],
-    ['metallic-lattice', 'metallic'],
-  ];
-  for (const [itemId, binId] of cardPairs) {
-    await page.locator(`[data-item-id="${itemId}"]`).click();
-    await page.locator(`[data-bin="${binId}"] .classify-bin-title`).click();
+  // Slide 10: Modelled (MgCl2), Guided Together (Li2O), Fresh on Paper (Al2O3)
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6.html#slide-10');
+  const s10 = page.locator('[data-slide-id="ionic-formulas"]');
+  await expect(s10).toContainText('1. Teacher Models');
+  await expect(s10).toContainText('2. Complete Together');
+  await expect(s10).toContainText('3. Your Turn on Paper');
+  const s10Reveals = s10.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(s10Reveals).toHaveCount(3);
+  await expect(s10Reveals.nth(2)).toHaveClass(/is-reveal-hidden/);
+  for (let i = 0; i < 3; i += 1) {
+    await page.keyboard.press('ArrowDown');
   }
-  await page.getByRole('button', { name: 'Check Matches' }).click();
-  await expect(page.locator('[data-slide-id="metallic-bonding"] .activity-feedback')).toContainText('All 6 items classified correctly');
+  await expect(s10Reveals.nth(0)).toContainText('MgCl2');
+  await expect(s10Reveals.nth(1)).toContainText('Li2O');
+  await expect(s10Reveals.nth(2)).toContainText('Al2O3');
+  await expect(s10Reveals.nth(2)).toContainText('+6');
 
-  // Activity 3: Formula Counter (Slide 08)
-  await page.locator('.slide-num-btn[data-slide-idx="7"]').click();
-  const countSpecs = [
-    ['h2o', '2', '3', '2 H, 1 O'],
-    ['ch4', '2', '5', '1 C, 4 H'],
-    ['al2o3', '2', '5', '2 Al, 3 O'],
-    ['cocl2', '2', '3', '1 Co, 2 Cl'],
-  ];
-  for (const [id, els, atoms, breakdown] of countSpecs) {
-    const card = page.locator(`[data-counter-id="${id}"]`);
-    await card.locator('[data-counter-field="elements"]').fill(els);
-    await card.locator('[data-counter-field="atoms"]').fill(atoms);
-    await card.locator('[data-counter-field="breakdown"]').fill(breakdown);
-  }
-  await page.getByRole('button', { name: 'Check Counts' }).click();
-  await expect(page.locator('[data-slide-id="reading-formulas"] .activity-feedback')).toContainText('All 4 formulas counted accurately');
+  // Slide 11 & Slide 12: Mistake diagnosis and synthesis reveals
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6.html#slide-11');
+  const s11First = page.locator('[data-slide-id="formula-mistakes"] .reveal-answer-box[data-reveal-step]').first();
+  await expect(s11First).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(s11First).toContainText('NaCl');
 
-  // Activity 4: Formula Fixer with error diagnostics (Slide 10)
-  await page.locator('.slide-num-btn[data-slide-idx="9"]').click();
-  const fixSpecs = [
-    ['nacl', 'capitalisation', 'NaCl'],
-    ['h2o', 'capitalisation', 'H₂O'],
-    ['mgcl2', 'subscript', 'MgCl2'],
-    ['kbr', 'omit-one', 'KBr'],
-    ['cacl2', 'charge-balance', 'CaCl₂'],
-    ['clna', 'element-order', 'NaCl'],
-  ];
-  for (const [name, diag, formula] of fixSpecs) {
-    const row = page.locator(`[data-fixer-row="${name}"]`);
-    await row.locator('select').selectOption(diag);
-    await row.locator('input').fill(formula);
-  }
-  await page.getByRole('button', { name: 'Check Formulas' }).click();
-  await expect(page.locator('[data-formula-status]')).toHaveText('6 of 6 formulas diagnosed and fixed.');
-
-  await page.reload();
-  await expect(page.locator('[data-fixer-row="h2o"] input')).toHaveValue('H₂O');
-  await page.locator('[data-fixer-row="h2o"] input').fill('h2o');
-  await page.getByRole('button', { name: 'Check Formulas' }).click();
-  await expect(page.locator('[data-formula-status]')).toContainText('5 of 6');
-  await page.locator('[data-fixer-row="h2o"] input').fill('H2O');
-  await page.getByRole('button', { name: 'Check Formulas' }).click();
-  await expect(page.locator('[data-formula-status]')).toContainText('6 of 6');
-
-  // Activity 5: Synthesis Challenge (Slide 11)
-  await page.locator('.slide-num-btn[data-slide-idx="10"]').click();
-  const synthSpecs = [
-    ['ko', 'ionic', 'transfer', 'K₂O'],
-    ['cf', 'covalent', 'share', 'CF4'],
-    ['alal', 'metallic', 'delocalised', 'Al'],
-  ];
-  for (const [id, bond, elec, formula] of synthSpecs) {
-    const row = page.locator(`[data-synth-id="${id}"]`);
-    await row.locator('[data-synth-field="bond"]').selectOption(bond);
-    await row.locator('[data-synth-field="electrons"]').selectOption(elec);
-    await row.locator('[data-synth-field="formula"]').fill(formula);
-  }
-  await page.getByRole('button', { name: 'Check Synthesis' }).click();
-  await expect(page.locator('[data-slide-id="synthesis-exit"] .activity-feedback')).toContainText('All 3 synthesis challenges mastered');
-
-  // Persistence & Unit Hub tally
-  await page.goto(unit + 'index.html');
-  const hubCard = page.locator('.lesson-card').filter({ hasText: 'Chemical Bonding & Basic Formulas' });
-  await expect(hubCard).toContainText('8/8 activities');
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6.html#slide-12');
+  const s12Reveals = page.locator('[data-slide-id="synthesis-exit"] .reveal-answer-box[data-reveal-step]');
+  await expect(s12Reveals).toHaveCount(3);
+  await expect(s12Reveals.first()).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(s12Reveals.first()).toContainText('K2O');
 });
 
-test('LEARN lesson plan aligns to Slides 01–11 and worksheet toggles views', { tag: '@core' }, async ({ page }) => {
+test('LEARN lesson plan aligns to Slides 01–12 and worksheet numbers all questions with key toggle', { tag: '@core' }, async ({ page }) => {
   await page.goto(unit + 'lesson-6-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–11');
-  await expect(page.locator('.lp-table')).toContainText('Slide 11');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
+  await expect(page.locator('.lp-table')).toContainText('Slide 08');
+  await expect(page.locator('.lp-table')).toContainText('Slide 12');
+  await expect(page.locator('.lp-table')).toContainText('Worksheet Part A Q1');
+  await expect(page.locator('.lp-table')).toContainText('Worksheet Part B Q3');
+  await expect(page.locator('.lp-table')).toContainText('Worksheet Part C Q1–Q4');
+  await expect(page.locator('.lp-table')).toContainText('Worksheet Part D Q1–Q4');
 
   await page.goto(unit + 'lesson-6-worksheet.html');
+  await expect(page.locator('main')).toContainText('Part A. Compare three bonding models (Q1–Q3)');
+  await expect(page.locator('main')).toContainText('Part B. Explain the model (Q1–Q3)');
+  await expect(page.locator('main')).toContainText('Part C. Read a formula (Q1–Q4)');
+  await expect(page.locator('main')).toContainText('Part D. Write a neutral formula (Q1–Q4)');
+  await expect(page.locator('main')).toContainText('4. How does the capitalisation');
+  await expect(page.locator('main')).toContainText('4. Challenge: Mg2Cl4');
+
   const explanation = page.locator('.ws-key-paragraph').first();
   await expect(explanation).toBeHidden();
   await page.getByRole('button', { name: 'Teacher Answer Key' }).click();

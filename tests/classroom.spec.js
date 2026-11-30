@@ -10,38 +10,25 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
 });
 
-test('published activity progress stays accurate across browser visits', { tag: '@core' }, async ({ page }) => {
+test('Unit Hub shows teacher-led unit summary without percentage counters', { tag: '@core' }, async ({ page }) => {
   await page.goto(unit);
-  const activityCount = page.locator('#hub-activities-count');
-  const initialCount = await activityCount.textContent();
-  const match = initialCount.match(/^0 \/ (\d+) activities complete$/);
-  expect(match).toBeTruthy();
-  const total = Number(match[1]);
-  expect(total).toBeGreaterThan(1);
+  await expect(page.locator('.hub-progress-title')).toHaveText('Teacher-Led Unit');
+  await expect(page.locator('#hub-progress-pct')).toBeHidden();
+  await expect(page.locator('.hub-progress-panel .progress-track')).toBeHidden();
+  await expect(page.locator('#hub-lessons-count')).toHaveText('6 published lessons ready for classroom projection');
+  await expect(page.locator('#hub-activities-count')).toHaveText('Interactive projector decks · Printed worksheets & LEARN plans below');
+
+  for (const num of [1, 2, 3, 4, 5, 6]) {
+    const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
+    await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
+    await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
+  }
 
   await page.goto(unit + 'lesson-5.html#slide-3');
-  const complete = page.locator('[data-sim-complete-toggle]');
-  await expect(complete).toBeVisible();
+  const simSlot = page.locator('[data-activity-id="l5-sim-shells"]');
+  await expect(simSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
+  await expect(page.locator('[data-sim-complete-toggle]')).toHaveCount(0);
   await expect(page.frameLocator('.slide.is-active iframe').locator('body')).toBeVisible();
-  await complete.click();
-  await page.reload();
-  await expect(complete).toHaveAttribute('aria-pressed', 'true');
-
-  // Simulate a previously saved item that was removed from the current deck.
-  await page.evaluate(() => {
-    const key = 'elements_compounds_unit_v2';
-    const progress = JSON.parse(localStorage.getItem(key));
-    progress.lessons['lesson-5'].activities['retired-activity'] = { completed: true };
-    localStorage.setItem(key, JSON.stringify(progress));
-  });
-  await page.goto(unit);
-  await expect(activityCount).toHaveText(`1 / ${total} activities complete`);
-  await expect(page.locator('#hub-progress-pct')).toHaveText(`${Math.round(100 / total)}%`);
-
-  await page.goto(unit + 'lesson-2.html');
-  await expect(page.locator('#proj-next-slide')).toBeVisible();
-  await page.goto(unit);
-  await expect(activityCount).toHaveText(`1 / ${total} activities complete`);
 });
 
 test('draft previews stay out of the Compass export and published navigation', { tag: '@core' }, async ({ page }) => {
@@ -265,3 +252,340 @@ test('SVG charge returns to the text baseline and decay labels survive stepping'
     expect(await lab.locator('#preset-select').innerText()).not.toContain('<');
   }
 });
+
+test('Lesson 1 teacher-led projection deck hides answers until revealed and keeps timer expiry safe', { tag: '@core' }, async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  // Slide 03: Three clean diagrams, Atom Key SVG circles, and 3 sequential definition reveals (Element -> Compound -> Mixture)
+  await page.goto(unit + 'lesson-1.html#slide-3');
+  const slide3 = page.locator('.slide.is-active');
+  await expect(slide3.locator('.worked-step-badge')).toHaveCount(0);
+  await expect(slide3.locator('.atom-legend-bar svg circle')).toHaveCount(2);
+  await expect(slide3.locator('.atom-legend-bar svg circle').nth(0)).toHaveAttribute('fill', '#EF4444');
+  await expect(slide3.locator('.atom-legend-bar svg circle').nth(1)).toHaveAttribute('fill', '#38BDF8');
+
+  const slide3Defs = slide3.locator('[data-reveal-step]');
+  await expect(slide3Defs).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
+    await expect(slide3Defs.nth(i)).toHaveClass(/is-reveal-hidden/);
+  }
+  await page.keyboard.press('ArrowDown');
+  await expect(slide3Defs.nth(0)).not.toHaveClass(/is-reveal-hidden/);
+  await expect(slide3Defs.nth(0)).toContainText('Element');
+  await expect(slide3Defs.nth(1)).toHaveClass(/is-reveal-hidden/);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(slide3Defs.nth(1)).not.toHaveClass(/is-reveal-hidden/);
+  await expect(slide3Defs.nth(1)).toContainText('Compound');
+  await expect(slide3Defs.nth(2)).toHaveClass(/is-reveal-hidden/);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(slide3Defs.nth(2)).not.toHaveClass(/is-reveal-hidden/);
+  await expect(slide3Defs.nth(2)).toContainText('Mixture');
+
+  // ArrowRight after all 3 definitions are revealed advances to Slide 04
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#proj-next-slide')).toBeVisible();
+
+  // No student text fields, answer buttons, scores, or progress indicators
+  await expect(page.locator('#slideshow-workspace input, #slideshow-workspace textarea')).toHaveCount(0);
+  await expect(page.locator('.segmented-btn, #f20-quiz-toggle, #f20-score-badge')).toHaveCount(0);
+  await expect(page.locator('.proj-progress-wrap, .topbar-progress-label, .progress-track')).toHaveCount(0);
+
+  // Slide 04: Question visible, answer and diagram highlight hidden on fresh load
+  const slide4 = page.locator('.slide.is-active');
+  await expect(slide4.locator('#unfamiliar-heading')).toHaveText('Classify this sample and explain how you know.');
+  await expect(slide4.locator('.atom-legend-bar svg circle')).toHaveCount(2);
+  const answer4 = slide4.locator('[data-reveal-step]');
+  const highlight4 = slide4.locator('.diagram-highlight');
+  await expect(answer4).toHaveClass(/is-reveal-hidden/);
+  await expect(highlight4).toHaveCSS('opacity', '0');
+
+  // Timer expiry must leave the answer hidden
+  await page.clock.install();
+  await page.locator('#proj-timer-toggle').click();
+  await page.locator('[data-timer-preset="60"]').click();
+  await page.locator('#timer-start-pause').click();
+  await page.clock.runFor(61_000);
+  await expect(page.locator('#timer-readout')).toHaveText('00:00');
+  await expect(answer4).toHaveClass(/is-reveal-hidden/);
+  await expect(highlight4).toHaveCSS('opacity', '0');
+  await page.locator('#timer-close-btn').click();
+
+  // ArrowDown reveals the answer before advancing; Slide 04 stays active
+  await page.keyboard.press('ArrowDown');
+  await expect(answer4).not.toHaveClass(/is-reveal-hidden/);
+  await expect(highlight4).toHaveCSS('opacity', '1');
+  await expect(slide4.locator('#unfamiliar-heading')).toBeVisible();
+
+  const slide4TextFits = await page.evaluate(() => {
+    const boxes = [];
+    document.querySelectorAll('.slide.is-active .diagram-highlight text').forEach((textEl) => {
+      const rectEl = textEl.previousElementSibling;
+      if (rectEl && rectEl.tagName.toLowerCase() === 'rect') {
+        const tb = textEl.getBBox();
+        const rb = rectEl.getBBox();
+        boxes.push(tb.x >= rb.x && tb.x + tb.width <= rb.x + rb.width);
+      }
+    });
+    return boxes;
+  });
+  expect(slide4TextFits.length).toBeGreaterThan(0);
+  expect(slide4TextFits.every(Boolean)).toBe(true);
+
+  // ArrowRight now advances from Slide 4 to Slide 5 (First 20 Elements Explorer)
+  await page.keyboard.press('ArrowRight');
+  const slide5 = page.locator('.slide.is-active');
+  await expect(slide5.locator('#f20-heading')).toHaveText('First 20 Elements Explorer');
+
+  // Slide 07: 6-Element Particle Arrangement Check (Gold, Sodium, Iron lattices include Au, Na, Fe labels)
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-1.html#slide-7');
+  const slide7 = page.locator('.slide.is-active');
+  await expect(slide7.locator('#particle-challenge-heading')).toHaveText('6-Element Particle Arrangement Check');
+  await expect(slide7.locator('svg text', { hasText: /^Au$/ })).toHaveCount(12);
+  await expect(slide7.locator('svg text', { hasText: /^Na$/ })).toHaveCount(12);
+  await expect(slide7.locator('svg text', { hasText: /^Fe$/ })).toHaveCount(12);
+
+  // Slide 08 & Slide 09: fresh load keeps answers and diagram highlights hidden until ArrowRight
+  for (const [hash, questionText, hasHighlight] of [
+    ['#slide-7', '6-Element Particle Arrangement Check', true],
+    ['#slide-8', 'Quick Check — Name These Symbols', false],
+    ['#slide-9', 'Key Ideas Summary & Exit Ticket', true],
+  ]) {
+    await page.goto('about:blank');
+    await page.goto(unit + 'lesson-1.html' + hash);
+    const active = page.locator('.slide.is-active');
+    await expect(active).toContainText(questionText);
+    const firstStep = active.locator('[data-reveal-step]').first();
+    await expect(firstStep).toHaveClass(/is-reveal-hidden/);
+    if (hasHighlight && hash === '#slide-7') {
+      await expect(active.locator('.diagram-highlight').first()).toHaveCSS('opacity', '0');
+    }
+    await page.keyboard.press('ArrowRight');
+    await expect(firstStep).not.toHaveClass(/is-reveal-hidden/);
+    await expect(active).toContainText(questionText);
+    if (hasHighlight && hash === '#slide-7') {
+      await expect(active.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
+    }
+    if (hash === '#slide-9') {
+      await expect(active.locator('.atom-legend-bar svg circle')).toHaveCount(2);
+      const exitAnswer = active.locator('.exit-ticket-card [data-reveal-step]');
+      const exitHighlight = active.locator('.exit-ticket-card .diagram-highlight');
+      await expect(exitAnswer).toHaveClass(/is-reveal-hidden/);
+      await expect(exitHighlight).toHaveCSS('opacity', '0');
+      for (let i = 0; i < 4; i += 1) {
+        await page.keyboard.press('ArrowDown');
+      }
+      await expect(exitAnswer).not.toHaveClass(/is-reveal-hidden/);
+      await expect(exitHighlight).toHaveCSS('opacity', '1');
+
+      const slide9TextFits = await page.evaluate(() => {
+        const boxes = [];
+        document.querySelectorAll('.slide.is-active .diagram-highlight text').forEach((textEl) => {
+          const rectEl = textEl.previousElementSibling;
+          if (rectEl && rectEl.tagName.toLowerCase() === 'rect') {
+            const tb = textEl.getBBox();
+            const rb = rectEl.getBBox();
+            boxes.push(tb.x >= rb.x && tb.x + tb.width <= rb.x + rb.width);
+          }
+        });
+        return boxes;
+      });
+      expect(slide9TextFits.length).toBeGreaterThan(0);
+      expect(slide9TextFits.every(Boolean)).toBe(true);
+    }
+  }
+
+  // Verify LEARN lesson plan references Slides 01-09 and write/reveal cues
+  await page.goto(unit + 'lesson-1-plan.html');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–09');
+  await expect(page.locator('.lp-table')).toContainText('Students write');
+  await expect(page.locator('.lp-table')).toContainText('reveal');
+
+  expect(errors).toEqual([]);
+});
+
+test('Lessons 2–4 act as teacher-led projection decks with preserved simulations and hidden reveals', { tag: '@core' }, async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  // Unit Hub hides completion counters on Lessons 1–4
+  await page.goto(unit);
+  for (const num of [1, 2, 3, 4]) {
+    const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
+    await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
+    await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
+  }
+
+  // Lesson 2: no progress bar, no Check Configuration, Slide 04 prediction reveal, Slide 08 3-col comparison
+  await page.goto(unit + 'lesson-2.html#slide-4');
+  await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
+  await expect(page.locator('[data-shell-check]')).toHaveCount(0);
+  await expect(page.locator('textarea, .mini-quiz-opt')).toHaveCount(0);
+  const l2Slide4 = page.locator('.slide.is-active[data-activity-id="l2-atom-sea"]');
+  await expect(l2Slide4).toBeVisible();
+  const l2AtomReveal = l2Slide4.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(l2AtomReveal).toHaveClass(/is-reveal-hidden/);
+  await l2Slide4.locator('[data-sea-preset="6:6"]').click();
+  await expect(l2Slide4.locator('[data-sea-readout="element"]')).toContainText('Carbon');
+  await page.keyboard.press('ArrowDown');
+  await expect(l2AtomReveal).not.toHaveClass(/is-reveal-hidden/);
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-2.html#slide-8');
+  const l2Slide8 = page.locator('.slide.is-active');
+  await expect(l2Slide8).toContainText('Physical Mixing vs. Chemical Reaction vs. Nuclear Change');
+  await expect(l2Slide8.locator('.reveal-diagram-card')).toHaveCount(3);
+  const firstCompareAnswer = l2Slide8.locator('[data-reveal-step]').first();
+  await expect(firstCompareAnswer).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(firstCompareAnswer).not.toHaveClass(/is-reveal-hidden/);
+  await expect(l2Slide8.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
+
+  await page.goto(unit + 'lesson-2-plan.html');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–10');
+  await expect(page.locator('.lp-table')).toContainText('Slide 08');
+
+  // Lesson 3: no student counters, Slide 07 chart visible on load + sequential H+He -> Even-Odd -> Decline past Fe -> answers
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-3.html#slide-7');
+  await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
+  await expect(page.locator('[data-cosmic-visited], [data-fusion-explored], [data-star-explored], [data-extreme-visited], [data-origins-visited], [data-stab-visited], [data-crust-explored]')).toHaveCount(0);
+  await expect(page.locator('textarea, .mini-quiz-opt')).toHaveCount(0);
+
+  const l3Slide7 = page.locator('.slide.is-active[data-activity-id="l3-abundance-chart"]');
+  await expect(l3Slide7).toBeVisible();
+  await expect(l3Slide7.locator('#abundance-svg .abundance-point').first()).toBeVisible();
+  await expect(l3Slide7.locator('[data-ab-reveal]')).toHaveCount(0);
+  const l3Slide7Answer = l3Slide7.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(l3Slide7Answer).toHaveClass(/is-reveal-hidden/);
+
+  await expect(l3Slide7.locator('[data-abundance-mode="light"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(l3Slide7.locator('[data-abundance-mode="oddo"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(l3Slide7Answer).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(l3Slide7.locator('[data-abundance-mode="decline"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(l3Slide7Answer).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(l3Slide7Answer).not.toHaveClass(/is-reveal-hidden/);
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-3-plan.html');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
+  await expect(page.locator('.lp-table')).toContainText('Decline Past Iron');
+
+  // Lesson 4: no student inputs or Mark Complete buttons, Slide 11 sim preserved & answer stays hidden after timer expiry
+  await page.clock.install();
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-4.html#slide-11');
+  await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
+  await expect(page.locator('textarea, .mini-quiz-opt, [data-sim-complete-toggle]')).toHaveCount(0);
+
+  const l4Slide11 = page.locator('.slide.is-active[data-activity-id="l4-sim-halflife"]');
+  await expect(l4Slide11).toBeVisible();
+  await expect(l4Slide11.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
+  await expect(l4Slide11.locator('[data-sim-expand]')).toBeVisible();
+  await expect(l4Slide11.locator('[data-sim-reset]')).toBeVisible();
+  await expect(l4Slide11.frameLocator('iframe').locator('body')).toBeVisible();
+
+  const halflifeAnswer = l4Slide11.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(halflifeAnswer).toHaveClass(/is-reveal-hidden/);
+  await page.locator('#proj-timer-toggle').click();
+  await page.locator('[data-timer-preset="60"]').click();
+  await page.locator('#timer-start-pause').click();
+  await page.clock.runFor(61000);
+  await expect(page.locator('#timer-readout')).toHaveText('00:00');
+  await expect(halflifeAnswer).toHaveClass(/is-reveal-hidden/);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(halflifeAnswer).not.toHaveClass(/is-reveal-hidden/);
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-4.html#slide-13');
+  const l4Slide13First = page.locator('.slide.is-active [data-reveal-step]').first();
+  await expect(l4Slide13First).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowRight');
+  await expect(l4Slide13First).not.toHaveClass(/is-reveal-hidden/);
+
+  expect(errors).toEqual([]);
+});
+
+test('Lesson 5 acts as a teacher-led projection deck with scientific corrections and reveals', { tag: '@core' }, async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto(unit + 'lesson-5.html');
+  await expect(page.locator('.slide')).toHaveCount(10);
+  await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
+  await expect(page.locator('#slideshow-workspace input, #slideshow-workspace select, #slideshow-workspace textarea')).toHaveCount(0);
+  await expect(page.locator('.segmented-btn, .mini-quiz-opt, [data-sim-complete-toggle], [data-reset-progress]')).toHaveCount(0);
+
+  // Slide 05: Li vs. Na modelled comparison with scientific accuracy
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-5.html#slide-5');
+  const slide5 = page.locator('.slide.is-active');
+  await expect(slide5).toContainText('Modelled Comparison: Why Sodium Loses Its Outer Electron More Easily Than Lithium');
+  await expect(slide5).toContainText('Shell 3 can hold up to 18 electrons');
+  const slide5Reveals = slide5.locator('[data-reveal-step]');
+  await expect(slide5Reveals).toHaveCount(2);
+  await expect(slide5Reveals.first()).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(slide5Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
+
+  // Slide 06: Potassium vs. Lithium paper prompt + hidden model answer & highlight
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-5.html#slide-6');
+  const slide6 = page.locator('.slide.is-active');
+  await expect(slide6).toContainText('Potassium (K) vs. Lithium (Li)');
+  const slide6Answer = slide6.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(slide6Answer).toHaveClass(/is-reveal-hidden/);
+  await expect(slide6.locator('.diagram-highlight').first()).toHaveCSS('opacity', '0');
+  await page.keyboard.press('ArrowDown');
+  await expect(slide6Answer).not.toHaveClass(/is-reveal-hidden/);
+  await expect(slide6.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
+  await expect(slide6Answer).toContainText('Shell 4');
+
+  // Slide 07: F vs. Cl free electron vs. shared bonding pair distinction
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-5.html#slide-7');
+  const slide7 = page.locator('.slide.is-active');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(slide7).toContainText('Cl releases slightly more energy');
+  await expect(slide7).toContainText('shared bonding electrons harder');
+
+  // Slide 08: Electronegativity taught via shared electron pair in HCl & Group 18 exception
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-5.html#slide-8');
+  const slide8 = page.locator('.slide.is-active');
+  await expect(slide8).toContainText('Shared Electron Pair in HCl');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(slide8).toContainText('shared electrons inside a chemical bond');
+  await expect(slide8).toContainText('rarely form bonds');
+
+  // Slide 09 & Slide 10: Projected practice and Exit Ticket reveals
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-5.html#slide-9');
+  const slide9Reveals = page.locator('.slide.is-active [data-reveal-step]');
+  await expect(slide9Reveals).toHaveCount(2);
+  await expect(slide9Reveals.first()).toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowDown');
+  await expect(slide9Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-5.html#slide-10');
+  const exitAnswer = page.locator('.slide.is-active .reveal-answer-box[data-reveal-step]');
+  await expect(exitAnswer).toHaveClass(/is-reveal-hidden/);
+  for (let i = 0; i < 5; i += 1) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(exitAnswer).not.toHaveClass(/is-reveal-hidden/);
+
+  expect(errors).toEqual([]);
+});
+
+

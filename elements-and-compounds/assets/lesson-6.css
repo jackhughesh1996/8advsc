@@ -825,12 +825,193 @@
   gap: 10px;
 }
 
+/* Teacher-Led Projection Extensions */
+.l6-predict-row-proj {
+  display: grid;
+  grid-template-columns: minmax(90px, 110px) minmax(160px, 1.1fr) minmax(0, 2.2fr);
+  align-items: center;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.l6-pair-meta {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.l6-pair-answer {
+  padding: 6px 10px;
+  background-color: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-heading);
+}
+
+.l6-cond-obs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l6-cond-obs-card {
+  padding: 12px 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.l6-cond-obs-card h3 {
+  font-size: 0.96rem;
+  color: var(--text-heading);
+}
+
+.l6-cond-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  padding: 5px 8px;
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.l6-cond-yes {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.l6-cond-no {
+  font-weight: 700;
+  color: var(--error);
+}
+
+.l6-cond-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background-color: #ffffff;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.l6-struct-contrast {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l6-contrast-card {
+  padding: 10px 14px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+
+.l6-contrast-card.is-lattice {
+  border-left-color: #1d4ed8;
+}
+
+.l6-contrast-card strong {
+  color: var(--text-heading);
+}
+
+.l6-formula-prompt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.l6-formula-type-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.l6-stage-tag {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background-color: var(--accent-soft);
+  color: var(--accent-accessible);
+  border: 1px solid var(--accent-border);
+  margin-bottom: 4px;
+}
+
+.l6-stage-tag.is-guided {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.l6-stage-tag.is-practice {
+  background-color: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.l6-fixer-proj-card {
+  padding: 10px 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 8px;
+}
+
+.l6-fixer-proj-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.l6-synth-proj-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.l6-synth-proj-card {
+  padding: 12px 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 @media (max-width: 980px) {
   .l6-grid-3,
   .l6-concept-strip,
   .l6-split-wide,
   .l6-counter-grid,
-  .l6-fixer-list {
+  .l6-fixer-list,
+  .l6-cond-obs-grid,
+  .l6-struct-contrast,
+  .l6-synth-proj-list {
     grid-template-columns: 1fr;
   }
 
@@ -846,6 +1027,7 @@
 @media (max-width: 760px) {
   .l6-grid-2,
   .l6-predict-row,
+  .l6-predict-row-proj,
   .l6-counter-fields,
   .l6-fixer-row,
   .l6-mistake-strip,
