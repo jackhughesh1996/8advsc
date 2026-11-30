@@ -1931,7 +1931,7 @@
 
         if (!isPostDecay) {
           const pN = preset.parentA - preset.parentZ;
-          const pSym = `${preset.parentA}/${preset.parentZ} ${preset.parentSym}${preset.excited ? '*' : ''}`;
+          const pSym = `<sup>${preset.parentA}</sup><sub>${preset.parentZ}</sub>${preset.parentSym}${preset.excited ? '*' : ''}`;
           drawCanvasBadge(
             nucCenterX,
             labelY,
@@ -1941,8 +1941,8 @@
         } else {
           const dN = preset.daughterA - preset.daughterZ;
           const dTitle = showDaughter
-            ? `Daughter: ${preset.daughterA}/${preset.daughterZ} ${preset.daughterSym}`
-            : `Daughter: ?/? ${preset.daughterSym}`;
+            ? `Daughter: <sup>${preset.daughterA}</sup><sub>${preset.daughterZ}</sub>${preset.daughterSym}`
+            : `Daughter: <sup>?</sup><sub>?</sub>${preset.daughterSym}`;
           drawCanvasBadge(
             nucCenterX,
             labelY,

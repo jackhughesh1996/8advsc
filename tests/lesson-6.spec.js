@@ -163,6 +163,15 @@ test('Activities 1–5 and simulations evaluate, persist, and update Unit Hub pr
   await page.getByRole('button', { name: 'Check Formulas' }).click();
   await expect(page.locator('[data-formula-status]')).toHaveText('6 of 6 formulas diagnosed and fixed.');
 
+  await page.reload();
+  await expect(page.locator('[data-fixer-row="h2o"] input')).toHaveValue('H₂O');
+  await page.locator('[data-fixer-row="h2o"] input').fill('h2o');
+  await page.getByRole('button', { name: 'Check Formulas' }).click();
+  await expect(page.locator('[data-formula-status]')).toContainText('5 of 6');
+  await page.locator('[data-fixer-row="h2o"] input').fill('H2O');
+  await page.getByRole('button', { name: 'Check Formulas' }).click();
+  await expect(page.locator('[data-formula-status]')).toContainText('6 of 6');
+
   // Activity 5: Synthesis Challenge (Slide 11)
   await page.locator('.slide-num-btn[data-slide-idx="10"]').click();
   const synthSpecs = [

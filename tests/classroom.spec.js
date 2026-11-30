@@ -94,7 +94,7 @@ for (const [kind, storageId, key] of [
 ]) {
   test(`${kind} Lesson 6 edit follows its content after inserting a slide`, async ({ page }) => {
     await page.addInitScript(({ storageId, key, cachePrefix }) => {
-      localStorage.setItem(cachePrefix + storageId, JSON.stringify({ [key]: 'Teacher-edited title' }));
+      localStorage.setItem(cachePrefix + storageId, JSON.stringify({ [key]: 'Teacher-edited H<sub>2</sub>O and O<sup>2−</sup>' }));
     }, { storageId, key, cachePrefix });
     await page.route('**/lesson-6.html', async (route) => {
       const response = await route.fetch();
@@ -107,7 +107,9 @@ for (const [kind, storageId, key] of [
     });
 
     await page.goto(unit + 'lesson-6.html');
-    await expect(page.locator('[data-slide-id="introduction"] h1')).toHaveText('Teacher-edited title');
+    await expect(page.locator('[data-slide-id="introduction"] h1')).toHaveText('Teacher-edited H2O and O2−');
+    await expect(page.locator('[data-slide-id="introduction"] h1 sub')).toHaveText('2');
+    await expect(page.locator('[data-slide-id="introduction"] h1 sup')).toHaveText('2−');
     await expect(page.locator('[data-slide-id="inserted"] h1')).toHaveText('Inserted title');
   });
 }
@@ -132,22 +134,21 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   expect(files.length).toBeGreaterThan(10);
 
   const literalUnicodeScript = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻]/;
-  const escapedUnicodeScript = /&#831\d;|&#832\d;|&#185;|&#178;|&#179;|&sup[123];|\\u207[0-9a-fA-F]|\\u208[0-9a-fA-F]|\\u00[bB][239]/;
+  const encoded = /&#(?:x([\da-f]+)|(\d+));?|\\u(?:\{([\da-f]+)\}|([\da-f]{4}))|\\x([\da-f]{2})/gi;
   const normalizerPath = path.join(unitDir, 'assets', 'lesson-6-activities.js');
-
+  const allowedRange = '[\\u2080-\\u2089]';
   const violations = [];
   for (const file of files) {
-    const content = await readFile(file, 'utf8');
-    const lines = content.split(/\r?\n/);
-    lines.forEach((line, idx) => {
-      if (literalUnicodeScript.test(line)) {
-        violations.push(`${path.relative(unitDir, file)}:${idx + 1}: literal Unicode script`);
-      }
-      if (escapedUnicodeScript.test(line)) {
-        const isAllowedNormalizer = file === normalizerPath && line.includes('[\\u2080-\\u2089]');
-        if (!isAllowedNormalizer) {
-          violations.push(`${path.relative(unitDir, file)}:${idx + 1}: escaped Unicode script`);
-        }
+    const lines = (await readFile(file, 'utf8')).split(/\r?\n/);
+    lines.forEach((source, idx) => {
+      const line = file === normalizerPath && source.trimStart().startsWith('.replace(/' + allowedRange + '/g,')
+        ? source.replace(allowedRange, '') : source;
+      const decoded = line.replace(encoded, (match, hex, decimal, braced, fixed, byte) => {
+        const code = decimal ? Number(decimal) : parseInt(hex || braced || fixed || byte, 16);
+        return code <= 0x10ffff ? String.fromCodePoint(code) : match;
+      });
+      if (literalUnicodeScript.test(decoded) || /&sup[123];/.test(line)) {
+        violations.push(path.relative(unitDir, file) + ':' + (idx + 1));
       }
     });
   }
@@ -172,7 +173,12 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
     r2.setEnd(textNode, 2);
     const rect1 = r1.getBoundingClientRect();
     const rect2 = r2.getBoundingClientRect();
+    const baseRange = document.createRange();
+    baseRange.setStart(el.nextSibling, 0);
+    baseRange.setEnd(el.nextSibling, 1);
+    const baseRect = baseRange.getBoundingClientRect();
     return {
+      raised: r1.getBoundingClientRect().bottom < baseRect.bottom,
       parentSize,
       supSize,
       topDiff: Math.abs(rect1.top - rect2.top),
@@ -180,15 +186,82 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
     };
   });
 
+  expect(metrics.raised).toBe(true);
   expect(metrics.supSize).toBeLessThan(metrics.parentSize);
   expect(metrics.topDiff).toBeLessThan(1);
   expect(metrics.heightDiff).toBeLessThan(1);
 
-  await page.goto(unit + 'lesson-4.html');
-  await expect(page.locator('#slideshow-stage')).toBeVisible();
-  await page.goto(unit + 'lesson-6.html');
-  await expect(page.locator('#slideshow-stage')).toBeVisible();
+  await page.goto(unit + 'lesson-4.html#slide-2');
+  const az = page.locator('#l4-notation-heading .nuclide-az');
+  await expect(az).toBeVisible();
+  const stacked = await az.evaluate((el) => {
+    const [mass, atomic] = [...el.children].map((child) => child.getBoundingClientRect());
+    return mass.top < atomic.top && Math.abs(mass.right - atomic.right) < 1;
+  });
+  expect(stacked).toBe(true);
 
+  await page.goto(unit + 'lesson-6-worksheet.html');
+  const water = page.getByRole('rowheader', { name: 'H2O', exact: true });
+  const lowered = await water.locator('sub').evaluate((el) => {
+    const baseline = document.createRange();
+    baseline.selectNodeContents(el.previousSibling);
+    const digit = document.createRange();
+    digit.selectNodeContents(el);
+    return digit.getBoundingClientRect().bottom > baseline.getBoundingClientRect().bottom;
+  });
+  expect(lowered).toBe(true);
+
+  await page.goto(unit);
+  const card = page.locator('.lesson-card').filter({ has: page.locator('[data-compass-download="lesson-4"]') });
+  await expect(card.locator('.lesson-card-summary sup')).toHaveCount(2);
+  const pending = page.waitForEvent('download');
+  await card.locator('[data-compass-download]').click();
+  const download = await pending;
+  const html = await readFile(await download.path(), 'utf8');
+  expect(html).toContain('β<sup>−</sup>');
+  expect(html).not.toContain('&lt;sup&gt;');
   expect(errors).toEqual([]);
 });
 
+test('SVG charge returns to the text baseline and decay labels survive stepping', { tag: '@core' }, async ({ page }) => {
+  await page.goto(unit + 'lesson-5.html#slide-2');
+  const label = page.locator('svg text').filter({ hasText: 'Red box: Group 1' }).first();
+  await expect(label).toBeVisible();
+  const positions = await label.evaluate((el) => {
+    const text = el.textContent.trim();
+    const charge = text.indexOf('−');
+    return [charge - 1, charge, charge + 1].map((index) => el.getStartPositionOfChar(index).y);
+  });
+  expect(positions[1]).toBeLessThan(positions[0]);
+  expect(Math.abs(positions[2] - positions[0])).toBeLessThan(1);
+
+  await page.addInitScript(() => {
+    // Record the actual drawing coordinates without changing the simulation.
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
+      if (this.textAlign === 'right' && /^\d+$/.test(text)) {
+        const previous = this.canvas.lastNumericRun;
+        if (previous && previous.x === x && previous.y < y) this.canvas.dataset.stackedNumbers = 'true';
+        this.canvas.lastNumericRun = { x, y };
+      } else {
+        this.canvas.lastNumericRun = null;
+      }
+      return draw.call(this, text, x, y, ...args);
+    };
+  });
+  for (const embedded of [false, true]) {
+    await page.goto(unit + (embedded ? 'lesson-4.html' : 'sims/l4-sim-decay-explorer.html'));
+    const slot = page.locator('[data-sim-src$="l4-sim-decay-explorer.html"]');
+    if (embedded) {
+      const index = await slot.evaluate((el) => [...document.querySelectorAll('.slide')].indexOf(el.closest('.slide')));
+      await page.locator('.slide-num-btn[data-slide-idx="' + index + '"]').click();
+    }
+    const lab = embedded ? slot.frameLocator('iframe') : page;
+    await expect(lab.locator('canvas[data-stacked-numbers]')).toBeVisible();
+    await lab.locator('#tab-betaMinus').click();
+    await lab.locator('#btn-step').click();
+    await expect(lab.locator('.sym sup').first()).toBeVisible();
+    expect(await lab.locator('body').innerText()).not.toMatch(/<\/?(?:sup|sub)>/i);
+    expect(await lab.locator('#preset-select').innerText()).not.toContain('<');
+  }
+});

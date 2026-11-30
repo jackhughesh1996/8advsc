@@ -6478,7 +6478,7 @@ body.worksheet-page[data-worksheet-mode='key'] .ws-key-svg-layer {
   color: #0f172a;
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .ws-l3-partb-grid,
   .ws-l3-stability-grid {
     grid-template-columns: 1fr;
@@ -6982,3 +6982,28 @@ body.is-slide-edit-mode .slide svg text.is-editing-svg-focused {
 
 
 
+
+@media print {
+  .worksheet-page:has(.ws-l3-table) .ws-sheet {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    gap: 5px;
+    padding: 0;
+  }
+  .worksheet-page[data-worksheet-mode='key']:has(.ws-l3-table) .ws-sheet-back {
+    zoom: 0.90;
+  }
+  .ws-l3-svg { max-height: 40mm; }
+  .ws-l3-stab-card .ws-l3-svg { max-height: 22mm; }
+  .lesson-plan-page .lp-table td, .lesson-plan-page .lp-table th {
+    padding: 4px 6px;
+    font-size: 10pt;
+    line-height: 1.2;
+  }
+  .lesson-plan-page .lp-list, .lesson-plan-page .lp-block-copy {
+    font-size: 10pt;
+    line-height: 1.2;
+  }
+  .lesson-plan-page .lp-school-logo { max-height: 12mm; }
+}
