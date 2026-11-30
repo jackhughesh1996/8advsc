@@ -9,6 +9,7 @@
       content="Lesson 3 of Elements and Compounds: Chronological cosmic origins from the Big Bang and gravity-formed stars to supernovae, nuclear stability, and element abundances in space and Earth's crust."
     />
     <link rel="stylesheet" href="./assets/styles.css" />
+    <link rel="stylesheet" href="./assets/lesson-3-song.css" />
   </head>
   <body data-lesson-id="lesson-3" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
@@ -687,7 +688,17 @@
           <div class="slide-header-meta">
             <span class="slide-kicker">Slide 12 · Summary &amp; Exit Ticket</span>
           </div>
-          <h2 class="slide-title-md" id="l3-key-ideas-heading">Key Ideas Summary &amp; Exit Ticket</h2>
+          <div class="l3-summary-heading">
+            <h2 class="slide-title-md" id="l3-key-ideas-heading">Key Ideas Summary &amp; Exit Ticket</h2>
+            <button type="button" class="btn btn-secondary" data-open-l3-song aria-haspopup="dialog" aria-controls="l3-song">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M9 18V5l12-2v13" />
+                <ellipse cx="6" cy="18" rx="3" ry="2" />
+                <ellipse cx="18" cy="16" rx="3" ry="2" />
+              </svg>
+              Recap Song
+            </button>
+          </div>
           <ul class="key-ideas-list">
             <li data-reveal-step data-reveal-label="Key Idea 1: Big Bang &amp; First Stars — press → or ↓ to reveal">
               <strong>Big Bang to First Stars:</strong> Free protons and neutrons cooled into ~75% Hydrogen and ~25% Helium. Gravity pulled gas clouds inward until cores grew hot enough for fusion to ignite and balance gravity.
@@ -726,8 +737,28 @@
           </nav>
         </section>
       </div>
+      <dialog class="l3-song" id="l3-song" aria-labelledby="l3-song-title">
+        <header class="l3-song-header">
+          <div>
+            <p class="slide-kicker" id="l3-song-verse" aria-live="polite">Verse 1 of 4</p>
+            <h2 class="slide-title-md" id="l3-song-title">Where Elements Come From</h2>
+          </div>
+          <form method="dialog">
+            <button type="submit" class="btn btn-secondary btn-sm">Back to Summary</button>
+          </form>
+        </header>
+        <ol class="l3-song-lyrics" id="l3-song-lyrics" aria-label="Lyrics"></ol>
+        <footer class="l3-song-footer">
+          <p id="l3-song-status" role="status">Sing along to the tune of Twinkle, Twinkle, Little Star.</p>
+          <div class="l3-song-controls">
+            <button type="button" class="btn btn-primary" id="l3-song-play" autofocus>Play</button>
+            <button type="button" class="btn btn-secondary" id="l3-song-restart">Restart</button>
+          </div>
+        </footer>
+      </dialog>
     </main>
 
     <script type="module" src="./assets/app.js"></script>
+    <script type="module" src="./assets/lesson-3-song.js"></script>
   </body>
 </html>

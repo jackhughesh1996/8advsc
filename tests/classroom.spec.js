@@ -513,6 +513,43 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   expect(errors).toEqual([]);
 });
 
+test('Lesson 3 recap song plays in the summary and keeps the exit answer hidden', { tag: '@core' }, async ({ page }) => {
+  await page.goto(unit + 'lesson-3.html#slide-12');
+
+  const launch = page.getByRole('button', { name: 'Recap Song' });
+  const song = page.getByRole('dialog', { name: 'Where Elements Come From' });
+  const answer = page.locator('.slide.is-active .exit-ticket-card .reveal-answer-box');
+  await expect(answer).toHaveClass(/is-reveal-hidden/);
+  await launch.click();
+  await expect(song.getByText('Verse 1 of 4')).toBeVisible();
+  await expect(song.getByRole('listitem').first()).toHaveText('Helium and Hydrogen,');
+
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  await expect(page).toHaveURL(/#slide-12$/);
+  await expect(page.locator('.slide.is-active .key-ideas-list > [data-reveal-step].is-reveal-hidden')).toHaveCount(4);
+
+  await song.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(song.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(song.locator('.is-singing')).not.toHaveText('He');
+  await song.getByRole('button', { name: 'Pause' }).click();
+  await song.getByRole('button', { name: 'Resume' }).click();
+  await expect(song.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await song.getByRole('button', { name: 'Restart' }).click();
+  await expect(song.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(song).toBeHidden();
+  await expect(launch).toBeFocused();
+  await expect(answer).toHaveClass(/is-reveal-hidden/);
+
+  await launch.click();
+  await expect(song.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
+  await song.getByRole('button', { name: 'Back to Summary' }).click();
+  for (let step = 0; step < 5; step += 1) await page.keyboard.press('ArrowDown');
+  await expect(answer).not.toHaveClass(/is-reveal-hidden/);
+});
+
 test('Lesson 5 acts as a teacher-led projection deck with scientific corrections and reveals', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
