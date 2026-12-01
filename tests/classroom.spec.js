@@ -235,9 +235,12 @@ test('revealed summary prose keeps emphasis and science notation inline', { tag:
   for (const az of await card.locator('.nuclide-az').all()) {
     const rows = az.locator(':scope > span');
     await expect(rows).toHaveCount(2);
-    const mass = await rows.first().boundingBox();
-    const atomic = await rows.last().boundingBox();
-    expect(mass.y + mass.height).toBeLessThanOrEqual(atomic.y + 1);
+    // Both rows move during the reveal. Measure them in the same animation frame.
+    const [mass, atomic] = await rows.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON())
+    );
+    expect(mass.height).toBeGreaterThan(0);
+    expect(mass.bottom).toBeLessThanOrEqual(atomic.top + 1);
   }
 });
 
