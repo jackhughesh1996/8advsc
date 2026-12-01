@@ -101,9 +101,10 @@ export function sanitizeEditableHtml(rawHtml) {
 
       if (tag === 'SPAN') {
         const safeClasses = Array.from(child.classList).filter((c) => SAFE_SPAN_CLASSES.has(c));
-        if (safeClasses.length > 0) {
+        // The two unclassed spans inside nuclide-az are the stacked A and Z rows.
+        if (safeClasses.length > 0 || targetParent.classList.contains('nuclide-az')) {
           const cleanSpan = document.createElement('span');
-          cleanSpan.className = safeClasses.join(' ');
+          if (safeClasses.length) cleanSpan.className = safeClasses.join(' ');
           walkAndAppend(child, cleanSpan, false);
           targetParent.appendChild(cleanSpan);
         } else {
@@ -299,7 +300,7 @@ function resolveEditableTarget(el, slide) {
     return textSpan;
   }
 
-  // For flex-column list items wrapping prose in a single <span> child (e.g. Key Ideas cards), target that <span>
+  // For list items wrapping prose in a single <span> child (e.g. Key Ideas cards), target that <span>
   if (
     el.tagName === 'LI' &&
     el.children.length === 1 &&

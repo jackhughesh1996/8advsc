@@ -81,7 +81,10 @@ for (const [kind, storageId, key] of [
 ]) {
   test(`${kind} Lesson 6 edit follows its content after inserting a slide`, async ({ page }) => {
     await page.addInitScript(({ storageId, key, cachePrefix }) => {
-      localStorage.setItem(cachePrefix + storageId, JSON.stringify({ [key]: 'Teacher-edited H<sub>2</sub>O and O<sup>2−</sup>' }));
+      const helium = '<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>';
+      localStorage.setItem(cachePrefix + storageId, JSON.stringify({
+        [key]: 'Teacher-edited H<sub>2</sub>O, O<sup>2−</sup> and ' + helium,
+      }));
     }, { storageId, key, cachePrefix });
     await page.route('**/lesson-6.html', async (route) => {
       const response = await route.fetch();
@@ -94,7 +97,8 @@ for (const [kind, storageId, key] of [
     });
 
     await page.goto(unit + 'lesson-6.html');
-    await expect(page.locator('[data-slide-id="introduction"] h1')).toHaveText('Teacher-edited H2O and O2−');
+    await expect(page.locator('[data-slide-id="introduction"] h1')).toHaveText('Teacher-edited H2O, O2− and 42He');
+    await expect(page.locator('[data-slide-id="introduction"] h1 .nuclide-az > span')).toHaveText(['4', '2']);
     await expect(page.locator('[data-slide-id="introduction"] h1 sub')).toHaveText('2');
     await expect(page.locator('[data-slide-id="introduction"] h1 sup')).toHaveText('2−');
     await expect(page.locator('[data-slide-id="inserted"] h1')).toHaveText('Inserted title');
@@ -208,6 +212,36 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   expect(html).toContain('β<sup>−</sup>');
   expect(html).not.toContain('&lt;sup&gt;');
   expect(errors).toEqual([]);
+});
+
+test('revealed summary prose keeps emphasis and science notation inline', { tag: '@core' }, async ({ page }) => {
+  for (const [lesson, slide, selector, display] of [
+    [1, 9, 'sub', 'inline'],
+    [2, 10, 'strong:nth-of-type(2)', 'inline'],
+    [4, 14, '.nuclide', 'inline-flex'],
+  ]) {
+    await page.goto(unit + `lesson-${lesson}.html#slide-${slide}`);
+    const card = page.locator('.slide.is-active .key-ideas-list > li[data-reveal-step]').nth(1);
+    await expect(card).toHaveClass(/is-reveal-hidden/);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(card).toBeVisible();
+    await expect(card.locator(selector).first()).toHaveCSS('display', display);
+  }
+
+  // In projection, the two numbers must occupy distinct rows.
+  const card = page.locator('.slide.is-active .key-ideas-list > li[data-reveal-step]').nth(1);
+  await expect(card.locator('sup').first()).toHaveCSS('display', 'inline');
+  for (const az of await card.locator('.nuclide-az').all()) {
+    const rows = az.locator(':scope > span');
+    await expect(rows).toHaveCount(2);
+    // Both rows move during the reveal. Measure them in the same animation frame.
+    const [mass, atomic] = await rows.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON())
+    );
+    expect(mass.height).toBeGreaterThan(0);
+    expect(mass.bottom).toBeLessThanOrEqual(atomic.top + 1);
+  }
 });
 
 test('SVG charge returns to the text baseline and decay labels survive stepping', { tag: '@core' }, async ({ page }) => {
