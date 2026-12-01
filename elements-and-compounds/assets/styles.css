@@ -2878,13 +2878,17 @@ body.is-slideshow-mode .key-ideas-list > li {
 
 body.is-slideshow-mode .key-ideas-list > li[data-reveal-step]:not(.is-reveal-hidden) {
   padding: 24px 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
+  /* Keep prose, emphasis and scientific notation in one inline flow. */
+  display: block;
+  align-content: center;
   font-size: clamp(1rem, 1.22vw, 1.1875rem);
   line-height: 1.55;
   border-left: 4px solid var(--accent);
+}
+
+body.is-slideshow-mode .key-ideas-list > li[data-reveal-step] > strong:first-child {
+  display: block;
+  margin-bottom: 6px;
 }
 
 body.is-slideshow-mode .key-ideas-list .reveal-ghost-li {
