@@ -110,3 +110,9 @@ body.is-slideshow-mode:not(.is-scroll-mode) .l4-emission-frame:has(~ .l4-emissio
 .l5-reaction-comparison .nucleus-model svg {
   height: clamp(64px, 10vh, 104px);
 }
+
+/* Give the comparison the full projector area after the opening criteria. */
+body.is-slideshow-mode:not(.is-scroll-mode)
+  .slide-centered-body:has(> .l5-reaction-comparison.is-revealed) > .slide-two-col {
+  display: none;
+}
