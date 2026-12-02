@@ -1,0 +1,112 @@
+.nucleus-reaction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.5vw, 24px);
+}
+
+.nucleus-model {
+  flex: 0 1 200px;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.nucleus-model svg {
+  display: block;
+  width: 100%;
+  height: clamp(75px, 20vh, 200px);
+}
+
+.nucleus-model figcaption,
+.nucleus-legend {
+  font-size: .86em;
+  line-height: 1.35;
+}
+
+.nucleus-legend {
+  text-align: center;
+  margin: .3em 0;
+}
+
+.nucleus-proton { color: #b91c1c; }
+.nucleus-neutron { color: #475569; }
+.nucleus-highlight { color: #925000; }
+.nucleus-arrow { font-size: 1.7em; }
+.l4-emitted { max-width: 9em; }
+
+.l4-notation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "a mark x" "z mark x";
+  align-items: center;
+  gap: .3rem 1rem;
+  margin: 0 auto;
+}
+
+.l4-notation-a,
+.l4-notation-z,
+.l4-notation-x {
+  display: grid;
+  align-items: center;
+}
+
+.l4-notation-a,
+.l4-notation-z {
+  grid-template-columns: auto 2em;
+  column-gap: .25em;
+}
+.l4-notation-a { grid-area: a; }
+.l4-notation-z { grid-area: z; }
+.l4-notation-a::after,
+.l4-notation-z::after {
+  content: "";
+  border-top: 2px solid #b91c1c;
+  grid-area: 1 / 2 / span 2;
+}
+
+.l4-notation-x {
+  grid-area: x;
+  grid-template-columns: 2em auto;
+  column-gap: .25em;
+}
+.l4-notation-x::before {
+  content: "";
+  border-top: 2px solid #b91c1c;
+  grid-area: 1 / 1 / span 2;
+}
+.l4-notation-mark {
+  grid-area: mark;
+  display: grid;
+  min-width: 1.9em;
+  place-items: center;
+  font-size: clamp(3rem, 9vw, 8rem);
+  color: #b91c1c;
+}
+.l4-notation-mark > * { grid-area: 1 / 1; }
+.l4-notation-mark:has(.l4-example-symbol:not(.is-reveal-hidden)) .l4-generic-symbol { visibility: hidden; }
+.l4-notation-mark .reveal-ghost-btn { display: none; }
+
+.l4-emission-frames .reveal-ghost-btn { display: none; }
+body.is-slideshow-mode:not(.is-scroll-mode) .l4-emission-frame:has(~ .l4-emission-frame:not(.is-reveal-hidden)) { display: none; }
+.l4-emission-frame h3 { margin: 0; }
+
+.l4-ionisation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55em;
+  padding: .8em;
+  background: #edf2f7;
+  border-radius: .5em;
+}
+
+.l4-track-diagram {
+  display: block;
+  width: min(100%, 760px);
+  margin: .5rem auto;
+}
+
+.l5-reaction-comparison .nucleus-model svg {
+  height: clamp(64px, 10vh, 104px);
+}

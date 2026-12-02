@@ -35,7 +35,7 @@ test('draft previews stay out of the Compass export and published navigation', {
   await page.goto(unit);
   await expect(page.locator('.lesson-card')).toHaveCount(LESSONS.length);
   for (const lesson of LESSONS.filter((entry) => entry.status === 'draft')) {
-    await expect(page.getByRole('link', { name: `Preview Lesson ${lesson.number}` })).toBeVisible();
+    await expect(page.getByRole('link', { name: `Preview Lesson ${lesson.number}`, exact: true })).toBeVisible();
   }
   await expect(page.locator('[data-compass-download]')).toHaveCount(PUBLISHED_LESSONS.length);
   await page.locator('[data-open-compass-export]').click();
@@ -195,7 +195,7 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   expect(metrics.heightDiff).toBeLessThan(1);
 
   await page.goto(unit + 'lesson-4.html#slide-2');
-  const az = page.locator('#l4-notation-heading .nuclide-az');
+  const az = page.locator('.l4-generic-symbol .nuclide-az');
   await expect(az).toBeVisible();
   const stacked = await az.evaluate((el) => {
     const [mass, atomic] = [...el.children].map((child) => child.getBoundingClientRect());
@@ -531,56 +531,51 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
   await expect(page.locator('.lp-table')).toContainText('Decline Past Iron');
 
-  // Lesson 4: no student inputs or Mark Complete buttons, Slide 11 sim preserved & answer stays hidden after timer expiry
+  // Half-life follows Lesson 5. The teacher still controls the reveal.
   await page.clock.install();
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-4.html#slide-11');
+  await page.goto(unit + 'lesson-5b.html#slide-3');
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt, [data-sim-complete-toggle]')).toHaveCount(0);
 
-  const l4Slide11 = page.locator('.slide.is-active[data-activity-id="l4-sim-halflife"]');
-  await expect(l4Slide11).toBeVisible();
-  await expect(l4Slide11.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
-  await expect(l4Slide11.locator('[data-sim-expand]')).toBeVisible();
-  await expect(l4Slide11.locator('[data-sim-reset]')).toBeVisible();
-  await expect(l4Slide11.frameLocator('iframe').locator('body')).toBeVisible();
+  const halfLifeSlide = page.locator('.slide.is-active[data-activity-id="l5b-sim-halflife"]');
+  await expect(halfLifeSlide).toBeVisible();
+  await expect(halfLifeSlide.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
+  await expect(halfLifeSlide.locator('[data-sim-expand]')).toBeVisible();
+  await expect(halfLifeSlide.locator('[data-sim-reset]')).toBeVisible();
+  await expect(halfLifeSlide.frameLocator('iframe').locator('body')).toBeVisible();
 
-  const halflifeAnswer = l4Slide11.locator('.reveal-answer-box[data-reveal-step]');
-  await expect(halflifeAnswer).toHaveClass(/is-reveal-hidden/);
+  const halfLifeAnswer = halfLifeSlide.locator('.reveal-answer-box[data-reveal-step]');
+  await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
   await page.locator('#proj-timer-toggle').click();
   await page.locator('[data-timer-preset="60"]').click();
   await page.locator('#timer-start-pause').click();
   await page.clock.runFor(61000);
   await expect(page.locator('#timer-readout')).toHaveText('00:00');
-  await expect(halflifeAnswer).toHaveClass(/is-reveal-hidden/);
-
+  await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowRight');
-  await expect(halflifeAnswer).not.toHaveClass(/is-reveal-hidden/);
+  await expect(halfLifeAnswer).not.toHaveClass(/is-reveal-hidden/);
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4.html#slide-3');
-  const l4Slide3 = page.locator('.slide.is-active');
-  await expect(l4Slide3.locator('.l4-cause-svg')).toHaveCount(2);
+  const uranium = page.locator('.slide.is-active .nucleus-model[data-protons="92"]');
   await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  for (const box of await l4Slide3.locator('.l4-cause-svg').all()) {
-    const rect = await box.boundingBox();
-    expect(rect && rect.width > 120 && rect.height > 40).toBe(true);
-  }
+  await expect(uranium).toBeVisible();
+  await expect(uranium.locator('[data-nucleon="p"]')).toHaveCount(92);
+  await expect(uranium.locator('[data-nucleon="n"]')).toHaveCount(146);
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4.html#slide-5');
-  const l4Slide5 = page.locator('.slide.is-active');
-  await expect(l4Slide5.locator('.l4-emission-svg')).toHaveCount(4);
-  for (let i = 0; i < 4; i += 1) {
-    await page.keyboard.press('ArrowRight');
+  const emissions = page.locator('.slide.is-active .l4-emission-frame');
+  for (let index = 0; index < 5; index += 1) {
+    await page.keyboard.press(index % 2 ? 'ArrowRight' : 'ArrowDown');
+    await expect(emissions.nth(index)).toBeVisible();
+    await expect(page.locator('.slide.is-active .l4-emission-frame:visible')).toHaveCount(1);
   }
-  for (const svg of await l4Slide5.locator('.l4-emission-svg').all()) {
-    const rect = await svg.boundingBox();
-    expect(rect && rect.width > 100 && rect.height > 40).toBe(true);
-  }
-  const slide5NoScroll = await l4Slide5.evaluate((el) => el.scrollHeight <= el.clientHeight + 2);
-  expect(slide5NoScroll).toBe(true);
+  const gamma = emissions.nth(3).locator('[data-nucleon]');
+  const positions = await gamma.evaluateAll((nodes) => nodes.map((node) =>
+    ['data-nucleon', 'cx', 'cy'].map((attribute) => node.getAttribute(attribute))));
+  expect(positions.slice(0, 60)).toEqual(positions.slice(60));
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4-plan.html');
@@ -591,8 +586,9 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await page.goto(unit + 'lesson-4-worksheet.html');
   await expect(page.locator('main')).toContainText('Part A. Reading Nuclides & Why Nuclei Decay');
   await expect(page.locator('main')).toContainText('Part B. Balancing Nuclear Decay Equations');
-  await expect(page.locator('main')).toContainText('Part C. Ionizing Power, Shielding & Radiation Safety');
-  await expect(page.locator('main')).toContainText('Part D. Half-Life');
+  await expect(page.locator('main')).toContainText('Part C. Ionising Power, Shielding & Radiation Health');
+  await expect(page.locator('main')).toContainText('1,000 Bq');
+  await expect(page.locator('main')).not.toContainText('Half-Life');
   const l4KeyParagraph = page.locator('.ws-key-paragraph').first();
   await expect(l4KeyParagraph).toBeHidden();
   await page.getByRole('button', { name: 'Teacher Answer Key' }).click();
@@ -769,6 +765,7 @@ for (const lesson of LESSONS) {
         slide.querySelectorAll('svg').forEach((svg) => {
           if (svg.closest('button, a, template, .reveal-ghost-btn, .lesson-footer-nav, [data-sim-stage], [hidden]')) return;
           if (svg.hasAttribute('hidden') || getComputedStyle(svg).display === 'none') return;
+          if (svg.closest(".l4-emission-frame") && !svg.checkVisibility()) return;
           const hiddenStep = svg.closest('[data-reveal-step].is-reveal-hidden');
           if (hiddenStep) return;
           const rect = svg.getBoundingClientRect();

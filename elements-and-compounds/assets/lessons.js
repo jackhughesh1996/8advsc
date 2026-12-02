@@ -61,12 +61,12 @@ export const LESSONS = [
     planHref: './lesson-4-plan.html',
     worksheetHref: './lesson-4-worksheet.html',
     summary:
-      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
+      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.',
     successCriteria: [
       'Explain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.',
       'Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.',
-      'Compare the ionizing power, penetrating power, shielding, and safe uses of alpha, beta, and gamma radiation.',
-      'Interpret half-life as the time for half of the unstable nuclei in a sample to decay.',
+      'Explain ionisation and compare how alpha, beta and gamma reach and interact with tissue.',
+      'Distinguish the activity of a source from the dose absorbed by tissue.',
     ],
   },
   {
@@ -85,6 +85,21 @@ export const LESSONS = [
       'I can use the Curve of Binding Energy (peaking near Iron-56) to explain why both light-element fusion and heavy-element fission release energy.',
       'I can balance nuclear fission and fusion equations by conserving total mass number (A) and proton number (Z).',
       'I can compare nuclear fusion and fission in terms of ignition conditions, chain-reaction control, fuel, and waste.',
+    ],
+  },
+  {
+    id: 'lesson-5b',
+    status: 'draft',
+    projectionDeck: true,
+    number: '5B',
+    title: 'Half-life and random decay',
+    href: './lesson-5b.html',
+    planHref: './lesson-5b-plan.html',
+    worksheetHref: './lesson-5b-worksheet.html',
+    summary: 'Use repeated halving, graphs and a simulation to explain how a sample changes even though individual decays are unpredictable.',
+    successCriteria: [
+      'I can use a graph and repeated halving to estimate how many parent nuclei remain.',
+      'I can explain why a large sample is more predictable than an individual nucleus.',
     ],
   },
   {

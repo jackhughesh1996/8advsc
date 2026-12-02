@@ -9,6 +9,7 @@
       content="Lesson 5 of Elements and Compounds: Explore mass defect, Einstein's E = mc^2, the Curve of Binding Energy, stellar and reactor fusion, and controlled nuclear fission chain reactions."
     />
     <link rel="stylesheet" href="./assets/styles.css" />
+    <link rel="stylesheet" href="./assets/nucleus-diagrams.css" />
   </head>
   <body data-lesson-id="lesson-5" data-content-id="fission-fusion-binding" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
@@ -38,7 +39,7 @@
           <a class="btn btn-secondary btn-sm" href="./lesson-5-plan.html">Lesson Plan</a>
           <a class="btn btn-secondary btn-sm" href="./lesson-5-worksheet.html">Worksheet</a>
           <a class="btn btn-secondary btn-sm" href="./lesson-4.html">Prev</a>
-          <a class="btn btn-primary btn-sm" href="./lesson-6.html" data-published-lesson-link="lesson-6" hidden>Next</a>
+          <a class="btn btn-primary btn-sm" href="./lesson-5b.html">Next</a>
         </nav>
       </div>
     </header>
@@ -96,6 +97,12 @@
                   </li>
                 </ul>
               </div>
+            </div>
+            <div class="slide-panel l5-reaction-comparison" data-reveal-step data-reveal-label="Compare decay with fission">
+              <h3 data-edit-id="comparison-title">Compare the products</h3>
+              <p data-edit-id="comparison-question">Which change leaves one large nucleus and a small cluster? Which produces two substantial fragments?</p>
+              <div class="nucleus-reaction"><figure class="nucleus-model" data-protons="92" data-neutrons="146" data-highlight="alpha"><figcaption><strong>Uranium-238</strong><br>92 protons · 146 neutrons</figcaption></figure><span class="nucleus-arrow" aria-label="becomes">→</span><figure class="nucleus-model" data-protons="90" data-neutrons="144" ><figcaption><strong>Thorium-234</strong><br>90 protons · 144 neutrons</figcaption></figure><span class="nucleus-arrow">+</span><figure class="nucleus-model" data-protons="2" data-neutrons="2" ><figcaption><strong>Alpha particle (enlarged)</strong><br>2 protons · 2 neutrons</figcaption></figure></div><p class="nucleus-legend"><span class="nucleus-proton">●</span> Proton &nbsp; <span class="nucleus-neutron">●</span> Neutron &nbsp; <span class="nucleus-highlight">◯</span> Highlighted nucleon</p>
+              <div class="nucleus-reaction"><figure class="nucleus-model" data-protons="92" data-neutrons="144"><figcaption><strong>Uranium-236 after neutron capture</strong></figcaption></figure><span class="nucleus-arrow" aria-label="becomes">→</span><figure class="nucleus-model" data-protons="56" data-neutrons="85"><figcaption><strong>Barium-141</strong></figcaption></figure><span class="nucleus-arrow">+</span><figure class="nucleus-model" data-protons="36" data-neutrons="56"><figcaption><strong>Krypton-92</strong></figcaption></figure><span>+ 3 neutrons</span></div>
             </div>
           </div>
         </section>
@@ -664,7 +671,7 @@
               <span data-edit-id="idea-3"><strong>Conditions &amp; Control:</strong> Fusion needs extreme temperature to overcome proton repulsion; fission uses uncharged neutrons regulated by moderators and control rods.</span>
             </li>
             <li data-reveal-step data-reveal-label="Key Idea 4: Next Unit Shift — press → or ↓ to reveal">
-              <span data-edit-id="idea-4"><strong>Zooming Back Out (Lesson 6):</strong> With the atomic nucleus complete (Lessons 3–5), Lesson 6 moves back out to electron shells to explain Periodic Table trends!</span>
+              <span data-edit-id="idea-4"><strong>Next in the nuclear sequence:</strong> Lesson 5B follows radioactive samples over time. Lesson 6 returns to electron shells and periodic trends.</span>
             </li>
           </ul>
 
@@ -690,13 +697,14 @@
             </div>
             <div class="lesson-footer-pager">
               <a class="btn btn-secondary btn-sm" href="./lesson-4.html">Prev: Lesson 4</a>
-              <a class="btn btn-primary btn-sm" href="./lesson-6.html" data-published-lesson-link="lesson-6" hidden>Next: Lesson 6</a>
+              <a class="btn btn-primary btn-sm" href="./lesson-5b.html">Next: Lesson 5B preview</a>
             </div>
           </nav>
         </section>
       </div>
     </main>
 
+    <script type="module" src="./assets/nucleus-diagrams.js"></script>
     <script type="module" src="./assets/app.js"></script>
   </body>
 </html>

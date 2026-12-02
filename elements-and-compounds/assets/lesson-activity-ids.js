@@ -18,8 +18,7 @@ export default {
   "lesson-4": [
     "l4-sim-stability",
     "l4-sim-decay-explorer",
-    "l4-sim-penetration",
-    "l4-sim-halflife"
+    "l4-sim-penetration"
   ],
   "lesson-6": [
     "l5-sim-shells"
