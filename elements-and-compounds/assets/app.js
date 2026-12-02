@@ -1,6 +1,6 @@
 /**
  * Shared classroom interactivity, persistence, and Periodic Table engine
- * for the "Elements and Compounds" 8-lesson unit.
+ * for the "Elements and Compounds" 9-lesson unit.
  */
 
 import { initSimSlot } from './sim-slot.js';
@@ -1333,7 +1333,7 @@ function ensureExportModal() {
       <div class="modal-header">
         <div>
           <h2 id="export-modal-title">Print & Export Summary</h2>
-          <p class="meta-line">Review your saved answers across all 8 lessons</p>
+          <p class="meta-line">Review your saved answers across all 9 lessons</p>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" data-close-modal="export-summary-modal">
           Close
@@ -1554,13 +1554,25 @@ function ensureAiGuideModal() {
    ========================================================================== */
 
 const COMPASS_BASE_URL_KEY = 'elements_compounds_compass_base_url_v1';
+const GITHUB_PAGES_UNIT_URL = 'https://jackhughesh1996.github.io/8advsc/elements-and-compounds/';
+
+function isAiStudioHostUrl(rawUrl) {
+  try {
+    const { hostname } = new URL(String(rawUrl || ''));
+    const host = hostname.toLowerCase();
+    return (
+      host.startsWith('ais-dev-') ||
+      host.startsWith('ais-pre-') ||
+      host.endsWith('.run.app') ||
+      host.includes('aistudio')
+    );
+  } catch {
+    return false;
+  }
+}
 
 function getDefaultCompassBaseUrl() {
-  try {
-    return new URL('./', window.location.href).href;
-  } catch {
-    return 'https://example.com/elements-and-compounds/';
-  }
+  return GITHUB_PAGES_UNIT_URL;
 }
 
 function normalizeCompassBaseUrl(raw) {
@@ -1586,7 +1598,13 @@ function getCompassBaseUrl() {
   try {
     const saved = window.localStorage.getItem(COMPASS_BASE_URL_KEY);
     const normalized = normalizeCompassBaseUrl(saved);
-    if (normalized) return normalized;
+    if (normalized) {
+      if (isAiStudioHostUrl(normalized)) {
+        saveCompassBaseUrl(GITHUB_PAGES_UNIT_URL);
+        return GITHUB_PAGES_UNIT_URL;
+      }
+      return normalized;
+    }
   } catch {
     // Ignore storage access errors
   }
@@ -1857,13 +1875,13 @@ function ensureCompassExportModal() {
               type="url"
               spellcheck="false"
               autocomplete="off"
-              placeholder="https://your-shared-app-url/elements-and-compounds/"
+              placeholder="https://jackhughesh1996.github.io/8advsc/elements-and-compounds/"
             />
-            <button type="button" class="btn btn-secondary btn-sm" id="compass-reset-url-btn">Use Current URL</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="compass-reset-url-btn">Use GitHub Pages URL</button>
           </div>
           <p class="compass-preview-line" id="compass-url-preview"></p>
           <p class="compass-url-warning" id="compass-url-warning" hidden>
-            You appear to be viewing a private development preview URL (<code>ais-dev-</code>). If sharing with students on Compass, replace the host above with your public Shared App URL (<code>ais-pre-</code>) or school web link.
+            This looks like an AI Studio preview URL (<code>ais-</code> / <code>run.app</code>), which students cannot access at school. Select <strong>Use GitHub Pages URL</strong> above so Compass links open the public GitHub Pages site.
           </p>
           <p class="compass-url-error" id="compass-url-error" hidden>
             Please enter a valid web address starting with <code>https://</code> or <code>http://</code>.
@@ -1900,12 +1918,15 @@ function ensureCompassExportModal() {
     if (downloadAllBtn) downloadAllBtn.disabled = !valid || !PUBLISHED_LESSONS.length;
 
     if (valid && normalized) {
-      saveCompassBaseUrl(normalized);
+      const aiStudioHost = isAiStudioHostUrl(normalized);
+      if (!aiStudioHost) {
+        saveCompassBaseUrl(normalized);
+      }
       if (previewEl && PUBLISHED_LESSONS.length) {
         previewEl.innerHTML = `Lesson ${PUBLISHED_LESSONS[0].number} link: <code class="tabular-nums">${escapeHtml(resolveLessonSlidesUrl(PUBLISHED_LESSONS[0], normalized))}</code>`;
       }
       if (warningEl) {
-        warningEl.hidden = !normalized.includes('ais-dev-');
+        warningEl.hidden = !aiStudioHost;
       }
     } else if (previewEl) {
       previewEl.textContent = 'Enter a valid http:// or https:// base URL to preview lesson links.';
@@ -1958,7 +1979,7 @@ function ensureCompassExportModal() {
     if (!urlInput) return;
     urlInput.value = getDefaultCompassBaseUrl();
     syncUrlState();
-    if (statusEl) statusEl.textContent = 'Reset to current hosted URL.';
+    if (statusEl) statusEl.textContent = 'Reset to GitHub Pages URL.';
   });
 
   downloadAllBtn?.addEventListener('click', () => {
@@ -4755,6 +4776,180 @@ export function initTrendChallenge(container, lessonId, totalActivities) {
 }
 
 /* ==========================================================================
+   Interactive Curve of Binding Energy Explorer (Teacher Pointer Inspection)
+   ========================================================================== */
+
+const BINDING_CURVE_NUCLIDES = [
+  { id: 'H-1', label: 'H-1 (Proton)', a: 1, meV: 0.0, x: 57.6, y: 220.0, region: 'fusion', regionText: 'Fusion Side · Climbs steeply uphill' },
+  { id: 'H-2', label: 'H-2 (Deuterium)', a: 2, meV: 1.11, x: 59.3, y: 197.2, region: 'fusion', regionText: 'Fusion Side · Climbs steeply uphill' },
+  { id: 'He-4', label: 'He-4 (Helium-4)', a: 4, meV: 7.07, x: 62.5, y: 74.9, region: 'fusion', regionText: 'Fusion Spike · Extra-tight nuclear shell' },
+  { id: 'Li-7', label: 'Li-7 (Lithium-7)', a: 7, meV: 5.61, x: 67.4, y: 104.8, region: 'fusion', regionText: 'Fusion Side · Climbs uphill toward Fe-56' },
+  { id: 'C-12', label: 'C-12 (Carbon-12)', a: 12, meV: 7.68, x: 75.6, y: 62.4, region: 'fusion', regionText: 'Fusion Side · Formed inside giant stars' },
+  { id: 'O-16', label: 'O-16 (Oxygen-16)', a: 16, meV: 7.98, x: 82.1, y: 56.2, region: 'fusion', regionText: 'Fusion Side · Climbs uphill toward Fe-56' },
+  { id: 'Fe-56', label: 'Fe-56 (Iron-56)', a: 56, meV: 8.79, x: 147.5, y: 39.6, region: 'peak', regionText: 'Peak Stability · No net fusion or fission energy' },
+  { id: 'Kr-92', label: 'Kr-92 (Krypton-92)', a: 92, meV: 8.51, x: 206.3, y: 45.3, region: 'fission', regionText: 'Fission Daughter · Tighter than U-235' },
+  { id: 'Ba-141', label: 'Ba-141 (Barium-141)', a: 141, meV: 8.34, x: 286.3, y: 48.8, region: 'fission', regionText: 'Fission Daughter · Tighter than U-235' },
+  { id: 'Au-197', label: 'Au-197 (Gold-197)', a: 197, meV: 7.92, x: 377.8, y: 57.4, region: 'fission', regionText: 'Heavy Nucleus · Forged in supernovae/mergers' },
+  { id: 'U-235', label: 'U-235 (Uranium-235)', a: 235, meV: 7.59, x: 439.9, y: 64.2, region: 'fission', regionText: 'Fission Side · Splits left & uphill toward Fe-56' },
+];
+
+const REGION_ACCENTS = {
+  fusion: '#c93336',
+  peak: '#047857',
+  fission: '#0284c7',
+};
+
+export function initBindingCurveExplorer(panel) {
+  const svg = panel?.querySelector('.binding-curve-svg');
+  if (!svg) return;
+
+  const nuclideOut = panel.querySelector('[data-bc-nuclide]');
+  const energyOut = panel.querySelector('[data-bc-energy]');
+  const regionOut = panel.querySelector('[data-bc-region]');
+  const crosshair = svg.querySelector('[data-bc-crosshair]');
+  const hGuide = svg.querySelector('[data-bc-hguide]');
+  const activeRing = svg.querySelector('[data-bc-ring]');
+  const activeDot = svg.querySelector('[data-bc-active-dot]');
+  const calloutGroup = svg.querySelector('[data-bc-callout]');
+  const calloutRect = svg.querySelector('[data-bc-callout-bg]');
+  const calloutText = svg.querySelector('[data-bc-callout-text]');
+  const hitDots = Array.from(svg.querySelectorAll('[data-bc-node]'));
+  const presetBtns = Array.from(panel.querySelectorAll('[data-bc-select]'));
+
+  let activeId = 'Fe-56';
+
+  function selectNuclide(id) {
+    const node = BINDING_CURVE_NUCLIDES.find((item) => item.id === id) || BINDING_CURVE_NUCLIDES[6];
+    activeId = node.id;
+    const color = REGION_ACCENTS[node.region] || '#0f172a';
+
+    if (nuclideOut) nuclideOut.textContent = `${node.label} · A = ${node.a}`;
+    if (energyOut) energyOut.textContent = `${node.meV.toFixed(2)} MeV/nucleon`;
+    if (regionOut) {
+      regionOut.textContent = node.regionText;
+      regionOut.dataset.region = node.region;
+    }
+
+    if (crosshair) {
+      crosshair.setAttribute('x1', String(node.x));
+      crosshair.setAttribute('x2', String(node.x));
+      crosshair.setAttribute('stroke', color);
+    }
+    if (hGuide) {
+      hGuide.setAttribute('y1', String(node.y));
+      hGuide.setAttribute('y2', String(node.y));
+      hGuide.setAttribute('x2', String(node.x));
+      hGuide.setAttribute('stroke', color);
+    }
+    if (activeRing) {
+      activeRing.setAttribute('cx', String(node.x));
+      activeRing.setAttribute('cy', String(node.y));
+      activeRing.setAttribute('stroke', color);
+    }
+    if (activeDot) {
+      activeDot.setAttribute('cx', String(node.x));
+      activeDot.setAttribute('cy', String(node.y));
+      activeDot.setAttribute('fill', color);
+    }
+
+    if (calloutGroup && calloutRect && calloutText) {
+      const label = `${node.id} · ${node.meV.toFixed(2)} MeV`;
+      calloutText.textContent = label;
+      const boxW = Math.max(92, label.length * 5.8 + 14);
+      const boxH = 20;
+      const cx = Math.min(Math.max(node.x - boxW / 2, 62), 454 - boxW);
+      const cy = node.y < 64 ? node.y + 12 : node.y - 30;
+      calloutRect.setAttribute('x', cx.toFixed(1));
+      calloutRect.setAttribute('y', cy.toFixed(1));
+      calloutRect.setAttribute('width', boxW.toFixed(1));
+      calloutRect.setAttribute('height', String(boxH));
+      calloutRect.setAttribute('stroke', color);
+      calloutText.setAttribute('x', (cx + boxW / 2).toFixed(1));
+      calloutText.setAttribute('y', (cy + 13.5).toFixed(1));
+      calloutText.setAttribute('fill', color);
+    }
+
+    hitDots.forEach((dot) => {
+      const isSelected = dot.dataset.bcNode === node.id;
+      dot.setAttribute('r', isSelected ? '5.5' : '4');
+      dot.setAttribute('opacity', isSelected ? '1' : '0.82');
+    });
+
+    presetBtns.forEach((btn) => {
+      const isSelected = btn.dataset.bcSelect === node.id;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    });
+  }
+
+  function findClosestNode(clientX, clientY) {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const px = ((clientX - rect.left) / rect.width) * 480;
+    const py = ((clientY - rect.top) / rect.height) * 265;
+
+    let best = null;
+    let bestScore = Infinity;
+    for (const node of BINDING_CURVE_NUCLIDES) {
+      const score =
+        px < 76
+          ? Math.hypot((px - node.x) * 1.4, py - node.y)
+          : Math.abs(px - node.x);
+      if (score < bestScore) {
+        bestScore = score;
+        best = node;
+      }
+    }
+    return best;
+  }
+
+  svg.addEventListener('pointermove', (e) => {
+    const best = findClosestNode(e.clientX, e.clientY);
+    if (best && best.id !== activeId) {
+      selectNuclide(best.id);
+    }
+  });
+
+  svg.addEventListener('pointerdown', (e) => {
+    const best = findClosestNode(e.clientX, e.clientY);
+    if (best) selectNuclide(best.id);
+  });
+
+  hitDots.forEach((dot) => {
+    dot.addEventListener('focus', () => selectNuclide(dot.dataset.bcNode));
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectNuclide(dot.dataset.bcNode);
+    });
+    dot.addEventListener('keydown', (e) => {
+      const idx = BINDING_CURVE_NUCLIDES.findIndex((item) => item.id === activeId);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = BINDING_CURVE_NUCLIDES[Math.min(BINDING_CURVE_NUCLIDES.length - 1, idx + 1)];
+        selectNuclide(next.id);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        e.stopPropagation();
+        const prev = BINDING_CURVE_NUCLIDES[Math.max(0, idx - 1)];
+        selectNuclide(prev.id);
+      }
+    });
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => selectNuclide(btn.dataset.bcSelect));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.stopPropagation();
+      }
+    });
+  });
+
+  selectNuclide(activeId);
+}
+
+/* ==========================================================================
    Interactive Classroom Slideshow Engine (Dark-Bezel Projector Shell)
    ========================================================================== */
 
@@ -5596,6 +5791,10 @@ export async function initUnitApp() {
 
   document.querySelectorAll('[data-pending-sim]').forEach((el) => {
     initSimSlot(el, null, 0, context);
+  });
+
+  document.querySelectorAll('[data-binding-curve-explorer]').forEach((el) => {
+    initBindingCurveExplorer(el);
   });
 
   document.querySelectorAll('[data-published-lesson-link]').forEach((link) => {

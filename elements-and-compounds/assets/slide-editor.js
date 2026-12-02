@@ -70,8 +70,10 @@ function handleFirestoreError(error, operationType, path) {
 
 const ALLOWED_INLINE_TAGS = new Set(['STRONG', 'B', 'EM', 'I', 'U', 'SUB', 'SUP', 'BR', 'CODE']);
 const DROP_ENTIRELY_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'LINK', 'META', 'IMG']);
-const SAFE_SPAN_CLASSES = new Set(['nuclide', 'nuclide-az', 'nuclide-sym']);
+const SAFE_SPAN_CLASSES = new Set(['nuclide', 'nuclide-az', 'nuclide-sym', 'nuclide-group', 'tabular-nums', 'l6-big-num']);
 const BLOCK_BREAK_TAGS = new Set(['DIV', 'P']);
+const NON_LEAF_EDIT_CONTAINER_TAGS = new Set(['UL', 'OL', 'TABLE', 'TBODY', 'THEAD', 'TR', 'SVG', 'IFRAME', 'SECTION']);
+const NON_LEAF_EDIT_DESCENDANT_SELECTOR = 'svg, iframe, ul, ol, table, p, div, button, input, select, textarea';
 
 export function sanitizeEditableHtml(rawHtml) {
   if (typeof rawHtml !== 'string') return '';
@@ -232,6 +234,9 @@ const NON_EDITABLE_ANCESTOR_SELECTOR = [
   '.earth-crust-shell',
   '.trend-vis-shell',
   '.trend-challenge-shell',
+  '.binding-curve-hud',
+  '.binding-curve-presets',
+  '.photo-frame-stage',
   '[data-sim-stage]',
   '[data-activity-stage]',
 ].join(', ');
@@ -267,6 +272,8 @@ const NON_EDITABLE_SVG_ANCESTOR_SELECTOR = [
   '.earth-crust-shell',
   '.trend-vis-shell',
   '.trend-challenge-shell',
+  '.binding-curve-svg',
+  '.photo-frame-stage',
   '[data-sim-stage]',
   '[data-activity-stage]',
 ].join(', ');
@@ -317,7 +324,8 @@ function resolveEditableTarget(el, slide) {
 }
 
 function editableBlock(el, key, slideIdx) {
-  const baselineHtml = sanitizeEditableHtml(el.innerHTML);
+  const rawOriginalHtml = el.innerHTML;
+  const baselineHtml = sanitizeEditableHtml(rawOriginalHtml);
   const isKeyIdeasOrReflection =
     el.closest('.key-ideas-list') !== null || el.classList.contains('reflection-label');
   const isCompactDivHeading =
@@ -329,7 +337,7 @@ function editableBlock(el, key, slideIdx) {
       el.matches('strong, span, label') ||
       isCompactDivHeading ||
       el.closest('.criteria-list') !== null);
-  return { key, el, slideIdx, baselineHtml, singleLine };
+  return { key, el, slideIdx, rawOriginalHtml, baselineHtml, singleLine };
 }
 
 function indexEditableBlocks(slides) {
@@ -459,6 +467,10 @@ function indexStableOverrides(slides) {
         el.dataset.editSvgKey = key;
         svgCaptions.set(key, { key, el, slideIdx, baselineText: sanitizeSvgCaptionText(el.textContent) });
       } else {
+        if (NON_LEAF_EDIT_CONTAINER_TAGS.has(el.tagName) || el.querySelector(NON_LEAF_EDIT_DESCENDANT_SELECTOR)) {
+          console.error(`Skipping unsafe non-leaf data-edit-id target "${key}" (<${el.tagName.toLowerCase()}>)`);
+          return;
+        }
         el.dataset.editKey = key;
         blocks.set(key, editableBlock(el, key, slideIdx));
       }
@@ -616,10 +628,10 @@ export function initSlideEditor({
   function applyOverridesMap(overrideMap) {
     const touchedSlides = new Set();
     blocks.forEach((meta, key) => {
-      const nextHtml =
-        overrideMap && typeof overrideMap[key] === 'string'
-          ? sanitizeEditableHtml(overrideMap[key])
-          : meta.baselineHtml;
+      const hasOverride = overrideMap && typeof overrideMap[key] === 'string';
+      const nextHtml = hasOverride
+        ? sanitizeEditableHtml(overrideMap[key])
+        : meta.rawOriginalHtml;
       if (meta.el.innerHTML !== nextHtml) {
         meta.el.innerHTML = nextHtml;
         touchedSlides.add(meta.slideIdx);
@@ -1217,9 +1229,10 @@ export function initSlideEditor({
       meta.el.removeAttribute('contenteditable');
       meta.el.removeAttribute('spellcheck');
       meta.el.classList.remove('is-editable-block', 'is-editing-focused');
-      // Ensure clean sanitized markup when leaving Edit Mode
+      // Preserve exact authored HTML when unedited; sanitize only active overrides
       const clean = sanitizeEditableHtml(meta.el.innerHTML);
-      if (meta.el.innerHTML !== clean) meta.el.innerHTML = clean;
+      const targetHtml = clean === meta.baselineHtml ? meta.rawOriginalHtml : clean;
+      if (meta.el.innerHTML !== targetHtml) meta.el.innerHTML = targetHtml;
       syncSlideTitleFromDom(meta.slideIdx);
     });
     svgCaptions.forEach((meta) => {
@@ -1250,7 +1263,8 @@ export function initSlideEditor({
     el.addEventListener('blur', () => {
       if (!isEditMode) return;
       const clean = sanitizeEditableHtml(el.innerHTML);
-      if (el.innerHTML !== clean) el.innerHTML = clean;
+      const targetHtml = clean === meta.baselineHtml ? meta.rawOriginalHtml : clean;
+      if (el.innerHTML !== targetHtml) el.innerHTML = targetHtml;
       syncSlideTitleFromDom(slideIdx);
       updateToolbarControls();
     });
@@ -1338,7 +1352,7 @@ export function initSlideEditor({
     if (!isEditMode || !activeBlockKey) return;
     const htmlMeta = blocks.get(activeBlockKey);
     if (htmlMeta) {
-      htmlMeta.el.innerHTML = htmlMeta.baselineHtml;
+      htmlMeta.el.innerHTML = htmlMeta.rawOriginalHtml;
       syncSlideTitleFromDom(htmlMeta.slideIdx);
       updateToolbarControls();
       return;
@@ -1355,7 +1369,7 @@ export function initSlideEditor({
     const slideIdx = getCurrentSlideIndex();
     blocks.forEach((meta) => {
       if (meta.slideIdx === slideIdx) {
-        meta.el.innerHTML = meta.baselineHtml;
+        meta.el.innerHTML = meta.rawOriginalHtml;
       }
     });
     svgCaptions.forEach((meta) => {

@@ -58,6 +58,8 @@ export const LESSONS = [
     number: 4,
     title: 'Radiation: Alpha, Beta & Gamma Decay',
     href: './lesson-4.html',
+    planHref: './lesson-4-plan.html',
+    worksheetHref: './lesson-4-worksheet.html',
     summary:
       'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionizing vs. penetrating power, shielding, half-life, and safe radiation uses.',
     successCriteria: [
@@ -69,11 +71,29 @@ export const LESSONS = [
   },
   {
     id: 'lesson-5',
-    status: 'published',
+    status: 'draft',
     projectionDeck: true,
     number: 5,
-    title: 'Trends in the Periodic Table',
+    title: 'Nuclear Fission, Fusion & the Curve of Binding Energy',
     href: './lesson-5.html',
+    planHref: './lesson-5-plan.html',
+    worksheetHref: './lesson-5-worksheet.html',
+    summary:
+      'Explain mass defect and E = mc<sup>2</sup>, read the Curve of Binding Energy peaking at Iron-56, balance fission and fusion equations, and compare reactor physics.',
+    successCriteria: [
+      'I can explain how a tiny loss of nuclear mass (mass defect) releases huge energy according to E = mc<sup>2</sup>.',
+      'I can use the Curve of Binding Energy (peaking near Iron-56) to explain why both light-element fusion and heavy-element fission release energy.',
+      'I can balance nuclear fission and fusion equations by conserving total mass number (A) and proton number (Z).',
+      'I can compare nuclear fusion and fission in terms of ignition conditions, chain-reaction control, fuel, and waste.',
+    ],
+  },
+  {
+    id: 'lesson-6',
+    status: 'published',
+    projectionDeck: true,
+    number: 6,
+    title: 'Trends in the Periodic Table',
+    href: './lesson-6.html',
     summary:
       'Link Groups and Periods to valence electrons and shells, and explain periodic trends in mass, radius, electronegativity, and electron gain or loss.',
     successCriteria: [
@@ -83,14 +103,14 @@ export const LESSONS = [
     ],
   },
   {
-    id: 'lesson-6',
+    id: 'lesson-7',
     status: 'published',
     projectionDeck: true,
-    number: 6,
+    number: 7,
     title: 'Chemical Bonding & Basic Formulas',
-    href: './lesson-6.html',
-    planHref: './lesson-6-plan.html',
-    worksheetHref: './lesson-6-worksheet.html',
+    href: './lesson-7.html',
+    planHref: './lesson-7-plan.html',
+    worksheetHref: './lesson-7-worksheet.html',
     summary:
       'Use Periodic Table position and electronegativity to predict ionic, covalent, and metallic bonding, model how valence electrons behave, and read, balance, and fix chemical formulas.',
     successCriteria: [
@@ -100,24 +120,24 @@ export const LESSONS = [
     ],
   },
   {
-    id: 'lesson-7',
+    id: 'lesson-8',
     status: 'draft',
-    number: 7,
+    number: 8,
     title: 'Macro-Scale Properties of Metals & Non-Metals',
-    href: './lesson-7.html',
+    href: './lesson-8.html',
     summary:
       'Explain conductivity, lustre, malleability, brittleness, and melting points using atomic structure, trends, and bonding models.',
     successCriteria: [
       'Describe the macro-scale properties of metals and non-metals (conductivity, lustre, malleability/brittleness, melting point).',
-      'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 5, and 6.',
+      'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 6, and 7.',
     ],
   },
   {
-    id: 'lesson-8',
+    id: 'lesson-9',
     status: 'draft',
-    number: 8,
+    number: 9,
     title: 'Elements, Compounds, Mixtures & Chemical Reactions',
-    href: './lesson-8.html',
+    href: './lesson-9.html',
     summary:
       'Classify particle diagrams as elements, compounds, or mixtures, investigate Copper Sulfate reactions, and run Hydrogen and Oxygen gas tests.',
     successCriteria: [

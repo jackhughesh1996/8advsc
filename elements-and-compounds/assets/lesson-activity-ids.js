@@ -21,10 +21,10 @@ export default {
     "l4-sim-penetration",
     "l4-sim-halflife"
   ],
-  "lesson-5": [
+  "lesson-6": [
     "l5-sim-shells"
   ],
-  "lesson-6": [
+  "lesson-7": [
     "l6-sim-ionic-transfer",
     "l6-sim-covalent-sharing",
     "l6-sim-metallic-sea"

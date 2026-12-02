@@ -18,13 +18,13 @@ test('Unit Hub shows teacher-led unit summary without percentage counters', { ta
   await expect(page.locator('#hub-lessons-count')).toHaveText('6 published lessons ready for classroom projection');
   await expect(page.locator('#hub-activities-count')).toHaveText('Interactive projector decks · Printed worksheets & LEARN plans below');
 
-  for (const num of [1, 2, 3, 4, 5, 6]) {
+  for (const num of [1, 2, 3, 4, 6, 7]) {
     const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
     await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   }
 
-  await page.goto(unit + 'lesson-5.html#slide-3');
+  await page.goto(unit + 'lesson-6.html#slide-3');
   const simSlot = page.locator('[data-activity-id="l5-sim-shells"]');
   await expect(simSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   await expect(page.locator('[data-sim-complete-toggle]')).toHaveCount(0);
@@ -47,10 +47,22 @@ test('draft previews stay out of the Compass export and published navigation', {
   for (const lesson of LESSONS) {
     expect(zip.includes(`lesson-${lesson.number}-compass.html`)).toBe(lesson.status === 'published');
   }
+  expect(zip.includes('https://jackhughesh1996.github.io/8advsc/elements-and-compounds/lesson-1.html')).toBe(true);
+  expect(zip.includes('127.0.0.1')).toBe(false);
 
-  const bondingPublished = PUBLISHED_LESSONS.some(({ id }) => id === 'lesson-6');
-  await page.goto(unit + 'lesson-5.html');
-  const nextLesson = page.locator('.topbar-actions [data-published-lesson-link="lesson-6"]');
+  const githubBase = 'https://jackhughesh1996.github.io/8advsc/elements-and-compounds/';
+  const urlInput = page.locator('#compass-base-url-input');
+  await expect(urlInput).toHaveValue(githubBase);
+  await expect(page.locator('#compass-url-warning')).toBeHidden();
+  await urlInput.fill('https://ais-pre-demo.asia-southeast1.run.app/elements-and-compounds/index.html');
+  await expect(page.locator('#compass-url-warning')).toBeVisible();
+  await page.getByRole('button', { name: 'Use GitHub Pages URL' }).click();
+  await expect(urlInput).toHaveValue(githubBase);
+  await expect(page.locator('#compass-url-warning')).toBeHidden();
+
+  const bondingPublished = PUBLISHED_LESSONS.some(({ id }) => id === 'lesson-7');
+  await page.goto(unit + 'lesson-6.html');
+  const nextLesson = page.locator('.topbar-actions [data-published-lesson-link="lesson-7"]');
   await expect(nextLesson).toHaveJSProperty('hidden', !bondingPublished);
 });
 
@@ -79,14 +91,14 @@ for (const [kind, storageId, key] of [
   ['stable', 'chemical-bonding', 'introduction:title'],
   ['legacy', 'lesson-6', 's0-b1'],
 ]) {
-  test(`${kind} Lesson 6 edit follows its content after inserting a slide`, async ({ page }) => {
+  test(`${kind} Lesson 7 edit follows its content after inserting a slide`, async ({ page }) => {
     await page.addInitScript(({ storageId, key, cachePrefix }) => {
       const helium = '<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>';
       localStorage.setItem(cachePrefix + storageId, JSON.stringify({
         [key]: 'Teacher-edited H<sub>2</sub>O, O<sup>2−</sup> and ' + helium,
       }));
     }, { storageId, key, cachePrefix });
-    await page.route('**/lesson-6.html', async (route) => {
+    await page.route('**/lesson-7.html', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace(
         /(<div class="slideshow-stage"[^>]*>)/,
@@ -96,7 +108,7 @@ for (const [kind, storageId, key] of [
       await route.fulfill({ response, body });
     });
 
-    await page.goto(unit + 'lesson-6.html');
+    await page.goto(unit + 'lesson-7.html');
     await expect(page.locator('[data-slide-id="introduction"] h1')).toHaveText('Teacher-edited H2O, O2− and 42He');
     await expect(page.locator('[data-slide-id="introduction"] h1 .nuclide-az > span')).toHaveText(['4', '2']);
     await expect(page.locator('[data-slide-id="introduction"] h1 sub')).toHaveText('2');
@@ -191,7 +203,7 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   });
   expect(stacked).toBe(true);
 
-  await page.goto(unit + 'lesson-6-worksheet.html');
+  await page.goto(unit + 'lesson-7-worksheet.html');
   const water = page.getByRole('rowheader', { name: 'H2O', exact: true });
   const lowered = await water.locator('sub').evaluate((el) => {
     const baseline = document.createRange();
@@ -202,6 +214,12 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   });
   expect(lowered).toBe(true);
 
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'elements_compounds_compass_base_url_v1',
+      'https://ais-pre-example.asia-southeast1.run.app/elements-and-compounds/'
+    );
+  });
   await page.goto(unit);
   const card = page.locator('.lesson-card').filter({ has: page.locator('[data-compass-download="lesson-4"]') });
   await expect(card.locator('.lesson-card-summary sup')).toHaveCount(2);
@@ -211,6 +229,8 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   const html = await readFile(await download.path(), 'utf8');
   expect(html).toContain('β<sup>−</sup>');
   expect(html).not.toContain('&lt;sup&gt;');
+  expect(html).toContain('https://jackhughesh1996.github.io/8advsc/elements-and-compounds/lesson-4.html');
+  expect(html).not.toContain('ais-pre-example');
   expect(errors).toEqual([]);
 });
 
@@ -245,7 +265,7 @@ test('revealed summary prose keeps emphasis and science notation inline', { tag:
 });
 
 test('SVG charge returns to the text baseline and decay labels survive stepping', { tag: '@core' }, async ({ page }) => {
-  await page.goto(unit + 'lesson-5.html#slide-2');
+  await page.goto(unit + 'lesson-6.html#slide-2');
   const label = page.locator('svg text').filter({ hasText: 'Red box: Group 1' }).first();
   await expect(label).toBeVisible();
   const positions = await label.evaluate((el) => {
@@ -538,6 +558,49 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(halflifeAnswer).not.toHaveClass(/is-reveal-hidden/);
 
   await page.goto('about:blank');
+  await page.goto(unit + 'lesson-4.html#slide-3');
+  const l4Slide3 = page.locator('.slide.is-active');
+  await expect(l4Slide3.locator('.l4-cause-svg')).toHaveCount(2);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  for (const box of await l4Slide3.locator('.l4-cause-svg').all()) {
+    const rect = await box.boundingBox();
+    expect(rect && rect.width > 120 && rect.height > 40).toBe(true);
+  }
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-4.html#slide-5');
+  const l4Slide5 = page.locator('.slide.is-active');
+  await expect(l4Slide5.locator('.l4-emission-svg')).toHaveCount(4);
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press('ArrowRight');
+  }
+  for (const svg of await l4Slide5.locator('.l4-emission-svg').all()) {
+    const rect = await svg.boundingBox();
+    expect(rect && rect.width > 100 && rect.height > 40).toBe(true);
+  }
+  const slide5NoScroll = await l4Slide5.evaluate((el) => el.scrollHeight <= el.clientHeight + 2);
+  expect(slide5NoScroll).toBe(true);
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-4-plan.html');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–14');
+  await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
+  await expect(page.locator('.lp-table')).toContainText('Slide 14');
+
+  await page.goto(unit + 'lesson-4-worksheet.html');
+  await expect(page.locator('main')).toContainText('Part A. Reading Nuclides & Why Nuclei Decay');
+  await expect(page.locator('main')).toContainText('Part B. Balancing Nuclear Decay Equations');
+  await expect(page.locator('main')).toContainText('Part C. Ionizing Power, Shielding & Radiation Safety');
+  await expect(page.locator('main')).toContainText('Part D. Half-Life');
+  const l4KeyParagraph = page.locator('.ws-key-paragraph').first();
+  await expect(l4KeyParagraph).toBeHidden();
+  await page.getByRole('button', { name: 'Teacher Answer Key' }).click();
+  await expect(l4KeyParagraph).toBeVisible();
+  await page.getByRole('button', { name: 'Student Worksheet' }).click();
+  await expect(l4KeyParagraph).toBeHidden();
+
+  await page.goto('about:blank');
   await page.goto(unit + 'lesson-4.html#slide-13');
   const l4Slide13First = page.locator('.slide.is-active [data-reveal-step]').first();
   await expect(l4Slide13First).toHaveClass(/is-reveal-hidden/);
@@ -584,11 +647,11 @@ test('Lesson 3 recap song plays in the summary and keeps the exit answer hidden'
   await expect(answer).not.toHaveClass(/is-reveal-hidden/);
 });
 
-test('Lesson 5 acts as a teacher-led projection deck with scientific corrections and reveals', { tag: '@core' }, async ({ page }) => {
+test('Lesson 6 acts as a teacher-led projection deck with scientific corrections and reveals', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto(unit + 'lesson-5.html');
+  await page.goto(unit + 'lesson-6.html');
   await expect(page.locator('.slide')).toHaveCount(10);
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('#slideshow-workspace input, #slideshow-workspace select, #slideshow-workspace textarea')).toHaveCount(0);
@@ -596,7 +659,7 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 05: Li vs. Na modelled comparison with scientific accuracy
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-5');
+  await page.goto(unit + 'lesson-6.html#slide-5');
   const slide5 = page.locator('.slide.is-active');
   await expect(slide5).toContainText('Modelled Comparison: Why Sodium Loses Its Outer Electron More Easily Than Lithium');
   await expect(slide5).toContainText('Shell 3 can hold up to 18 electrons');
@@ -608,7 +671,7 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 06: Potassium vs. Lithium paper prompt + hidden model answer & highlight
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-6');
+  await page.goto(unit + 'lesson-6.html#slide-6');
   const slide6 = page.locator('.slide.is-active');
   await expect(slide6).toContainText('Potassium (K) vs. Lithium (Li)');
   const slide6Answer = slide6.locator('.reveal-answer-box[data-reveal-step]');
@@ -621,7 +684,7 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 07: F vs. Cl free electron vs. shared bonding pair distinction
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-7');
+  await page.goto(unit + 'lesson-6.html#slide-7');
   const slide7 = page.locator('.slide.is-active');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -630,7 +693,7 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 08: Electronegativity taught via shared electron pair in HCl & Group 18 exception
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-8');
+  await page.goto(unit + 'lesson-6.html#slide-8');
   const slide8 = page.locator('.slide.is-active');
   await expect(slide8).toContainText('Shared Electron Pair in HCl');
   await page.keyboard.press('ArrowDown');
@@ -640,7 +703,7 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 09 & Slide 10: Projected practice and Exit Ticket reveals
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-9');
+  await page.goto(unit + 'lesson-6.html#slide-9');
   const slide9Reveals = page.locator('.slide.is-active [data-reveal-step]');
   await expect(slide9Reveals).toHaveCount(2);
   await expect(slide9Reveals.first()).toHaveClass(/is-reveal-hidden/);
@@ -648,7 +711,7 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
   await expect(slide9Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
 
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-10');
+  await page.goto(unit + 'lesson-6.html#slide-10');
   const exitAnswer = page.locator('.slide.is-active .reveal-answer-box[data-reveal-step]');
   await expect(exitAnswer).toHaveClass(/is-reveal-hidden/);
   for (let i = 0; i < 5; i += 1) {
@@ -658,5 +721,122 @@ test('Lesson 5 acts as a teacher-led projection deck with scientific corrections
 
   expect(errors).toEqual([]);
 });
+
+for (const lesson of LESSONS) {
+  test(`${lesson.id} keeps inline prose, reveals, and SVGs intact through slide-editor hydration`, { tag: '@core' }, async ({ page }) => {
+    const contentIds = ['fission-fusion-binding', 'chemical-bonding'];
+
+    await page.addInitScript(({ lessons, contentIds, cachePrefix }) => {
+      if (window.top !== window) return;
+      try {
+        for (const entry of lessons) {
+          localStorage.setItem(cachePrefix + entry.id, '{}');
+        }
+        for (const contentId of contentIds) {
+          localStorage.setItem(cachePrefix + contentId, '{}');
+        }
+      } catch {
+        // Sandboxed simulation iframes lack same-origin storage access
+      }
+    }, { lessons: LESSONS, contentIds, cachePrefix });
+
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(unit + lesson.href.replace('./', ''));
+    const slideCount = await page.locator('.slide').count();
+    expect(slideCount).toBeGreaterThan(0);
+
+    for (let idx = 0; idx < slideCount; idx += 1) {
+      await page.locator(`.slide-num-btn[data-slide-idx="${idx}"]`).click();
+      const activeSlide = page.locator('.slide.is-active');
+      await expect(activeSlide).toBeVisible();
+
+      // Reveal every step on this slide (e.g., bullets, worked answers, exit ticket)
+      const hiddenCount = await activeSlide.locator('[data-reveal-step].is-reveal-hidden').count();
+      for (let step = 0; step < hiddenCount + 2; step += 1) {
+        if ((await activeSlide.locator('[data-reveal-step].is-reveal-hidden').count()) === 0) break;
+        await page.keyboard.press('ArrowDown');
+      }
+
+      const layoutReport = await activeSlide.evaluate((slide) => {
+        const problems = [];
+
+        // 1. Content SVGs that are not intentionally hidden must remain rendered with non-zero bounding boxes
+        slide.querySelectorAll('svg').forEach((svg) => {
+          if (svg.closest('button, a, template, .reveal-ghost-btn, .lesson-footer-nav, [data-sim-stage], [hidden]')) return;
+          if (svg.hasAttribute('hidden') || getComputedStyle(svg).display === 'none') return;
+          const hiddenStep = svg.closest('[data-reveal-step].is-reveal-hidden');
+          if (hiddenStep) return;
+          const rect = svg.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) {
+            problems.push(`Zero-size SVG (${rect.width}x${rect.height})`);
+          }
+        });
+
+        // 2. Inline phrasing inside prose must stay inline and never sit directly in a flex column
+        const proseContainers = slide.querySelectorAll(
+          'p:not(.cosmic-particle-key), li > span:not(.criteria-bullet), .force-bullet-list > li, .key-ideas-list > li, .book-prompt-banner, .l6-callout, .l6-contrast-card, .l6-pair-answer, .l6-mistake-chip > span, .reveal-answer-box > span:not(.reveal-answer-heading)'
+        );
+        proseContainers.forEach((container) => {
+          const cStyle = getComputedStyle(container);
+          if (cStyle.display === 'none') return;
+          if ((cStyle.display === 'flex' || cStyle.display === 'inline-flex') && cStyle.flexDirection === 'column') {
+            problems.push(`Flex-column applied directly to prose container <${container.tagName.toLowerCase()}.${container.className}>`);
+          }
+          container.querySelectorAll('strong, b, em, i, u, sub, sup, code, span').forEach((inlineEl) => {
+            const iStyle = getComputedStyle(inlineEl);
+            if (iStyle.display === 'none') return;
+            const parent = inlineEl.parentElement;
+            const pStyle = parent ? getComputedStyle(parent) : null;
+            if (
+              pStyle &&
+              (pStyle.display === 'flex' || pStyle.display === 'inline-flex') &&
+              pStyle.flexDirection === 'column' &&
+              !parent.classList.contains('nuclide-az')
+            ) {
+              problems.push(`Inline <${inlineEl.tagName.toLowerCase()}> sits directly inside flex-column <${parent.tagName.toLowerCase()}.${parent.className}>`);
+            }
+            const allowedBlockHeading =
+              inlineEl.matches('.key-ideas-list > li > strong:first-child') ||
+              inlineEl.matches('.nuclide-az > span');
+            const allowedInlineFlex =
+              inlineEl.classList.contains('nuclide') ||
+              inlineEl.classList.contains('nuclide-az') ||
+              inlineEl.classList.contains('nuclide-sym') ||
+              inlineEl.classList.contains('worked-step-badge') ||
+              inlineEl.classList.contains('l6-ion-block');
+            if (!allowedBlockHeading && !allowedInlineFlex && iStyle.display !== 'inline') {
+              problems.push(`Inline <${inlineEl.tagName.toLowerCase()}.${inlineEl.className}> computed display="${iStyle.display}" in "${(container.textContent || '').trim().slice(0, 40)}"`);
+            }
+          });
+        });
+
+        // 3. No direct bare text mixed with inline elements inside column-flex boxes
+        slide.querySelectorAll('.reveal-answer-box, .definition-callout, .force-bullet-list, .slide-panel').forEach((box) => {
+          const bStyle = getComputedStyle(box);
+          if ((bStyle.display === 'flex' || bStyle.display === 'inline-flex') && bStyle.flexDirection === 'column') {
+            const hasBareText = Array.from(box.childNodes).some(
+              (n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0
+            );
+            if (hasBareText) {
+              problems.push(`Bare text directly inside flex-column <${box.tagName.toLowerCase()}.${box.className}>`);
+            }
+          }
+        });
+
+        return problems;
+      });
+
+      expect(layoutReport, `${lesson.id} slide ${idx + 1}`).toEqual([]);
+    }
+
+    expect(errors, `${lesson.id} console/page errors`).toEqual([]);
+  });
+}
+
 
 
