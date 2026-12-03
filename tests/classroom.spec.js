@@ -579,9 +579,9 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–14');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–15');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
-  await expect(page.locator('.lp-table')).toContainText('Slide 14');
+  await expect(page.locator('.lp-table')).toContainText('Slide 15');
 
   await page.goto(unit + 'lesson-4-worksheet.html');
   await expect(page.locator('main')).toContainText('Part A. Reading Nuclides & Why Nuclei Decay');
@@ -598,10 +598,16 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4.html#slide-13');
-  const l4Slide13First = page.locator('.slide.is-active [data-reveal-step]').first();
-  await expect(l4Slide13First).toHaveClass(/is-reveal-hidden/);
+  await expect(page.locator('.slide.is-active h2')).toHaveText('Marie Curie and radiation exposure');
+  const curieAnswer = page.locator('.slide.is-active .reveal-answer-box[data-reveal-step]');
+  await expect(curieAnswer).toBeHidden();
+  await page.keyboard.press('ArrowDown');
+  await expect(curieAnswer).toBeVisible();
+  await page.locator('.slide-num-btn[data-slide-idx="13"]').click();
+  const l4Slide14First = page.locator('.slide.is-active [data-reveal-step]').first();
+  await expect(l4Slide14First).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowRight');
-  await expect(l4Slide13First).not.toHaveClass(/is-reveal-hidden/);
+  await expect(l4Slide14First).not.toHaveClass(/is-reveal-hidden/);
 
   expect(errors).toEqual([]);
 });

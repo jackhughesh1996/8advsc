@@ -224,3 +224,24 @@ body.is-slideshow-mode .slide .l4-unit-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.l4-curie-grid {
+  display: grid;
+  gap: .65rem;
+}
+
+body.is-slideshow-mode .slide .l4-curie-grid .slide-panel {
+  padding: clamp(11px, 1.2vw, 20px);
+  gap: .45rem;
+}
+
+.l4-curie-grid h3,
+.l4-curie-grid p {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .l4-curie-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
