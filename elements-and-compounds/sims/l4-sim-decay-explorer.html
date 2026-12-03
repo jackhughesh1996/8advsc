@@ -915,6 +915,11 @@
     </main>
   </div>
 
+  <!-- BEGIN GENERATED NUCLEUS TOOLKIT -->
+  <script>
+var NucleusToolkit=(()=>{var N=Object.defineProperty;var W=Object.getOwnPropertyDescriptor;var q=Object.getOwnPropertyNames;var B=Object.prototype.hasOwnProperty;var O=(t,e)=>{for(var o in e)N(t,o,{get:e[o],enumerable:!0})},F=(t,e,o,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let l of q(e))!B.call(t,l)&&l!==o&&N(t,l,{get:()=>e[l],enumerable:!(s=W(e,l))||s.enumerable});return t};var L=t=>F(N({},"__esModule",{value:!0}),t);var V={};O(V,{createNucleus:()=>C,nucleusSvg:()=>Q,paintNucleon:()=>J,prepareDecay:()=>Y,projectNucleus:()=>T,sceneRadius:()=>G});var b=new Map,U=64;function X(t){let e=t>>>0;return function(){e|=0,e=e+1831565813|0;let o=Math.imul(e^e>>>15,1|e);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function C(t,e){if(![t,e].every(i=>Number.isSafeInteger(i)&&i>=0))throw new RangeError("Expected non-negative integer nucleon counts");let o=`${t}:${e}`;if(b.has(o))return b.get(o);let s=t+e,l=X(s*997+t*37),n=[];if(s===1)n.push({x:0,y:0,z:0});else if(s===2)n.push({x:-.36,y:-.1,z:0},{x:.36,y:.1,z:0});else if(s===4)n.push({x:-.34,y:-.33,z:.23},{x:.34,y:.33,z:.23},{x:.34,y:-.33,z:-.23},{x:-.34,y:.33,z:-.23});else if(s===3)n.push({x:-.45,y:-.25,z:.25}),n.push({x:.45,y:-.25,z:.35}),n.push({x:0,y:.46,z:.15});else{let i=0,c=0,y=[];for(;i<s;){let f=c===0?s<=16?2:1:Math.round(4*Math.PI*Math.pow(c*1.12,2)),r=Math.min(s-i,Math.max(1,f));y.push(r),i+=r,c++}let x=Math.max(1,y.length-1),P=Math.PI*(3-Math.sqrt(5));for(let f=0;f<y.length;f++){let r=y[f],$=y.length===1?.5:f===0&&r===1?0:f/x*.92+(s<=16?.1:.04);for(let p=0;p<r;p++){if(r===1&&f===0){n.push({x:0,y:0,z:0});continue}let g=r===1?0:1-2*(p+.5)/r,M=Math.sqrt(Math.max(0,1-g*g)),m=p*P+f*1.15,S=.04*(l()-.5),k=Math.min(.98,Math.max(.05,$+S));n.push({x:Math.cos(m)*M*k,y:g*k,z:Math.sin(m)*M*k})}}let w=s>120?6:12,u=1.65/Math.cbrt(s);for(let f=0;f<w;f++)for(let r=0;r<s;r++){let $=-n[r].x*.08,p=-n[r].y*.08,g=-n[r].z*.08;for(let m=0;m<s;m++){if(r===m)continue;let S=n[r].x-n[m].x,k=n[r].y-n[m].y,v=n[r].z-n[m].z,I=S*S+k*k+v*v;if(I>1e-5&&I<u*u){let j=Math.sqrt(I),E=(u-j)*.18;$+=S/j*E,p+=k/j*E,g+=v/j*E}}n[r].x+=$,n[r].y+=p,n[r].z+=g;let M=Math.hypot(n[r].x,n[r].y,n[r].z);M>.96&&(n[r].x=n[r].x/M*.96,n[r].y=n[r].y/M*.96,n[r].z=n[r].z/M*.96)}}let d=n.map((i,c)=>c);for(let i=s-1;i>0;i--){let c=Math.floor(l()*(i+1));[d[i],d[c]]=[d[c],d[i]]}let z=new Set(s===4&&t===2?[0,1]:d.slice(0,t)),a=s<=4?.42:1.28/Math.pow(s,.34),h=Object.freeze(n.map(({x:i,y:c,z:y},x)=>Object.freeze({id:x,x:i/a,y:c/a,z:y/a,isProton:z.has(x)})));return b.size>=U&&b.delete(b.keys().next().value),b.set(o,h),h}function G(t){return t.reduce((e,o)=>Math.max(e,Math.hypot(o.x,o.y,o.z)+1),1)}var R=(t,e)=>Math.hypot(t.x-e.x,t.y-e.y,t.z-e.z);function Y(t,e){let o=[],s,l=[...t].sort((a,h)=>h.z-a.z||a.id-h.id);if(e==="alpha"){let a=1/0,h=t.filter(u=>u.isProton),i=t.filter(u=>!u.isProton);if(h.length<2||i.length<2)throw new RangeError("Alpha decay requires 2p and 2n");let c=l.filter(u=>{let f=0;for(let r=0;r<12;r++){let $=r*Math.PI/6,p=u.x+Math.cos($),g=u.y+Math.sin($);l.some(M=>M.z>u.z&&Math.hypot(p-M.x,g-M.y)<1)||f++}return f>=4}),y=c.filter(u=>u.isProton),x=c.filter(u=>!u.isProton),P=y.length>=2?y:h,w=x.length>=2?x:i;for(let u of c.length?c:l){let f=g=>[...g].sort((M,m)=>R(M,u)-R(m,u)||M.id-m.id).slice(0,2),r=[...f(P),...f(w)],p=Math.max(...r.flatMap(g=>r.map(M=>R(g,M))))+.26*(l[0].z-u.z)-.13*u.x;p<a&&(a=p,o=r)}s="helium-4"}else if(e==="betaMinus"||e==="betaPlus"){let a=l.find(h=>h.isProton===(e==="betaPlus"));if(!a)throw new RangeError("No eligible nucleon for beta decay");o=[a],s=e==="betaMinus"?"electron":"positron"}else if(e==="gamma")s="photon";else throw new RangeError(`Unknown decay mode: ${e}`);let n=new Set(o.map(a=>a.id)),d=e==="alpha"?t.filter(a=>!n.has(a.id)):t.map(a=>n.has(a.id)?{...a,isProton:!a.isProton}:a),z=e==="alpha"?C(2,2).map((a,h)=>({...a,id:o[h].id})):[];return{daughter:d,ids:n,cluster:z,emitted:s}}function T(t,{x:e=0,y:o=0,scale:s=1,yaw:l=0}={}){let n=Math.cos(l),d=Math.sin(l),z=t.length<5?2:5;return t.map(a=>({...a,sx:e+(a.x*n+a.z*d)*s,sy:o+a.y*s,sz:(a.z*n-a.x*d)/z,r:s})).sort((a,h)=>a.sz-h.sz||a.id-h.id)}var _=[[241,245,249],[148,163,184],[71,85,105]],H=[[252,165,165],[201,51,54],[127,29,29]],A=[0,.55,1];function D({isProton:t,sz:e=0,r:o,colorMix:s=Number(t),highlightU:l=0,forceSymbol:n=!1}){let d=.76+.24*Math.max(0,Math.min(1,(e+1)/2));return{colors:_.map((a,h)=>`rgb(${a.map((i,c)=>Math.round((i+(H[h][c]-i)*s)*d)).join(",")})`),line:Math.max(.6,o*.11),ring:l,plus:s>=.5&&(o>=7.5||n),mark:o*.34}}function J(t,e){let{sx:o,sy:s,r:l}=e,{colors:n,line:d,ring:z,plus:a,mark:h}=D(e),i=t.createRadialGradient(o-l*.32,s-l*.32,l*.08,o,s,l);n.forEach((c,y)=>i.addColorStop(A[y],c)),t.save(),t.beginPath(),t.arc(o,s,l,0,Math.PI*2),t.fillStyle=i,t.fill(),t.lineWidth=d,t.strokeStyle=n[2],t.stroke(),z&&(t.strokeStyle=`rgba(217,136,0,${z})`,t.lineWidth=Math.max(1.4,l*.23),t.stroke()),a&&(t.beginPath(),t.moveTo(o-h,s),t.lineTo(o+h,s),t.moveTo(o,s-h),t.lineTo(o,s+h),t.strokeStyle="#fff",t.lineWidth=Math.max(1,l*.2),t.lineCap="round",t.stroke()),t.restore()}var K=0;function Q(t,e,{highlight:o=new Set,excited:s=!1}={}){let l=`nucleus-style-${K++}`,n=T(t,e),d=new Map,z=n.map(i=>{let{sx:c,sy:y,r:x}=i,{colors:P,line:w,plus:u,mark:f}=D(i),r=P.join("|");d.has(r)||d.set(r,d.size);let $=`${l}-${d.get(r)}`,p=o.has(i.id);return`<circle cx="${c}" cy="${y}" r="${x}" fill="url(#${$})" stroke="${p?"#d98800":P[2]}" stroke-width="${p?Math.max(1.4,x*.23):w}" data-nucleon="${i.isProton?"p":"n"}" data-particle-id="${i.id}"${p?' data-highlighted=""':""}/>`+(u?`<path d="M${c-f},${y}h${2*f}M${c},${y-f}v${2*f}" stroke="#fff" stroke-width="${Math.max(1,x*.2)}" stroke-linecap="round"/>`:"")}).join(""),a=[...d].map(([i,c])=>`<radialGradient id="${l}-${c}" cx="50%" cy="50%" r="50%" fx="34%" fy="34%" fr="4%">${i.split("|").map((y,x)=>`<stop offset="${A[x]}" stop-color="${y}"/>`).join("")}</radialGradient>`).join(""),h=s?`<circle cx="${e.x??0}" cy="${e.y??0}" r="${G(t)*e.scale+6}" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 5"/>`:"";return`<defs>${a}</defs>${h}${z}`}return L(V);})();
+  </script>
+  <!-- END GENERATED NUCLEUS TOOLKIT -->
   <script>
     (function () {
       'use strict';
@@ -1021,7 +1026,7 @@
             'Stage 4/4: Conserved'
           ],
           presets: [
-            { id: 'co60', label: '60/27 Co* — Cobalt-60 (Excited)', parentSym: 'Co', parentA: 60, parentZ: 27, daughterSym: 'Co', daughterA: 60, daughterZ: 27, excited: true },
+            { id: 'ni60', label: '60/28 Ni* — Nickel-60 (Excited)', parentSym: 'Ni', parentA: 60, parentZ: 28, daughterSym: 'Ni', daughterA: 60, daughterZ: 28, excited: true },
             { id: 'tc99', label: '99/43 Tc* — Technetium-99m', parentSym: 'Tc', parentA: 99, parentZ: 43, daughterSym: 'Tc', daughterA: 99, daughterZ: 43, excited: true },
             { id: 'ba137', label: '137/56 Ba* — Barium-137m', parentSym: 'Ba', parentA: 137, parentZ: 56, daughterSym: 'Ba', daughterA: 137, daughterZ: 56, excited: true }
           ]
@@ -1091,142 +1096,16 @@
         return { ...raw, daughterSym };
       }
 
-      function mulberry32(seed) {
-        let a = seed >>> 0;
-        return function () {
-          a |= 0;
-          a = (a + 0x6D2B79F5) | 0;
-          let t = Math.imul(a ^ (a >>> 15), 1 | a);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-      }
+      const { createNucleus, prepareDecay, projectNucleus, sceneRadius, paintNucleon } = NucleusToolkit;
 
       function buildNucleusGeometry() {
-        const mode = getMode();
-        const preset = getPreset();
-        const A = preset.parentA;
-        const Z = preset.parentZ;
-        const rand = mulberry32(A * 997 + Z * 37 + mode.id.length * 13);
-
-        const points = [];
-        if (A === 3) {
-          points.push({ x: -0.45, y: -0.25, z: 0.25 });
-          points.push({ x: 0.45, y: -0.25, z: 0.35 });
-          points.push({ x: 0.0, y: 0.46, z: 0.15 });
-        } else {
-          let placed = 0;
-          let shellIdx = 0;
-          const shellCounts = [];
-          while (placed < A) {
-            const cap = shellIdx === 0 ? (A <= 16 ? 2 : 1) : Math.round(4 * Math.PI * Math.pow(shellIdx * 1.12, 2));
-            const count = Math.min(A - placed, Math.max(1, cap));
-            shellCounts.push(count);
-            placed += count;
-            shellIdx++;
-          }
-
-          const maxShell = Math.max(1, shellCounts.length - 1);
-          const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-
-          for (let s = 0; s < shellCounts.length; s++) {
-            const count = shellCounts[s];
-            const rBase = shellCounts.length === 1 ? 0.5 : (s === 0 && count === 1 ? 0 : (s / maxShell) * 0.92 + (A <= 16 ? 0.1 : 0.04));
-            for (let k = 0; k < count; k++) {
-              if (count === 1 && s === 0) {
-                points.push({ x: 0, y: 0, z: 0 });
-                continue;
-              }
-              const y = count === 1 ? 0 : 1 - (2 * (k + 0.5)) / count;
-              const radialXY = Math.sqrt(Math.max(0, 1 - y * y));
-              const theta = k * goldenAngle + s * 1.15;
-              const jitter = 0.04 * (rand() - 0.5);
-              const r = Math.min(0.98, Math.max(0.05, rBase + jitter));
-              points.push({
-                x: Math.cos(theta) * radialXY * r,
-                y: y * r,
-                z: Math.sin(theta) * radialXY * r
-              });
-            }
-          }
-
-          const steps = A > 120 ? 6 : 12;
-          const minDist = 1.65 / Math.cbrt(A);
-          for (let iter = 0; iter < steps; iter++) {
-            for (let i = 0; i < A; i++) {
-              let fx = -points[i].x * 0.08;
-              let fy = -points[i].y * 0.08;
-              let fz = -points[i].z * 0.08;
-              for (let j = 0; j < A; j++) {
-                if (i === j) continue;
-                const dx = points[i].x - points[j].x;
-                const dy = points[i].y - points[j].y;
-                const dz = points[i].z - points[j].z;
-                const d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 > 0.00001 && d2 < minDist * minDist) {
-                  const d = Math.sqrt(d2);
-                  const push = (minDist - d) * 0.18;
-                  fx += (dx / d) * push;
-                  fy += (dy / d) * push;
-                  fz += (dz / d) * push;
-                }
-              }
-              points[i].x += fx;
-              points[i].y += fy;
-              points[i].z += fz;
-              const mag = Math.hypot(points[i].x, points[i].y, points[i].z);
-              if (mag > 0.96) {
-                points[i].x = (points[i].x / mag) * 0.96;
-                points[i].y = (points[i].y / mag) * 0.96;
-                points[i].z = (points[i].z / mag) * 0.96;
-              }
-            }
-          }
-        }
-
-        const indices = points.map((_, idx) => idx);
-        indices.sort((a, b) => {
-          const scoreA = points[a].x * 1.3 + points[a].y * 0.7 - points[a].z * 0.9 + rand() * 0.4;
-          const scoreB = points[b].x * 1.3 + points[b].y * 0.7 - points[b].z * 0.9 + rand() * 0.4;
-          return scoreA - scoreB;
-        });
-
-        const isProtonArr = new Array(A).fill(false);
-        let acc = 0;
-        for (let i = 0; i < A; i++) {
-          acc += Z;
-          if (acc >= A) {
-            acc -= A;
-            isProtonArr[indices[i]] = true;
-          }
-        }
-
-        state.nucleons = points.map((p, idx) => ({
-          id: idx,
-          x: p.x,
-          y: p.y,
-          z: p.z,
-          isProton: isProtonArr[idx]
-        }));
-
-        state.alphaIds.clear();
-        state.transformId = -1;
-
-        if (mode.id === 'alpha') {
-          const scoreForAlpha = (n) => n.x * 1.2 + n.z * 0.9 - Math.abs(n.y) * 0.45;
-          const protons = state.nucleons.filter(n => n.isProton).sort((a, b) => scoreForAlpha(b) - scoreForAlpha(a));
-          const neutrons = state.nucleons.filter(n => !n.isProton).sort((a, b) => scoreForAlpha(b) - scoreForAlpha(a));
-          protons.slice(0, 2).forEach(n => state.alphaIds.add(n.id));
-          neutrons.slice(0, 2).forEach(n => state.alphaIds.add(n.id));
-        } else if (mode.id === 'betaMinus') {
-          const neutrons = state.nucleons.filter(n => !n.isProton);
-          neutrons.sort((a, b) => (b.x * 1.0 + b.z * 1.15 - Math.abs(b.y) * 0.4) - (a.x * 1.0 + a.z * 1.15 - Math.abs(a.y) * 0.4));
-          if (neutrons.length > 0) state.transformId = neutrons[0].id;
-        } else if (mode.id === 'betaPlus') {
-          const protons = state.nucleons.filter(n => n.isProton);
-          protons.sort((a, b) => (b.x * 1.0 + b.z * 1.15 - Math.abs(b.y) * 0.4) - (a.x * 1.0 + a.z * 1.15 - Math.abs(a.y) * 0.4));
-          if (protons.length > 0) state.transformId = protons[0].id;
-        }
+        const { parentA, parentZ } = getPreset();
+        state.nucleons = createNucleus(parentZ, parentA - parentZ);
+        const mode = getMode().id;
+        const transition = prepareDecay(state.nucleons, mode);
+        state.alphaIds = mode === 'alpha' ? transition.ids : new Set();
+        state.alphaCluster = new Map(transition.cluster.map(p => [p.id, p]));
+        state.transformId = mode.startsWith('beta') ? [...transition.ids][0] : -1;
       }
 
       function nuclideHTML(A, Z, sym, opts = {}) {
@@ -1406,76 +1285,6 @@
 
       function lerp(a, b, u) {
         return a + (b - a) * u;
-      }
-
-      function lerpRGB(c1, c2, u) {
-        const r = Math.round(lerp(c1[0], c2[0], u));
-        const g = Math.round(lerp(c1[1], c2[1], u));
-        const b = Math.round(lerp(c1[2], c2[2], u));
-        return [r, g, b];
-      }
-
-      function drawNucleon(cx, cy, r, isProton, depthNorm, options = {}) {
-        const highlightU = options.highlightU || 0;
-        const colorMix = options.colorMix !== undefined ? options.colorMix : (isProton ? 1 : 0);
-
-        const baseColor = lerpRGB([148, 163, 184], [201, 51, 54], colorMix);
-        const hiColor = lerpRGB([241, 245, 249], [252, 165, 165], colorMix);
-        const rimColor = lerpRGB([71, 85, 105], [127, 29, 29], colorMix);
-
-        const shade = lerp(0.76, 1.0, clamp((depthNorm + 1) * 0.5, 0, 1));
-        const grad = ctx.createRadialGradient(
-          cx - r * 0.32, cy - r * 0.32, r * 0.08,
-          cx, cy, r
-        );
-        grad.addColorStop(0, `rgb(${Math.round(hiColor[0] * shade)}, ${Math.round(hiColor[1] * shade)}, ${Math.round(hiColor[2] * shade)})`);
-        grad.addColorStop(0.55, `rgb(${Math.round(baseColor[0] * shade)}, ${Math.round(baseColor[1] * shade)}, ${Math.round(baseColor[2] * shade)})`);
-        grad.addColorStop(1, `rgb(${Math.round(rimColor[0] * shade)}, ${Math.round(rimColor[1] * shade)}, ${Math.round(rimColor[2] * shade)})`);
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.lineWidth = Math.max(0.8, r * 0.12);
-        ctx.strokeStyle = `rgba(${rimColor[0]}, ${rimColor[1]}, ${rimColor[2]}, 0.85)`;
-        ctx.stroke();
-
-        if (highlightU > 0.01) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, r + 3.5, 0, Math.PI * 2);
-          ctx.strokeStyle = options.ringColor || `rgba(180, 83, 9, ${0.9 * highlightU})`;
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        if (r >= 7.5 || options.forceSymbol) {
-          const symbolAlpha = colorMix >= 0.5 ? (colorMix - 0.5) * 2 : (0.5 - colorMix) * 2;
-          if (colorMix >= 0.5) {
-            ctx.save();
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.92 * symbolAlpha})`;
-            ctx.lineWidth = Math.max(1.5, r * 0.22);
-            ctx.lineCap = 'round';
-            const s = r * 0.36;
-            ctx.beginPath();
-            ctx.moveTo(cx - s, cy);
-            ctx.lineTo(cx + s, cy);
-            ctx.moveTo(cx, cy - s);
-            ctx.lineTo(cx, cy + s);
-            ctx.stroke();
-            ctx.restore();
-          } else if (options.forceSymbol) {
-            ctx.save();
-            ctx.fillStyle = `rgba(15, 23, 42, ${0.85 * symbolAlpha})`;
-            ctx.font = `700 ${Math.round(r * 0.85)}px "IBM Plex Mono", monospace`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('n', cx, cy + 0.5);
-            ctx.restore();
-          }
-        }
       }
 
       function parseScriptRuns(markup) {
@@ -1722,11 +1531,9 @@
         const t = state.t;
         const reducedMotion = reducedMotionQuery.matches;
 
-        const A = preset.parentA;
-        const sizeFactor = clamp(Math.pow(A / 60, 0.19), 0.58, 1.25);
-        const minDim = Math.min(width * 0.48, height * 0.72);
-        const R_nuc = clamp(minDim * 0.34 * sizeFactor, 26, 72);
-        const r_nuc = clamp(R_nuc * (1.28 / Math.pow(A, 0.34)), 5.8, 16.5);
+        const minDim = Math.min(width * 0.46, height * 0.65);
+        const R_nuc = minDim * 0.43;
+        const r_nuc = R_nuc / sceneRadius(state.nucleons);
 
         const baseNucX = width < 420 ? width * 0.30 : width * 0.32;
         const baseNucY = height * 0.54;
@@ -1776,47 +1583,27 @@
           x: lerp(alphaClusterStart.x, targetEmitX, alphaDetach),
           y: nucCenterY
         };
-        const alphaOffsets = [
-          { dx: -0.58, dy: -0.45, dz: 0.4 },
-          { dx: 0.58, dy: 0.45, dz: 0.4 },
-          { dx: -0.45, dy: 0.55, dz: -0.25 },
-          { dx: 0.45, dy: -0.55, dz: -0.25 }
-        ];
-
-        const alphaNucleonList = state.nucleons.filter(n => state.alphaIds.has(n.id));
-        alphaNucleonList.sort((a, b) => Number(b.isProton) - Number(a.isProton));
-        const alphaSlotMap = new Map();
-        alphaNucleonList.forEach((n, idx) => alphaSlotMap.set(n.id, idx));
-
         const renderList = [];
         let transformScreenPos = null;
 
-        for (const n of state.nucleons) {
-          let sx = nucCenterX + n.x * R_nuc;
-          let sy = nucCenterY + n.y * R_nuc;
-          let sz = n.z;
+        for (const n of projectNucleus(state.nucleons, { x: nucCenterX, y: nucCenterY, scale: r_nuc })) {
+          let { sx, sy, sz } = n;
           let r = r_nuc;
           let colorMix = n.isProton ? 1 : 0;
           let highlightU = 0;
-          let ringColor = null;
           let forceSymbol = false;
 
           if (mode.id === 'alpha' && state.alphaIds.has(n.id)) {
-            const slot = alphaSlotMap.get(n.id) || 0;
-            const off = alphaOffsets[slot];
+            const off = state.alphaCluster.get(n.id);
             const rAlpha = Math.max(r_nuc, 9.5);
             const targetR = lerp(r_nuc, rAlpha, alphaDetach);
-            const clusterSep = targetR * 1.05;
-            const targetSx = alphaClusterCenter.x + off.dx * clusterSep;
-            const targetSy = alphaClusterCenter.y + off.dy * clusterSep;
+            const targetSx = alphaClusterCenter.x + off.x * targetR;
+            const targetSy = alphaClusterCenter.y + off.y * targetR;
             sx = lerp(sx, targetSx, alphaDetach);
             sy = lerp(sy, targetSy, alphaDetach);
-            sz = lerp(sz, off.dz, alphaDetach);
+            sz = lerp(sz, off.z / 2, alphaDetach);
             r = targetR;
-            if (t > 0.06 && t < 0.75) {
-              highlightU = smoothstep(0.06, 0.2, t) * (1 - smoothstep(0.55, 0.8, t));
-              ringColor = `rgba(201, 51, 54, ${0.85 * highlightU})`;
-            }
+            highlightU = 1 - smoothstep(0.65, 0.94, t);
           } else if (n.id === state.transformId) {
             const transU = smoothstep(0.18, 0.58, t);
             if (mode.id === 'betaMinus') {
@@ -1827,11 +1614,7 @@
             const focusEnvelope = smoothstep(0.05, 0.2, t) * (1 - smoothstep(0.75, 0.98, t));
             highlightU = Math.max(focusEnvelope, t > 0.02 && t < 0.99 ? 0.55 : 0);
             r = r_nuc * (1 + 0.22 * focusEnvelope);
-            sz = Math.max(sz, 1.05);
-            ringColor = mode.id === 'betaMinus'
-              ? `rgba(37, 99, 235, ${0.95 * Math.max(0.45, highlightU)})`
-              : `rgba(217, 119, 6, ${0.95 * Math.max(0.45, highlightU)})`;
-            forceSymbol = true;
+            forceSymbol = t > 0.02 && t < 0.98;
             transformScreenPos = { x: sx, y: sy, r, transU };
           }
 
@@ -1843,7 +1626,6 @@
             isProton: n.isProton,
             colorMix,
             highlightU,
-            ringColor,
             forceSymbol
           });
         }
@@ -1851,12 +1633,7 @@
         renderList.sort((a, b) => a.sz - b.sz);
 
         for (const item of renderList) {
-          drawNucleon(item.sx, item.sy, item.r, item.isProton, item.sz, {
-            colorMix: item.colorMix,
-            highlightU: item.highlightU,
-            ringColor: item.ringColor,
-            forceSymbol: item.forceSymbol
-          });
+          paintNucleon(ctx, item);
         }
 
         if (mode.id === 'alpha' && t > 0.18) {

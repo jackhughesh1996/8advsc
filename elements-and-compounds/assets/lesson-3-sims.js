@@ -4,74 +4,8 @@
  * Lodders (2025) Abundance Explorer + Alpha Ladder, Nuclear Stability, and Earth's Crust Comparison.
  */
 
+import { createNucleus, nucleusSvg, projectNucleus, sceneRadius } from './nucleus-toolkit.js';
 import { SOLAR_ABUNDANCES } from './solar-abundances.js';
-
-/**
- * Assign proton slots on a set of 2D nucleon coordinates to maximize separation
- * between protons (minimizing electrostatic repulsion) so neutrons sit between them.
- */
-function assignProtonSlots(coords, pCount) {
-  const n = coords.length;
-  const isP = new Array(n).fill(false);
-  if (pCount <= 0) return isP;
-  if (pCount >= n) return isP.fill(true);
-
-  const chosen = [0];
-  isP[0] = true;
-  while (chosen.length < pCount) {
-    let bestIdx = -1;
-    let bestScore = Infinity;
-    for (let i = 0; i < n; i += 1) {
-      if (isP[i]) continue;
-      let energy = 0;
-      for (const j of chosen) {
-        const dx = coords[i].x - coords[j].x;
-        const dy = coords[i].y - coords[j].y;
-        const d2 = dx * dx + dy * dy || 1e-4;
-        energy += 1 / (d2 * d2 * d2);
-      }
-      if (energy < bestScore) {
-        bestScore = energy;
-        bestIdx = i;
-      }
-    }
-    isP[bestIdx] = true;
-    chosen.push(bestIdx);
-  }
-
-  let improved = true;
-  let guard = 0;
-  while (improved && guard < 200) {
-    guard += 1;
-    improved = false;
-    for (let i = 0; i < n; i += 1) {
-      if (!isP[i]) continue;
-      for (let j = 0; j < n; j += 1) {
-        if (isP[j]) continue;
-        let curE = 0;
-        let newE = 0;
-        for (let k = 0; k < n; k += 1) {
-          if (!isP[k] || k === i) continue;
-          const dxi = coords[i].x - coords[k].x;
-          const dyi = coords[i].y - coords[k].y;
-          const dxj = coords[j].x - coords[k].x;
-          const dyj = coords[j].y - coords[k].y;
-          const di2 = dxi * dxi + dyi * dyi || 1e-4;
-          const dj2 = dxj * dxj + dyj * dyj || 1e-4;
-          curE += 1 / (di2 * di2 * di2);
-          newE += 1 / (dj2 * dj2 * dj2);
-        }
-        if (newE < curE - 1e-9) {
-          isP[i] = false;
-          isP[j] = true;
-          improved = true;
-          break;
-        }
-      }
-    }
-  }
-  return isP;
-}
 
 /* ==========================================================================
    1. Slide 02: Chronological Cosmic Origins & Changing Proportions
@@ -112,52 +46,8 @@ export function initCosmicTimeline(container, lessonId, totalActivities, ctx) {
   viewControls?.querySelector('[data-cosmic-reset-view]')?.addEventListener('click', () => viewer?.resetView());
 
   function nucleus(x, y, protons, neutrons, label, details, motion = '') {
-    const count = protons + neutrons;
-    const columns = Math.ceil(Math.sqrt(count));
-    const rows = Math.ceil(count / columns);
-    const slots = Array.from({ length: count }, (_, i) => {
-      const row = Math.floor(i / columns);
-      const col = i % columns;
-      const rowLength = Math.min(columns, count - row * columns);
-      return {
-        cx: (col - (rowLength - 1) / 2) * 14,
-        cy: (row - (rows - 1) / 2) * 14,
-        parity: (row + col) % 2,
-      };
-    });
-    const coords = slots.map((s) => ({ x: s.cx, y: s.cy }));
-    const evenCount = slots.filter((s) => s.parity === 0).length;
-    const oddCount = count - evenCount;
-    let isProtonArr;
-    if (evenCount >= protons && oddCount >= neutrons) {
-      let placed = 0;
-      isProtonArr = slots.map((s) => {
-        if (s.parity === 0 && placed < protons) {
-          placed += 1;
-          return true;
-        }
-        return false;
-      });
-    } else if (oddCount >= protons && evenCount >= neutrons) {
-      let placed = 0;
-      isProtonArr = slots.map((s) => {
-        if (s.parity === 1 && placed < protons) {
-          placed += 1;
-          return true;
-        }
-        return false;
-      });
-    } else {
-      isProtonArr = assignProtonSlots(coords, protons);
-    }
-
-    const dots = slots
-      .map((s, i) => {
-        const isProton = isProtonArr[i];
-        return `<circle cx="${s.cx}" cy="${s.cy}" r="7" fill="${isProton ? '#DC2626' : '#64748B'}" stroke="#FFFFFF" stroke-width="1.2" />
-        ${isProton ? `<text class="cosmic-proton-mark" x="${s.cx}" y="${s.cy + 4}">+</text>` : ''}`;
-      })
-      .join('');
+    const model = createNucleus(protons, neutrons);
+    const dots = nucleusSvg(model, { scale: Math.min(9.5, 37 / sceneRadius(model)) });
     return `<g transform="translate(${x} ${y})">
       <g class="${motion}">${dots}</g>
       <text y="50">${label}</text>
@@ -1048,26 +938,8 @@ export function initStarLayers(container, lessonId, totalActivities, ctx) {
   const explored = new Set(Array.isArray(saved.explored) ? saved.explored : [`${starType}-${layerIdx}`]);
 
   function miniNucleus(cx, cy, p, n, label, cls = '') {
-    const total = Math.min(24, p + n);
-    const rScale = total > 14 ? 4.4 : 5.4;
-    const dotR = total > 14 ? 3.8 : 4.6;
-    const coords = [];
-    for (let i = 0; i < total; i += 1) {
-      const r = i === 0 ? 0 : rScale * Math.sqrt(i + 0.35);
-      const a = i * 2.39996;
-      coords.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
-    }
-    const pDraw = Math.round((p / (p + n)) * total);
-    const isP = assignProtonSlots(coords, pDraw);
-    const dots = coords
-      .map((pt, i) => {
-        const x = pt.x.toFixed(1);
-        const y = pt.y.toFixed(1);
-        return `<circle cx="${x}" cy="${y}" r="${dotR}" fill="${isP[i] ? '#dc2626' : '#64748b'}" stroke="#ffffff" stroke-width="0.7" />${
-          isP[i] ? `<text x="${x}" y="${(pt.y + 0.3).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="${total > 14 ? 5.2 : 6.4}" font-weight="700">+</text>` : ''
-        }`;
-      })
-      .join('');
+    const model = createNucleus(p, n);
+    const dots = nucleusSvg(model, { x: cx, y: cy, scale: 29 / sceneRadius(model) });
     return `<g class="${cls}">${dots}<text x="${cx}" y="${cy + 46}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">${label}</text></g>`;
   }
 
@@ -1475,19 +1347,8 @@ export function initAbundanceChart(container, lessonId, totalActivities, ctx) {
       alphaAddBtn.textContent = alphaIdx === 0 ? '3 × He-4 → Carbon-12' : '+ Add Helium-4 (2p, 2n)';
     }
     if (alphaSvg) {
-      const coords = [];
-      for (let i = 0; i < item.A; i += 1) {
-        const r = i === 0 ? 0 : 4.2 * Math.sqrt(i + 0.45);
-        const t = i * 2.39996;
-        coords.push({ x: 60 + r * Math.cos(t), y: 56 + r * Math.sin(t) });
-      }
-      const isP = assignProtonSlots(coords, item.Z);
-      const dots = coords
-        .map(
-          (pt, i) =>
-            `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.6" fill="${isP[i] ? '#dc2626' : '#64748b'}" stroke="#ffffff" stroke-width="0.6" />`
-        )
-        .join('');
+      const model = createNucleus(item.Z, item.A - item.Z);
+      const dots = nucleusSvg(model, { x: 60, y: 56, scale: 43 / sceneRadius(model) });
       alphaSvg.innerHTML = `${dots}<text x="60" y="114" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600">${item.Z}p + ${item.A - item.Z}n</text>`;
     }
   }
@@ -1799,27 +1660,16 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
     if (visitedBadge) visitedBadge.textContent = `Cases explored: ${visited.size} / 6`;
 
     if (svg) {
-      const total = item.Z + item.N;
-      const drawCount = Math.min(48, total);
-      const rScale = drawCount > 24 ? 7.5 : 10.5;
-      const dotR = drawCount > 24 ? 5.2 : 7.4;
-      const coords = [];
-      for (let i = 0; i < drawCount; i += 1) {
-        const r = i === 0 ? 0 : rScale * Math.sqrt(i + 0.35);
-        const a = i * 2.39996;
-        coords.push({ x: 180 + r * Math.cos(a), y: 104 + r * Math.sin(a) });
-      }
-      const pDraw = Math.round((item.Z / total) * drawCount);
-      const isPArr = assignProtonSlots(coords, pDraw);
-      const nodes = coords.map((pt, i) => ({ x: pt.x, y: pt.y, isP: isPArr[i] }));
-
+      const model = createNucleus(item.Z, item.N);
+      const view = { x: 180, y: 104, scale: 78 / sceneRadius(model) };
+      const nodes = projectNucleus(model, view).map(p => ({ x: p.sx, y: p.sy, z: p.z, isP: p.isProton }));
       // Draw short-range strong force links between close neighbours, and proton repulsion lines where relevant
       let bonds = '';
       let closeRepel = '';
       for (let i = 0; i < nodes.length; i += 1) {
         for (let j = i + 1; j < nodes.length; j += 1) {
-          const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-          if (d < rScale * 2.35) {
+          const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y, (nodes[i].z - nodes[j].z) * view.scale);
+          if (d < view.scale * 2.35) {
             bonds += `<line x1="${nodes[i].x.toFixed(1)}" y1="${nodes[i].y.toFixed(1)}" x2="${nodes[j].x.toFixed(1)}" y2="${nodes[j].y.toFixed(1)}" stroke="#10b981" stroke-width="1.6" opacity="0.55" />`;
             if (item.reason === 'imbalance' && item.Z > item.N && nodes[i].isP && nodes[j].isP) {
               closeRepel += `<line x1="${nodes[i].x.toFixed(1)}" y1="${nodes[i].y.toFixed(1)}" x2="${nodes[j].x.toFixed(1)}" y2="${nodes[j].y.toFixed(1)}" stroke="#f87171" stroke-width="2" stroke-dasharray="3 2" />`;
@@ -1847,16 +1697,7 @@ export function initNuclearStability(container, lessonId, totalActivities, ctx) 
         repelArcs = `<line x1="${pA.x.toFixed(1)}" y1="${pA.y.toFixed(1)}" x2="${pB.x.toFixed(1)}" y2="${pB.y.toFixed(1)}" stroke="#f87171" stroke-width="2.2" stroke-dasharray="4 3" />`;
       }
 
-      const dotsSvg = nodes
-        .map(
-          (n) =>
-            `<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${dotR}" fill="${n.isP ? '#dc2626' : '#64748b'}" stroke="#ffffff" stroke-width="1" />${
-              n.isP
-                ? `<text x="${n.x.toFixed(1)}" y="${(n.y + 0.4).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="${drawCount > 24 ? 7 : 9.5}" font-weight="700">+</text>`
-                : ''
-            }`
-        )
-        .join('');
+      const dotsSvg = nucleusSvg(model, view);
 
       const reachCircle = `<circle cx="180" cy="104" r="${item.reason === 'oversized' ? 40 : 62}" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.7" />`;
 

@@ -753,7 +753,7 @@
       <header class="stage-header">
         <div class="title-block">
           <h1>Unstable Nucleus Proton–Neutron Balance Visualizer</h1>
-          <p>Explore how Z and N shift isotopes onto or off the stability band, and predict α, β<sup>−</sup>, or β<sup>+</sup> decay.</p>
+          <p>Explore how proton and neutron counts affect stability. The band and pathways for arbitrary counts illustrate trends.</p>
         </div>
         <div class="header-actions">
           <button type="button" id="playPauseBtn" class="btn-secondary" aria-pressed="true" aria-label="Pause nucleon motion">
@@ -778,7 +778,7 @@
             </div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="nucleusCanvas" role="img" aria-label="2D cluster of protons and neutrons in the nucleus"></canvas>
+            <canvas id="nucleusCanvas" role="img" aria-label="Packed model of protons and neutrons in the nucleus"></canvas>
           </div>
           <div class="reaction-bar" aria-live="polite">
             <span class="reaction-label" id="reactionLabel">Current Nucleus Balance</span>
@@ -813,8 +813,8 @@
             <span class="preset-name">Helium-6</span>
             <span class="preset-tag">n-rich (β<sup>−</sup>)</span>
           </button>
-          <button type="button" class="preset-btn" data-z="4" data-n="3" aria-pressed="false">
-            <span class="preset-name">Beryllium-7</span>
+          <button type="button" class="preset-btn" data-z="6" data-n="5" aria-pressed="false">
+            <span class="preset-name">Carbon-11</span>
             <span class="preset-tag">p-rich (β<sup>+</sup>)</span>
           </button>
           <button type="button" class="preset-btn" data-z="92" data-n="146" aria-pressed="false">
@@ -858,15 +858,15 @@
               <div class="nuclide-metrics" id="isotopeMetrics">A = 4 &nbsp;|&nbsp; N/Z = 1.00</div>
             </div>
           </div>
-          <span class="status-pill status-stable" id="statusPill">✓ Stable</span>
+          <span class="status-pill status-stable" id="statusPill">Within model band</span>
         </div>
 
         <p class="rationale-text" id="rationaleText">
-          Inside the band of stability: strong nuclear force balances proton–proton repulsion.
+          This simplified band shows a stability trend. It cannot establish the decay mode of an individual isotope.
         </p>
 
         <button type="button" id="decayBtn" class="btn-primary" disabled>
-          Stable Nucleus — No Decay Needed
+          No decay modelled in this region
         </button>
       </section>
 
@@ -892,6 +892,11 @@
     </aside>
   </main>
 
+  <!-- BEGIN GENERATED NUCLEUS TOOLKIT -->
+  <script>
+var NucleusToolkit=(()=>{var N=Object.defineProperty;var W=Object.getOwnPropertyDescriptor;var q=Object.getOwnPropertyNames;var B=Object.prototype.hasOwnProperty;var O=(t,e)=>{for(var o in e)N(t,o,{get:e[o],enumerable:!0})},F=(t,e,o,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let l of q(e))!B.call(t,l)&&l!==o&&N(t,l,{get:()=>e[l],enumerable:!(s=W(e,l))||s.enumerable});return t};var L=t=>F(N({},"__esModule",{value:!0}),t);var V={};O(V,{createNucleus:()=>C,nucleusSvg:()=>Q,paintNucleon:()=>J,prepareDecay:()=>Y,projectNucleus:()=>T,sceneRadius:()=>G});var b=new Map,U=64;function X(t){let e=t>>>0;return function(){e|=0,e=e+1831565813|0;let o=Math.imul(e^e>>>15,1|e);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function C(t,e){if(![t,e].every(i=>Number.isSafeInteger(i)&&i>=0))throw new RangeError("Expected non-negative integer nucleon counts");let o=`${t}:${e}`;if(b.has(o))return b.get(o);let s=t+e,l=X(s*997+t*37),n=[];if(s===1)n.push({x:0,y:0,z:0});else if(s===2)n.push({x:-.36,y:-.1,z:0},{x:.36,y:.1,z:0});else if(s===4)n.push({x:-.34,y:-.33,z:.23},{x:.34,y:.33,z:.23},{x:.34,y:-.33,z:-.23},{x:-.34,y:.33,z:-.23});else if(s===3)n.push({x:-.45,y:-.25,z:.25}),n.push({x:.45,y:-.25,z:.35}),n.push({x:0,y:.46,z:.15});else{let i=0,c=0,y=[];for(;i<s;){let f=c===0?s<=16?2:1:Math.round(4*Math.PI*Math.pow(c*1.12,2)),r=Math.min(s-i,Math.max(1,f));y.push(r),i+=r,c++}let x=Math.max(1,y.length-1),P=Math.PI*(3-Math.sqrt(5));for(let f=0;f<y.length;f++){let r=y[f],$=y.length===1?.5:f===0&&r===1?0:f/x*.92+(s<=16?.1:.04);for(let p=0;p<r;p++){if(r===1&&f===0){n.push({x:0,y:0,z:0});continue}let g=r===1?0:1-2*(p+.5)/r,M=Math.sqrt(Math.max(0,1-g*g)),m=p*P+f*1.15,S=.04*(l()-.5),k=Math.min(.98,Math.max(.05,$+S));n.push({x:Math.cos(m)*M*k,y:g*k,z:Math.sin(m)*M*k})}}let w=s>120?6:12,u=1.65/Math.cbrt(s);for(let f=0;f<w;f++)for(let r=0;r<s;r++){let $=-n[r].x*.08,p=-n[r].y*.08,g=-n[r].z*.08;for(let m=0;m<s;m++){if(r===m)continue;let S=n[r].x-n[m].x,k=n[r].y-n[m].y,v=n[r].z-n[m].z,I=S*S+k*k+v*v;if(I>1e-5&&I<u*u){let j=Math.sqrt(I),E=(u-j)*.18;$+=S/j*E,p+=k/j*E,g+=v/j*E}}n[r].x+=$,n[r].y+=p,n[r].z+=g;let M=Math.hypot(n[r].x,n[r].y,n[r].z);M>.96&&(n[r].x=n[r].x/M*.96,n[r].y=n[r].y/M*.96,n[r].z=n[r].z/M*.96)}}let d=n.map((i,c)=>c);for(let i=s-1;i>0;i--){let c=Math.floor(l()*(i+1));[d[i],d[c]]=[d[c],d[i]]}let z=new Set(s===4&&t===2?[0,1]:d.slice(0,t)),a=s<=4?.42:1.28/Math.pow(s,.34),h=Object.freeze(n.map(({x:i,y:c,z:y},x)=>Object.freeze({id:x,x:i/a,y:c/a,z:y/a,isProton:z.has(x)})));return b.size>=U&&b.delete(b.keys().next().value),b.set(o,h),h}function G(t){return t.reduce((e,o)=>Math.max(e,Math.hypot(o.x,o.y,o.z)+1),1)}var R=(t,e)=>Math.hypot(t.x-e.x,t.y-e.y,t.z-e.z);function Y(t,e){let o=[],s,l=[...t].sort((a,h)=>h.z-a.z||a.id-h.id);if(e==="alpha"){let a=1/0,h=t.filter(u=>u.isProton),i=t.filter(u=>!u.isProton);if(h.length<2||i.length<2)throw new RangeError("Alpha decay requires 2p and 2n");let c=l.filter(u=>{let f=0;for(let r=0;r<12;r++){let $=r*Math.PI/6,p=u.x+Math.cos($),g=u.y+Math.sin($);l.some(M=>M.z>u.z&&Math.hypot(p-M.x,g-M.y)<1)||f++}return f>=4}),y=c.filter(u=>u.isProton),x=c.filter(u=>!u.isProton),P=y.length>=2?y:h,w=x.length>=2?x:i;for(let u of c.length?c:l){let f=g=>[...g].sort((M,m)=>R(M,u)-R(m,u)||M.id-m.id).slice(0,2),r=[...f(P),...f(w)],p=Math.max(...r.flatMap(g=>r.map(M=>R(g,M))))+.26*(l[0].z-u.z)-.13*u.x;p<a&&(a=p,o=r)}s="helium-4"}else if(e==="betaMinus"||e==="betaPlus"){let a=l.find(h=>h.isProton===(e==="betaPlus"));if(!a)throw new RangeError("No eligible nucleon for beta decay");o=[a],s=e==="betaMinus"?"electron":"positron"}else if(e==="gamma")s="photon";else throw new RangeError(`Unknown decay mode: ${e}`);let n=new Set(o.map(a=>a.id)),d=e==="alpha"?t.filter(a=>!n.has(a.id)):t.map(a=>n.has(a.id)?{...a,isProton:!a.isProton}:a),z=e==="alpha"?C(2,2).map((a,h)=>({...a,id:o[h].id})):[];return{daughter:d,ids:n,cluster:z,emitted:s}}function T(t,{x:e=0,y:o=0,scale:s=1,yaw:l=0}={}){let n=Math.cos(l),d=Math.sin(l),z=t.length<5?2:5;return t.map(a=>({...a,sx:e+(a.x*n+a.z*d)*s,sy:o+a.y*s,sz:(a.z*n-a.x*d)/z,r:s})).sort((a,h)=>a.sz-h.sz||a.id-h.id)}var _=[[241,245,249],[148,163,184],[71,85,105]],H=[[252,165,165],[201,51,54],[127,29,29]],A=[0,.55,1];function D({isProton:t,sz:e=0,r:o,colorMix:s=Number(t),highlightU:l=0,forceSymbol:n=!1}){let d=.76+.24*Math.max(0,Math.min(1,(e+1)/2));return{colors:_.map((a,h)=>`rgb(${a.map((i,c)=>Math.round((i+(H[h][c]-i)*s)*d)).join(",")})`),line:Math.max(.6,o*.11),ring:l,plus:s>=.5&&(o>=7.5||n),mark:o*.34}}function J(t,e){let{sx:o,sy:s,r:l}=e,{colors:n,line:d,ring:z,plus:a,mark:h}=D(e),i=t.createRadialGradient(o-l*.32,s-l*.32,l*.08,o,s,l);n.forEach((c,y)=>i.addColorStop(A[y],c)),t.save(),t.beginPath(),t.arc(o,s,l,0,Math.PI*2),t.fillStyle=i,t.fill(),t.lineWidth=d,t.strokeStyle=n[2],t.stroke(),z&&(t.strokeStyle=`rgba(217,136,0,${z})`,t.lineWidth=Math.max(1.4,l*.23),t.stroke()),a&&(t.beginPath(),t.moveTo(o-h,s),t.lineTo(o+h,s),t.moveTo(o,s-h),t.lineTo(o,s+h),t.strokeStyle="#fff",t.lineWidth=Math.max(1,l*.2),t.lineCap="round",t.stroke()),t.restore()}var K=0;function Q(t,e,{highlight:o=new Set,excited:s=!1}={}){let l=`nucleus-style-${K++}`,n=T(t,e),d=new Map,z=n.map(i=>{let{sx:c,sy:y,r:x}=i,{colors:P,line:w,plus:u,mark:f}=D(i),r=P.join("|");d.has(r)||d.set(r,d.size);let $=`${l}-${d.get(r)}`,p=o.has(i.id);return`<circle cx="${c}" cy="${y}" r="${x}" fill="url(#${$})" stroke="${p?"#d98800":P[2]}" stroke-width="${p?Math.max(1.4,x*.23):w}" data-nucleon="${i.isProton?"p":"n"}" data-particle-id="${i.id}"${p?' data-highlighted=""':""}/>`+(u?`<path d="M${c-f},${y}h${2*f}M${c},${y-f}v${2*f}" stroke="#fff" stroke-width="${Math.max(1,x*.2)}" stroke-linecap="round"/>`:"")}).join(""),a=[...d].map(([i,c])=>`<radialGradient id="${l}-${c}" cx="50%" cy="50%" r="50%" fx="34%" fy="34%" fr="4%">${i.split("|").map((y,x)=>`<stop offset="${A[x]}" stop-color="${y}"/>`).join("")}</radialGradient>`).join(""),h=s?`<circle cx="${e.x??0}" cy="${e.y??0}" r="${G(t)*e.scale+6}" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 5"/>`:"";return`<defs>${a}</defs>${h}${z}`}return L(V);})();
+  </script>
+  <!-- END GENERATED NUCLEUS TOOLKIT -->
   <script>
     (function () {
       'use strict';
@@ -952,6 +957,26 @@
       }
 
       function classifyNuclide(z, n) {
+        const key = `${z}:${n}`;
+        if (key === '2:2') return {
+          region: 'stable', decay: null, pillClass: 'status-stable', pillText: '✓ Stable',
+          btnText: 'Stable nucleus', rationale: 'Helium-4 is a stable isotope.',
+        };
+        if (key === '2:4') return {
+          region: 'neutron-rich', decay: 'beta-', pillClass: 'status-nrich',
+          pillText: 'Helium-6 → β<sup>−</sup>', btnText: 'Trigger Beta-Minus (β<sup>−</sup>) Decay',
+          rationale: 'Helium-6 emits an electron and becomes lithium-6.',
+        };
+        if (key === '4:3') return {
+          region: 'proton-rich', decay: null, pillClass: 'status-prich', pillText: 'Electron capture',
+          btnText: 'Electron capture · not animated',
+          rationale: 'Beryllium-7 captures an electron and becomes lithium-7.',
+        };
+        if (key === '6:5') return {
+          region: 'proton-rich', decay: 'beta+', pillClass: 'status-prich',
+          pillText: 'Carbon-11 → β<sup>+</sup>', btnText: 'Trigger Beta-Plus (β<sup>+</sup>) Decay',
+          rationale: 'Carbon-11 emits a positron and becomes boron-11.',
+        };
         if (z > 82) {
           if (n < 2) {
             return {
@@ -969,7 +994,7 @@
             pillClass: 'status-oversized',
             pillText: 'Oversized (Z > 82) → α',
             btnText: 'Trigger Alpha (α) Decay',
-            rationale: 'Too many protons (Z > 82) create intense electrostatic repulsion; ejecting an alpha particle (2p<sup>+</sup> + 2n<sup>0</sup>) reduces size.'
+            rationale: 'This model uses alpha emission to illustrate a pathway available to some heavy nuclei; ejecting an alpha particle (2p<sup>+</sup> + 2n<sup>0</sup>) reduces size.'
           };
         }
 
@@ -1017,7 +1042,7 @@
             pillClass: 'status-prich',
             pillText: 'Proton-Rich → β<sup>+</sup>',
             btnText: 'Trigger Beta-Plus (β<sup>+</sup>) Decay',
-            rationale: 'Below the stability band (too many protons). A proton converts into a neutron + emitted positron (β<sup>+</sup>).'
+            rationale: 'In this model, proton-rich nuclei illustrate a proton changing to a neutron. Real proton-rich isotopes may undergo positron emission or electron capture.'
           };
         }
 
@@ -1025,9 +1050,9 @@
           region: 'stable',
           decay: null,
           pillClass: 'status-stable',
-          pillText: '✓ Stable',
-          btnText: 'Stable Nucleus — No Decay Needed',
-          rationale: 'Inside the band of stability: strong nuclear force balances proton–proton repulsion.'
+          pillText: 'Within model band',
+          btnText: 'No decay modelled in this region',
+          rationale: 'This simplified band shows a stability trend. It cannot establish the decay mode of an individual isotope.'
         };
       }
 
@@ -1095,297 +1120,47 @@
         cW: 360, cH: 340
       };
 
-      function getNucleonRadius(totalA) {
-        const minDim = Math.min(canvasSize.nW, canvasSize.nH);
-        const maxClusterR = minDim * 0.37;
-        const r = maxClusterR / (1.28 * Math.sqrt(Math.max(1, totalA)) + 1.8);
-        return Math.max(4.8, Math.min(23, r));
-      }
+      const { createNucleus, prepareDecay, projectNucleus, sceneRadius, paintNucleon } = NucleusToolkit;
 
-      // Initialize evenly mixed cluster with golden-angle spiral + relaxation
       function rebuildNucleusCluster(z, n) {
-        const total = z + n;
-        const r = getNucleonRadius(total);
-        const list = [];
-        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-
-        // Evenly interleave protons and neutrons across positions
-        let pCount = 0;
-        for (let k = 0; k < total; k++) {
-          const targetP = Math.round(((k + 1) * z) / total);
-          const type = (targetP > pCount) ? 'p' : 'n';
-          if (type === 'p') pCount++;
-
-          const dist = total === 1 ? 0 : r * 1.18 * Math.sqrt(k + 0.4);
-          const angle = k * goldenAngle;
-          const id = state.nextId++;
-          list.push({
-            id,
-            type,
-            x: dist * Math.cos(angle),
-            y: dist * Math.sin(angle),
-            vx: 0,
-            vy: 0,
-            zLayer: Math.sin(id * 2.39996),
-            phase: (id * 1.73) % (Math.PI * 2),
-            flash: 0
-          });
-        }
-
-        state.nucleons = list;
-        relaxCluster(45);
+        state.highlightIds = null;
+        state.settle = 0;
+        state.nucleons = createNucleus(z, n).map(p => ({ ...p, flash: 0 }));
+        state.nextId = state.nucleons.length;
+        state.clusterRadius = sceneRadius(state.nucleons);
+        if (z === 92 && n === 146) state.highlightIds = prepareDecay(state.nucleons, 'alpha').ids;
       }
 
-      // Incremental adjust when sliders/chart step slightly
-      function syncNucleonsIncremental(targetZ, targetN) {
-        let curP = 0;
-        let curN = 0;
-        for (const item of state.nucleons) {
-          if (item.type === 'p') curP++;
-          else curN++;
-        }
-
-        // Large jump -> clean rebuild for balanced mix
-        if (Math.abs(targetZ - curP) + Math.abs(targetN - curN) > 12) {
-          rebuildNucleusCluster(targetZ, targetN);
+      function syncNucleonsIncremental(z, n) {
+        const previous = state.nucleons;
+        if (Math.abs(z + n - previous.length) > 12) {
+          rebuildNucleusCluster(z, n);
           return;
         }
-
-        const r = getNucleonRadius(targetZ + targetN);
-
-        // Remove excess protons (outermost first)
-        while (curP > targetZ) {
-          let bestIdx = -1;
-          let maxDist = -1;
-          for (let i = 0; i < state.nucleons.length; i++) {
-            if (state.nucleons[i].type === 'p') {
-              const d = state.nucleons[i].x * state.nucleons[i].x + state.nucleons[i].y * state.nucleons[i].y;
-              if (d >= maxDist) { maxDist = d; bestIdx = i; }
-            }
-          }
-          if (bestIdx >= 0) state.nucleons.splice(bestIdx, 1);
-          curP--;
+        const target = createNucleus(z, n);
+        const result = [];
+        for (const isProton of [true, false]) {
+          const slots = target.filter(p => p.isProton === isProton);
+          const retained = previous.filter(p => p.isProton === isProton).slice(0, slots.length);
+          result.push(...slots.map((slot, index) => ({
+            ...slot,
+            id: retained[index]?.id ?? state.nextId++,
+            start: retained[index] ?? { x: slot.x * 1.5, y: slot.y * 1.5, z: slot.z },
+            flash: retained[index] ? 0 : 1,
+          })));
         }
-
-        // Remove excess neutrons (outermost first)
-        while (curN > targetN) {
-          let bestIdx = -1;
-          let maxDist = -1;
-          for (let i = 0; i < state.nucleons.length; i++) {
-            if (state.nucleons[i].type === 'n') {
-              const d = state.nucleons[i].x * state.nucleons[i].x + state.nucleons[i].y * state.nucleons[i].y;
-              if (d >= maxDist) { maxDist = d; bestIdx = i; }
-            }
-          }
-          if (bestIdx >= 0) state.nucleons.splice(bestIdx, 1);
-          curN--;
-        }
-
-        // Add protons
-        while (curP < targetZ) {
-          const id = state.nextId++;
-          const angle = id * 2.39996;
-          const dist = Math.max(r * 1.1, r * 1.2 * Math.sqrt(state.nucleons.length + 1));
-          state.nucleons.push({
-            id,
-            type: 'p',
-            x: dist * Math.cos(angle),
-            y: dist * Math.sin(angle),
-            vx: 0,
-            vy: 0,
-            zLayer: Math.sin(id * 2.39996),
-            phase: (id * 1.73) % (Math.PI * 2),
-            flash: 0.4
-          });
-          curP++;
-        }
-
-        // Add neutrons
-        while (curN < targetN) {
-          const id = state.nextId++;
-          const angle = id * 2.39996;
-          const dist = Math.max(r * 1.1, r * 1.2 * Math.sqrt(state.nucleons.length + 1));
-          state.nucleons.push({
-            id,
-            type: 'n',
-            x: dist * Math.cos(angle),
-            y: dist * Math.sin(angle),
-            vx: 0,
-            vy: 0,
-            zLayer: Math.sin(id * 2.39996),
-            phase: (id * 1.73) % (Math.PI * 2),
-            flash: 0.4
-          });
-          curN++;
-        }
-
-        relaxCluster(22);
+        state.nucleons = result;
+        state.clusterRadius = sceneRadius(target);
+        state.settle = state.isPlaying && !prefersReducedMotion ? 1 : 0;
       }
 
-      // Soft-sphere relaxation so nucleons pack cleanly without heavy overlap
-      function relaxCluster(steps) {
-        const list = state.nucleons;
-        const count = list.length;
-        if (count === 0) return;
-
-        const r = getNucleonRadius(count);
-        const minDist = r * 1.9;
-        const minDistSq = minDist * minDist;
-
-        for (let s = 0; s < steps; s++) {
-          // Central attraction
-          for (let i = 0; i < count; i++) {
-            const a = list[i];
-            a.x *= 0.94;
-            a.y *= 0.94;
-          }
-
-          // Pairwise repulsion
-          for (let i = 0; i < count; i++) {
-            const a = list[i];
-            for (let j = i + 1; j < count; j++) {
-              const b = list[j];
-              let dx = b.x - a.x;
-              let dy = b.y - a.y;
-              let d2 = dx * dx + dy * dy;
-
-              if (d2 < minDistSq) {
-                if (d2 < 0.0001) {
-                  dx = 0.05 * Math.cos(i + j);
-                  dy = 0.05 * Math.sin(i + j);
-                  d2 = dx * dx + dy * dy;
-                }
-                const d = Math.sqrt(d2);
-                const push = (minDist - d) * 0.42 / d;
-                const px = dx * push;
-                const py = dy * push;
-                a.x -= px;
-                a.y -= py;
-                b.x += px;
-                b.y += py;
-              }
-            }
-          }
-        }
+      function stepPhysics(dt) {
+        state.settle = Math.max(0, (state.settle || 0) - dt * 2.8);
+        for (const p of state.nucleons) p.flash = Math.max(0, p.flash - dt);
       }
 
-      function stepPhysics(dt, timeSec) {
-        const list = state.nucleons;
-        const count = list.length;
-        const r = getNucleonRadius(count);
-        const minDist = r * 1.9;
-        const minDistSq = minDist * minDist;
-
-        for (let i = 0; i < count; i++) {
-          const a = list[i];
-          if (a.flash > 0) a.flash = Math.max(0, a.flash - dt * 0.9);
-
-          if (!state.isPlaying) continue;
-
-          // Pull toward center + gentle quantum oscillation
-          const jitterAmp = Math.min(1.6, r * 0.14);
-          const jx = Math.sin(timeSec * 4.2 + a.phase) * jitterAmp * 0.05;
-          const jy = Math.cos(timeSec * 3.7 + a.phase * 1.3) * jitterAmp * 0.05;
-
-          a.vx = (a.vx - a.x * 0.09 + jx) * 0.78;
-          a.vy = (a.vy - a.y * 0.09 + jy) * 0.78;
-        }
-
-        if (state.isPlaying) {
-          for (let i = 0; i < count; i++) {
-            const a = list[i];
-            for (let j = i + 1; j < count; j++) {
-              const b = list[j];
-              let dx = b.x - a.x;
-              let dy = b.y - a.y;
-              let d2 = dx * dx + dy * dy;
-              if (d2 < minDistSq) {
-                if (d2 < 0.0001) {
-                  dx = 0.05;
-                  dy = 0.02;
-                  d2 = dx * dx + dy * dy;
-                }
-                const d = Math.sqrt(d2);
-                const push = (minDist - d) * 0.36 / d;
-                const px = dx * push;
-                const py = dy * push;
-                a.x -= px;
-                a.y -= py;
-                b.x += px;
-                b.y += py;
-              }
-            }
-          }
-
-          for (let i = 0; i < count; i++) {
-            list[i].x += list[i].vx;
-            list[i].y += list[i].vy;
-          }
-        }
-
-        // Update flying decay particle
-        if (state.decayParticle) {
-          const dp = state.decayParticle;
-          dp.progress += dt / dp.duration;
-          if (dp.progress >= 1) {
-            state.decayParticle = null;
-          }
-        }
-      }
-
-      // Draw a shaded sphere nucleon
-      function drawNucleon(ctx, cx, cy, r, type, zLayer, flash) {
-        const shade = 0.92 + 0.08 * zLayer;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-
-        const grad = ctx.createRadialGradient(
-          cx - r * 0.3, cy - r * 0.3, r * 0.12,
-          cx, cy, r
-        );
-
-        if (type === 'p') {
-          grad.addColorStop(0, '#f87171');
-          grad.addColorStop(0.55, shade > 0.94 ? '#c93336' : '#b91c1c');
-          grad.addColorStop(1, '#7f1d1d');
-          ctx.fillStyle = grad;
-          ctx.fill();
-          ctx.lineWidth = Math.max(0.6, r * 0.08);
-          ctx.strokeStyle = 'rgba(127, 29, 29, 0.7)';
-          ctx.stroke();
-
-          if (r >= 7.5) {
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.lineWidth = Math.max(1.2, r * 0.16);
-            ctx.lineCap = 'round';
-            const s = r * 0.34;
-            ctx.beginPath();
-            ctx.moveTo(cx - s, cy);
-            ctx.lineTo(cx + s, cy);
-            ctx.moveTo(cx, cy - s);
-            ctx.lineTo(cx, cy + s);
-            ctx.stroke();
-          }
-        } else {
-          grad.addColorStop(0, '#94a3b8');
-          grad.addColorStop(0.55, shade > 0.94 ? '#475569' : '#334155');
-          grad.addColorStop(1, '#1e293b');
-          ctx.fillStyle = grad;
-          ctx.fill();
-          ctx.lineWidth = Math.max(0.6, r * 0.08);
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-          ctx.stroke();
-        }
-
-        if (flash > 0) {
-          ctx.beginPath();
-          ctx.arc(cx, cy, r * (1.2 + (1 - flash) * 0.7), 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(245, 158, 11, ${flash * 0.9})`;
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-        }
-        ctx.restore();
+      function drawNucleon(ctx, sx, sy, r, type, sz, highlightU) {
+        paintNucleon(ctx, { sx, sy, r, isProton: type === 'p', sz, highlightU });
       }
 
       function renderNucleus() {
@@ -1398,9 +1173,8 @@
         // Subtle nuclear glow backdrop (no electron shells!)
         const centerX = w / 2;
         const centerY = h / 2;
-        const A = state.z + state.n;
-        const r = getNucleonRadius(A);
-        const approxClusterR = r * 1.2 * Math.sqrt(Math.max(1, A));
+        const approxClusterR = Math.min(w, h) * 0.32;
+        const r = approxClusterR / state.clusterRadius;
 
         const bgGlow = ctx.createRadialGradient(
           centerX, centerY, Math.max(6, approxClusterR * 0.2),
@@ -1411,11 +1185,16 @@
         ctx.fillStyle = bgGlow;
         ctx.fillRect(0, 0, w, h);
 
-        // Sort by zLayer for clean 2.5D cluster depth
-        const sorted = state.nucleons.slice().sort((a, b) => a.zLayer - b.zLayer);
-        for (let i = 0; i < sorted.length; i++) {
-          const nuc = sorted[i];
-          drawNucleon(ctx, centerX + nuc.x, centerY + nuc.y, r, nuc.type, nuc.zLayer, nuc.flash);
+        const list = state.nucleons.map(p => {
+          const f = state.settle || 0;
+          return p.start && f ? {
+            ...p, x: p.x + (p.start.x - p.x) * f, y: p.y + (p.start.y - p.y) * f,
+            z: p.z + (p.start.z - p.z) * f,
+          } : p;
+        });
+        const active = state.highlightIds;
+        for (const p of projectNucleus(list, { x: centerX, y: centerY, scale: r })) {
+          paintNucleon(ctx, { ...p, highlightU: Math.max(p.flash, active?.has(p.id) ? 1 : 0) });
         }
 
         // Render ejected decay particle if animating
@@ -1423,8 +1202,8 @@
           const dp = state.decayParticle;
           const ease = 1 - Math.pow(1 - dp.progress, 2);
           const maxTravel = Math.min(w, h) * 0.44;
-          const px = centerX + dp.startX + dp.dirX * maxTravel * ease;
-          const py = centerY + dp.startY + dp.dirY * maxTravel * ease;
+          const px = centerX + dp.startX * r * (1 - ease) + dp.dirX * maxTravel * ease;
+          const py = centerY + dp.startY * r * (1 - ease) + dp.dirY * maxTravel * ease;
           const alpha = dp.progress < 0.8 ? 1 : (1 - dp.progress) / 0.2;
 
           ctx.save();
@@ -1433,7 +1212,7 @@
           // Trajectory line
           ctx.beginPath();
           ctx.setLineDash([4, 4]);
-          ctx.moveTo(centerX + dp.startX, centerY + dp.startY);
+          ctx.moveTo(centerX + dp.startX * r, centerY + dp.startY * r);
           ctx.lineTo(px, py);
           ctx.strokeStyle =
             dp.kind === 'alpha' ? '#c93336' :
@@ -1444,11 +1223,9 @@
 
           if (dp.kind === 'alpha') {
             const ar = Math.max(5.5, Math.min(10, r * 0.92));
-            const off = ar * 0.82;
-            drawNucleon(ctx, px - off, py - off * 0.4, ar, 'p', 0.4, 0);
-            drawNucleon(ctx, px + off, py + off * 0.4, ar, 'p', 0.5, 0);
-            drawNucleon(ctx, px + off * 0.4, py - off, ar, 'n', 0.2, 0);
-            drawNucleon(ctx, px - off * 0.4, py + off, ar, 'n', 0.6, 0);
+            for (const p of projectNucleus(dp.cluster, { x: px, y: py, scale: ar })) {
+              paintNucleon(ctx, p);
+            }
 
             fillScriptText(
               ctx,
@@ -2006,6 +1783,7 @@
         statusPill.innerHTML = cls.pillText;
         rationaleText.innerHTML = cls.rationale;
 
+        nucleusCanvas.setAttribute('aria-label', `${el[1]}-${a} nucleus, ${z} protons and ${n} neutrons`);
         decayBtn.disabled = !cls.decay;
         decayBtn.innerHTML = cls.btnText;
 
@@ -2014,7 +1792,7 @@
           reactionLabel.innerHTML = `Decay Triggered (${state.lastDecay.typeLabel})`;
           reactionEq.innerHTML = state.lastDecay.equation;
         } else if (cls.decay) {
-          reactionLabel.textContent = 'Predicted Decay Pathway';
+          reactionLabel.textContent = 'Illustrated Decay Pathway';
           if (cls.decay === 'beta-') {
             reactionEq.innerHTML = `${formatNuclide(z, n)} → ${formatNuclide(z + 1, n - 1)} + β<sup>−</sup> (e<sup>−</sup>)`;
           } else if (cls.decay === 'beta+') {
@@ -2079,11 +1857,12 @@
       function setNuclide(newZ, newN, isPresetJump) {
         const clampedZ = Math.max(1, Math.min(92, Math.round(newZ)));
         const clampedN = Math.max(0, Math.min(146, Math.round(newN)));
-        if (clampedZ === state.z && clampedN === state.n) return;
+        if (!isPresetJump && clampedZ === state.z && clampedN === state.n) return;
 
         state.z = clampedZ;
         state.n = clampedN;
         state.decayParticle = null;
+        state.highlightIds = null;
 
         if (isPresetJump) {
           rebuildNucleusCluster(clampedZ, clampedN);
@@ -2100,151 +1879,37 @@
         const cls = classifyNuclide(fromZ, fromN);
         if (!cls.decay) return;
 
-        let toZ = fromZ;
-        let toN = fromN;
-        let equation = '';
-        let typeLabel = '';
-        const list = state.nucleons;
-
-        // Choose rim angle for clean outward ejection
-        const angle = -Math.PI / 5 + (Math.random() - 0.5) * 0.6;
-        const dirX = Math.cos(angle);
-        const dirY = Math.sin(angle);
-
-        if (cls.decay === 'beta-') {
-          toZ = fromZ + 1;
-          toN = fromN - 1;
-          typeLabel = 'Beta-Minus (β<sup>−</sup>)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β<sup>−</sup> (e<sup>−</sup>)`;
-
-          // Convert one outer neutron into a proton
-          let targetIdx = -1;
-          let bestScore = -Infinity;
-          for (let i = 0; i < list.length; i++) {
-            if (list[i].type === 'n') {
-              const score = list[i].x * dirX + list[i].y * dirY;
-              if (score > bestScore) { bestScore = score; targetIdx = i; }
-            }
-          }
-          if (targetIdx >= 0) {
-            list[targetIdx].type = 'p';
-            list[targetIdx].flash = 1.0;
-            if (!prefersReducedMotion && state.isPlaying) {
-              state.decayParticle = {
-                kind: 'beta-',
-                startX: list[targetIdx].x,
-                startY: list[targetIdx].y,
-                dirX,
-                dirY,
-                progress: 0,
-                duration: 0.72
-              };
-            }
-          }
-        } else if (cls.decay === 'beta+') {
-          toZ = fromZ - 1;
-          toN = fromN + 1;
-          typeLabel = 'Beta-Plus (β<sup>+</sup>)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + β<sup>+</sup> (e<sup>+</sup>)`;
-
-          // Convert one outer proton into a neutron
-          let targetIdx = -1;
-          let bestScore = -Infinity;
-          for (let i = 0; i < list.length; i++) {
-            if (list[i].type === 'p') {
-              const score = list[i].x * dirX + list[i].y * dirY;
-              if (score > bestScore) { bestScore = score; targetIdx = i; }
-            }
-          }
-          if (targetIdx >= 0) {
-            list[targetIdx].type = 'n';
-            list[targetIdx].flash = 1.0;
-            if (!prefersReducedMotion && state.isPlaying) {
-              state.decayParticle = {
-                kind: 'beta+',
-                startX: list[targetIdx].x,
-                startY: list[targetIdx].y,
-                dirX,
-                dirY,
-                progress: 0,
-                duration: 0.72
-              };
-            }
-          }
-        } else if (cls.decay === 'n-emit' || cls.decay === 'p-emit') {
-          const isNeutron = cls.decay === 'n-emit';
-          toZ = isNeutron ? fromZ : fromZ - 1;
-          toN = isNeutron ? fromN - 1 : fromN;
-          typeLabel = isNeutron ? 'Neutron Emission (n<sup>0</sup>)' : 'Proton Emission (p<sup>+</sup>)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + ${isNeutron ? 'n<sup>0</sup>' : 'p<sup>+</sup>'}`;
-
-          const kind = isNeutron ? 'n' : 'p';
-          let bestIdx = -1;
-          let bestScore = -Infinity;
-          for (let i = 0; i < list.length; i++) {
-            if (list[i].type === kind) {
-              const score = list[i].x * dirX + list[i].y * dirY;
-              if (score > bestScore) { bestScore = score; bestIdx = i; }
-            }
-          }
-          if (bestIdx >= 0) {
-            const startX = list[bestIdx].x;
-            const startY = list[bestIdx].y;
-            list.splice(bestIdx, 1);
-            if (!prefersReducedMotion && state.isPlaying) {
-              state.decayParticle = {
-                kind: cls.decay,
-                startX,
-                startY,
-                dirX,
-                dirY,
-                progress: 0,
-                duration: 0.78
-              };
-            }
-            relaxCluster(18);
-          }
-        } else if (cls.decay === 'alpha') {
-          toZ = fromZ - 2;
-          toN = fromN - 2;
-          typeLabel = 'Alpha (α)';
-          equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + α (${nuclideInlineHTML(4, 2, 'He')})`;
-
-          // Remove 2 outer protons and 2 outer neutrons along ejection direction
-          let startX = 0;
-          let startY = 0;
-          let removed = 0;
-          for (const kind of ['p', 'p', 'n', 'n']) {
-            let bestIdx = -1;
-            let bestScore = -Infinity;
-            for (let i = 0; i < list.length; i++) {
-              if (list[i].type === kind) {
-                const score = list[i].x * dirX + list[i].y * dirY;
-                if (score > bestScore) { bestScore = score; bestIdx = i; }
-              }
-            }
-            if (bestIdx >= 0) {
-              startX += list[bestIdx].x;
-              startY += list[bestIdx].y;
-              list.splice(bestIdx, 1);
-              removed++;
-            }
-          }
-
-          if (removed > 0 && !prefersReducedMotion && state.isPlaying) {
-            state.decayParticle = {
-              kind: 'alpha',
-              startX: startX / removed,
-              startY: startY / removed,
-              dirX,
-              dirY,
-              progress: 0,
-              duration: 0.85
-            };
-          }
-          relaxCluster(18);
+        const mode = { alpha: 'alpha', 'beta-': 'betaMinus', 'beta+': 'betaPlus' }[cls.decay];
+        const parent = state.nucleons;
+        const isProton = cls.decay === 'p-emit';
+        const transition = mode ? prepareDecay(parent, mode) : null;
+        const single = !mode && [...parent].reverse().find(p => p.isProton === isProton);
+        if (!transition && !single) return;
+        const ids = transition?.ids ?? new Set([single.id]);
+        const affected = parent.filter(p => ids.has(p.id));
+        const daughter = transition?.daughter ?? parent.filter(p => !ids.has(p.id));
+        const toZ = daughter.filter(p => p.isProton).length;
+        const toN = daughter.length - toZ;
+        const labels = {
+          alpha: ['Alpha (α)', `α (${nuclideInlineHTML(4, 2, 'He')})`],
+          'beta-': ['Beta-Minus (β<sup>−</sup>)', 'β<sup>−</sup> (e<sup>−</sup>)'],
+          'beta+': ['Beta-Plus (β<sup>+</sup>)', 'β<sup>+</sup> (e<sup>+</sup>)'],
+          'n-emit': ['Neutron emission', 'n<sup>0</sup>'],
+          'p-emit': ['Proton emission', 'p<sup>+</sup>'],
+        };
+        const [typeLabel, emitted] = labels[cls.decay];
+        const equation = `${formatNuclide(fromZ, fromN)} → ${formatNuclide(toZ, toN)} + ${emitted}`;
+        state.nucleons = daughter.map(p => ({ ...p, start: null, flash: ids.has(p.id) ? 1 : 0 }));
+        state.settle = 0;
+        state.highlightIds = null;
+        if (!prefersReducedMotion && state.isPlaying) {
+          state.decayParticle = {
+            kind: cls.decay, cluster: transition?.cluster,
+            startX: affected.reduce((sum, p) => sum + p.x, 0) / affected.length,
+            startY: affected.reduce((sum, p) => sum + p.y, 0) / affected.length,
+            dirX: 1, dirY: 0, progress: 0, duration: 0.85,
+          };
         }
-
         state.z = toZ;
         state.n = toN;
         state.lastDecay = { fromZ, fromN, toZ, toN, typeLabel, equation };
@@ -2377,7 +2042,6 @@
           cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
-        relaxCluster(18);
       }
 
       if (typeof ResizeObserver !== 'undefined') {
@@ -2396,7 +2060,7 @@
         const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
 
-        stepPhysics(dt, ts / 1000);
+        stepPhysics(state.isPlaying ? dt : 0);
         renderNucleus();
         renderChart();
 

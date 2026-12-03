@@ -3,6 +3,7 @@
  * for the "Elements and Compounds" 9-lesson unit.
  */
 
+import { createNucleus, nucleusSvg, sceneRadius } from './nucleus-toolkit.js';
 import { initSimSlot } from './sim-slot.js';
 import { LESSONS, PUBLISHED_LESSONS } from './lessons.js';
 import LESSON_ACTIVITY_IDS from './lesson-activity-ids.js';
@@ -3248,28 +3249,8 @@ export function initAtomSeaBuilder(container, lessonId, totalActivities) {
   }
 
   function renderNucleons(cx, cy) {
-    const nucleons = [];
-    const maxCount = Math.max(protons, neutrons);
-    for (let i = 0; i < maxCount; i += 1) {
-      if (i < protons) nucleons.push('p');
-      if (i < neutrons) nucleons.push('n');
-    }
-    return nucleons
-      .map((kind, idx) => {
-        const angle = idx * 2.39996;
-        const dist = idx === 0 ? 0 : Math.min(24, 5.8 * Math.sqrt(idx));
-        const x = cx + dist * Math.cos(angle);
-        const y = cy + dist * Math.sin(angle);
-        if (kind === 'p') {
-          return `
-            <g>
-              <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.8" fill="#DC2626" stroke="#FFFFFF" stroke-width="1.2" />
-              <text x="${x.toFixed(1)}" y="${(y + 0.4).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#FFFFFF" font-size="8.2" font-weight="700">+</text>
-            </g>`;
-        }
-        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.8" fill="#64748B" stroke="#FFFFFF" stroke-width="1.2" />`;
-      })
-      .join('');
+    const model = createNucleus(protons, neutrons);
+    return nucleusSvg(model, { x: cx, y: cy, scale: Math.min(8, 31 / sceneRadius(model)) });
   }
 
   function buildAttractionTargets(count) {

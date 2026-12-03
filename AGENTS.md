@@ -98,3 +98,44 @@ Install the committed dependencies with `bun install --frozen-lockfile` (Bun 1.4
 1. `bun run lint` (TypeScript check)
 2. `bun run build` (Vite multi-page production build)
 3. `bun run test` (Chromium smoke tests against the production output and the raw files served by GitHub Pages)
+
+### Shared nucleus figures and simulations
+
+Use `elements-and-compounds/assets/nucleus-toolkit.js` for scenes that depict individual protons and neutrons. The geometry uses a reproducible schematic arrangement. Whole-nucleus dots in a decay-population graph and charge-only symbols in an electron-shell diagram serve different purposes.
+
+A slide can use this figure with the existing nucleus styles and the `./assets/nucleus-diagrams.js` module.
+
+```html
+<div class="nucleus-reaction">
+  <figure class="nucleus-model" data-protons="2" data-neutrons="2">
+    <figcaption>Helium-4 · 2 protons and 2 neutrons</figcaption>
+  </figure>
+</div>
+<script type="module" src="./assets/nucleus-diagrams.js"></script>
+```
+
+Use a reaction group with marked parent (`data-highlight="alpha"`, `"neutron"` or `"proton"`) followed by the daughter, and by the emitted helium-4 figure for alpha. The adapter derives those particles from the parent. For a simulation hosted under `sims/`, use the relative module import or the generated `NucleusToolkit` global for a single-file simulation.
+
+```js
+import { createNucleus, prepareDecay, projectNucleus, paintNucleon, sceneRadius }
+  from '../assets/nucleus-toolkit.js';
+
+const parent = createNucleus(92, 146);
+const transition = prepareDecay(parent, 'alpha');
+const scale = 80 / sceneRadius(parent);
+
+function drawFrame(ctx, released) {
+  const model = released ? transition.daughter : parent;
+  for (const particle of projectNucleus(model, { x: 126, y: 100, scale })) {
+    const highlightU = !released && transition.ids.has(particle.id) ? 1 : 0;
+    paintNucleon(ctx, { ...particle, highlightU });
+  }
+  if (released) {
+    for (const particle of projectNucleus(transition.cluster, { x: 240, y: 100, scale })) {
+      paintNucleon(ctx, particle);
+    }
+  }
+}
+```
+
+Run `npm run generate:nucleus-toolkit` after editing the shared source. For a new single-file simulation, add the generator’s marker pair and include the filename in `scripts/embed-nucleus-toolkit.js`. The build checks generated blocks. Keep named isotope decay paths grounded in evaluated isotope data such as NNDC NuDat. The toolkit models the selected transition and does not infer it from stability-band position.
