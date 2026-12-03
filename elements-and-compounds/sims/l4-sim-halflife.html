@@ -501,13 +501,6 @@ sub { bottom: -0.22em; }
   min-width: 0;
 }
 
-.switch-formula {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
 .switch-track {
   width: 38px;
   height: 22px;
@@ -544,6 +537,11 @@ sub { bottom: -0.22em; }
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.checkpoint-section[hidden],
+.legend-item[hidden] {
+  display: none;
 }
 
 .checkpoint-prompt {
@@ -692,14 +690,14 @@ sub { bottom: -0.22em; }
 <div class="app">
 <header class="sim-header">
 <h1 class="sim-title">Half-Life &amp; Random Decay Curve Simulator</h1>
-<p class="sim-subtitle">100 unstable parent nuclei: unpredictable individually, predictable ½ decay each half-life</p>
+<p class="sim-subtitle">Compare individual random decays with the expected pattern for a sample.</p>
 </header>
 <main class="sim-grid">
-  <!-- LEFT / TOP ZONE (65%): 10x10 Nuclei Grid + Live Line Graph -->
+  <!-- Nuclei grid and live graph -->
   <section class="card stage-card" aria-label="Radioactive decay visual stage">
     <div class="nuclei-pane">
       <div class="pane-header">
-        <h2 class="pane-title">10×10 Sample</h2>
+        <h2 class="pane-title" id="sampleTitle">Sample of 100</h2>
         <div class="legend" aria-label="Nucleus legend">
           <span class="legend-item"><span class="swatch-parent" aria-hidden="true"></span>Parent</span>
           <span class="legend-item"><span class="swatch-daughter" aria-hidden="true"></span>Daughter</span>
@@ -707,11 +705,11 @@ sub { bottom: -0.22em; }
       </div>
 
       <div class="grid-wrap">
-        <svg id="nucleiSvg" viewBox="0 0 250 250" role="img" aria-label="10 by 10 grid of 100 nuclei: 100 parent nuclei remaining and 0 daughter nuclei formed"></svg>
+        <svg id="nucleiSvg" viewBox="0 0 250 250" role="img" aria-label="100 parent nuclei remaining and 0 daughter nuclei formed"></svg>
       </div>
 
       <p id="nucleusNote" class="pedagogical-note" aria-live="polite">
-        <strong>Random rule:</strong> You cannot predict when any single nucleus decays—yet half the remaining sample decays each half-life.
+        <strong>Random rule:</strong> Each surviving parent has a 50% chance of decaying during the next half-life.
       </p>
     </div>
 
@@ -720,7 +718,7 @@ sub { bottom: -0.22em; }
         <h2 class="pane-title">Remaining Nuclei vs. Half-Lives</h2>
         <div class="legend" aria-label="Graph legend">
           <span class="legend-item"><span class="swatch-line-sample" aria-hidden="true"></span>Random sample</span>
-          <span class="legend-item" id="idealLegendItem" hidden><span class="swatch-line-ideal" aria-hidden="true"></span>Ideal 100·(½)<sup>t</sup></span>
+          <span class="legend-item" id="idealLegendItem" hidden><span class="swatch-line-ideal" aria-hidden="true"></span>Expected curve</span>
         </div>
       </div>
 
@@ -758,6 +756,12 @@ sub { bottom: -0.22em; }
 
     <!-- Simulation Controls -->
     <div class="controls-block">
+      <div class="control-label">Starting sample</div>
+      <div class="preset-group" role="group" aria-label="Starting sample size">
+        <button type="button" class="btn btn-preset" data-sample-size="8" aria-pressed="false">8 nuclei</button>
+        <button type="button" class="btn btn-preset" data-sample-size="100" aria-pressed="true">100 nuclei</button>
+        <button type="button" class="btn btn-preset" data-sample-size="256" aria-pressed="false">256 nuclei</button>
+      </div>
       <div class="control-label">
         <span>Half-Life Duration Preset</span>
         <span class="control-label-unit" id="activePresetLabel">5 s / half-life</span>
@@ -777,13 +781,12 @@ sub { bottom: -0.22em; }
           <span id="playPauseText">Play</span>
         </button>
         <button type="button" id="stepBtn" class="btn btn-secondary">+1 Half-Life</button>
-        <button type="button" id="resetBtn" class="btn btn-secondary">Reset 100</button>
+        <button type="button" id="resetBtn" class="btn btn-secondary">Reset trial</button>
       </div>
 
       <button type="button" id="idealToggleBtn" class="switch-btn" role="switch" aria-checked="false">
         <span class="switch-label-group">
-          <span>Overlay Ideal Curve</span>
-          <span class="switch-formula">100·2<sup>−t</sup></span>
+          <span>Overlay Expected Curve</span>
         </span>
         <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
       </button>
@@ -817,7 +820,8 @@ sub { bottom: -0.22em; }
 (function () {
 'use strict';
 
-const TOTAL_NUCLEI = 100;
+const embedded = window.self !== window.top;
+let sampleSize = embedded ? 8 : 100;
 const ACTIVITY_ID = 'l4-sim-halflife';
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -838,7 +842,7 @@ const activePresetLabel = document.getElementById('activePresetLabel');
 const milestoneTicker = document.getElementById('milestoneTicker');
 const idealLegendItem = document.getElementById('idealLegendItem');
 
-const presetButtons = Array.from(document.querySelectorAll('.btn-preset'));
+const presetButtons = Array.from(document.querySelectorAll('[data-halflife]'));
 const playPauseBtn = document.getElementById('playPauseBtn');
 const playIcon = document.getElementById('playIcon');
 const playPauseText = document.getElementById('playPauseText');
@@ -847,6 +851,9 @@ const resetBtn = document.getElementById('resetBtn');
 const idealToggleBtn = document.getElementById('idealToggleBtn');
 
 const checkpointForm = document.getElementById('checkpointForm');
+const checkpointSection = checkpointForm.closest('.checkpoint-section');
+const sampleButtons = document.querySelectorAll('[data-sample-size]');
+const sampleTitle = document.getElementById('sampleTitle');
 const checkpointInput = document.getElementById('checkpointInput');
 const checkpointFeedback = document.getElementById('checkpointFeedback');
 
@@ -856,7 +863,7 @@ let isPlaying = false;
 let showIdealCurve = false;
 let elapsedHalfLives = 0;
 let elapsedSeconds = 0;
-let parentCount = TOTAL_NUCLEI;
+let parentCount = sampleSize;
 let selectedNucleusIdx = null;
 let lastFrameTime = null;
 let rafId = null;
@@ -870,7 +877,7 @@ let milestones = [];
 let svgNodes = [];
 let flashLayer = null;
 
-// Initialize SVG 10x10 Grid once
+// Rebuild the grid when the sample size changes.
 function initNucleiSvg() {
 const NS = 'http://www.w3.org/2000/svg';
 nucleiSvg.innerHTML = '';
@@ -880,10 +887,13 @@ flashLayer = document.createElementNS(NS, 'g');
 nucleiSvg.appendChild(cellsLayer);
 nucleiSvg.appendChild(flashLayer);
 
+const columns = sampleSize === 8 ? 4 : Math.ceil(Math.sqrt(sampleSize));
+const rows = Math.ceil(sampleSize / columns);
+nucleiSvg.setAttribute('viewBox', `0 0 ${columns * 24 + 10} ${rows * 24 + 10}`);
 svgNodes = [];
-for (let i = 0; i < TOTAL_NUCLEI; i++) {
-const row = Math.floor(i / 10);
-const col = i % 10;
+for (let i = 0; i < sampleSize; i++) {
+const row = Math.floor(i / columns);
+const col = i % columns;
 const cx = 17 + col * 24;
 const cy = 17 + row * 24;
 
@@ -932,19 +942,19 @@ svgNodes.push({ g, selectRing, outer, core, cx, cy });
 }
 }
 
-// Generate 100 independent exponential decay times in units of half-lives
+// Generate independent exponential decay times in units of half-lives.
 function resetSimulation() {
 stopPlayback();
 elapsedHalfLives = 0;
 elapsedSeconds = 0;
-parentCount = TOTAL_NUCLEI;
+parentCount = sampleSize;
 nextDecayIdx = 0;
 nextMilestone = 1;
 selectedNucleusIdx = null;
 if (flashLayer) flashLayer.innerHTML = '';
 
 nuclei = [];
-for (let i = 0; i < TOTAL_NUCLEI; i++) {
+for (let i = 0; i < sampleSize; i++) {
 // Exact memoryless exponential distribution: S(t) = 2^(-t)
 const u = Math.random();
 const decayAt = -Math.log(1 - u) / Math.LN2;
@@ -960,13 +970,13 @@ sortedDecays = nuclei
 .map((n) => ({ idx: n.idx, decayAt: n.decayAt }))
 .sort((a, b) => a.decayAt - b.decayAt);
 
-historyPoints = [{ t: 0, n: TOTAL_NUCLEI }];
-milestones = [{ t: 0, n: TOTAL_NUCLEI }];
+historyPoints = [{ t: 0, n: sampleSize }];
+milestones = [{ t: 0, n: sampleSize }];
 
 updateNucleiVisuals();
 updateReadouts();
 updatePedagogicalNote(
-'<strong>Random rule:</strong> You cannot predict when any single nucleus decays—yet half the remaining sample decays each half-life.'
+'<strong>Random rule:</strong> Each surviving parent has a 50% chance of decaying during the next half-life.'
 );
 updatePlayButtonState();
 drawChart();
@@ -1027,7 +1037,7 @@ stopPlayback();
 }
 
 function updateNucleiVisuals() {
-for (let i = 0; i < TOTAL_NUCLEI; i++) {
+for (let i = 0; i < sampleSize; i++) {
 const nuc = nuclei[i];
 const node = svgNodes[i];
 const isSelected = selectedNucleusIdx === i;
@@ -1052,10 +1062,10 @@ node.g.setAttribute('aria-label', `Nucleus ${nuc.id}, unstable parent`);
 }
 }
 
-const daughterCount = TOTAL_NUCLEI - parentCount;
+const daughterCount = sampleSize - parentCount;
 nucleiSvg.setAttribute(
 'aria-label',
-`10 by 10 grid of 100 nuclei: ${parentCount} parent nuclei remaining and ${daughterCount} daughter nuclei formed`
+`${parentCount} parent nuclei remaining and ${daughterCount} daughter nuclei formed`
 );
 }
 
@@ -1079,14 +1089,18 @@ function updatePedagogicalNote(html) {
 nucleusNote.innerHTML = html;
 }
 
+function formatPercentage(count) {
+return `${Number((100 * count / sampleSize).toFixed(1))}%`;
+}
+
 function updateReadouts() {
-const daughterCount = TOTAL_NUCLEI - parentCount;
+const daughterCount = sampleSize - parentCount;
 readoutHalfLives.textContent = elapsedHalfLives.toFixed(2);
 readoutSeconds.textContent = `${elapsedSeconds.toFixed(1)} s`;
 readoutParent.textContent = String(parentCount);
-readoutParentPct.textContent = `${parentCount}%`;
+readoutParentPct.textContent = formatPercentage(parentCount);
 readoutDaughter.textContent = String(daughterCount);
-readoutDaughterPct.textContent = `${daughterCount}%`;
+readoutDaughterPct.textContent = formatPercentage(daughterCount);
 
 if (milestones.length > 1) {
 const summary = milestones
@@ -1107,7 +1121,7 @@ updatePedagogicalNote(
 }
 } else if (parentCount === 0) {
 updatePedagogicalNote(
-'<strong>All 100 nuclei decayed:</strong> Click <strong>Reset 100</strong> to test a fresh random trial and compare curves.'
+'<strong>All parents decayed:</strong> Click <strong>Reset trial</strong> to test a fresh random trial and compare curves.'
 );
 }
 }
@@ -1207,14 +1221,14 @@ const plotH = Math.max(40, height - padTop - padBottom);
 
 const xMax = Math.max(5, Math.ceil(elapsedHalfLives + 0.15));
 const xToPx = (t) => padLeft + (t / xMax) * plotW;
-const yToPx = (n) => padTop + (1 - n / TOTAL_NUCLEI) * plotH;
+const yToPx = (n) => padTop + (1 - n / sampleSize) * plotH;
 
 // Subtle plot surface
 ctx.fillStyle = '#ffffff';
 ctx.fillRect(padLeft, padTop, plotW, plotH);
 
-// Horizontal gridlines (0, 25, 50, 75, 100)
-const yTicks = [0, 25, 50, 75, 100];
+// Horizontal gridlines at quarters of the starting count.
+const yTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => fraction * sampleSize);
 ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
 ctx.textAlign = 'right';
 ctx.textBaseline = 'middle';
@@ -1233,7 +1247,7 @@ ctx.fillText(String(yVal), padLeft - 6, y);
 }
 
 // Subtle 12.5% reference hairline
-const y125 = Math.round(yToPx(12.5)) + 0.5;
+const y125 = Math.round(yToPx(sampleSize / 8)) + 0.5;
 ctx.save();
 ctx.strokeStyle = '#cbd5e1';
 ctx.setLineDash([3, 3]);
@@ -1305,14 +1319,14 @@ ctx.stroke();
 ctx.restore();
 }
 
-// Ideal Theoretical Curve Overlay: N(t) = 100 * 2^(-t)
+// Ideal Theoretical Curve Overlay: N(t) = sampleSize * 2^(-t)
 if (showIdealCurve) {
 ctx.save();
 ctx.beginPath();
 const steps = 120;
 for (let s = 0; s <= steps; s++) {
 const t = (s / steps) * xMax;
-const yVal = TOTAL_NUCLEI * Math.pow(0.5, t);
+const yVal = sampleSize * Math.pow(0.5, t);
 const px = xToPx(t);
 const py = yToPx(yVal);
 if (s === 0) ctx.moveTo(px, py);
@@ -1329,7 +1343,7 @@ ctx.font = '600 10px "IBM Plex Mono", ui-monospace, monospace';
 ctx.textAlign = 'left';
 ctx.textBaseline = 'bottom';
 for (let k = 1; k <= Math.min(4, xMax); k++) {
-const idealN = TOTAL_NUCLEI * Math.pow(0.5, k);
+const idealN = sampleSize * Math.pow(0.5, k);
 const px = xToPx(k);
 const py = yToPx(idealN);
 
@@ -1520,9 +1534,23 @@ ro.observe(chartWrap);
 window.addEventListener('resize', drawChart);
 }
 
-// Initialize Simulation
+function selectSample(size) {
+sampleSize = size;
+sampleTitle.textContent = `Sample of ${size}`;
+sampleButtons.forEach((button) => {
+button.setAttribute('aria-pressed', String(Number(button.dataset.sampleSize) === size));
+});
+checkpointSection.hidden = embedded || size !== 100;
+checkpointInput.value = '';
+setFeedback('info', 'Halve 100 three times (or run 3 half-lives) and enter your count.');
 initNucleiSvg();
 resetSimulation();
+}
+
+sampleButtons.forEach((button) => {
+button.addEventListener('click', () => selectSample(Number(button.dataset.sampleSize)));
+});
+selectSample(sampleSize);
 })();
 </script>
 </body>

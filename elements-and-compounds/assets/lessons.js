@@ -96,10 +96,11 @@ export const LESSONS = [
     href: './lesson-5b.html',
     planHref: './lesson-5b-plan.html',
     worksheetHref: './lesson-5b-worksheet.html',
-    summary: 'Use repeated halving, graphs and a simulation to explain how a sample changes even though individual decays are unpredictable.',
+    summary: 'Compare random decay trials, read half-life graphs and use activity in becquerels to connect decay rates to the number of parents remaining.',
     successCriteria: [
-      'I can use a graph and repeated halving to estimate how many parent nuclei remain.',
-      'I can explain why a large sample is more predictable than an individual nucleus.',
+      "I can explain how random decays produce a predictable pattern in a large sample.",
+      "I can use a table or graph to find a half-life and predict the fraction of parent nuclei remaining.",
+      "I can explain why a sample’s activity falls as its radioactive parent nuclei decay.",
     ],
   },
   {

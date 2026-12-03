@@ -534,7 +534,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   // Half-life follows Lesson 5. The teacher still controls the reveal.
   await page.clock.install();
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5b.html#slide-3');
+  await page.goto(unit + 'lesson-5b.html#slide-4');
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt, [data-sim-complete-toggle]')).toHaveCount(0);
 
@@ -543,7 +543,23 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(halfLifeSlide.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   await expect(halfLifeSlide.locator('[data-sim-expand]')).toBeVisible();
   await expect(halfLifeSlide.locator('[data-sim-reset]')).toBeVisible();
-  await expect(halfLifeSlide.frameLocator('iframe').locator('body')).toBeVisible();
+  const halfLifeSim = halfLifeSlide.frameLocator('iframe');
+  await expect(halfLifeSim.locator('#readoutParent')).toHaveText('8');
+  await expect(halfLifeSim.locator('#checkpointForm')).toBeHidden();
+  await halfLifeSim.getByRole('button', { name: '+1 Half-Life', exact: true }).click();
+  await expect(halfLifeSim.locator('#readoutHalfLives')).toHaveText('1.00');
+  const smallParents = Number(await halfLifeSim.locator('#readoutParent').textContent());
+  await expect(halfLifeSim.locator('#readoutDaughter')).toHaveText(String(8 - smallParents));
+  await halfLifeSim.getByRole('button', { name: '256 nuclei', exact: true }).click();
+  await expect(halfLifeSim.locator('#readoutParent')).toHaveText('256');
+  await expect(halfLifeSim.locator('#nucleiSvg .nucleus-group')).toHaveCount(256);
+  await halfLifeSim.getByRole('switch', { name: 'Overlay Expected Curve' }).click();
+  await expect(halfLifeSim.getByText('Expected curve', { exact: true })).toBeVisible();
+  await halfLifeSim.getByRole('button', { name: '+1 Half-Life', exact: true }).click();
+  const largeParents = Number(await halfLifeSim.locator('#readoutParent').textContent());
+  await expect(halfLifeSim.locator('#readoutDaughter')).toHaveText(String(256 - largeParents));
+  await halfLifeSim.getByRole('button', { name: 'Reset trial', exact: true }).click();
+  await expect(halfLifeSim.locator('#readoutParent')).toHaveText('256');
 
   const halfLifeAnswer = halfLifeSlide.locator('.reveal-answer-box[data-reveal-step]');
   await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
