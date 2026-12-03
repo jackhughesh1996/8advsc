@@ -165,3 +165,62 @@ body.is-slideshow-mode:not(.is-scroll-mode)
     gap: .4rem;
   }
 }
+
+body.is-slideshow-mode .l4-radiation-lesson .slide-centered-body {
+  gap: .65rem;
+}
+
+.l4-radiation-grid,
+.l4-unit-rows {
+  display: grid;
+  gap: .65rem;
+}
+
+body.is-slideshow-mode .slide .l4-radiation-grid .slide-panel,
+body.is-slideshow-mode .slide .l4-unit-rows .slide-panel {
+  padding: clamp(10px, 1.2vw, 20px);
+}
+
+.l4-radiation-grid .slide-panel h3,
+.l4-unit-row h3,
+.l4-radiation-grid .slide-panel p,
+.l4-unit-row p {
+  margin: 0;
+}
+
+.l4-radiation-grid .reveal-answer-box {
+  margin-top: .5rem;
+  padding: .5rem .7rem;
+}
+
+.l4-radiation-diagram {
+  display: block;
+  width: min(100%, 160px);
+  max-height: 100px;
+}
+
+.l4-radiation-grid .l4-radiation-diagram {
+  margin: .4rem auto;
+  width: min(100%, 200px);
+}
+
+body.is-slideshow-mode .slide .l4-unit-row {
+  display: grid;
+  grid-template-columns: clamp(60px, 10vw, 150px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.45rem, 1.4vw, 1.2rem);
+}
+
+.l4-unit-row .l4-radiation-diagram {
+  max-height: clamp(48px, 9vh, 86px);
+}
+
+.l4-radiation-note {
+  margin: 0;
+}
+
+@media (min-width: 950px) {
+  .l4-radiation-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
