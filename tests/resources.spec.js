@@ -58,7 +58,7 @@ test('published corrections load without requesting teacher authentication', { t
   const teacherRequests = [];
   await page.route("https://**", route => route.abort());
   page.on('request', (request) => {
-    if (/firebase-(?:store|auth)/.test(request.url())) teacherRequests.push(request.url());
+    if (/firebase-(?:store|auth)|teacher-editor/.test(request.url())) teacherRequests.push(request.url());
   });
   await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, route => route.fulfill({
     contentType: 'text/javascript',
@@ -68,6 +68,8 @@ test('published corrections load without requesting teacher authentication', { t
   }));
   await page.goto(unit + 'what-is-an-element.html');
   await expect(page.locator('.slide.is-active h1')).toHaveText('Published classroom correction');
+  await expect(page.locator('#proj-edit-toggle')).toBeVisible();
+  await expect(page.locator('#slide-edit-toolbar')).toHaveCount(0);
   expect(teacherRequests).toEqual([]);
 });
 
@@ -135,4 +137,66 @@ test('teacher changes can be saved, read and reset through the editor storage in
   await expect(page.locator('#edit-status-text')).toHaveText('Saved to live website');
   await page.reload();
   await expect(title).toHaveText('What is an Element?');
+});
+
+test('cached corrections are sanitized and remain usable when public reads fail', { tag: '@core' }, async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, route => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem('elements_compounds_slide_overrides_v1:what-is-an-element', JSON.stringify({
+      'title-success-criteria:what-is-an-element': '<strong>Cached correction</strong><script>throw new Error("unsafe")</script><img src=x onerror="throw new Error(1)">',
+    }));
+  });
+  await page.goto(unit + 'what-is-an-element.html');
+  const title = page.locator('.slide.is-active h1');
+  await expect(title).toHaveText('Cached correction');
+  await expect(title.locator('strong')).toHaveText('Cached correction');
+  await expect(title.locator('script, img')).toHaveCount(0);
+});
+
+test('teacher editing waits for published hydration and rejected saves preserve the working copy', { tag: '@core' }, async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `export async function readPublishedOverrides() {
+      await new Promise(resolve => { window.releasePublishedRead = resolve; });
+      return { 'title-success-criteria:what-is-an-element': 'Existing published correction' };
+    }`,
+  }));
+  await page.route(/\/firebase-store(?:-[\w-]+)?\.js$/, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `export default {
+      auth: { currentUser: { uid: 'teacher', emailVerified: true }, async authStateReady() {} },
+      onAuthStateChanged() {}, db: {}, doc: (_, ...path) => path.join('/'),
+      async getDoc() { return { exists: () => true }; },
+      async setDoc(_, data) {
+        if (!window.allowTestSave) throw new Error('permission-denied');
+        sessionStorage.setItem('published-test-blocks', JSON.stringify(data.blocks));
+      },
+      serverTimestamp() {}
+    };`,
+  }));
+  await page.goto(unit + 'what-is-an-element.html');
+  await page.waitForFunction(() => typeof window.releasePublishedRead === 'function');
+  const title = page.locator('.slide.is-active h1');
+  const edit = page.locator('#proj-edit-toggle');
+  await edit.click();
+  await expect(edit).toBeDisabled();
+  await expect(title).not.toHaveAttribute('contenteditable', 'true');
+  await page.evaluate(() => window.releasePublishedRead());
+  await expect(title).toHaveAttribute('contenteditable', 'true');
+  await expect(title).toHaveText('Existing published correction');
+  await title.fill('Unsaved correction');
+  const save = page.locator('#edit-save-btn');
+  await save.click();
+  await expect(page.locator('#edit-status-text')).toContainText('Save failed');
+  await expect(title).toHaveText('Unsaved correction');
+  await expect(save).toBeEnabled();
+  const cached = await page.evaluate(() => JSON.parse(localStorage.getItem('elements_compounds_slide_overrides_v1:what-is-an-element')));
+  expect(cached['title-success-criteria:what-is-an-element']).toBe('Existing published correction');
+  await page.evaluate(() => { window.allowTestSave = true; });
+  await save.click();
+  await expect(page.locator('#edit-status-text')).toHaveText('Saved to live website');
+  const published = await page.evaluate(() => JSON.parse(sessionStorage.getItem('published-test-blocks')));
+  expect(published['title-success-criteria:what-is-an-element']).toBe('Unsaved correction');
 });
