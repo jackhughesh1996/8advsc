@@ -1,3 +1,4 @@
+import { LESSONS } from './elements-and-compounds/assets/lessons.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,29 +32,14 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, 'index.html'),
         unitHub: path.resolve(__dirname, 'elements-and-compounds/index.html'),
-        lesson1: path.resolve(__dirname, 'elements-and-compounds/lesson-1.html'),
-        lesson1Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-1-plan.html'),
-        lesson2: path.resolve(__dirname, 'elements-and-compounds/lesson-2.html'),
-        lesson2Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-2-plan.html'),
-        lesson2Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-2-worksheet.html'),
-        lesson3: path.resolve(__dirname, 'elements-and-compounds/lesson-3.html'),
-        lesson3Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-3-plan.html'),
-        lesson3Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-3-worksheet.html'),
-        lesson4: path.resolve(__dirname, 'elements-and-compounds/lesson-4.html'),
-        lesson4Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-4-plan.html'),
-        lesson4Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-4-worksheet.html'),
-        lesson5: path.resolve(__dirname, 'elements-and-compounds/lesson-5.html'),
-        lesson5Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-5-plan.html'),
-        lesson5Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-5-worksheet.html'),
-        lesson6: path.resolve(__dirname, 'elements-and-compounds/lesson-6.html'),
-        lesson6Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-6-plan.html'),
-        lesson6Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-6-worksheet.html'),
-        lesson7: path.resolve(__dirname, 'elements-and-compounds/lesson-7.html'),
-        lesson8: path.resolve(__dirname, 'elements-and-compounds/lesson-8.html'),
-        lesson8Plan: path.resolve(__dirname, 'elements-and-compounds/lesson-8-plan.html'),
-        lesson8Worksheet: path.resolve(__dirname, 'elements-and-compounds/lesson-8-worksheet.html'),
-        lesson9: path.resolve(__dirname, 'elements-and-compounds/lesson-9.html'),
-        lesson10: path.resolve(__dirname, 'elements-and-compounds/lesson-10.html'),
+        ...Object.fromEntries(LESSONS.flatMap((lesson) =>
+          ['href', 'planHref', 'worksheetHref'].filter((key) => lesson[key]).map((key) =>
+            [lesson.id + '-' + key, path.resolve(simsDir, '..', lesson[key])]
+          )
+        )),
+        ...Object.fromEntries(fs.readdirSync(path.dirname(simsDir))
+          .filter((name) => /^lesson-\d+b?\.html$/.test(name))
+          .map((name) => ['legacy-' + name, path.resolve(simsDir, '..', name)])),
         lessonTemplate: path.resolve(__dirname, 'elements-and-compounds/lesson-template.html'),
         lessonTemplatePlan: path.resolve(__dirname, 'elements-and-compounds/lesson-template-plan.html'),
         ...simInputs,

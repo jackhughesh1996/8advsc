@@ -1,6 +1,6 @@
 # Repository Guide for AI Coding Agents
 
-This repository hosts a multi-page interactive classroom slideshow unit built with Vite and vanilla HTML/CSS/JavaScript under `elements-and-compounds/`. Whenever you generate or update lessons, always deliver a coordinated package: **interactive slideshow (`lesson-N.html`)**, **South Oakleigh College LEARN lesson plan (`lesson-N-plan.html`)**, and **printable double-sided A4 worksheet + teacher answer key (`lesson-N-worksheet.html`)** where requested.
+This repository hosts a multi-page interactive classroom slideshow unit built with Vite and vanilla HTML/CSS/JavaScript under `elements-and-compounds/`. Whenever you generate or update lessons, always deliver a coordinated package: **interactive slideshow (`topic-slug.html`)**, **South Oakleigh College LEARN lesson plan (`lesson-N-plan.html`)**, and **printable double-sided A4 worksheet + teacher answer key (`lesson-N-worksheet.html`)** where requested.
 
 ---
 
@@ -8,14 +8,14 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
 
 1. **Multi-Page Vite Setup (`vite.config.js`)**
    - `base: './'` is configured for relative asset loading.
-   - **Every new HTML page** (slideshows, lesson plans, and worksheets inside `elements-and-compounds/`) MUST be added to `build.rollupOptions.input` in `vite.config.js` so `npm run build` bundles it.
+   - Vite reads deck, plan and worksheet paths from the lesson registry. Use a permanent topic filename for each deck. Numbered deck URLs are compatibility redirects and must keep their historical destinations.
 2. **Unit Registry (`elements-and-compounds/assets/lessons.js`)**
    - Register every lesson in the `LESSONS` array with:
      - `id`: `'lesson-N'`
      - `number`: `N`
      - `status`: `'draft'` for authoring and teacher previews, or `'published'` when ready for students.
      - `title`: Lesson title
-     - `href`: `'./lesson-N.html'`
+     - `href`: `'./topic-slug.html'`
      - `planHref`: `'./lesson-N-plan.html'` (automatically adds a **Lesson Plan** link to the Unit Hub card and the slideshow presenter topbar)
      - `worksheetHref`: `'./lesson-N-worksheet.html'` (when a worksheet exists; automatically adds a **Worksheet** link to the Unit Hub card and presenter topbar)
      - `summary`: 1–2 sentence overview
@@ -29,7 +29,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
 
 ---
 
-## 2. Slideshow Page Contract (`elements-and-compounds/lesson-N.html`)
+## 2. Slideshow Page Contract (`elements-and-compounds/topic-slug.html`)
 
 - `<body>` must include `data-lesson-id="lesson-N"` and `class="is-slideshow-mode"`.
 - Topbar `.topbar-actions` should include `Periodic Table` (`data-open-periodic-table`), `Lesson Plan` (`href="./lesson-N-plan.html"`), `Worksheet` (if applicable), `Prev`, and `Next`.
@@ -47,7 +47,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
     2. **Remove all prompt-generation metadata** from every wired slide: delete `data-sim-goal`, `data-sim-controls`, `data-sim-constraints`, `data-sim-layout`, and any `<template data-sim-notes>` blocks. Keep only `data-activity="sim-slot"`, `data-activity-id`, `data-sim-src`, `data-sim-title`, and `data-sim-height`.
     3. **Remove placeholder / draft wording**: update `.slide-kicker` and `data-slide-title` from `"Simulation Slot ..."` or `"Pending Simulation ..."` to clean classroom labels (e.g., `Slide 03 · Interactive Simulation 1 of 4`), and ensure `.activity-prompt` instructs students how to use the simulation (never mentioning prompts or copy-pasting).
     4. Active mounted slots (`data-sim-src` populated) must never display any prompt text, prompt drawer, or `Inspect Prompt` button.
-- **Slide editor IDs**: For Lesson 5, Lesson 7, and new decks with teacher editing, set a permanent `data-content-id` on the body, a unique `data-slide-id` on each slide, and a unique `data-edit-id` within that slide on **leaf text elements only** (`<h1>`–`<h4>`, `<p>`, `<li>`, inline `<span>`, `<svg> <text>`, or single-block `.book-prompt-banner` / `.l6-callout` / `.l6-contrast-card` with no child block tags). NEVER place `data-edit-id` on `<ul>`/`<ol>`, `<table>`, `.reveal-answer-box`, `.definition-callout`, `.slide-panel`, `.l6-pt-trend`, `.l6-mistake-chip`, or any `<svg>` ancestor container—and always wrap prose inside `flex-direction: column` containers in `<p>`, `<li>`, or `<span>`. Only the marked blocks are editable on such decks. Preserve existing `data-legacy-edit-key` attributes when retaining their associated content. Older decks still use positional keys; capture their existing key-to-content mapping before reordering slides or editable blocks.
+- **Slide editor IDs**: For every deck, set a permanent `data-content-id` on the body, a unique `data-slide-id` on each slide, and a unique `data-edit-id` within that slide on **leaf text elements only** (`<h1>`–`<h4>`, `<p>`, `<li>`, inline `<span>`, `<svg> <text>`, or single-block `.book-prompt-banner` / `.l6-callout` / `.l6-contrast-card` with no child block tags). NEVER place `data-edit-id` on `<ul>`/`<ol>`, `<table>`, `.reveal-answer-box`, `.definition-callout`, `.slide-panel`, `.l6-pt-trend`, `.l6-mistake-chip`, or any `<svg>` ancestor container—and always wrap prose inside `flex-direction: column` containers in `<p>`, `<li>`, or `<span>`. Only the marked blocks are editable on such decks. Preserve existing `data-legacy-edit-key` attributes when retaining their associated content. Keep migrated legacy mappings with their original text. Keep permanent IDs when renumbering or moving content.
 - **Stacked Nuclide Notation (`A` over `Z`)**: Whenever writing nuclide notation (`ᴬ_Z X`) in slides, quizzes, lesson plans, or worksheets, NEVER place `<sup>A</sup><sub>Z</sub>X` side-by-side. Always use the shared `.nuclide` component from `styles.css` (`<span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span>`) so `A` stacks directly above `Z`, right-aligned next to `X`.
 
 ---
@@ -57,7 +57,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
 Every lesson plan must follow the exact **South Oakleigh College LEARN** single-page A4 format:
 
 1. **Non-Printing Top Toolbar** (`.ws-toolbar`):
-   - `Back to Lesson N` (`./lesson-N.html`), `Unit Hub` (`./index.html`), and `Print / Save A4 PDF` (`data-print-page`).
+   - `Back to Lesson N` (`./topic-slug.html`), `Unit Hub` (`./index.html`), and `Print / Save A4 PDF` (`data-print-page`).
 2. **A4 Sheet Header** (`.lp-sheet > .lp-header`):
    - Title: `Lesson N — [Unit or Lesson Name]`
    - Subtitle: `[Lesson Subtitle] · Slides 01–0M`
@@ -65,7 +65,7 @@ Every lesson plan must follow the exact **South Oakleigh College LEARN** single-
 3. **3-Column Bordered LEARN Table** (`.lp-table`):
    - **Column 1**: Single bold letter (`L`, `E`, `A`, `R`, `N`)
    - **Column 2**: Phase name (`Learning Clarity`, `Explain`, `Activities`, `Reflect`, `Next Steps`)
-   - **Column 3**: Structured teacher guidance strictly aligned to the actual slide numbers in `lesson-N.html`:
+   - **Column 3**: Structured teacher guidance strictly aligned to the actual slide numbers in `topic-slug.html`:
      - **`L` — Learning Clarity**:
        - `Learning Intention`: 1 clear sentence describing what students will learn.
        - `Success Criteria`: Bulleted `"I can ..."` statements matching the lesson's Slide 01 criteria.
@@ -77,7 +77,7 @@ Every lesson plan must follow the exact **South Oakleigh College LEARN** single-
        - Exit ticket / quick-check prompt citing the reflection/check slide and a conceptual "explain why" question.
      - **`N` — Next Steps**:
        - Brief preview linking to Lesson `N + 1` (or unit wrap-up/assessment).
-4. **Slide Alignment Rule**: Never invent or copy mismatched slide numbers. Always verify every `Slide 0X` reference in `lesson-N-plan.html` against the actual `<section class="slide">` order in `lesson-N.html`.
+4. **Slide Alignment Rule**: Never invent or copy mismatched slide numbers. Always verify every `Slide 0X` reference in `lesson-N-plan.html` against the actual `<section class="slide">` order in `topic-slug.html`.
 
 ---
 

@@ -2,14 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
-import { PUBLISHED_LESSONS } from '../elements-and-compounds/assets/lessons.js';
+import { LESSONS } from '../elements-and-compounds/assets/lessons.js';
 
 const unitDir = fileURLToPath(new URL('../elements-and-compounds/', import.meta.url));
 const simsDir = path.join(unitDir, 'sims');
 const output = path.join(unitDir, 'assets/lesson-activity-ids.js');
-const deckPaths = new Map(PUBLISHED_LESSONS.map((lesson) => [
+const deckPaths = new Map(LESSONS.map((lesson) => [
   lesson.id, path.resolve(unitDir, lesson.href),
 ]));
+
+const publishedIds = new Set(LESSONS.filter((lesson) => lesson.status === 'published').map((lesson) => lesson.id));
 
 function publishedActivityIds() {
   return Object.fromEntries(Array.from(deckPaths, ([lessonId, source]) => {
@@ -26,7 +28,8 @@ function publishedActivityIds() {
         if (attrs['data-activity'] === 'sim-slot') {
           const src = attrs['data-sim-src'];
           const simPath = src && path.resolve(path.dirname(source), src);
-          if (!simPath || path.dirname(simPath) !== simsDir || !simPath.endsWith('.html') || !fs.existsSync(simPath)) {
+          const requiresFile = Boolean(src) || publishedIds.has(lessonId);
+          if (requiresFile && (!simPath || path.dirname(simPath) !== simsDir || !simPath.endsWith('.html') || !fs.existsSync(simPath))) {
             throw new Error(`${path.basename(source)}: simulation ${id} must link to a built HTML file in sims/`);
           }
         }
@@ -37,13 +40,10 @@ function publishedActivityIds() {
 
     visit(doc);
     return [lessonId, [...ids]];
-  }));
+  }).filter(([lessonId]) => publishedIds.has(lessonId)));
 }
 
-const ALL_LESSON_DECKS = fs.readdirSync(unitDir)
-  .filter((name) => /^lesson-\d+\.html$/.test(name))
-  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-  .map((name) => path.join(unitDir, name));
+const ALL_LESSON_DECKS = [...deckPaths.values()];
 
 const NON_LEAF_EDIT_TAGS = new Set(['ul', 'ol', 'table', 'tbody', 'thead', 'tr', 'svg', 'iframe', 'section']);
 const NON_LEAF_DESCENDANT_TAGS = new Set(['svg', 'iframe', 'ul', 'ol', 'table', 'p', 'div', 'button', 'input', 'select', 'textarea']);

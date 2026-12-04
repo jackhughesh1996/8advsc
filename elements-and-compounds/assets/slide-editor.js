@@ -5,33 +5,11 @@
  * keeping students strictly read-only.
  */
 
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut,
-  onAuthStateChanged,
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  deleteDoc,
-  serverTimestamp,
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
-
 const AUTHORIZED_TEACHER_EMAIL = 'jackhughes.h@gmail.com';
 const OVERRIDE_CACHE_PREFIX = 'elements_compounds_slide_overrides_v1:';
 const MAX_BLOCK_HTML_LENGTH = 8000;
 const MAX_SVG_CAPTION_LENGTH = 300;
 const MAX_OVERRIDE_BLOCKS = 150;
-
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
 
 export const OperationType = {
   CREATE: 'create',
@@ -42,7 +20,7 @@ export const OperationType = {
   WRITE: 'write',
 };
 
-function handleFirestoreError(error, operationType, path) {
+function handleFirestoreError(auth, error, operationType, path) {
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -512,6 +490,7 @@ function writeLocalOverrideCache(lessonId, overrideBlocks, keepEmpty) {
 
 export function initSlideEditor({
   lessonId,
+  store,
   contentId,
   legacyContentId,
   workspace,
@@ -526,6 +505,7 @@ export function initSlideEditor({
 }) {
   if (!lessonId || !workspace || !topBar || !slides || slides.length === 0) return null;
 
+  const { auth, db, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, doc, getDoc, setDoc, deleteDoc, serverTimestamp } = store;
   const storageId = contentId || lessonId;
   const { blocks, svgCaptions, legacyKeys } = contentId
     ? indexStableOverrides(slides)
@@ -809,7 +789,7 @@ export function initSlideEditor({
     } catch (error) {
       // Surface structured Firestore diagnostics in console without crashing student playback
       try {
-        handleFirestoreError(error, OperationType.GET, docPath);
+        handleFirestoreError(auth, error, OperationType.GET, docPath);
       } catch {
         // Already logged cleanly by handleFirestoreError
       }
@@ -1168,7 +1148,7 @@ export function initSlideEditor({
       isSaving = false;
       updateToolbarControls();
       setStatus('Save failed — check teacher sign-in or network', 'error');
-      handleFirestoreError(error, OperationType.WRITE, docPath);
+      handleFirestoreError(auth, error, OperationType.WRITE, docPath);
       return false;
     }
   }

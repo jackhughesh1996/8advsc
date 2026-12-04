@@ -7533,3 +7533,13 @@ body.is-slideshow-mode .l4-emission-panel h3 {
   }
   .lesson-plan-page .lp-school-logo { max-height: 12mm; }
 }
+
+@media print {
+  .compact-print-plan .lp-sheet { padding: 0; gap: 6px; }
+  .compact-print-plan .lp-col-letter { width: 25px; }
+  .compact-print-plan .lp-col-phase { width: 90px; }
+  .compact-print-plan .lp-table td { padding: 5px 8px; }
+  .compact-print-plan .lp-col-content { font-size: 10pt; line-height: 1.28; }
+  .compact-print-plan .lp-list { gap: 2px; }
+  .compact-print-plan .lp-school-logo { max-height: 52px; }
+}

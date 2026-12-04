@@ -20,7 +20,7 @@ test('Lesson 8 is published with 12 slides as a teacher-led deck and aligned cla
   const compassDownload = await download;
   expect(compassDownload.suggestedFilename()).toBe('lesson-8-compass.html');
   const compassHtml = await readFile(await compassDownload.path(), 'utf8');
-  expect(compassHtml).toContain('https://jackhughesh1996.github.io/8advsc/elements-and-compounds/lesson-8.html');
+  expect(compassHtml).toContain('https://jackhughesh1996.github.io/8advsc/elements-and-compounds/chemical-bonding.html');
 
   await card.getByRole('link', { name: 'Open Lesson 8' }).click();
   await expect(page.locator('.slide')).toHaveCount(12);
@@ -36,7 +36,7 @@ test('Lesson 8 is published with 12 slides as a teacher-led deck and aligned cla
 });
 
 test('Slide 02 renders full 118-element Periodic Table with zone filters, metalloid boundary, and EN readout', { tag: '@core' }, async ({ page }) => {
-  await page.goto(unit + 'lesson-8.html#slide-2');
+  await page.goto(unit + 'chemical-bonding.html#slide-2');
   const grid = page.locator('[data-slide-id="recap-bridge"] [data-pt-grid]');
   await expect(grid.locator('.l6-pt-tile')).toHaveCount(118);
   await expect(grid.locator('[data-pt-z="14"]')).toHaveClass(/zone-metalloid/);
@@ -61,7 +61,7 @@ test('Slide 02 renders full 118-element Periodic Table with zone filters, metall
 });
 
 test('Slides 04–06 mount interactive bonding simulations for projector demonstration without completion counters', { tag: '@core' }, async ({ page }) => {
-  await page.goto(unit + 'lesson-8.html#slide-4');
+  await page.goto(unit + 'chemical-bonding.html#slide-4');
   const ionicSlot = page.locator('[data-activity-id="l6-sim-ionic-transfer"]');
   await expect(ionicSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   await expect(ionicSlot.locator('[data-sim-complete-toggle]')).toHaveCount(0);
@@ -98,7 +98,7 @@ test('Slides 04–06 mount interactive bonding simulations for projector demonst
 
 test('Slides 03 and 08–12 keep answers hidden until teacher reveal and distinguish molecules from lattice ratios', { tag: '@core' }, async ({ page }) => {
   // Slide 03: Bond predictor prompts
-  await page.goto(unit + 'lesson-8.html#slide-3');
+  await page.goto(unit + 'chemical-bonding.html#slide-3');
   const s3Reveals = page.locator('[data-slide-id="predict-bonding"] [data-reveal-step]');
   await expect(s3Reveals).toHaveCount(5);
   await expect(s3Reveals.first()).toHaveClass(/is-reveal-hidden/);
@@ -108,7 +108,7 @@ test('Slides 03 and 08–12 keep answers hidden until teacher reveal and disting
 
   // Slide 08: Conductivity observations visible immediately; particle explanations & highlights revealed sequentially
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-8.html#slide-8');
+  await page.goto(unit + 'chemical-bonding.html#slide-8');
   const s8 = page.locator('[data-slide-id="conductivity-check"]');
   await expect(s8).toContainText('Conducts');
   await expect(s8).toContainText('Does NOT conduct');
@@ -124,7 +124,7 @@ test('Slides 03 and 08–12 keep answers hidden until teacher reveal and disting
 
   // Slide 09: Molecule counts vs. lattice simplest ion ratios
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-8.html#slide-9');
+  await page.goto(unit + 'chemical-bonding.html#slide-9');
   const s9 = page.locator('[data-slide-id="reading-formulas"]');
   await expect(s9).toContainText('exact atoms inside one separate molecule');
   await expect(s9).toContainText('simplest whole-number ratio of ions');
@@ -139,7 +139,7 @@ test('Slides 03 and 08–12 keep answers hidden until teacher reveal and disting
 
   // Slide 10: Modelled (MgCl2), Guided Together (Li2O), Fresh on Paper (Al2O3)
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-8.html#slide-10');
+  await page.goto(unit + 'chemical-bonding.html#slide-10');
   const s10 = page.locator('[data-slide-id="ionic-formulas"]');
   await expect(s10).toContainText('1. Teacher Models');
   await expect(s10).toContainText('2. Complete Together');
@@ -157,14 +157,14 @@ test('Slides 03 and 08–12 keep answers hidden until teacher reveal and disting
 
   // Slide 11 & Slide 12: Mistake diagnosis and synthesis reveals
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-8.html#slide-11');
+  await page.goto(unit + 'chemical-bonding.html#slide-11');
   const s11First = page.locator('[data-slide-id="formula-mistakes"] .reveal-answer-box[data-reveal-step]').first();
   await expect(s11First).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowDown');
   await expect(s11First).toContainText('NaCl');
 
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-8.html#slide-12');
+  await page.goto(unit + 'chemical-bonding.html#slide-12');
   const s12Reveals = page.locator('[data-slide-id="synthesis-exit"] .reveal-answer-box[data-reveal-step]');
   await expect(s12Reveals).toHaveCount(3);
   await expect(s12Reveals.first()).toHaveClass(/is-reveal-hidden/);

@@ -5,7 +5,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 1,
     title: 'What is an Element?',
-    href: './lesson-1.html',
+    href: './what-is-an-element.html',
     planHref: './lesson-1-plan.html',
     summary:
       'Define elements, compounds, and mixtures, interpret chemical subscripts and particle diagrams (single atoms, molecules, lattices), and explore the first 20 elements.',
@@ -22,7 +22,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 2,
     title: 'Inside the Atom & Fundamental Forces',
-    href: './lesson-2.html',
+    href: './inside-the-atom.html',
     planHref: './lesson-2-plan.html',
     worksheetHref: './lesson-2-worksheet.html',
     summary:
@@ -40,7 +40,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 3,
     title: 'Where Elements Come From & Why Abundances Vary',
-    href: './lesson-3.html',
+    href: './origins-of-elements.html',
     planHref: './lesson-3-plan.html',
     worksheetHref: './lesson-3-worksheet.html',
     summary:
@@ -57,7 +57,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 4,
     title: 'Radiation: Alpha, Beta & Gamma Decay',
-    href: './lesson-4.html',
+    href: './decay-radiation-health.html',
     planHref: './lesson-4-plan.html',
     worksheetHref: './lesson-4-worksheet.html',
     summary:
@@ -75,7 +75,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 5,
     title: 'Nuclear Fission, Fusion & the Curve of Binding Energy',
-    href: './lesson-5.html',
+    href: './fission-fusion-binding.html',
     planHref: './lesson-5-plan.html',
     worksheetHref: './lesson-5-worksheet.html',
     summary:
@@ -93,7 +93,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 6,
     title: 'Half-life and random decay',
-    href: './lesson-6.html',
+    href: './half-life-random-decay.html',
     planHref: './lesson-6-plan.html',
     worksheetHref: './lesson-6-worksheet.html',
     summary:
@@ -111,7 +111,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 7,
     title: 'Trends in the Periodic Table',
-    href: './lesson-7.html',
+    href: './periodic-trends.html',
     summary:
       'Link Groups and Periods to valence electrons and shells, and explain periodic trends in mass, radius, electronegativity, and electron gain or loss.',
     successCriteria: [
@@ -126,7 +126,7 @@ export const LESSONS = [
     projectionDeck: true,
     number: 8,
     title: 'Chemical Bonding & Basic Formulas',
-    href: './lesson-8.html',
+    href: './chemical-bonding.html',
     planHref: './lesson-8-plan.html',
     worksheetHref: './lesson-8-worksheet.html',
     summary:
@@ -142,7 +142,7 @@ export const LESSONS = [
     status: 'draft',
     number: 9,
     title: 'Macro-Scale Properties of Metals & Non-Metals',
-    href: './lesson-9.html',
+    href: './metal-properties.html',
     summary:
       'Explain conductivity, lustre, malleability, brittleness, and melting points using atomic structure, trends, and bonding models.',
     successCriteria: [
@@ -155,7 +155,7 @@ export const LESSONS = [
     status: 'draft',
     number: 10,
     title: 'Elements, Compounds, Mixtures & Chemical Reactions',
-    href: './lesson-10.html',
+    href: './chemical-reactions.html',
     summary:
       'Classify particle diagrams as elements, compounds, or mixtures, investigate Copper Sulfate reactions, and run Hydrogen and Oxygen gas tests.',
     successCriteria: [
