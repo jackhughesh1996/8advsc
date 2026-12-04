@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
 });
 
-test('Lesson 5 draft preview renders 12 slides, 3 mounted sims, LEARN plan, and worksheet key toggle', { tag: '@core' }, async ({ page }) => {
+test('Lesson 5 draft preview renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and worksheet key toggle', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -15,58 +15,54 @@ test('Lesson 5 draft preview renders 12 slides, 3 mounted sims, LEARN plan, and 
   await expect(card.getByRole('link', { name: 'Preview Lesson 5' })).toHaveAttribute('href', './lesson-5.html');
 
   await card.getByRole('link', { name: 'Preview Lesson 5' }).click();
-  await expect(page.locator('.slide')).toHaveCount(12);
+  await expect(page.locator('.slide')).toHaveCount(11);
+  await expect(page.locator('[data-activity-id="l5-sim-binding-curve"]')).toHaveCount(0);
   await expect(page.locator('.slide.is-active')).toContainText('Lesson 05 of 10');
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-5-plan.html');
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-5-worksheet.html');
 
-  // Slide 05: Mounted Simulation 1 (Binding Energy & Mass Defect Explorer)
+  // Slide 06: Mounted Simulation 1 (Fusion Ignition & Electrostatic Barrier Explorer)
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-5');
-  const slot1 = page.locator('[data-activity-id="l5-sim-binding-curve"]');
+  await page.goto(unit + 'lesson-5.html#slide-6');
+  const slot1 = page.locator('[data-activity-id="l5-sim-fusion-barrier"]');
   await expect(slot1.locator('.sim-status-tag')).toHaveText('Teacher Simulation');
-  await expect(slot1.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-binding-curve.html');
-  await expect(slot1.locator('#sim-prompt-l5-sim-binding-curve')).toHaveCount(0);
+  await expect(slot1.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-fusion-barrier.html');
+  await expect(slot1.locator('#sim-prompt-l5-sim-fusion-barrier')).toHaveCount(0);
   const sim1Frame = slot1.frameLocator('iframe.sim-slot-iframe');
-  await expect(sim1Frame.locator('#reaction-eq')).toContainText('He-4');
-  await expect(sim1Frame.locator('.app')).not.toContainText(/^\s*Code\b/m);
+  await expect(sim1Frame.locator('#tempReadout')).toHaveText('15 million °C');
+  await expect(sim1Frame.locator('.equation-pill .nuclide')).toHaveCount(4);
+  const fusionNuclideStacked = await sim1Frame.locator('.equation-pill .nuclide .az').first().evaluate((az) => {
+    const m = az.querySelector('.mass').getBoundingClientRect();
+    const a = az.querySelector('.atomic').getBoundingClientRect();
+    return m.bottom <= a.top + 2 && Math.abs(m.right - a.right) <= 4;
+  });
+  expect(fusionNuclideStacked).toBe(true);
+  expect(await sim1Frame.locator('body').evaluate(() => typeof window.NucleusToolkit === 'object')).toBe(true);
   const sim1Overflow = await sim1Frame.locator('html').evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(sim1Overflow).toBeLessThanOrEqual(2);
-  await sim1Frame.locator('#tab-check').click();
-  await sim1Frame.locator('.quiz-opt[data-q="q1"][data-choice="a"]').click();
-  await sim1Frame.locator('.quiz-opt[data-q="q2"][data-choice="a"]').click();
-  await sim1Frame.locator('#btn-log-result').click();
-  await expect(sim1Frame.locator('#log-status')).toContainText('Concept check passed');
+  await sim1Frame.locator('#tempSlider').fill('140');
+  await sim1Frame.locator('#tempSlider').dispatchEvent('input');
+  await expect(sim1Frame.locator('#tempReadout')).toHaveText('140 million °C');
+  await sim1Frame.locator('#btnLogResult').click();
+  await expect(sim1Frame.locator('#logFeedback')).toContainText('logged');
 
-  // Slide 07: Mounted Simulation 2 (Fusion Ignition & Electrostatic Barrier Explorer)
+  // Slide 08: Mounted Simulation 2 (U-235 Fission & Chain Reaction Controller)
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-7');
-  const slot2 = page.locator('[data-activity-id="l5-sim-fusion-barrier"]');
+  await page.goto(unit + 'lesson-5.html#slide-8');
+  const slot2 = page.locator('[data-activity-id="l5-sim-fission-chain"]');
   await expect(slot2.locator('.sim-status-tag')).toHaveText('Teacher Simulation');
-  await expect(slot2.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-fusion-barrier.html');
+  await expect(slot2.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-fission-chain.html');
   const sim2Frame = slot2.frameLocator('iframe.sim-slot-iframe');
-  await expect(sim2Frame.locator('#tempReadout')).toHaveText('15 million °C');
+  await expect(sim2Frame.locator('.fuel-note')).toContainText('reload');
+  await expect(sim2Frame.locator('.eq-badge .nuclide')).toHaveCount(5);
+  expect(await sim2Frame.locator('body').evaluate(() => typeof window.NucleusToolkit === 'object')).toBe(true);
   const sim2Overflow = await sim2Frame.locator('html').evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(sim2Overflow).toBeLessThanOrEqual(2);
-  await sim2Frame.locator('#tempSlider').fill('140');
-  await sim2Frame.locator('#tempSlider').dispatchEvent('input');
-  await expect(sim2Frame.locator('#tempReadout')).toHaveText('140 million °C');
-  await sim2Frame.locator('#btnLogResult').click();
-  await expect(sim2Frame.locator('#logFeedback')).toContainText('logged');
-
-  // Slide 09: Mounted Simulation 3 (U-235 Fission & Chain Reaction Controller)
-  await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-9');
-  const slot3 = page.locator('[data-activity-id="l5-sim-fission-chain"]');
-  await expect(slot3.locator('.sim-status-tag')).toHaveText('Teacher Simulation');
-  await expect(slot3.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-fission-chain.html');
-  const sim3Frame = slot3.frameLocator('iframe.sim-slot-iframe');
-  await expect(sim3Frame.locator('.fuel-note')).toContainText('reload');
-  const sim3Overflow = await sim3Frame.locator('html').evaluate((el) => el.scrollHeight - el.clientHeight);
-  expect(sim3Overflow).toBeLessThanOrEqual(2);
-  await sim3Frame.locator('#fireBtn').click();
-  await sim3Frame.locator('#logBtn').click();
-  await expect(sim3Frame.locator('#feedbackLine')).toContainText(/Logged|Critical/i);
+  await sim2Frame.locator('#fireBtn').click();
+  await sim2Frame.locator('#logBtn').click();
+  await expect(sim2Frame.locator('#feedbackLine')).toContainText(/Logged|Critical/i);
+  const legendGap = await sim2Frame.locator('body').evaluate(() => window.__fissionLegendBounds?.gap ?? -1);
+  expect(legendGap).toBeGreaterThanOrEqual(20);
 
   // Slide 02 shows 4-proton -> He-4 puzzle (4.0292 u vs 4.0015 u) rendered with the nucleus toolkit
   await page.goto('about:blank');
@@ -118,13 +114,13 @@ test('Lesson 5 draft preview renders 12 slides, 3 mounted sims, LEARN plan, and 
   await expect(page.locator('[data-bc-nuclide]')).toContainText('U-235');
   await expect(page.locator('[data-bc-energy]')).toContainText('7.59 MeV');
 
-  // Slide 06 keeps Deuterium closing bracket on the same line as 2/1 H, renders D-T reaction nuclei, and renders Fusion photo frame
+  // Slide 05 keeps Deuterium closing bracket on the same line as 2/1 H, renders D-T reaction nuclei, and renders Fusion photo frame
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-6');
-  const slide6 = page.locator('[data-slide-id="nuclear-fusion"]');
-  await expect(slide6.locator('.photo-frame-subject')).toHaveText('Sun Core or Tokamak Plasma');
-  await expect(slide6.locator('.l5-callout-reaction .nucleus-model svg')).toHaveCount(4);
-  const bracketAligned = await slide6.locator('.nuclide-group').first().evaluate((group) => {
+  await page.goto(unit + 'lesson-5.html#slide-5');
+  const slide5 = page.locator('[data-slide-id="nuclear-fusion"]');
+  await expect(slide5.locator('.photo-frame-subject')).toHaveText('Sun Core or Tokamak Plasma');
+  await expect(slide5.locator('.l5-callout-reaction .nucleus-model svg')).toHaveCount(4);
+  const bracketAligned = await slide5.locator('.nuclide-group').first().evaluate((group) => {
     const nuclide = group.querySelector('.nuclide');
     const closeText = group.lastChild;
     const nRect = nuclide.getBoundingClientRect();
@@ -135,17 +131,17 @@ test('Lesson 5 draft preview renders 12 slides, 3 mounted sims, LEARN plan, and 
   });
   expect(bracketAligned).toBe(true);
 
-  // Slide 08 renders U-235 fission reaction nuclei (with 3 neutrons) and reactor photo frame
+  // Slide 07 renders U-235 fission reaction nuclei (with 3 neutrons) and reactor photo frame
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-8');
-  const slide8 = page.locator('[data-slide-id="nuclear-fission"]');
-  await expect(slide8.locator('.photo-frame-subject')).toHaveText('Nuclear Fission Reactor Core');
-  await expect(slide8.locator('.l5-fission-reaction .nucleus-model svg')).toHaveCount(5);
-  await expect(slide8.locator('.l5-fission-reaction .nucleus-model').last().locator('[data-nucleon="n"]')).toHaveCount(3);
+  await page.goto(unit + 'lesson-5.html#slide-7');
+  const slide7 = page.locator('[data-slide-id="nuclear-fission"]');
+  await expect(slide7.locator('.photo-frame-subject')).toHaveText('Nuclear Fission Reactor Core');
+  await expect(slide7.locator('.l5-fission-reaction .nucleus-model svg')).toHaveCount(5);
+  await expect(slide7.locator('.l5-fission-reaction .nucleus-model').last().locator('[data-nucleon="n"]')).toHaveCount(3);
 
-  // Slide 11 & 12 reveals keep inline tags flowing inside paragraphs
+  // Slide 10 & 11 reveals keep inline tags flowing inside paragraphs
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5.html#slide-11');
+  await page.goto(unit + 'lesson-5.html#slide-10');
   const q1Ans = page.locator('[data-slide-id="concept-check"] .reveal-answer-box[data-reveal-step]').first();
   await expect(q1Ans).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowDown');
@@ -154,7 +150,7 @@ test('Lesson 5 draft preview renders 12 slides, 3 mounted sims, LEARN plan, and 
 
   // LEARN Plan alignment
   await page.goto(unit + 'lesson-5-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–11');
   await expect(page.locator('.lp-table')).toContainText('4.0292 u');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part C');

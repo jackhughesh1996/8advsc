@@ -17,7 +17,7 @@ const { outputFiles: [bundle] } = buildSync({
   write: false,
 });
 
-for (const name of ['l4-sim-stability.html', 'l4-sim-decay-explorer.html']) {
+for (const name of ['l4-sim-stability.html', 'l4-sim-decay-explorer.html', 'l5-sim-fusion-barrier.html', 'l5-sim-fission-chain.html']) {
   const file = new URL(`sims/${name}`, root);
   const old = readFileSync(file, 'utf8');
   if (!block.test(old)) throw new Error(`Missing toolkit markers in ${name}`);

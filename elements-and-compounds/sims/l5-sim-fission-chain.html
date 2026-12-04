@@ -86,13 +86,49 @@
     }
 
     .eq-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-variant-numeric: tabular-nums;
       color: var(--text-tray-muted);
       border-left: 2px solid var(--border-strong);
       padding: 1px 0 1px 9px;
       white-space: nowrap;
+    }
+
+    .nuclide {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .nuclide .az {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      font-size: 0.68em;
+      line-height: 1.02;
+      margin-right: 1.5px;
+      font-weight: 700;
+    }
+
+    .nuclide .mass {
+      color: var(--text-heading);
+    }
+
+    .nuclide .atomic {
+      color: var(--accent);
+    }
+
+    .nuclide .sym {
+      font-size: 1.04em;
+      font-weight: 700;
+      color: var(--text-heading);
     }
 
     /* Challenge Progress Pill */
@@ -634,7 +670,7 @@
     <header class="top-bar">
       <div class="title-group">
         <h1>Uranium-235 Fission &amp; Chain Reaction Controller</h1>
-        <span class="eq-badge" aria-label="Fission reaction equation">n + <sup>235</sup>U &rarr; <sup>141</sup>Ba + <sup>92</sup>Kr + 3n</span>
+        <span class="eq-badge" aria-label="Fission reaction equation"><span class="nuclide"><span class="az"><span class="mass">1</span><span class="atomic">0</span></span><span class="sym">n</span></span> <span>+</span> <span class="nuclide"><span class="az"><span class="mass">235</span><span class="atomic">92</span></span><span class="sym">U</span></span> <span>&rarr;</span> <span class="nuclide"><span class="az"><span class="mass">141</span><span class="atomic">56</span></span><span class="sym">Ba</span></span> <span>+</span> <span class="nuclide"><span class="az"><span class="mass">92</span><span class="atomic">36</span></span><span class="sym">Kr</span></span> <span>+ 3</span> <span class="nuclide"><span class="az"><span class="mass">1</span><span class="atomic">0</span></span><span class="sym">n</span></span></span>
       </div>
       <div id="challengePill" class="challenge-pill" role="status" aria-live="polite">
         <span id="challengeIcon" aria-hidden="true">◎</span>
@@ -767,6 +803,11 @@
     </main>
   </div>
 
+  <!-- BEGIN GENERATED NUCLEUS TOOLKIT -->
+  <script>
+var NucleusToolkit=(()=>{var N=Object.defineProperty;var W=Object.getOwnPropertyDescriptor;var q=Object.getOwnPropertyNames;var B=Object.prototype.hasOwnProperty;var O=(t,e)=>{for(var o in e)N(t,o,{get:e[o],enumerable:!0})},F=(t,e,o,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let l of q(e))!B.call(t,l)&&l!==o&&N(t,l,{get:()=>e[l],enumerable:!(s=W(e,l))||s.enumerable});return t};var L=t=>F(N({},"__esModule",{value:!0}),t);var V={};O(V,{createNucleus:()=>C,nucleusSvg:()=>Q,paintNucleon:()=>J,prepareDecay:()=>Y,projectNucleus:()=>T,sceneRadius:()=>G});var b=new Map,U=64;function X(t){let e=t>>>0;return function(){e|=0,e=e+1831565813|0;let o=Math.imul(e^e>>>15,1|e);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function C(t,e){if(![t,e].every(i=>Number.isSafeInteger(i)&&i>=0))throw new RangeError("Expected non-negative integer nucleon counts");let o=`${t}:${e}`;if(b.has(o))return b.get(o);let s=t+e,l=X(s*997+t*37),n=[];if(s===1)n.push({x:0,y:0,z:0});else if(s===2)n.push({x:-.36,y:-.1,z:0},{x:.36,y:.1,z:0});else if(s===4)n.push({x:-.34,y:-.33,z:.23},{x:.34,y:.33,z:.23},{x:.34,y:-.33,z:-.23},{x:-.34,y:.33,z:-.23});else if(s===3)n.push({x:-.45,y:-.25,z:.25}),n.push({x:.45,y:-.25,z:.35}),n.push({x:0,y:.46,z:.15});else{let i=0,c=0,y=[];for(;i<s;){let f=c===0?s<=16?2:1:Math.round(4*Math.PI*Math.pow(c*1.12,2)),r=Math.min(s-i,Math.max(1,f));y.push(r),i+=r,c++}let x=Math.max(1,y.length-1),P=Math.PI*(3-Math.sqrt(5));for(let f=0;f<y.length;f++){let r=y[f],$=y.length===1?.5:f===0&&r===1?0:f/x*.92+(s<=16?.1:.04);for(let p=0;p<r;p++){if(r===1&&f===0){n.push({x:0,y:0,z:0});continue}let g=r===1?0:1-2*(p+.5)/r,M=Math.sqrt(Math.max(0,1-g*g)),m=p*P+f*1.15,S=.04*(l()-.5),k=Math.min(.98,Math.max(.05,$+S));n.push({x:Math.cos(m)*M*k,y:g*k,z:Math.sin(m)*M*k})}}let w=s>120?6:12,u=1.65/Math.cbrt(s);for(let f=0;f<w;f++)for(let r=0;r<s;r++){let $=-n[r].x*.08,p=-n[r].y*.08,g=-n[r].z*.08;for(let m=0;m<s;m++){if(r===m)continue;let S=n[r].x-n[m].x,k=n[r].y-n[m].y,v=n[r].z-n[m].z,I=S*S+k*k+v*v;if(I>1e-5&&I<u*u){let j=Math.sqrt(I),E=(u-j)*.18;$+=S/j*E,p+=k/j*E,g+=v/j*E}}n[r].x+=$,n[r].y+=p,n[r].z+=g;let M=Math.hypot(n[r].x,n[r].y,n[r].z);M>.96&&(n[r].x=n[r].x/M*.96,n[r].y=n[r].y/M*.96,n[r].z=n[r].z/M*.96)}}let d=n.map((i,c)=>c);for(let i=s-1;i>0;i--){let c=Math.floor(l()*(i+1));[d[i],d[c]]=[d[c],d[i]]}let z=new Set(s===4&&t===2?[0,1]:d.slice(0,t)),a=s<=4?.42:1.28/Math.pow(s,.34),h=Object.freeze(n.map(({x:i,y:c,z:y},x)=>Object.freeze({id:x,x:i/a,y:c/a,z:y/a,isProton:z.has(x)})));return b.size>=U&&b.delete(b.keys().next().value),b.set(o,h),h}function G(t){return t.reduce((e,o)=>Math.max(e,Math.hypot(o.x,o.y,o.z)+1),1)}var R=(t,e)=>Math.hypot(t.x-e.x,t.y-e.y,t.z-e.z);function Y(t,e){let o=[],s,l=[...t].sort((a,h)=>h.z-a.z||a.id-h.id);if(e==="alpha"){let a=1/0,h=t.filter(u=>u.isProton),i=t.filter(u=>!u.isProton);if(h.length<2||i.length<2)throw new RangeError("Alpha decay requires 2p and 2n");let c=l.filter(u=>{let f=0;for(let r=0;r<12;r++){let $=r*Math.PI/6,p=u.x+Math.cos($),g=u.y+Math.sin($);l.some(M=>M.z>u.z&&Math.hypot(p-M.x,g-M.y)<1)||f++}return f>=4}),y=c.filter(u=>u.isProton),x=c.filter(u=>!u.isProton),P=y.length>=2?y:h,w=x.length>=2?x:i;for(let u of c.length?c:l){let f=g=>[...g].sort((M,m)=>R(M,u)-R(m,u)||M.id-m.id).slice(0,2),r=[...f(P),...f(w)],p=Math.max(...r.flatMap(g=>r.map(M=>R(g,M))))+.26*(l[0].z-u.z)-.13*u.x;p<a&&(a=p,o=r)}s="helium-4"}else if(e==="betaMinus"||e==="betaPlus"){let a=l.find(h=>h.isProton===(e==="betaPlus"));if(!a)throw new RangeError("No eligible nucleon for beta decay");o=[a],s=e==="betaMinus"?"electron":"positron"}else if(e==="gamma")s="photon";else throw new RangeError(`Unknown decay mode: ${e}`);let n=new Set(o.map(a=>a.id)),d=e==="alpha"?t.filter(a=>!n.has(a.id)):t.map(a=>n.has(a.id)?{...a,isProton:!a.isProton}:a),z=e==="alpha"?C(2,2).map((a,h)=>({...a,id:o[h].id})):[];return{daughter:d,ids:n,cluster:z,emitted:s}}function T(t,{x:e=0,y:o=0,scale:s=1,yaw:l=0}={}){let n=Math.cos(l),d=Math.sin(l),z=t.length<5?2:5;return t.map(a=>({...a,sx:e+(a.x*n+a.z*d)*s,sy:o+a.y*s,sz:(a.z*n-a.x*d)/z,r:s})).sort((a,h)=>a.sz-h.sz||a.id-h.id)}var _=[[241,245,249],[148,163,184],[71,85,105]],H=[[252,165,165],[201,51,54],[127,29,29]],A=[0,.55,1];function D({isProton:t,sz:e=0,r:o,colorMix:s=Number(t),highlightU:l=0,forceSymbol:n=!1}){let d=.76+.24*Math.max(0,Math.min(1,(e+1)/2));return{colors:_.map((a,h)=>`rgb(${a.map((i,c)=>Math.round((i+(H[h][c]-i)*s)*d)).join(",")})`),line:Math.max(.6,o*.11),ring:l,plus:s>=.5&&(o>=7.5||n),mark:o*.34}}function J(t,e){let{sx:o,sy:s,r:l}=e,{colors:n,line:d,ring:z,plus:a,mark:h}=D(e),i=t.createRadialGradient(o-l*.32,s-l*.32,l*.08,o,s,l);n.forEach((c,y)=>i.addColorStop(A[y],c)),t.save(),t.beginPath(),t.arc(o,s,l,0,Math.PI*2),t.fillStyle=i,t.fill(),t.lineWidth=d,t.strokeStyle=n[2],t.stroke(),z&&(t.strokeStyle=`rgba(217,136,0,${z})`,t.lineWidth=Math.max(1.4,l*.23),t.stroke()),a&&(t.beginPath(),t.moveTo(o-h,s),t.lineTo(o+h,s),t.moveTo(o,s-h),t.lineTo(o,s+h),t.strokeStyle="#fff",t.lineWidth=Math.max(1,l*.2),t.lineCap="round",t.stroke()),t.restore()}var K=0;function Q(t,e,{highlight:o=new Set,excited:s=!1}={}){let l=`nucleus-style-${K++}`,n=T(t,e),d=new Map,z=n.map(i=>{let{sx:c,sy:y,r:x}=i,{colors:P,line:w,plus:u,mark:f}=D(i),r=P.join("|");d.has(r)||d.set(r,d.size);let $=`${l}-${d.get(r)}`,p=o.has(i.id);return`<circle cx="${c}" cy="${y}" r="${x}" fill="url(#${$})" stroke="${p?"#d98800":P[2]}" stroke-width="${p?Math.max(1.4,x*.23):w}" data-nucleon="${i.isProton?"p":"n"}" data-particle-id="${i.id}"${p?' data-highlighted=""':""}/>`+(u?`<path d="M${c-f},${y}h${2*f}M${c},${y-f}v${2*f}" stroke="#fff" stroke-width="${Math.max(1,x*.2)}" stroke-linecap="round"/>`:"")}).join(""),a=[...d].map(([i,c])=>`<radialGradient id="${l}-${c}" cx="50%" cy="50%" r="50%" fx="34%" fy="34%" fr="4%">${i.split("|").map((y,x)=>`<stop offset="${A[x]}" stop-color="${y}"/>`).join("")}</radialGradient>`).join(""),h=s?`<circle cx="${e.x??0}" cy="${e.y??0}" r="${G(t)*e.scale+6}" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 5"/>`:"";return`<defs>${a}</defs>${h}${z}`}return L(V);})();
+  </script>
+  <!-- END GENERATED NUCLEUS TOOLKIT -->
   <script>
     (() => {
       'use strict';
@@ -789,9 +830,9 @@
       const GRID_COLS = 7;
       const GRID_ROWS = 5;
       const GRID_DX = 82;
-      const GRID_DY = 65;
+      const GRID_DY = 63;
       const GRID_X0 = VESSEL.x + 42; // 84
-      const GRID_Y0 = VESSEL.y + 28; // 78
+      const GRID_Y0 = VESSEL.y + 26; // 76
 
       const ROD_COUNT = 6;
       const ROD_WIDTH = 10;
@@ -803,7 +844,7 @@
         ROD_X.push(GRID_X0 + GRID_DX * 0.5 + i * GRID_DX); // 125, 207, ... 535
       }
 
-      const NUCLEUS_RADIUS = 14;
+      const NUCLEUS_RADIUS = 14.5;
       const CAPTURE_RADIUS = 16.5;
       const FAST_SPEED = 225;
       const SLOW_SPEED = 96;
@@ -811,6 +852,44 @@
       const OVERHEAT_TEMP = 850;
       const CHALLENGE_TARGET_SEC = 10.0;
       const MAX_NEUTRONS = 55;
+
+      // =========================================================================
+      // NucleusToolkit HiDPI Offscreen Sprite Cache
+      // =========================================================================
+      const SPRITE_DPR = 3;
+      function bakeNucleusSprite(Z, N, targetRadius, pad = 3) {
+        const model = NucleusToolkit.createNucleus(Z, N);
+        const sRad = NucleusToolkit.sceneRadius(model);
+        const nucleonScale = targetRadius / sRad;
+        const half = Math.ceil(targetRadius + pad);
+        const size = half * 2;
+        const off = document.createElement('canvas');
+        off.width = size * SPRITE_DPR;
+        off.height = size * SPRITE_DPR;
+        const octx = off.getContext('2d');
+        octx.scale(SPRITE_DPR, SPRITE_DPR);
+        const particles = NucleusToolkit.projectNucleus(model, { x: half, y: half, scale: nucleonScale, yaw: 0 });
+        for (let i = 0; i < particles.length; i++) {
+          NucleusToolkit.paintNucleon(octx, particles[i]);
+        }
+        return { canvas: off, size, half };
+      }
+
+      const SPRITES = {
+        u235: bakeNucleusSprite(92, 143, NUCLEUS_RADIUS, 3),
+        u236: bakeNucleusSprite(92, 144, NUCLEUS_RADIUS + 0.5, 3),
+        ba141: bakeNucleusSprite(56, 85, 11.5, 3),
+        kr92: bakeNucleusSprite(36, 56, 9.5, 3),
+        neutron: bakeNucleusSprite(0, 1, 4.4, 2),
+        legendU235: bakeNucleusSprite(92, 143, 6.8, 2),
+        legendBa141: bakeNucleusSprite(56, 85, 5.2, 2),
+        legendKr92: bakeNucleusSprite(36, 56, 4.4, 2),
+        legendNeutron: bakeNucleusSprite(0, 1, 3.8, 2)
+      };
+
+      function drawSprite(ctx, sprite, cx, cy) {
+        ctx.drawImage(sprite.canvas, cx - sprite.half, cy - sprite.half, sprite.size, sprite.size);
+      }
 
       // =========================================================================
       // DOM References
@@ -1641,7 +1720,7 @@
         ctx.textAlign = 'center';
         ctx.fillText('n→', 28, nozzleY + 0.5);
 
-        // Draw U-235 Nuclei Lattice
+        // Draw U-235 Nuclei Lattice (NucleusToolkit cluster + perimeter ring + tag)
         for (let i = 0; i < state.nuclei.length; i++) {
           const nuc = state.nuclei[i];
 
@@ -1659,37 +1738,38 @@
           const scale = nuc.appearScale;
           ctx.scale(scale, scale);
 
-          if (nuc.status === 'excited') {
+          const isExcited = nuc.status === 'excited';
+          if (isExcited) {
             // Brief U-236* splitting elongation
             ctx.scale(1.22, 0.84);
             ctx.beginPath();
-            ctx.arc(0, 0, NUCLEUS_RADIUS + 3, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(217, 119, 6, 0.32)';
+            ctx.arc(0, 0, NUCLEUS_RADIUS + 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(217, 119, 6, 0.28)';
             ctx.fill();
           }
 
-          // Outer subtle shell
+          // Subtle perimeter ring tint for immediate fuel identification
           ctx.beginPath();
-          ctx.arc(0, 0, NUCLEUS_RADIUS, 0, Math.PI * 2);
-          ctx.fillStyle = nuc.status === 'excited' ? '#b45309' : '#1e40af';
+          ctx.arc(0, 0, NUCLEUS_RADIUS + 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = isExcited ? 'rgba(180, 83, 9, 0.12)' : 'rgba(30, 64, 175, 0.08)';
           ctx.fill();
-          ctx.strokeStyle = nuc.status === 'excited' ? '#f59e0b' : '#1e3a8a';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isExcited ? '#b45309' : 'rgba(30, 64, 175, 0.82)';
+          ctx.lineWidth = isExcited ? 1.8 : 1.5;
           ctx.stroke();
 
-          // Subtle nucleon highlight cluster
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-          ctx.beginPath();
-          ctx.arc(-4, -4, 4.5, 0, Math.PI * 2);
-          ctx.arc(4, -3, 3.5, 0, Math.PI * 2);
-          ctx.fill();
+          // Render pre-baked NucleusToolkit proton-neutron cluster
+          drawSprite(ctx, isExcited ? SPRITES.u236 : SPRITES.u235, 0, 0);
 
-          // Crisp isotope label inside nucleus
-          ctx.fillStyle = '#ffffff';
+          // Crisp high-contrast isotope tag cleanly beneath cluster
           ctx.font = '700 8.5px "IBM Plex Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(nuc.status === 'excited' ? 'U236*' : 'U235', 0, 0.5);
+          ctx.textBaseline = 'top';
+          const tag = isExcited ? 'U-236*' : 'U-235';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.strokeText(tag, 0, NUCLEUS_RADIUS + 2.2);
+          ctx.fillStyle = isExcited ? '#92400e' : '#1e3a8a';
+          ctx.fillText(tag, 0, NUCLEUS_RADIUS + 2.2);
           ctx.restore();
         }
 
@@ -1742,7 +1822,7 @@
           }
         }
 
-        // Draw Daughter Fragments (Ba-141 & Kr-92)
+        // Draw Daughter Fragments (Ba-141 & Kr-92 via NucleusToolkit sprites + ring tint + tag)
         for (let i = 0; i < state.fragments.length; i++) {
           const f = state.fragments[i];
           const fadeStart = f.life * 0.65;
@@ -1751,45 +1831,49 @@
           ctx.save();
           ctx.globalAlpha = alpha;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-          ctx.fillStyle = f.color;
+          ctx.arc(f.x, f.y, f.radius + 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = f.isotope === 'Ba-141' ? 'rgba(109, 40, 217, 0.12)' : 'rgba(15, 118, 110, 0.12)';
           ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = f.color;
+          ctx.lineWidth = 1.8;
           ctx.stroke();
+
+          drawSprite(ctx, f.isotope === 'Ba-141' ? SPRITES.ba141 : SPRITES.kr92, f.x, f.y);
 
           // High-contrast label halo
           ctx.font = '700 9px "IBM Plex Mono", monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
           ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.strokeText(f.isotope, f.x, f.y - f.radius - 2);
-          ctx.fillStyle = '#0f172a';
-          ctx.fillText(f.isotope, f.x, f.y - f.radius - 2);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.strokeText(f.isotope, f.x, f.y - f.radius - 2.5);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.isotope, f.x, f.y - f.radius - 2.5);
           ctx.restore();
         }
 
-        // Draw Moving Neutrons
+        // Draw Moving Neutrons (NucleusToolkit shaded neutron sphere + blue halo or orange trail)
         for (let i = 0; i < state.neutrons.length; i++) {
           const n = state.neutrons[i];
           if (n.thermal) {
-            // Slow (Thermal) Neutron: Sky/Cobalt Blue + Quantum Wave Halo
+            // Slow (Thermal) Neutron: Sky/Cobalt Blue wave halo around shaded toolkit neutron
             ctx.beginPath();
-            ctx.arc(n.x, n.y, 8.5, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(2, 132, 199, 0.36)';
+            ctx.arc(n.x, n.y, 9.0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(2, 132, 199, 0.14)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.55)';
             ctx.lineWidth = 1.4;
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(n.x, n.y, 4.4, 0, Math.PI * 2);
-            ctx.fillStyle = '#0284c7';
-            ctx.fill();
-            ctx.strokeStyle = '#ffffff';
+            ctx.arc(n.x, n.y, 6.4, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.28)';
             ctx.lineWidth = 1;
             ctx.stroke();
+
+            drawSprite(ctx, SPRITES.neutron, n.x, n.y);
           } else {
-            // Fast Neutron: Orange-Red with velocity trail
+            // Fast Neutron: Orange velocity trail + warm aura around shaded toolkit neutron
             if (n.trail.length > 1) {
               ctx.beginPath();
               ctx.moveTo(n.trail[0].x, n.trail[0].y);
@@ -1797,19 +1881,18 @@
                 ctx.lineTo(n.trail[t].x, n.trail[t].y);
               }
               ctx.lineTo(n.x, n.y);
-              ctx.strokeStyle = 'rgba(234, 88, 12, 0.45)';
-              ctx.lineWidth = 2.6;
+              ctx.strokeStyle = 'rgba(234, 88, 12, 0.56)';
+              ctx.lineWidth = 2.8;
               ctx.lineCap = 'round';
               ctx.stroke();
             }
 
             ctx.beginPath();
-            ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
-            ctx.fillStyle = '#ea580c';
+            ctx.arc(n.x, n.y, 6.0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(234, 88, 12, 0.22)';
             ctx.fill();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1;
-            ctx.stroke();
+
+            drawSprite(ctx, SPRITES.neutron, n.x, n.y);
           }
         }
 
@@ -1834,81 +1917,103 @@
       }
 
       function renderLegendStrip(ctx) {
-        const ly = 392;
-        ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
+        const ly = 394;
+        const leftEdge = 22;
+        const rightEdge = 640;
+
+        // Measure and render right-aligned cumulative fission counter first
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
         ctx.textBaseline = 'middle';
+        const counterText = `Total Splits: ${state.totalFissions}`;
+        const counterWidth = ctx.measureText(counterText).width;
+        const counterLeft = rightEdge - counterWidth;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'right';
+        ctx.fillText(counterText, rightEdge, ly);
+
+        // Render left legend items with dynamic measured spacing so nothing collides
+        ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
+        ctx.textAlign = 'left';
 
         const items = [
-          { type: 'u235', label: 'U-235 Fuel', x: 46 },
-          { type: 'ba', label: 'Ba-141 / Kr-92', x: 138 },
-          { type: 'slow', label: 'Slow n (splits U-235)', x: 256 },
-          { type: 'fast', label: 'Fast n', x: 398 },
-          { type: 'rod', label: 'Control Rod', x: 468 }
+          { type: 'u235', label: 'U-235 Fuel', iconW: 16 },
+          { type: 'ba', label: 'Ba-141 / Kr-92', iconW: 22 },
+          { type: 'slow', label: 'Slow n (splits)', iconW: 16 },
+          { type: 'fast', label: 'Fast n', iconW: 18 },
+          { type: 'rod', label: 'Control Rod', iconW: 10 }
         ];
+
+        const itemGap = 13;
+        const iconTextGap = 4;
+        let cursorX = leftEdge;
+        let legendRightEdge = leftEdge;
 
         for (let i = 0; i < items.length; i++) {
           const it = items[i];
+          const textW = ctx.measureText(it.label).width;
+          const iconCenterX = cursorX + it.iconW * 0.5;
+          const textX = cursorX + it.iconW + iconTextGap;
+
           if (it.type === 'u235') {
             ctx.beginPath();
-            ctx.arc(it.x, ly, 6.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#1e40af';
-            ctx.fill();
-            ctx.fillStyle = '#374151';
-            ctx.textAlign = 'left';
-            ctx.fillText(it.label, it.x + 10, ly);
+            ctx.arc(iconCenterX, ly, 7.2, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(30, 64, 175, 0.8)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            drawSprite(ctx, SPRITES.legendU235, iconCenterX, ly);
           } else if (it.type === 'ba') {
+            const baX = iconCenterX - 4.5;
+            const krX = iconCenterX + 5.5;
             ctx.beginPath();
-            ctx.arc(it.x - 3, ly, 5.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#6d28d9';
-            ctx.fill();
+            ctx.arc(baX, ly, 5.8, 0, Math.PI * 2);
+            ctx.strokeStyle = '#6d28d9';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            drawSprite(ctx, SPRITES.legendBa141, baX, ly);
+
             ctx.beginPath();
-            ctx.arc(it.x + 6, ly, 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#0f766e';
-            ctx.fill();
-            ctx.fillStyle = '#374151';
-            ctx.textAlign = 'left';
-            ctx.fillText(it.label, it.x + 15, ly);
+            ctx.arc(krX, ly, 4.9, 0, Math.PI * 2);
+            ctx.strokeStyle = '#0f766e';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            drawSprite(ctx, SPRITES.legendKr92, krX, ly);
           } else if (it.type === 'slow') {
             ctx.beginPath();
-            ctx.arc(it.x, ly, 7, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
-            ctx.lineWidth = 1.3;
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(it.x, ly, 3.8, 0, Math.PI * 2);
-            ctx.fillStyle = '#0284c7';
+            ctx.arc(iconCenterX, ly, 7.2, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(2, 132, 199, 0.14)';
             ctx.fill();
-            ctx.fillStyle = '#374151';
-            ctx.textAlign = 'left';
-            ctx.fillText(it.label, it.x + 11, ly);
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.55)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            drawSprite(ctx, SPRITES.legendNeutron, iconCenterX, ly);
           } else if (it.type === 'fast') {
+            const nx = iconCenterX + 3;
             ctx.beginPath();
-            ctx.moveTo(it.x - 10, ly);
-            ctx.lineTo(it.x, ly);
-            ctx.strokeStyle = 'rgba(234, 88, 12, 0.55)';
-            ctx.lineWidth = 2.2;
+            ctx.moveTo(cursorX + 1, ly);
+            ctx.lineTo(nx, ly);
+            ctx.strokeStyle = 'rgba(234, 88, 12, 0.6)';
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
             ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(it.x, ly, 3.8, 0, Math.PI * 2);
-            ctx.fillStyle = '#ea580c';
-            ctx.fill();
-            ctx.fillStyle = '#374151';
-            ctx.textAlign = 'left';
-            ctx.fillText(it.label, it.x + 8, ly);
+            drawSprite(ctx, SPRITES.legendNeutron, nx, ly);
           } else if (it.type === 'rod') {
             ctx.fillStyle = '#334155';
-            ctx.fillRect(it.x - 3, ly - 7, 6, 14);
-            ctx.fillStyle = '#374151';
-            ctx.textAlign = 'left';
-            ctx.fillText(it.label, it.x + 8, ly);
+            ctx.fillRect(iconCenterX - 3, ly - 7, 6, 14);
           }
+
+          ctx.fillStyle = '#374151';
+          ctx.fillText(it.label, textX, ly);
+
+          legendRightEdge = textX + textW;
+          cursorX = legendRightEdge + itemGap;
         }
 
-        // Right-aligned cumulative fission counter
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '600 11px "IBM Plex Mono", monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText(`Total Splits: ${state.totalFissions}`, VESSEL.x2, ly);
+        window.__fissionLegendBounds = {
+          legendRightEdge,
+          counterLeft,
+          gap: counterLeft - legendRightEdge
+        };
       }
 
       // =========================================================================

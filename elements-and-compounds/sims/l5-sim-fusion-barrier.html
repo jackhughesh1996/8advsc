@@ -82,15 +82,48 @@
 
   .equation-pill {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
+    gap: 5px;
     padding: 1px 0 1px 10px;
     border-left: 2px solid var(--border-strong);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-heading);
     white-space: nowrap;
+  }
+
+  .nuclide {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .nuclide .az {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    font-size: 0.68em;
+    line-height: 1.02;
+    margin-right: 1.5px;
+    font-weight: 700;
+  }
+
+  .nuclide .mass {
+    color: var(--text-heading);
+  }
+
+  .nuclide .atomic {
+    color: var(--accent);
+  }
+
+  .nuclide .sym {
+    font-size: 1.04em;
+    font-weight: 700;
   }
 
   .goal-hint {
@@ -520,7 +553,7 @@
   <header class="app-header">
     <div class="title-group">
       <h1 class="app-title">Fusion Ignition &amp; Electrostatic Barrier Explorer</h1>
-      <span class="equation-pill" aria-label="Deuterium plus Tritium yields Helium-4 plus neutron plus 17.6 MeV"><sup>2</sup><sub>1</sub>H + <sup>3</sup><sub>1</sub>H &rarr; <sup>4</sup><sub>2</sub>He + <sup>1</sup><sub>0</sub>n + 17.6 MeV</span>
+      <span class="equation-pill" aria-label="Deuterium plus Tritium yields Helium-4 plus neutron plus 17.6 MeV"><span class="nuclide"><span class="az"><span class="mass">2</span><span class="atomic">1</span></span><span class="sym">H</span></span> <span>+</span> <span class="nuclide"><span class="az"><span class="mass">3</span><span class="atomic">1</span></span><span class="sym">H</span></span> <span>&rarr;</span> <span class="nuclide"><span class="az"><span class="mass">4</span><span class="atomic">2</span></span><span class="sym">He</span></span> <span>+</span> <span class="nuclide"><span class="az"><span class="mass">1</span><span class="atomic">0</span></span><span class="sym">n</span></span> <span>+ 17.6 MeV</span></span>
     </div>
     <span class="goal-hint">Overcome Coulomb repulsion to reach Strong Nuclear Force range</span>
   </header>
@@ -605,6 +638,11 @@
   </section>
 </main>
 
+  <!-- BEGIN GENERATED NUCLEUS TOOLKIT -->
+  <script>
+var NucleusToolkit=(()=>{var N=Object.defineProperty;var W=Object.getOwnPropertyDescriptor;var q=Object.getOwnPropertyNames;var B=Object.prototype.hasOwnProperty;var O=(t,e)=>{for(var o in e)N(t,o,{get:e[o],enumerable:!0})},F=(t,e,o,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let l of q(e))!B.call(t,l)&&l!==o&&N(t,l,{get:()=>e[l],enumerable:!(s=W(e,l))||s.enumerable});return t};var L=t=>F(N({},"__esModule",{value:!0}),t);var V={};O(V,{createNucleus:()=>C,nucleusSvg:()=>Q,paintNucleon:()=>J,prepareDecay:()=>Y,projectNucleus:()=>T,sceneRadius:()=>G});var b=new Map,U=64;function X(t){let e=t>>>0;return function(){e|=0,e=e+1831565813|0;let o=Math.imul(e^e>>>15,1|e);return o=o+Math.imul(o^o>>>7,61|o)^o,((o^o>>>14)>>>0)/4294967296}}function C(t,e){if(![t,e].every(i=>Number.isSafeInteger(i)&&i>=0))throw new RangeError("Expected non-negative integer nucleon counts");let o=`${t}:${e}`;if(b.has(o))return b.get(o);let s=t+e,l=X(s*997+t*37),n=[];if(s===1)n.push({x:0,y:0,z:0});else if(s===2)n.push({x:-.36,y:-.1,z:0},{x:.36,y:.1,z:0});else if(s===4)n.push({x:-.34,y:-.33,z:.23},{x:.34,y:.33,z:.23},{x:.34,y:-.33,z:-.23},{x:-.34,y:.33,z:-.23});else if(s===3)n.push({x:-.45,y:-.25,z:.25}),n.push({x:.45,y:-.25,z:.35}),n.push({x:0,y:.46,z:.15});else{let i=0,c=0,y=[];for(;i<s;){let f=c===0?s<=16?2:1:Math.round(4*Math.PI*Math.pow(c*1.12,2)),r=Math.min(s-i,Math.max(1,f));y.push(r),i+=r,c++}let x=Math.max(1,y.length-1),P=Math.PI*(3-Math.sqrt(5));for(let f=0;f<y.length;f++){let r=y[f],$=y.length===1?.5:f===0&&r===1?0:f/x*.92+(s<=16?.1:.04);for(let p=0;p<r;p++){if(r===1&&f===0){n.push({x:0,y:0,z:0});continue}let g=r===1?0:1-2*(p+.5)/r,M=Math.sqrt(Math.max(0,1-g*g)),m=p*P+f*1.15,S=.04*(l()-.5),k=Math.min(.98,Math.max(.05,$+S));n.push({x:Math.cos(m)*M*k,y:g*k,z:Math.sin(m)*M*k})}}let w=s>120?6:12,u=1.65/Math.cbrt(s);for(let f=0;f<w;f++)for(let r=0;r<s;r++){let $=-n[r].x*.08,p=-n[r].y*.08,g=-n[r].z*.08;for(let m=0;m<s;m++){if(r===m)continue;let S=n[r].x-n[m].x,k=n[r].y-n[m].y,v=n[r].z-n[m].z,I=S*S+k*k+v*v;if(I>1e-5&&I<u*u){let j=Math.sqrt(I),E=(u-j)*.18;$+=S/j*E,p+=k/j*E,g+=v/j*E}}n[r].x+=$,n[r].y+=p,n[r].z+=g;let M=Math.hypot(n[r].x,n[r].y,n[r].z);M>.96&&(n[r].x=n[r].x/M*.96,n[r].y=n[r].y/M*.96,n[r].z=n[r].z/M*.96)}}let d=n.map((i,c)=>c);for(let i=s-1;i>0;i--){let c=Math.floor(l()*(i+1));[d[i],d[c]]=[d[c],d[i]]}let z=new Set(s===4&&t===2?[0,1]:d.slice(0,t)),a=s<=4?.42:1.28/Math.pow(s,.34),h=Object.freeze(n.map(({x:i,y:c,z:y},x)=>Object.freeze({id:x,x:i/a,y:c/a,z:y/a,isProton:z.has(x)})));return b.size>=U&&b.delete(b.keys().next().value),b.set(o,h),h}function G(t){return t.reduce((e,o)=>Math.max(e,Math.hypot(o.x,o.y,o.z)+1),1)}var R=(t,e)=>Math.hypot(t.x-e.x,t.y-e.y,t.z-e.z);function Y(t,e){let o=[],s,l=[...t].sort((a,h)=>h.z-a.z||a.id-h.id);if(e==="alpha"){let a=1/0,h=t.filter(u=>u.isProton),i=t.filter(u=>!u.isProton);if(h.length<2||i.length<2)throw new RangeError("Alpha decay requires 2p and 2n");let c=l.filter(u=>{let f=0;for(let r=0;r<12;r++){let $=r*Math.PI/6,p=u.x+Math.cos($),g=u.y+Math.sin($);l.some(M=>M.z>u.z&&Math.hypot(p-M.x,g-M.y)<1)||f++}return f>=4}),y=c.filter(u=>u.isProton),x=c.filter(u=>!u.isProton),P=y.length>=2?y:h,w=x.length>=2?x:i;for(let u of c.length?c:l){let f=g=>[...g].sort((M,m)=>R(M,u)-R(m,u)||M.id-m.id).slice(0,2),r=[...f(P),...f(w)],p=Math.max(...r.flatMap(g=>r.map(M=>R(g,M))))+.26*(l[0].z-u.z)-.13*u.x;p<a&&(a=p,o=r)}s="helium-4"}else if(e==="betaMinus"||e==="betaPlus"){let a=l.find(h=>h.isProton===(e==="betaPlus"));if(!a)throw new RangeError("No eligible nucleon for beta decay");o=[a],s=e==="betaMinus"?"electron":"positron"}else if(e==="gamma")s="photon";else throw new RangeError(`Unknown decay mode: ${e}`);let n=new Set(o.map(a=>a.id)),d=e==="alpha"?t.filter(a=>!n.has(a.id)):t.map(a=>n.has(a.id)?{...a,isProton:!a.isProton}:a),z=e==="alpha"?C(2,2).map((a,h)=>({...a,id:o[h].id})):[];return{daughter:d,ids:n,cluster:z,emitted:s}}function T(t,{x:e=0,y:o=0,scale:s=1,yaw:l=0}={}){let n=Math.cos(l),d=Math.sin(l),z=t.length<5?2:5;return t.map(a=>({...a,sx:e+(a.x*n+a.z*d)*s,sy:o+a.y*s,sz:(a.z*n-a.x*d)/z,r:s})).sort((a,h)=>a.sz-h.sz||a.id-h.id)}var _=[[241,245,249],[148,163,184],[71,85,105]],H=[[252,165,165],[201,51,54],[127,29,29]],A=[0,.55,1];function D({isProton:t,sz:e=0,r:o,colorMix:s=Number(t),highlightU:l=0,forceSymbol:n=!1}){let d=.76+.24*Math.max(0,Math.min(1,(e+1)/2));return{colors:_.map((a,h)=>`rgb(${a.map((i,c)=>Math.round((i+(H[h][c]-i)*s)*d)).join(",")})`),line:Math.max(.6,o*.11),ring:l,plus:s>=.5&&(o>=7.5||n),mark:o*.34}}function J(t,e){let{sx:o,sy:s,r:l}=e,{colors:n,line:d,ring:z,plus:a,mark:h}=D(e),i=t.createRadialGradient(o-l*.32,s-l*.32,l*.08,o,s,l);n.forEach((c,y)=>i.addColorStop(A[y],c)),t.save(),t.beginPath(),t.arc(o,s,l,0,Math.PI*2),t.fillStyle=i,t.fill(),t.lineWidth=d,t.strokeStyle=n[2],t.stroke(),z&&(t.strokeStyle=`rgba(217,136,0,${z})`,t.lineWidth=Math.max(1.4,l*.23),t.stroke()),a&&(t.beginPath(),t.moveTo(o-h,s),t.lineTo(o+h,s),t.moveTo(o,s-h),t.lineTo(o,s+h),t.strokeStyle="#fff",t.lineWidth=Math.max(1,l*.2),t.lineCap="round",t.stroke()),t.restore()}var K=0;function Q(t,e,{highlight:o=new Set,excited:s=!1}={}){let l=`nucleus-style-${K++}`,n=T(t,e),d=new Map,z=n.map(i=>{let{sx:c,sy:y,r:x}=i,{colors:P,line:w,plus:u,mark:f}=D(i),r=P.join("|");d.has(r)||d.set(r,d.size);let $=`${l}-${d.get(r)}`,p=o.has(i.id);return`<circle cx="${c}" cy="${y}" r="${x}" fill="url(#${$})" stroke="${p?"#d98800":P[2]}" stroke-width="${p?Math.max(1.4,x*.23):w}" data-nucleon="${i.isProton?"p":"n"}" data-particle-id="${i.id}"${p?' data-highlighted=""':""}/>`+(u?`<path d="M${c-f},${y}h${2*f}M${c},${y-f}v${2*f}" stroke="#fff" stroke-width="${Math.max(1,x*.2)}" stroke-linecap="round"/>`:"")}).join(""),a=[...d].map(([i,c])=>`<radialGradient id="${l}-${c}" cx="50%" cy="50%" r="50%" fx="34%" fy="34%" fr="4%">${i.split("|").map((y,x)=>`<stop offset="${A[x]}" stop-color="${y}"/>`).join("")}</radialGradient>`).join(""),h=s?`<circle cx="${e.x??0}" cy="${e.y??0}" r="${G(t)*e.scale+6}" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 5"/>`:"";return`<defs>${a}</defs>${h}${z}`}return L(V);})();
+  </script>
+  <!-- END GENERATED NUCLEUS TOOLKIT -->
 <script>
 (() => {
   'use strict';
@@ -871,9 +909,9 @@
     if (sim.phase === 'fusing' || sim.phase === 'products') {
       statusBadge.className = 'status-pill fuse';
       statusIcon.textContent = '✦';
-      statusText.innerHTML = sim.fusionMode === 'tunneling'
-        ? 'Tunneling Fusion! Extreme pressure bridged barrier &rarr; <sup>4</sup>He + n<sup>0</sup>'
-        : 'Fusion Ignition! Overcame barrier &rarr; <sup>4</sup>He + n<sup>0</sup> + 17.6 MeV';
+      statusText.textContent = sim.fusionMode === 'tunneling'
+        ? 'Tunneling Fusion! Extreme pressure bridged barrier → He-4 + n'
+        : 'Fusion Ignition! Overcame barrier → He-4 + n + 17.6 MeV';
     } else if (sim.phase === 'tunneling') {
       statusBadge.className = 'status-pill fuse';
       statusIcon.textContent = '≈';
@@ -1186,44 +1224,29 @@
     ctx.restore();
   }
 
-  function drawNucleon(x, y, r, isProton) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = isProton ? '#c93336' : '#475569';
-    ctx.fill();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
+  const MODEL_DEUTERIUM = NucleusToolkit.createNucleus(1, 1);
+  const MODEL_TRITIUM = NucleusToolkit.createNucleus(1, 2);
+  const MODEL_HELIUM4 = NucleusToolkit.createNucleus(2, 2);
+  const MODEL_NEUTRON = NucleusToolkit.createNucleus(0, 1);
 
-    // Symbol for colorblind-safe clarity
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `700 ${Math.round(r * 1.15)}px "IBM Plex Mono", monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(isProton ? '+' : 'n', x, y + 0.5);
-    ctx.restore();
+  function drawToolkitNucleus(model, x, y, scale, forceSymbol = true) {
+    const particles = NucleusToolkit.projectNucleus(model, { x, y, scale, yaw: 0 });
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      NucleusToolkit.paintNucleon(ctx, forceSymbol ? { ...p, forceSymbol: true } : p);
+    }
   }
 
   function drawDeuterium(x, y, r) {
-    const off = r * 0.62;
-    drawNucleon(x - off * 0.7, y + off * 0.35, r, false); // Neutron
-    drawNucleon(x + off * 0.7, y - off * 0.35, r, true);  // Proton
+    drawToolkitNucleus(MODEL_DEUTERIUM, x, y, r, true);
   }
 
   function drawTritium(x, y, r) {
-    const off = r * 0.72;
-    drawNucleon(x + off * 0.7, y - off * 0.65, r, false); // Neutron 1
-    drawNucleon(x + off * 0.7, y + off * 0.65, r, false); // Neutron 2
-    drawNucleon(x - off * 0.7, y, r, true);               // Proton
+    drawToolkitNucleus(MODEL_TRITIUM, x, y, r, true);
   }
 
   function drawHelium4(x, y, r) {
-    const off = r * 0.68;
-    drawNucleon(x - off, y - off * 0.55, r, false);
-    drawNucleon(x + off, y + off * 0.55, r, false);
-    drawNucleon(x + off * 0.55, y - off, r, true);
-    drawNucleon(x - off * 0.55, y + off, r, true);
+    drawToolkitNucleus(MODEL_HELIUM4, x, y, r, true);
   }
 
   function drawArrow(x1, y1, x2, y2, color, lineW = 2.4, headSize = 7) {
@@ -1533,21 +1556,25 @@
         // Keep fast neutron nicely inside frame for visibility
         const clampedNx = Math.min(viewW - 44, nx);
         const clampedNy = Math.max(34, ny);
-        drawNucleon(clampedNx, clampedNy, nucR * 0.95, false);
+        drawToolkitNucleus(MODEL_NEUTRON, clampedNx, clampedNy, nucR * 0.95, false);
         drawPillLabel('Neutron (n · 14.1 MeV)', clampedNx, clampedNy + nucR * 2.1, {
           font: '700 10.5px "DM Sans", system-ui, sans-serif'
         });
       }
     }
 
-    // 4. Compact Canvas Legend (Top-Left)
+    // 4. Compact Canvas Legend (Top-Left, rendered with NucleusToolkit swatches)
     ctx.save();
-    const legendText = viewW < 430
-      ? '+ Proton   n Neutron   ◌ Strong Force'
-      : '+ Proton    n Neutron    ◌ Strong Nuclear Force Range';
     ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
-    const lw = ctx.measureText(legendText).width + 18;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    const sfLabel = viewW < 430 ? 'Strong Force' : 'Strong Force Range';
+    const pWidth = ctx.measureText('Proton').width;
+    const nWidth = ctx.measureText('Neutron').width;
+    const sfWidth = ctx.measureText(sfLabel).width;
+    const itemGap = 12;
+    const swatchGap = 9;
+    const lw = 10 + 11 + swatchGap + pWidth + itemGap + 11 + swatchGap + nWidth + itemGap + 11 + swatchGap + sfWidth + 10;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1555,40 +1582,20 @@
     ctx.fill();
     ctx.stroke();
 
-    // Draw mini legend icons
     let lx = 18;
     const ly = 18;
-    ctx.beginPath();
-    ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#c93336';
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 8px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'center';
+    NucleusToolkit.paintNucleon(ctx, { sx: lx, sy: ly, r: 5.5, isProton: true, sz: 0.35, forceSymbol: true });
+    ctx.fillStyle = '#374151';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('+', lx, ly + 0.5);
+    ctx.fillText('Proton', lx + swatchGap, ly + 0.5);
 
+    lx += swatchGap + pWidth + itemGap + 5.5;
+    NucleusToolkit.paintNucleon(ctx, { sx: lx, sy: ly, r: 5.5, isProton: false, sz: 0.35 });
     ctx.fillStyle = '#374151';
-    ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Proton', lx + 9, ly + 0.5);
+    ctx.fillText('Neutron', lx + swatchGap, ly + 0.5);
 
-    lx += 54;
-    ctx.beginPath();
-    ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#475569';
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 8px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('n', lx, ly + 0.5);
-
-    ctx.fillStyle = '#374151';
-    ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Neutron', lx + 9, ly + 0.5);
-
-    lx += 60;
+    lx += swatchGap + nWidth + itemGap + 5.5;
     ctx.beginPath();
     ctx.setLineDash([2.5, 2]);
     ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
@@ -1597,7 +1604,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#047857';
-    ctx.fillText(viewW < 430 ? 'Strong Force' : 'Strong Force Range', lx + 9, ly + 0.5);
+    ctx.fillText(sfLabel, lx + swatchGap, ly + 0.5);
     ctx.restore();
 
     // 5. Lower Dual Insight Strip: Coulomb Barrier Plot + Ignition Threshold Scale
