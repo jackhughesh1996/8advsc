@@ -121,6 +121,7 @@ test('teacher changes can be saved, read and reset through the editor storage in
   await expect(page.locator('#slide-edit-toolbar')).toHaveCount(0);
   await page.locator('#proj-edit-toggle').click();
   const title = page.locator('.slide.is-active h1');
+  await expect(title).toHaveAttribute('contenteditable', 'true');
   await title.fill('Teacher correction');
   await page.locator('#edit-save-btn').click();
   await expect(page.locator('#edit-status-text')).toHaveText('Saved to live website');
