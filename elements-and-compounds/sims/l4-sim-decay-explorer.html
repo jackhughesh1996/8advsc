@@ -797,6 +797,11 @@
       }
     }
   </style>
+  <!-- BEGIN GENERATED SCRIPT RUNS -->
+  <script>
+var ScriptRuns=(()=>{var i=Object.defineProperty;var x=Object.getOwnPropertyDescriptor;var o=Object.getOwnPropertyNames;var f=Object.prototype.hasOwnProperty;var h=(e,s)=>{for(var p in s)i(e,p,{get:s[p],enumerable:!0})},r=(e,s,p,c)=>{if(s&&typeof s=="object"||typeof s=="function")for(let t of o(s))!f.call(e,t)&&t!==p&&i(e,t,{get:()=>s[t],enumerable:!(c=x(s,t))||c.enumerable});return e};var a=e=>r(i({},"__esModule",{value:!0}),e);var y={};h(y,{parseScriptRuns:()=>g});function g(e,{stack:s=!1,superscriptsOnly:p=!1}={}){let c=p?/<(sup)>([^<]*)<\/sup>/g:/<(sup|sub)>([^<]*)<\/\1>/g,t=[],u=0;for(let n of e.matchAll(c)){n.index>u&&t.push({type:"text",text:e.slice(u,n.index)});let l=t.at(-1);s&&n[1]==="sub"&&l?.type==="sup"?t[t.length-1]={type:"stack",sup:l.text,sub:n[2]}:t.push({type:n[1],text:n[2]}),u=n.index+n[0].length}return u<e.length&&t.push({type:"text",text:e.slice(u)}),t}return a(y);})();
+  </script>
+  <!-- END GENERATED SCRIPT RUNS -->
 </head>
 <body>
   <div class="app-shell">
@@ -1288,30 +1293,7 @@ var NucleusToolkit=(()=>{var N=Object.defineProperty;var W=Object.getOwnProperty
       }
 
       function parseScriptRuns(markup) {
-        const raw = [];
-        const re = /<(sup|sub)>([^<]*)<\/\1>/g;
-        let idx = 0;
-        let m;
-        while ((m = re.exec(markup)) !== null) {
-          if (m.index > idx) {
-            raw.push({ type: 'text', text: markup.slice(idx, m.index) });
-          }
-          raw.push({ type: m[1], text: m[2] });
-          idx = re.lastIndex;
-        }
-        if (idx < markup.length) {
-          raw.push({ type: 'text', text: markup.slice(idx) });
-        }
-        const runs = [];
-        for (let i = 0; i < raw.length; i++) {
-          if (raw[i].type === 'sup' && i + 1 < raw.length && raw[i + 1].type === 'sub') {
-            runs.push({ type: 'stack', sup: raw[i].text, sub: raw[i + 1].text });
-            i++;
-          } else {
-            runs.push(raw[i]);
-          }
-        }
-        return runs;
+        return ScriptRuns.parseScriptRuns(markup, { stack: true });
       }
 
       function makeScaledFont(fontStr, scale) {

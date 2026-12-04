@@ -25,7 +25,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
 3. **Shared Styles & Assets**
    - Shared stylesheet: `./assets/styles.css`
    - Shared script: `<script type="module" src="./assets/app.js"></script>`
-   - South Oakleigh College school logo (stored in `public/assets/aistudio/image_cbb02e44.png`): reference from inside `elements-and-compounds/*.html` as `../assets/aistudio/image_cbb02e44.png` with `alt="South Oakleigh College logo"` and `referrerpolicy="no-referrer"`.
+   - South Oakleigh College school logo (stored in `elements-and-compounds/assets/images/south-oakleigh-logo.png`): reference from inside `elements-and-compounds/*.html` as `./assets/images/south-oakleigh-logo.png` with `alt="South Oakleigh College logo"` and `referrerpolicy="no-referrer"`.
 
 ---
 
@@ -61,7 +61,7 @@ Every lesson plan must follow the exact **South Oakleigh College LEARN** single-
 2. **A4 Sheet Header** (`.lp-sheet > .lp-header`):
    - Title: `Lesson N — [Unit or Lesson Name]`
    - Subtitle: `[Lesson Subtitle] · Slides 01–0M`
-   - School Logo: `../assets/aistudio/image_cbb02e44.png` (rendered cleanly below the title, never stretched).
+   - School Logo: `./assets/images/south-oakleigh-logo.png` (rendered cleanly below the title, never stretched).
 3. **3-Column Bordered LEARN Table** (`.lp-table`):
    - **Column 1**: Single bold letter (`L`, `E`, `A`, `R`, `N`)
    - **Column 2**: Phase name (`Learning Clarity`, `Explain`, `Activities`, `Reflect`, `Next Steps`)

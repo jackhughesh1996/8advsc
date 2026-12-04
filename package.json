@@ -6,24 +6,25 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "node scripts/generate-lesson-activities.js --check && node scripts/embed-nucleus-toolkit.js --check && vite build",
+    "build": "node scripts/generate-lesson-activities.js --check && node scripts/embed-nucleus-toolkit.js --check && node scripts/embed-script-runs.js --check && vite build",
     "generate:nucleus-toolkit": "node scripts/embed-nucleus-toolkit.js",
     "generate:activity-manifest": "node scripts/generate-lesson-activities.js",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "eslint elements-and-compounds/assets scripts tests vite.config.js && tsc --noEmit",
-    "test": "playwright test"
+    "clean": "rm -rf dist",
+    "lint": "eslint elements-and-compounds/assets scripts tests vite.config.js firestore.rules && tsc --noEmit",
+    "test": "playwright test",
+    "generate:script-runs": "node scripts/embed-script-runs.js"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "eslint": "^10.16.0",
-    "firebase": "^13.4.0",
+    "firebase": "13.4.0",
     "vite": "^8.3.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.14.0",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.0",
     "parse5": "^8.1.1",
     "typescript": "^7.0.2",
     "globals": "^17.0.0",

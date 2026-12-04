@@ -552,6 +552,11 @@
       }
     }
   </style>
+  <!-- BEGIN GENERATED SCRIPT RUNS -->
+  <script>
+var ScriptRuns=(()=>{var i=Object.defineProperty;var x=Object.getOwnPropertyDescriptor;var o=Object.getOwnPropertyNames;var f=Object.prototype.hasOwnProperty;var h=(e,s)=>{for(var p in s)i(e,p,{get:s[p],enumerable:!0})},r=(e,s,p,c)=>{if(s&&typeof s=="object"||typeof s=="function")for(let t of o(s))!f.call(e,t)&&t!==p&&i(e,t,{get:()=>s[t],enumerable:!(c=x(s,t))||c.enumerable});return e};var a=e=>r(i({},"__esModule",{value:!0}),e);var y={};h(y,{parseScriptRuns:()=>g});function g(e,{stack:s=!1,superscriptsOnly:p=!1}={}){let c=p?/<(sup)>([^<]*)<\/sup>/g:/<(sup|sub)>([^<]*)<\/\1>/g,t=[],u=0;for(let n of e.matchAll(c)){n.index>u&&t.push({type:"text",text:e.slice(u,n.index)});let l=t.at(-1);s&&n[1]==="sub"&&l?.type==="sup"?t[t.length-1]={type:"stack",sup:l.text,sub:n[2]}:t.push({type:n[1],text:n[2]}),u=n.index+n[0].length}return u<e.length&&t.push({type:"text",text:e.slice(u)}),t}return a(y);})();
+  </script>
+  <!-- END GENERATED SCRIPT RUNS -->
 </head>
 <body>
   <main class="sim-shell">
@@ -737,17 +742,7 @@
       };
 
       function parseScriptRuns(markup) {
-        const runs = [];
-        const re = /<sup>(.*?)<\/sup>/g;
-        let last = 0;
-        let match;
-        while ((match = re.exec(markup)) !== null) {
-          if (match.index > last) runs.push({ text: markup.slice(last, match.index), sup: false });
-          runs.push({ text: match[1], sup: true });
-          last = re.lastIndex;
-        }
-        if (last < markup.length) runs.push({ text: markup.slice(last), sup: false });
-        return runs;
+        return ScriptRuns.parseScriptRuns(markup, { superscriptsOnly: true }).map(({ type, text }) => ({ text, sup: type === 'sup' }));
       }
 
       function fillScriptText(markup, x, y, baseFont) {

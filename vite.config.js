@@ -5,6 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const firebaseVersion = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url))).dependencies.firebase;
+const sdkModules = { app: 'app', auth: 'auth', firestore: 'firestore', 'firestore-lite': 'firestore/lite' };
+const installedVersion = JSON.parse(fs.readFileSync(new URL('./node_modules/firebase/package.json', import.meta.url))).version;
+if (installedVersion !== firebaseVersion) throw new Error('Firebase must be pinned to its installed version in package.json.');
+for (const name of ['firebase-store.js', 'published-overrides.js']) {
+  const source = fs.readFileSync(new URL(`./elements-and-compounds/assets/${name}`, import.meta.url), 'utf8');
+  for (const [, version, module] of source.matchAll(/gstatic\.com\/firebasejs\/([^/]+)\/firebase-([\w-]+)\.js/g)) {
+    if (version !== firebaseVersion || !Object.hasOwn(sdkModules, module)) {
+      throw new Error(`Update Firebase CDN imports in ${name} to match ${firebaseVersion} and the Vite aliases.`);
+    }
+  }
+}
+
 const simsDir = path.resolve(__dirname, 'elements-and-compounds/sims');
 const simInputs = fs.existsSync(simsDir)
   ? Object.fromEntries(
@@ -22,9 +35,9 @@ export default defineConfig({
   base: './',
   resolve: {
     // GitHub Pages uses native browser modules. Vite builds use the locked SDK.
-    alias: Object.fromEntries(['app', 'auth', 'firestore'].map((module) => [
-      `https://www.gstatic.com/firebasejs/13.4.0/firebase-${module}.js`,
-      `firebase/${module}`,
+    alias: Object.fromEntries(Object.entries(sdkModules).map(([module, alias]) => [
+      `https://www.gstatic.com/firebasejs/${firebaseVersion}/firebase-${module}.js`,
+      `firebase/${alias}`,
     ])),
   },
   build: {

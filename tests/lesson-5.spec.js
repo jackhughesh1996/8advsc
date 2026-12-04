@@ -77,7 +77,7 @@ test('Lesson 5 draft preview renders 11 slides, 2 mounted NucleusToolkit sims, L
   await expect(slide2).toContainText('4.0015 u');
   await expect(page.locator('[data-slide-id="chemical-vs-nuclear"]')).toHaveCount(0);
 
-  // Slide 03 Einstein portrait uses image_7587ac2e.png with caption moved below image and intact inline edits
+  // Slide 03 Einstein portrait uses einstein-portrait.png with caption moved below image and intact inline edits
   await page.addInitScript(() => {
     if (window.top !== window) return;
     try {
@@ -91,7 +91,7 @@ test('Lesson 5 draft preview renders 11 slides, 2 mounted NucleusToolkit sims, L
   await page.goto('about:blank');
   await page.goto(unit + 'fission-fusion-binding.html#slide-3');
   const slide3 = page.locator('[data-slide-id="mass-defect"]');
-  await expect(slide3.locator('.photo-frame-stage img')).toHaveAttribute('src', /image_7587ac2e/);
+  await expect(slide3.locator('.photo-frame-stage img')).toHaveAttribute('src', /einstein-portrait/);
   await expect(slide3.locator('.photo-frame-stage img')).toHaveJSProperty('complete', true);
   expect(await slide3.locator('.photo-frame-stage img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(slide3.locator('.photo-frame-subject')).toHaveText('Albert Einstein Portrait');

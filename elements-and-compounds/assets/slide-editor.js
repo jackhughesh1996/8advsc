@@ -490,7 +490,6 @@ function writeLocalOverrideCache(lessonId, overrideBlocks, keepEmpty) {
 
 export function initSlideEditor({
   lessonId,
-  store,
   contentId,
   legacyContentId,
   workspace,
@@ -505,7 +504,7 @@ export function initSlideEditor({
 }) {
   if (!lessonId || !workspace || !topBar || !slides || slides.length === 0) return null;
 
-  const { auth, db, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, doc, getDoc, setDoc, deleteDoc, serverTimestamp } = store;
+  let teacherStore;
   const storageId = contentId || lessonId;
   const { blocks, svgCaptions, legacyKeys } = contentId
     ? indexStableOverrides(slides)
@@ -521,7 +520,8 @@ export function initSlideEditor({
   if (!topBarRight) return null;
 
   // State
-  let currentUser = auth.currentUser;
+  let currentUser = null;
+  let saveRevision = 0;
   let isVerifiedTeacher = false;
   let isEditMode = false;
   let isSaving = false;
@@ -582,7 +582,6 @@ export function initSlideEditor({
       <button type="button" class="proj-btn" id="edit-done-btn" title="Exit Edit Mode">Done</button>
     </div>
   `;
-  topBar.insertAdjacentElement('afterend', editToolbar);
 
   const fmtButtons = Array.from(editToolbar.querySelectorAll('[data-fmt]'));
   const statusTextEl = editToolbar.querySelector('#edit-status-text');
@@ -733,6 +732,7 @@ export function initSlideEditor({
     if (!user || !user.emailVerified) return false;
     if (user.email?.toLowerCase() === AUTHORIZED_TEACHER_EMAIL) return true;
     try {
+      const { getDoc, doc, db } = teacherStore;
       const adminSnap = await getDoc(doc(db, 'admins', user.uid));
       return adminSnap.exists();
     } catch {
@@ -740,13 +740,21 @@ export function initSlideEditor({
     }
   }
 
-  onAuthStateChanged(auth, async (user) => {
-    currentUser = user;
-    isVerifiedTeacher = await verifyTeacherAccount(user);
-    if (!isVerifiedTeacher && isEditMode) {
-      exitEditMode(true);
-    }
-  });
+  async function loadTeacherStore() {
+    if (teacherStore) return;
+    ({ default: teacherStore } = await import('./firebase-store.js'));
+    const { auth, onAuthStateChanged } = teacherStore;
+    await auth.authStateReady();
+    currentUser = auth.currentUser;
+    isVerifiedTeacher = await verifyTeacherAccount(currentUser);
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      const verified = await verifyTeacherAccount(user);
+      if (currentUser !== user) return;
+      isVerifiedTeacher = verified;
+      if (!verified && isEditMode) exitEditMode(true);
+    });
+  }
 
   // Load saved overrides immediately from cache, then sync from Firestore
   const cached = readLocalOverrideCache(storageId)
@@ -758,14 +766,14 @@ export function initSlideEditor({
   }
 
   async function hydrateFromFirestore() {
-    const docPath = `lessonOverrides/${storageId}`;
+    const revision = saveRevision;
     try {
-      const snap = await getDoc(doc(db, docPath));
-      let remoteBlocks = snap.data()?.blocks;
-      if (!snap.exists() && legacyContentId) {
-        const legacySnap = await getDoc(doc(db, 'lessonOverrides', legacyContentId));
-        remoteBlocks = mapLegacyOverrides(legacySnap.data()?.blocks);
+      const { readPublishedOverrides } = await import('./published-overrides.js');
+      let remoteBlocks = await readPublishedOverrides(storageId);
+      if (remoteBlocks === null && legacyContentId) {
+        remoteBlocks = mapLegacyOverrides(await readPublishedOverrides(legacyContentId));
       }
+      if (isEditMode || isSaving || revision !== saveRevision) return;
 
       const cleanRemote = {};
       Object.entries(remoteBlocks || {}).forEach(([key, val]) => {
@@ -787,16 +795,11 @@ export function initSlideEditor({
         updateToolbarControls();
       }
     } catch (error) {
-      // Surface structured Firestore diagnostics in console without crashing student playback
-      try {
-        handleFirestoreError(auth, error, OperationType.GET, docPath);
-      } catch {
-        // Already logged cleanly by handleFirestoreError
-      }
+      console.warn('Published slide corrections are unavailable', error);
     }
   }
 
-  hydrateFromFirestore();
+  const publishedOverridesReady = hydrateFromFirestore();
 
   /* ========================================================================
      Modals: Teacher Sign-In Modal & Unsaved Changes Confirmation Modal
@@ -862,6 +865,7 @@ export function initSlideEditor({
       signInBtn.disabled = true;
       signInBtn.textContent = 'Signing in…';
       try {
+        const { auth, GoogleAuthProvider, signInWithPopup } = teacherStore;
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         const cred = await signInWithPopup(auth, provider);
@@ -894,7 +898,7 @@ export function initSlideEditor({
     });
 
     modalSignOutBtn?.addEventListener('click', async () => {
-      await signOut(auth);
+      await teacherStore.signOut(teacherStore.auth);
       isVerifiedTeacher = false;
       modalSignOutBtn.hidden = true;
       if (feedbackEl) {
@@ -1104,6 +1108,7 @@ export function initSlideEditor({
      ======================================================================== */
 
   async function saveToFirestore() {
+    const { auth, db, doc, deleteDoc, setDoc, serverTimestamp } = teacherStore;
     if (!isVerifiedTeacher || !auth.currentUser) {
       openAuthModal();
       return false;
@@ -1116,6 +1121,7 @@ export function initSlideEditor({
       return false;
     }
 
+    saveRevision += 1;
     isSaving = true;
     updateToolbarControls();
     setStatus('Saving to live website…', 'saving');
@@ -1162,6 +1168,7 @@ export function initSlideEditor({
       switchToSlideshowView();
     }
 
+    if (!editToolbar.isConnected) topBar.insertAdjacentElement('afterend', editToolbar);
     isEditMode = true;
     document.body.classList.add('is-slide-edit-mode');
     editToolbar.hidden = false;
@@ -1373,7 +1380,7 @@ export function initSlideEditor({
       modal.classList.add('is-open');
       return;
     }
-    await signOut(auth);
+    await teacherStore.signOut(teacherStore.auth);
     isVerifiedTeacher = false;
     exitEditMode(true);
   });
@@ -1382,7 +1389,17 @@ export function initSlideEditor({
     exitEditMode(false);
   });
 
-  editToggleBtn.addEventListener('click', () => {
+  editToggleBtn.addEventListener('click', async () => {
+    editToggleBtn.disabled = true;
+    try {
+      await Promise.all([loadTeacherStore(), publishedOverridesReady]);
+    } catch (error) {
+      console.warn('Teacher editing is unavailable', error);
+      window.alert('Teacher editing is unavailable. Check the network and try again.');
+      return;
+    } finally {
+      editToggleBtn.disabled = false;
+    }
     if (isEditMode) {
       exitEditMode(false);
     } else if (isVerifiedTeacher) {

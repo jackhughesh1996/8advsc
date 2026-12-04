@@ -708,9 +708,8 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
     }
   });
 
-  Promise.all([import('./slide-editor.js'), import('./firebase-store.js')]).then(([{ initSlideEditor }, { default: store }]) => {
+  import('./slide-editor.js').then(({ initSlideEditor }) => {
     slideEditorController = initSlideEditor({
-      store,
       lessonId,
       contentId: document.body.dataset.contentId,
       legacyContentId: document.body.dataset.legacyContentId,

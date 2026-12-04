@@ -146,7 +146,7 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
 
   const literalUnicodeScript = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻]/;
   const encoded = /&#(?:x([\da-f]+)|(\d+));?|\\u(?:\{([\da-f]+)\}|([\da-f]{4}))|\\x([\da-f]{2})/gi;
-  const normalizerPath = path.join(unitDir, 'assets', 'lesson-6-activities.js');
+  const normalizerPath = path.join(unitDir, 'assets', 'chemical-bonding-activities.js');
   const allowedRange = '[\\u2080-\\u2089]';
   const violations = [];
   for (const file of files) {
@@ -777,13 +777,9 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
 for (const lesson of LESSONS) {
   test(`${lesson.id} keeps inline prose, reveals, and SVGs intact through slide-editor hydration`, { tag: '@core' }, async ({ page }) => {
     await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
-    await page.route(/\/firebase-store(?:-[\w-]+)?\.js$/, (route) => route.fulfill({
+    await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, (route) => route.fulfill({
       contentType: 'text/javascript',
-      body: `export default {
-        auth: { currentUser: null }, db: {}, onAuthStateChanged() {},
-        doc: (_, ...path) => path.join('/'),
-        async getDoc() { return { exists: () => true, data: () => ({ blocks: {} }) }; }
-      };`,
+      body: 'export async function readPublishedOverrides() { return {}; }',
     }));
 
     const errors = [];

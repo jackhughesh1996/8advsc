@@ -32,7 +32,7 @@ test('previously distributed lesson links keep their topic and slide', { tag: '@
 });
 
 test('a Firebase outage preserves keyboard navigation and answer reveal', { tag: '@core' }, async ({ page }) => {
-  await page.route(/\/firebase-store(?:-[\w-]+)?\.js$/, route => route.abort());
+  await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, route => route.abort());
   await page.goto(unit + 'what-is-an-element.html');
   const slide = page.locator('.slide').first();
   const reveal = slide.locator('[data-reveal-step]').first();
@@ -41,4 +41,97 @@ test('a Firebase outage preserves keyboard navigation and answer reveal', { tag:
   await expect(reveal).not.toHaveClass(/is-reveal-hidden/);
   await page.locator('.slide-num-btn[data-slide-idx="1"]').click();
   await expect(page.locator('.slide').nth(1)).toHaveClass(/is-active/);
+});
+
+test('Lesson 5 images load directly in both serving modes', { tag: '@core' }, async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.goto(unit + 'fission-fusion-binding.html');
+  for (const file of ['einstein-portrait', 'tokamak', 'fission-reactor-core']) {
+    const img = page.locator(`img[src*="${file}"]`);
+    await expect(img).toHaveCount(1);
+    await expect.poll(() => img.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+    await expect(img).not.toHaveAttribute('onerror');
+  }
+});
+
+test('published corrections load without requesting teacher authentication', { tag: '@core' }, async ({ page }) => {
+  const teacherRequests = [];
+  await page.route("https://**", route => route.abort());
+  page.on('request', (request) => {
+    if (/firebase-(?:store|auth)/.test(request.url())) teacherRequests.push(request.url());
+  });
+  await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `export async function readPublishedOverrides() {
+      return { 'title-success-criteria:what-is-an-element': 'Published classroom correction' };
+    }`,
+  }));
+  await page.goto(unit + 'what-is-an-element.html');
+  await expect(page.locator('.slide.is-active h1')).toHaveText('Published classroom correction');
+  expect(teacherRequests).toEqual([]);
+});
+
+test('optional activities are fetched only when mounted', { tag: '@core' }, async ({ page }) => {
+  let optionalRequests = 0;
+  page.on('request', (request) => {
+    if (/\/optional-activities(?:-[\w-]+)?\.js$/.test(request.url())) optionalRequests += 1;
+  });
+  await page.goto(unit + 'what-is-an-element.html');
+  await expect(page.locator('#proj-next-slide')).toBeVisible();
+  expect(optionalRequests).toBe(0);
+  await page.route('**/what-is-an-element.html', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('</body>', `
+      <div data-activity="particle-match" data-activity-id="optional-test">
+        <div data-particle-card="one" data-answer="element">
+          <button data-choice="element">Element</button>
+        </div>
+        <button data-particle-check>Check</button>
+        <p class="activity-feedback"></p>
+      </div></body>`);
+    await route.fulfill({ response, body });
+  });
+  await page.reload();
+  const choice = page.locator('[data-choice="element"]');
+  await expect(choice).toHaveAttribute('aria-pressed', 'false');
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  expect(optionalRequests).toBe(1);
+});
+
+test('teacher changes can be saved, read and reset through the editor storage interface', async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+  await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `export async function readPublishedOverrides() {
+      return JSON.parse(sessionStorage.getItem('published-test-blocks'));
+    }`,
+  }));
+  await page.route(/\/firebase-store(?:-[\w-]+)?\.js$/, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `export default {
+      auth: { currentUser: { uid: 'teacher', emailVerified: true }, async authStateReady() {} },
+      onAuthStateChanged() {}, db: {}, doc: (_, ...path) => path.join('/'),
+      async getDoc() { return { exists: () => true }; },
+      async setDoc(_, data) { sessionStorage.setItem('published-test-blocks', JSON.stringify(data.blocks)); },
+      serverTimestamp() {}
+    };`,
+  }));
+  await page.goto(unit + 'what-is-an-element.html');
+  await expect(page.locator('#slide-edit-toolbar')).toHaveCount(0);
+  await page.locator('#proj-edit-toggle').click();
+  const title = page.locator('.slide.is-active h1');
+  await title.fill('Teacher correction');
+  await page.locator('#edit-save-btn').click();
+  await expect(page.locator('#edit-status-text')).toHaveText('Saved to live website');
+  await page.reload();
+  await expect(title).toHaveText('Teacher correction');
+  await page.locator('#proj-edit-toggle').click();
+  await page.locator('#edit-revert-block-btn').waitFor();
+  await title.focus();
+  await page.locator('#edit-revert-block-btn').click();
+  await page.locator('#edit-save-btn').click();
+  await expect(page.locator('#edit-status-text')).toHaveText('Saved to live website');
+  await page.reload();
+  await expect(title).toHaveText('What is an Element?');
 });

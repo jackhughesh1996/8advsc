@@ -1,3 +1,7 @@
+// @ts-check
+
+/** @typedef {{ id: string, number: number, status: "draft" | "published", href: string, title: string, summary: string, successCriteria: string[], projectionDeck?: boolean, planHref?: string, worksheetHref?: string }} Lesson */
+/** @type {Lesson[]} */
 export const LESSONS = [
   {
     id: 'lesson-1',
