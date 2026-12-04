@@ -18,13 +18,13 @@ test('Unit Hub shows teacher-led unit summary without percentage counters', { ta
   await expect(page.locator('#hub-lessons-count')).toHaveText('6 published lessons ready for classroom projection');
   await expect(page.locator('#hub-activities-count')).toHaveText('Interactive projector decks · Printed worksheets & LEARN plans below');
 
-  for (const num of [1, 2, 3, 4, 6, 7]) {
+  for (const num of [1, 2, 3, 4, 7, 8]) {
     const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
     await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   }
 
-  await page.goto(unit + 'lesson-6.html#slide-3');
+  await page.goto(unit + 'lesson-7.html#slide-3');
   const simSlot = page.locator('[data-activity-id="l5-sim-shells"]');
   await expect(simSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   await expect(page.locator('[data-sim-complete-toggle]')).toHaveCount(0);
@@ -60,9 +60,9 @@ test('draft previews stay out of the Compass export and published navigation', {
   await expect(urlInput).toHaveValue(githubBase);
   await expect(page.locator('#compass-url-warning')).toBeHidden();
 
-  const bondingPublished = PUBLISHED_LESSONS.some(({ id }) => id === 'lesson-7');
-  await page.goto(unit + 'lesson-6.html');
-  const nextLesson = page.locator('.topbar-actions [data-published-lesson-link="lesson-7"]');
+  const bondingPublished = PUBLISHED_LESSONS.some(({ id }) => id === 'lesson-8');
+  await page.goto(unit + 'lesson-7.html');
+  const nextLesson = page.locator('.topbar-actions [data-published-lesson-link="lesson-8"]');
   await expect(nextLesson).toHaveJSProperty('hidden', !bondingPublished);
 });
 
@@ -91,14 +91,14 @@ for (const [kind, storageId, key] of [
   ['stable', 'chemical-bonding', 'introduction:title'],
   ['legacy', 'lesson-6', 's0-b1'],
 ]) {
-  test(`${kind} Lesson 7 edit follows its content after inserting a slide`, async ({ page }) => {
+  test(`${kind} Lesson 8 edit follows its content after inserting a slide`, async ({ page }) => {
     await page.addInitScript(({ storageId, key, cachePrefix }) => {
       const helium = '<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>';
       localStorage.setItem(cachePrefix + storageId, JSON.stringify({
         [key]: 'Teacher-edited H<sub>2</sub>O, O<sup>2−</sup> and ' + helium,
       }));
     }, { storageId, key, cachePrefix });
-    await page.route('**/lesson-7.html', async (route) => {
+    await page.route('**/lesson-8.html', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace(
         /(<div class="slideshow-stage"[^>]*>)/,
@@ -108,7 +108,7 @@ for (const [kind, storageId, key] of [
       await route.fulfill({ response, body });
     });
 
-    await page.goto(unit + 'lesson-7.html');
+    await page.goto(unit + 'lesson-8.html');
     await expect(page.locator('[data-slide-id="introduction"] h1')).toHaveText('Teacher-edited H2O, O2− and 42He');
     await expect(page.locator('[data-slide-id="introduction"] h1 .nuclide-az > span')).toHaveText(['4', '2']);
     await expect(page.locator('[data-slide-id="introduction"] h1 sub')).toHaveText('2');
@@ -203,7 +203,7 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   });
   expect(stacked).toBe(true);
 
-  await page.goto(unit + 'lesson-7-worksheet.html');
+  await page.goto(unit + 'lesson-8-worksheet.html');
   const water = page.getByRole('rowheader', { name: 'H2O', exact: true });
   const lowered = await water.locator('sub').evaluate((el) => {
     const baseline = document.createRange();
@@ -238,7 +238,7 @@ test('revealed summary prose keeps emphasis and science notation inline', { tag:
   for (const [lesson, slide, selector, display] of [
     [1, 9, 'sub', 'inline'],
     [2, 10, 'strong:nth-of-type(2)', 'inline'],
-    [4, 14, '.nuclide', 'inline-flex'],
+    [4, 15, '.nuclide', 'inline-flex'],
   ]) {
     await page.goto(unit + `lesson-${lesson}.html#slide-${slide}`);
     const card = page.locator('.slide.is-active .key-ideas-list > li[data-reveal-step]').nth(1);
@@ -265,7 +265,7 @@ test('revealed summary prose keeps emphasis and science notation inline', { tag:
 });
 
 test('SVG charge returns to the text baseline and decay labels survive stepping', { tag: '@core' }, async ({ page }) => {
-  await page.goto(unit + 'lesson-6.html#slide-2');
+  await page.goto(unit + 'lesson-7.html#slide-2');
   const label = page.locator('svg text').filter({ hasText: 'Red box: Group 1' }).first();
   await expect(label).toBeVisible();
   const positions = await label.evaluate((el) => {
@@ -531,14 +531,15 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
   await expect(page.locator('.lp-table')).toContainText('Decline Past Iron');
 
-  // Half-life follows Lesson 5. The teacher still controls the reveal.
+  // Lesson 6 (Half-life) follows Lesson 5 with 14 slides, upgraded isotope/Bq simulator, LEARN plan, and worksheet.
   await page.clock.install();
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-5b.html#slide-4');
+  await page.goto(unit + 'lesson-6.html#slide-4');
+  await expect(page.locator('.slide')).toHaveCount(14);
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt, [data-sim-complete-toggle]')).toHaveCount(0);
 
-  const halfLifeSlide = page.locator('.slide.is-active[data-activity-id="l5b-sim-halflife"]');
+  const halfLifeSlide = page.locator('.slide.is-active[data-activity-id="l6-sim-halflife"]');
   await expect(halfLifeSlide).toBeVisible();
   await expect(halfLifeSlide.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   await expect(halfLifeSlide.locator('[data-sim-expand]')).toBeVisible();
@@ -555,11 +556,17 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(halfLifeSim.locator('#nucleiSvg .nucleus-group')).toHaveCount(256);
   await halfLifeSim.getByRole('switch', { name: 'Overlay Expected Curve' }).click();
   await expect(halfLifeSim.getByText('Expected curve', { exact: true })).toBeVisible();
+  await halfLifeSim.locator('#isotopeSelect').selectOption('p32');
+  await expect(halfLifeSim.locator('#isotopeHalfLifeBadge')).toHaveText('T½ = 14 d');
+  await expect(halfLifeSim.locator('#readoutActivity')).toHaveText('800 Bq');
+  await halfLifeSim.getByRole('button', { name: 'Parent + Daughter', exact: true }).click();
+  await expect(halfLifeSim.locator('#daughterLegendItem')).toBeVisible();
   await halfLifeSim.getByRole('button', { name: '+1 Half-Life', exact: true }).click();
   const largeParents = Number(await halfLifeSim.locator('#readoutParent').textContent());
   await expect(halfLifeSim.locator('#readoutDaughter')).toHaveText(String(256 - largeParents));
   await halfLifeSim.getByRole('button', { name: 'Reset trial', exact: true }).click();
   await expect(halfLifeSim.locator('#readoutParent')).toHaveText('256');
+  await expect(halfLifeSim.locator('#readoutActivity')).toHaveText('800 Bq');
 
   const halfLifeAnswer = halfLifeSlide.locator('.reveal-answer-box[data-reveal-step]');
   await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
@@ -571,6 +578,25 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowRight');
   await expect(halfLifeAnswer).not.toHaveClass(/is-reveal-hidden/);
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6-plan.html');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–14');
+  await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
+  await expect(page.locator('.lp-table')).toContainText('Carbon-14 dating');
+
+  await page.goto('about:blank');
+  await page.goto(unit + 'lesson-6-worksheet.html');
+  await expect(page.locator('main')).toContainText('Part A. Random Decay, Sample Size & Conservation');
+  await expect(page.locator('main')).toContainText('Part B. Reading a Cropped Decay Graph');
+  await expect(page.locator('main')).toContainText('Part C. Half-Life Calculations & Activity');
+  await expect(page.locator('main')).toContainText('Part D. Real-World Isotope Scales');
+  const l6KeyParagraph = page.locator('.ws-key-paragraph').first();
+  await expect(l6KeyParagraph).toBeHidden();
+  await page.getByRole('button', { name: 'Teacher Answer Key' }).click();
+  await expect(l6KeyParagraph).toBeVisible();
+  await page.getByRole('button', { name: 'Student Worksheet' }).click();
+  await expect(l6KeyParagraph).toBeHidden();
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4.html#slide-3');
@@ -665,11 +691,11 @@ test('Lesson 3 recap song plays in the summary and keeps the exit answer hidden'
   await expect(answer).not.toHaveClass(/is-reveal-hidden/);
 });
 
-test('Lesson 6 acts as a teacher-led projection deck with scientific corrections and reveals', { tag: '@core' }, async ({ page }) => {
+test('Lesson 7 acts as a teacher-led projection deck with scientific corrections and reveals', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto(unit + 'lesson-6.html');
+  await page.goto(unit + 'lesson-7.html');
   await expect(page.locator('.slide')).toHaveCount(10);
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('#slideshow-workspace input, #slideshow-workspace select, #slideshow-workspace textarea')).toHaveCount(0);
@@ -677,7 +703,7 @@ test('Lesson 6 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 05: Li vs. Na modelled comparison with scientific accuracy
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-6.html#slide-5');
+  await page.goto(unit + 'lesson-7.html#slide-5');
   const slide5 = page.locator('.slide.is-active');
   await expect(slide5).toContainText('Modelled Comparison: Why Sodium Loses Its Outer Electron More Easily Than Lithium');
   await expect(slide5).toContainText('Shell 3 can hold up to 18 electrons');
@@ -689,7 +715,7 @@ test('Lesson 6 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 06: Potassium vs. Lithium paper prompt + hidden model answer & highlight
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-6.html#slide-6');
+  await page.goto(unit + 'lesson-7.html#slide-6');
   const slide6 = page.locator('.slide.is-active');
   await expect(slide6).toContainText('Potassium (K) vs. Lithium (Li)');
   const slide6Answer = slide6.locator('.reveal-answer-box[data-reveal-step]');
@@ -702,7 +728,7 @@ test('Lesson 6 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 07: F vs. Cl free electron vs. shared bonding pair distinction
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-6.html#slide-7');
+  await page.goto(unit + 'lesson-7.html#slide-7');
   const slide7 = page.locator('.slide.is-active');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -711,7 +737,7 @@ test('Lesson 6 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 08: Electronegativity taught via shared electron pair in HCl & Group 18 exception
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-6.html#slide-8');
+  await page.goto(unit + 'lesson-7.html#slide-8');
   const slide8 = page.locator('.slide.is-active');
   await expect(slide8).toContainText('Shared Electron Pair in HCl');
   await page.keyboard.press('ArrowDown');
@@ -721,7 +747,7 @@ test('Lesson 6 acts as a teacher-led projection deck with scientific corrections
 
   // Slide 09 & Slide 10: Projected practice and Exit Ticket reveals
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-6.html#slide-9');
+  await page.goto(unit + 'lesson-7.html#slide-9');
   const slide9Reveals = page.locator('.slide.is-active [data-reveal-step]');
   await expect(slide9Reveals).toHaveCount(2);
   await expect(slide9Reveals.first()).toHaveClass(/is-reveal-hidden/);
@@ -729,7 +755,7 @@ test('Lesson 6 acts as a teacher-led projection deck with scientific corrections
   await expect(slide9Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
 
   await page.goto('about:blank');
-  await page.goto(unit + 'lesson-6.html#slide-10');
+  await page.goto(unit + 'lesson-7.html#slide-10');
   const exitAnswer = page.locator('.slide.is-active .reveal-answer-box[data-reveal-step]');
   await expect(exitAnswer).toHaveClass(/is-reveal-hidden/);
   for (let i = 0; i < 5; i += 1) {

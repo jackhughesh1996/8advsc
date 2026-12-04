@@ -39,7 +39,7 @@
           <a class="btn btn-secondary btn-sm" href="./lesson-5-plan.html">Lesson Plan</a>
           <a class="btn btn-secondary btn-sm" href="./lesson-5-worksheet.html">Worksheet</a>
           <a class="btn btn-secondary btn-sm" href="./lesson-4.html">Prev</a>
-          <a class="btn btn-primary btn-sm" href="./lesson-5b.html">Next</a>
+          <a class="btn btn-primary btn-sm" href="./lesson-6.html">Next</a>
         </nav>
       </div>
     </header>
@@ -49,7 +49,7 @@
         <!-- Slide 01: Title & Success Criteria -->
         <section class="slide is-active" data-slide-id="introduction" data-slide-title="Title &amp; Success Criteria">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 01 · Lesson 05 of 09</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 01 · Lesson 05 of 10</span>
           </div>
           <div class="slide-centered-body">
             <h1 class="slide-title-lg" data-edit-id="title">Nuclear Fission, Fusion &amp; the Curve of Binding Energy</h1>
@@ -121,20 +121,13 @@
             <div class="slide-two-col">
               <div class="slide-panel" style="background: #ffffff; justify-content: center; padding: 14px 16px;">
                 <span class="slide-panel-label" data-edit-id="svg-label">Visual Comparison · 4 Protons Combining into He-4</span>
-                <svg viewBox="0 0 460 228" style="width: 100%; height: auto; display: block;" role="img" aria-label="Four separate protons with total mass 4.0292 u combining into one Helium-4 nucleus with mass 4.0015 u, leaving 0.0277 u of missing mass">
+                <svg viewBox="0 0 460 228" style="width: 100%; height: auto; display: block;" role="img" data-mass-defect-diagram="true" aria-label="Four separate protons with total mass 4.0292 u combining into one Helium-4 nucleus with mass 4.0015 u, leaving 0.0277 u of missing mass">
                   <rect x="0" y="0" width="460" height="228" rx="8" fill="#f8fafc" />
 
                   <!-- Before: 4 Protons -->
                   <rect x="18" y="20" width="174" height="142" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
                   <text x="105" y="40" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">BEFORE: 4 SEPARATE PROTONS</text>
-                  <circle cx="72" cy="70" r="14" fill="#c93336" />
-                  <text x="72" y="74" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">p+</text>
-                  <circle cx="138" cy="70" r="14" fill="#c93336" />
-                  <text x="138" y="74" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">p+</text>
-                  <circle cx="72" cy="112" r="14" fill="#c93336" />
-                  <text x="72" y="116" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">p+</text>
-                  <circle cx="138" cy="112" r="14" fill="#c93336" />
-                  <text x="138" y="116" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">p+</text>
+                  <g data-puzzle-protons></g>
                   <text x="105" y="140" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">4 × 1.0073 u</text>
                   <text x="105" y="155" text-anchor="middle" fill="#b91c1c" font-size="12.5" font-weight="700">Mass: 4.0292 u</text>
 
@@ -146,14 +139,7 @@
                   <!-- After: 1 He-4 Nucleus -->
                   <rect x="268" y="20" width="174" height="142" rx="8" fill="#ffffff" stroke="#047857" stroke-width="1.6" />
                   <text x="355" y="40" text-anchor="middle" fill="#047857" font-size="10" font-weight="700">AFTER: 1 HELIUM-4 NUCLEUS</text>
-                  <circle cx="342" cy="79" r="14" fill="#c93336" />
-                  <text x="342" y="83" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">p+</text>
-                  <circle cx="368" cy="79" r="14" fill="#475569" />
-                  <text x="368" y="83" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">n</text>
-                  <circle cx="342" cy="103" r="14" fill="#475569" />
-                  <text x="342" y="107" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">n</text>
-                  <circle cx="368" cy="103" r="14" fill="#c93336" />
-                  <text x="368" y="107" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">p+</text>
+                  <g data-puzzle-helium></g>
                   <text x="355" y="140" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">2p + 2n bound</text>
                   <text x="355" y="155" text-anchor="middle" fill="#047857" font-size="12.5" font-weight="700">Mass: 4.0015 u</text>
 
@@ -161,6 +147,7 @@
                   <rect x="18" y="174" width="424" height="42" rx="8" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2" />
                   <text x="230" y="199" text-anchor="middle" fill="#991b1b" font-size="11.5" font-weight="700">4.0292 u  −  4.0015 u  =  0.0277 u missing!  Where did that mass go?</text>
                 </svg>
+                <p class="nucleus-legend"><span class="nucleus-proton">●</span> Proton &nbsp; <span class="nucleus-neutron">●</span> Neutron</p>
               </div>
 
               <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -194,13 +181,13 @@
             </p>
 
             <div class="l5-einstein-grid">
-              <figure class="photo-frame photo-frame-portrait">
-                <div class="photo-frame-stage" style="border-style: solid; border-color: rgba(0,0,0,0.1);">
-                  <img src="../public/assets/aistudio/image_f38151eb.png" alt="Albert Einstein writing E=mc2 on chalkboard" onerror="this.onerror=null; this.src='../assets/aistudio/image_f38151eb.png'" />
-                  <div style="position: absolute; bottom: 0; inset-inline: 0; background: linear-gradient(transparent, rgba(0,0,0,0.85)); padding: 20px 14px 12px; color: #fff; text-align: left; display: flex; flex-direction: column; gap: 2px;">
-                    <span class="photo-frame-subject" style="color: #fff; font-size: 0.95rem; text-shadow: 0 1px 2px rgba(0,0,0,0.8);">Albert Einstein Portrait</span>
-                    <span class="photo-frame-hint" style="color: rgba(255,255,255,0.85); font-size: 0.75rem;">Einstein at chalkboard with E = mc<sup>2</sup></span>
-                  </div>
+              <figure class="photo-frame photo-frame-einstein">
+                <div class="photo-frame-stage photo-frame-stage-einstein">
+                  <img src="../public/assets/aistudio/image_7587ac2e.png" alt="Albert Einstein portrait above gold E = mc^2 lettering" onerror="this.onerror=null; this.src='../assets/aistudio/image_7587ac2e.png'" />
+                </div>
+                <div class="photo-frame-meta">
+                  <span class="photo-frame-subject">Albert Einstein Portrait</span>
+                  <span class="photo-frame-hint">Mass–energy equivalence (<span class="tabular-nums">E = mc<sup>2</sup></span>)</span>
                 </div>
                 <figcaption class="photo-frame-caption" data-edit-id="einstein-caption">
                   <strong>Albert Einstein (1879–1955):</strong> Mass defect (<span class="tabular-nums">Δm</span>) unlocks enormous energy because it multiplies by the speed of light squared.
@@ -349,57 +336,68 @@
           </div>
         </section>
 
-        <!-- Slide 05: Pending Simulation Slot 1 — Curve of Binding Energy & Mass Defect Explorer -->
+        <!-- Slide 05: Interactive Simulation 1 — Curve of Binding Energy & Mass Defect Explorer -->
         <section
           class="slide activity-card"
           data-slide-id="sim-binding-curve"
           data-slide-title="Sim 1: Curve of Binding Energy Explorer"
           data-activity="sim-slot"
           data-activity-id="l5-sim-binding-curve"
-          data-sim-src=""
+          data-sim-src="./sims/l5-sim-binding-curve.html"
           data-sim-title="Curve of Binding Energy &amp; Mass Defect Explorer"
-          data-sim-goal="Let students click nuclei across the Curve of Binding Energy (H-2, He-4, C-12, Fe-56, Kr-92, Ba-141, U-235) and test Fusion or Fission pairs to see whether the reaction climbs uphill (releases energy via E = mc^2) or goes downhill (absorbs energy)."
-          data-sim-controls="Mode toggle (Fuse Light Nuclei / Split Heavy Nucleus / Inspect Any Nuclide), reaction preset buttons (D+T -> He-4+n, Fe-56+He-4 -> Ni-60, U-235+n -> Ba-141+Kr-92+3n), animated mass-scale balance showing Δm, and Reset."
-          data-sim-constraints="Plot Binding Energy per Nucleon (MeV, 0 to 9.5) on y-axis vs. Mass Number A (1 to 240) on x-axis with Fe-56 marked as Peak Stability. Clearly distinguish 'Energy Released (moves uphill)' from 'Energy Absorbed (moves downhill)' without requiring manual MeV calculations."
-          data-sim-height="500px"
+          data-sim-height="550px"
           aria-labelledby="l5-sim-binding-heading"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Simulation Slot 1 of 3</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Interactive Simulation 1 of 3</span>
           </div>
           <div class="activity-header">
             <div>
               <h2 class="activity-title slide-title-md" id="l5-sim-binding-heading" data-edit-id="title">Curve of Binding Energy &amp; Mass Defect Explorer</h2>
               <p class="activity-prompt" data-edit-id="prompt">
-                Copy this zero-context prompt to generate the interactive Curve of Binding Energy explorer, or test a pasted HTML snippet directly inside this slot.
+                Test fusion and fission presets—or select nuclei directly on the curve—to compare uphill energy release against downhill absorption, verify nucleon conservation, and complete the 2-question Concept Check.
               </p>
             </div>
           </div>
-          <template data-sim-notes>
-            - Show nucleon count (A) conservation visibly before and after every reaction preset.
-            - Include a quick 2-question check asking why Fe-56 sits at the peak and why U-235 releases energy by splitting rather than fusing.
-          </template>
         </section>
 
         <!-- Slide 06: Nuclear Fusion — Stars & Future Reactors -->
-        <section class="slide" data-slide-id="nuclear-fusion" data-slide-title="Nuclear Fusion: Stars &amp; Reactors" aria-labelledby="l5-fusion-heading">
+        <section class="slide l5-reaction-slide" data-slide-id="nuclear-fusion" data-slide-title="Nuclear Fusion: Stars &amp; Reactors" aria-labelledby="l5-fusion-heading">
           <div class="slide-header-meta">
             <span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Joining Light Nuclei</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
+          <div class="slide-centered-body l5-reaction-body">
             <h2 class="slide-title-md" id="l5-fusion-heading" data-edit-id="title">Nuclear Fusion: Overcoming Proton Repulsion</h2>
-            <p class="slide-concept-intro" data-edit-id="intro">
+            <p class="slide-concept-intro l5-reaction-intro" data-edit-id="intro">
               In fusion, two light nuclei slam together to form a heavier, more tightly bound nucleus—such as <strong>Deuterium</strong> <span class="nuclide-group">(<span class="nuclide"><span class="nuclide-az"><span>2</span><span>1</span></span><span class="nuclide-sym">H</span></span>)</span> + <strong>Tritium</strong> <span class="nuclide-group">(<span class="nuclide"><span class="nuclide-az"><span>3</span><span>1</span></span><span class="nuclide-sym">H</span></span>).</span>
             </p>
 
             <div class="l5-photo-pair-grid">
-              <div class="definition-callout" style="justify-content: center;">
+              <div class="definition-callout l5-reaction-callout">
                 <span class="definition-callout-label" data-edit-id="fusion-eq-label">Deuterium–Tritium Fusion Equation (A &amp; Z Balance)</span>
-                <p class="tabular-nums" style="font-size: 1.08rem;" data-edit-id="fusion-eq-copy">
+                <p class="tabular-nums l5-reaction-eq-copy" data-edit-id="fusion-eq-copy">
                   <strong><span class="nuclide"><span class="nuclide-az"><span>2</span><span>1</span></span><span class="nuclide-sym">H</span></span> + <span class="nuclide"><span class="nuclide-az"><span>3</span><span>1</span></span><span class="nuclide-sym">H</span></span> &rarr; <span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span> + <span class="nuclide"><span class="nuclide-az"><span>1</span><span>0</span></span><span class="nuclide-sym">n</span></span> + Energy</strong>
                   <br />
-                  Top (A): <span class="tabular-nums">2 + 3 = 4 + 1 = 5</span> &nbsp;&middot;&nbsp; Bottom (Z): <span class="tabular-nums">1 + 1 = 2 + 0 = 2</span>
+                  <span class="l5-eq-balance">Top (A): <span class="tabular-nums">2 + 3 = 4 + 1 = 5</span> &nbsp;&middot;&nbsp; Bottom (Z): <span class="tabular-nums">1 + 1 = 2 + 0 = 2</span></span>
                 </p>
+                <div class="nucleus-reaction l5-callout-reaction">
+                  <figure class="nucleus-model" data-protons="1" data-neutrons="1">
+                    <figcaption><strong>Deuterium</strong> (<span class="nuclide"><span class="nuclide-az"><span>2</span><span>1</span></span><span class="nuclide-sym">H</span></span>)<br>1p + 1n</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-hidden="true">+</span>
+                  <figure class="nucleus-model" data-protons="1" data-neutrons="2">
+                    <figcaption><strong>Tritium</strong> (<span class="nuclide"><span class="nuclide-az"><span>3</span><span>1</span></span><span class="nuclide-sym">H</span></span>)<br>1p + 2n</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-label="produces">&rarr;</span>
+                  <figure class="nucleus-model" data-protons="2" data-neutrons="2">
+                    <figcaption><strong>Helium-4</strong> (<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>)<br>2p + 2n</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-hidden="true">+</span>
+                  <figure class="nucleus-model" data-protons="0" data-neutrons="1">
+                    <figcaption><strong>Neutron</strong> (<span class="nuclide"><span class="nuclide-az"><span>1</span><span>0</span></span><span class="nuclide-sym">n</span></span>)<br>+ Energy</figcaption>
+                  </figure>
+                </div>
+                <p class="nucleus-legend"><span class="nucleus-proton">●</span> Proton &nbsp; <span class="nucleus-neutron">●</span> Neutron</p>
               </div>
 
               <figure class="photo-frame photo-frame-compact">
@@ -438,56 +436,72 @@
           </div>
         </section>
 
-        <!-- Slide 07: Pending Simulation Slot 2 — Fusion Ignition & Electrostatic Barrier -->
+        <!-- Slide 07: Interactive Simulation 2 — Fusion Ignition & Electrostatic Barrier -->
         <section
           class="slide activity-card"
           data-slide-id="sim-fusion-barrier"
           data-slide-title="Sim 2: Fusion Ignition &amp; Electrostatic Barrier"
           data-activity="sim-slot"
           data-activity-id="l5-sim-fusion-barrier"
-          data-sim-src=""
+          data-sim-src="./sims/l5-sim-fusion-barrier.html"
           data-sim-title="Fusion Ignition &amp; Electrostatic Barrier Explorer"
-          data-sim-goal="Visualize why Deuterium (2-1 H) and Tritium (3-1 H) repel electrostatically at low temperatures and require extreme plasma speed/temperature so nuclei get within strong-nuclear-force range to fuse into Helium-4 + neutron + energy."
-          data-sim-controls="Plasma Temperature slider (1 million °C to 200 million °C), Density / Pressure slider, Fire Collision / Play-Pause toggle, Reset, and live Fusion Rate + Energy Output readout."
-          data-sim-constraints="Animate approaching D and T nuclei deflecting apart at low temperatures and snapping together into He-4 + n + gamma wave once kinetic energy overcomes the electrostatic repulsion barrier. Label protons, neutrons, electrostatic repulsion, and strong nuclear force range clearly."
-          data-sim-height="500px"
+          data-sim-height="550px"
           aria-labelledby="l5-sim-fusion-heading"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Simulation Slot 2 of 3</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Interactive Simulation 2 of 3</span>
           </div>
           <div class="activity-header">
             <div>
               <h2 class="activity-title slide-title-md" id="l5-sim-fusion-heading" data-edit-id="title">Fusion Ignition &amp; Electrostatic Barrier Explorer</h2>
               <p class="activity-prompt" data-edit-id="prompt">
-                Copy this zero-context prompt to generate the fusion ignition simulation, or test a pasted HTML snippet directly inside this slot.
+                Observe Deuterium and Tritium deflecting apart at low temperature, then raise plasma temperature—or Solar Core pressure—until nuclei cross the barrier into strong nuclear force range and fuse.
               </p>
             </div>
           </div>
-          <template data-sim-notes>
-            - Show a clear Ignition Threshold marker around 100–150 million °C for laboratory D–T plasma vs. ~15 million °C in the Sun's core (helped by immense solar gravity/pressure).
-          </template>
         </section>
 
         <!-- Slide 08: Nuclear Fission & Controlled Chain Reactions -->
-        <section class="slide" data-slide-id="nuclear-fission" data-slide-title="Nuclear Fission &amp; Chain Reactions" aria-labelledby="l5-fission-heading">
+        <section class="slide l5-reaction-slide" data-slide-id="nuclear-fission" data-slide-title="Nuclear Fission &amp; Chain Reactions" aria-labelledby="l5-fission-heading">
           <div class="slide-header-meta">
             <span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Splitting Heavy Nuclei</span>
           </div>
-          <div class="slide-centered-body" style="gap: 12px;">
+          <div class="slide-centered-body l5-reaction-body">
             <h2 class="slide-title-md" id="l5-fission-heading" data-edit-id="title">Nuclear Fission: Splitting Uranium-235 &amp; Controlling the Chain</h2>
-            <p class="slide-concept-intro" data-edit-id="intro">
+            <p class="slide-concept-intro l5-reaction-intro" data-edit-id="intro">
               Unlike protons, an uncharged <strong>neutron</strong> <span class="nuclide-group">(<span class="nuclide"><span class="nuclide-az"><span>1</span><span>0</span></span><span class="nuclide-sym">n</span></span>)</span> feels zero electrostatic repulsion—so it can slip right into a heavy <span class="nuclide"><span class="nuclide-az"><span>235</span><span>92</span></span><span class="nuclide-sym">U</span></span> nucleus and destabilize it!
             </p>
 
             <div class="l5-photo-pair-grid">
-              <div class="definition-callout" style="justify-content: center;">
+              <div class="definition-callout l5-reaction-callout">
                 <span class="definition-callout-label" data-edit-id="fission-eq-label">Uranium-235 Fission Equation (Check A &amp; Z Totals)</span>
-                <p class="tabular-nums" style="font-size: 1.04rem;" data-edit-id="fission-eq-copy">
+                <p class="tabular-nums l5-reaction-eq-copy" data-edit-id="fission-eq-copy">
                   <strong><span class="nuclide"><span class="nuclide-az"><span>235</span><span>92</span></span><span class="nuclide-sym">U</span></span> + <span class="nuclide"><span class="nuclide-az"><span>1</span><span>0</span></span><span class="nuclide-sym">n</span></span> &rarr; <span class="nuclide-group">[<span class="nuclide"><span class="nuclide-az"><span>236</span><span>92</span></span><span class="nuclide-sym">U</span></span>]</span> &rarr; <span class="nuclide"><span class="nuclide-az"><span>141</span><span>56</span></span><span class="nuclide-sym">Ba</span></span> + <span class="nuclide"><span class="nuclide-az"><span>92</span><span>36</span></span><span class="nuclide-sym">Kr</span></span> + 3 <span class="nuclide"><span class="nuclide-az"><span>1</span><span>0</span></span><span class="nuclide-sym">n</span></span> + Energy</strong>
                   <br />
-                  Top (A): <span class="tabular-nums">235 + 1 = 141 + 92 + 3(1) = 236</span> &nbsp;&middot;&nbsp; Bottom (Z): <span class="tabular-nums">92 + 0 = 56 + 36 + 3(0) = 92</span>
+                  <span class="l5-eq-balance">Top (A): <span class="tabular-nums">235 + 1 = 141 + 92 + 3(1) = 236</span> &nbsp;&middot;&nbsp; Bottom (Z): <span class="tabular-nums">92 + 0 = 56 + 36 + 3(0) = 92</span></span>
                 </p>
+                <div class="nucleus-reaction l5-callout-reaction l5-fission-reaction">
+                  <figure class="nucleus-model" data-protons="92" data-neutrons="143">
+                    <figcaption><strong>Uranium-235</strong><br>92p + 143n</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-hidden="true">+</span>
+                  <figure class="nucleus-model" data-protons="0" data-neutrons="1" data-enlarged="true">
+                    <figcaption><strong>1 Neutron</strong><br>(enlarged)</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-label="splits into">&rarr;</span>
+                  <figure class="nucleus-model" data-protons="56" data-neutrons="85">
+                    <figcaption><strong>Barium-141</strong><br>56p + 85n</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-hidden="true">+</span>
+                  <figure class="nucleus-model" data-protons="36" data-neutrons="56">
+                    <figcaption><strong>Krypton-92</strong><br>36p + 56n</figcaption>
+                  </figure>
+                  <span class="nucleus-arrow" aria-hidden="true">+</span>
+                  <figure class="nucleus-model" data-protons="0" data-neutrons="1" data-count="3" data-enlarged="true">
+                    <figcaption><strong>3 Neutrons</strong><br>(enlarged)</figcaption>
+                  </figure>
+                </div>
+                <p class="nucleus-legend"><span class="nucleus-proton">●</span> Proton &nbsp; <span class="nucleus-neutron">●</span> Neutron</p>
               </div>
 
               <figure class="photo-frame photo-frame-compact">
@@ -526,35 +540,29 @@
           </div>
         </section>
 
-        <!-- Slide 09: Pending Simulation Slot 3 — Fission & Chain Reaction Controller -->
+        <!-- Slide 09: Interactive Simulation 3 — Fission & Chain Reaction Controller -->
         <section
           class="slide activity-card"
           data-slide-id="sim-fission-chain"
           data-slide-title="Sim 3: Fission &amp; Chain Reaction Controller"
           data-activity="sim-slot"
           data-activity-id="l5-sim-fission-chain"
-          data-sim-src=""
+          data-sim-src="./sims/l5-sim-fission-chain.html"
           data-sim-title="Uranium-235 Fission &amp; Chain Reaction Controller"
-          data-sim-goal="Demonstrate how a slow neutron splits U-235 into Ba-141, Kr-92, and 3 neutrons, and let students adjust control rod insertion and moderator toggle to achieve a steady critical reaction (1 split per generation) vs. subcritical or runaway."
-          data-sim-controls="Control Rod Insertion slider (0% withdrawn to 100% inserted), Moderator toggle (Slow Neutrons On/Off), Fire Trigger Neutron button, Play/Pause, Reset, and live Criticality State readout (Subcritical / Critical Steady / Supercritical)."
-          data-sim-constraints="Animate a grid of U-235 nuclei, moving neutrons, splitting daughter fragments, and neutron-absorbing control rods. Display a live fission-rate sparkline or counter and explicitly pair color state indicators with text labels."
-          data-sim-height="500px"
+          data-sim-height="550px"
           aria-labelledby="l5-sim-fission-heading"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Simulation Slot 3 of 3</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Interactive Simulation 3 of 3</span>
           </div>
           <div class="activity-header">
             <div>
               <h2 class="activity-title slide-title-md" id="l5-sim-fission-heading" data-edit-id="title">Uranium-235 Fission &amp; Chain Reaction Controller</h2>
               <p class="activity-prompt" data-edit-id="prompt">
-                Copy this zero-context prompt to generate the fission chain-reaction controller, or test a pasted HTML snippet directly inside this slot.
+                Fire a trigger neutron and adjust the control rods and water moderator to compare subcritical, runaway supercritical, and steady critical operation—then hold Critical Steady for 10 seconds without overheating.
               </p>
             </div>
           </div>
-          <template data-sim-notes>
-            - Include a target challenge: "Hold the reactor in Critical Steady state for 10 seconds without letting temperature overheat."
-          </template>
         </section>
 
         <!-- Slide 10: Comparing Fusion vs. Fission -->
@@ -671,7 +679,7 @@
               <span data-edit-id="idea-3"><strong>Conditions &amp; Control:</strong> Fusion needs extreme temperature to overcome proton repulsion; fission uses uncharged neutrons regulated by moderators and control rods.</span>
             </li>
             <li data-reveal-step data-reveal-label="Key Idea 4: Next Unit Shift — press → or ↓ to reveal">
-              <span data-edit-id="idea-4"><strong>Next in the nuclear sequence:</strong> Lesson 5B follows radioactive samples over time. Lesson 6 returns to electron shells and periodic trends.</span>
+              <span data-edit-id="idea-4"><strong>Next in the nuclear sequence:</strong> Lesson 6 follows radioactive samples over time. Lesson 7 returns to electron shells and periodic trends.</span>
             </li>
           </ul>
 
@@ -697,7 +705,7 @@
             </div>
             <div class="lesson-footer-pager">
               <a class="btn btn-secondary btn-sm" href="./lesson-4.html">Prev: Lesson 4</a>
-              <a class="btn btn-primary btn-sm" href="./lesson-5b.html">Next: Lesson 5B preview</a>
+              <a class="btn btn-primary btn-sm" href="./lesson-6.html">Next: Lesson 6 preview</a>
             </div>
           </nav>
         </section>

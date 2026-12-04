@@ -20,10 +20,10 @@ export default {
     "l4-sim-decay-explorer",
     "l4-sim-penetration"
   ],
-  "lesson-6": [
+  "lesson-7": [
     "l5-sim-shells"
   ],
-  "lesson-7": [
+  "lesson-8": [
     "l6-sim-ionic-transfer",
     "l6-sim-covalent-sharing",
     "l6-sim-metallic-sea"

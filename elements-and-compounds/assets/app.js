@@ -436,7 +436,7 @@ export function renderUnitHubCards() {
 
     card.innerHTML = `
       <div class="lesson-card-top">
-        <span class="lesson-index">Lesson 0${lesson.number}</span>
+        <span class="lesson-index">Lesson ${String(lesson.number).padStart(2, '0')}</span>
         <span class="status-indicator ${statusClass}">${statusText}</span>
       </div>
       <h3 class="lesson-card-title">${escapeHtml(lesson.title)}</h3>
@@ -1716,7 +1716,7 @@ function buildCompassHtml(lesson, baseUrl) {
   </head>
   <body>
     <main class="card">
-      <p class="kicker">Elements &amp; Compounds · Lesson 0${lesson.number}</p>
+      <p class="kicker">Elements &amp; Compounds · Lesson ${String(lesson.number).padStart(2, '0')}</p>
       <h1>${safeTitle}</h1>
       <p class="summary">${safeSummary}</p>
       <a class="btn" href="${safeUrlAttr}" target="_blank" rel="noopener noreferrer">Open Lesson Slides</a>
@@ -1944,7 +1944,7 @@ function ensureCompassExportModal() {
       (lesson) => `
       <div class="compass-lesson-row">
         <div class="compass-lesson-info">
-          <span class="compass-lesson-num tabular-nums">Lesson 0${lesson.number}</span>
+          <span class="compass-lesson-num tabular-nums">Lesson ${String(lesson.number).padStart(2, '0')}</span>
           <strong>${escapeHtml(lesson.title)}</strong>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" data-compass-modal-download="${lesson.id}">

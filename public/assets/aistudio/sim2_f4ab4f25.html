@@ -1,0 +1,1935 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fusion Ignition &amp; Electrostatic Barrier Explorer</title>
+<style>
+  :root {
+    --bg-canvas: #f8fafc;
+    --surface: #ffffff;
+    --tray: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-heading: #0f172a;
+    --text-body: #374151;
+    --text-muted: #64748b;
+    --text-muted-tray: #475569;
+    --accent: #c93336;
+    --accent-hover: #ad2629;
+    --success: #047857;
+    --success-bg: #ecfdf5;
+    --success-border: #a7f3d0;
+    --warning: #b45309;
+    --warning-bg: #fffbeb;
+    --warning-border: #fde68a;
+    --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-canvas);
+    color: var(--text-body);
+    font-family: var(--font-body);
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 10px 14px 12px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .app-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1rem, 1.4vw + 0.55rem, 1.22rem);
+    font-weight: 700;
+    color: var(--text-heading);
+    letter-spacing: -0.015em;
+  }
+
+  .equation-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    white-space: nowrap;
+  }
+
+  .goal-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Two-Zone Main Layout (65% Left / 35% Right) */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(295px, 1fr);
+    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* Left Stage */
+  .stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-canvas);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-heading);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .status-pill.repel {
+    background: var(--warning-bg);
+    border-color: var(--warning-border);
+    color: var(--warning);
+  }
+
+  .status-pill.fuse {
+    background: var(--success-bg);
+    border-color: var(--success-border);
+    color: var(--success);
+  }
+
+  .status-icon {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .stage-subtext {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 360px;
+    width: 100%;
+    background: var(--bg-canvas);
+  }
+
+  #simCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Right Controls Panel */
+  .controls-panel {
+    padding: 12px 14px;
+    gap: 10px;
+    justify-content: space-between;
+  }
+
+  .control-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .slider-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .slider-label {
+    font-family: var(--font-heading);
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-heading);
+  }
+
+  .slider-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-heading);
+  }
+
+  .slider-value.ignited {
+    color: var(--success);
+  }
+
+  .slider-value.warn {
+    color: var(--warning);
+  }
+
+  /* Custom Accessible Range Slider (>= 40px touch area) */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 38px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -7.5px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+    transition: transform 0.12s ease, background-color 0.12s ease;
+  }
+
+  input[type="range"]:hover::-webkit-slider-thumb {
+    background: var(--accent-hover);
+    transform: scale(1.06);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  }
+
+  .scale-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: -2px;
+  }
+
+  .scale-ticks .highlight-tick {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  /* Action Buttons */
+  .actions-row {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 0.85fr;
+    gap: 8px;
+  }
+
+  .btn {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--text-heading);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    background: var(--tray);
+    border-color: var(--border-strong);
+    color: var(--text-heading);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border);
+  }
+
+  /* Readout Tray */
+  .readout-tray {
+    background: var(--tray);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .metric-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted-tray);
+  }
+
+  .metric-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    line-height: 1.25;
+  }
+
+  .metric-val.active {
+    color: var(--success);
+  }
+
+  .metric-sub {
+    font-size: 0.73rem;
+    color: var(--text-muted-tray);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Checkpoint & Log Area */
+  .checkpoint-area {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .milestone-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .milestone-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .milestone-chip.done {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  .log-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-log {
+    width: 100%;
+    min-height: 40px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-heading);
+  }
+
+  .btn-log:hover {
+    background: var(--tray);
+  }
+
+  .btn-log.ready {
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+  }
+
+  .btn-log.ready:hover {
+    background: #065f46;
+  }
+
+  .log-feedback {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    min-height: 1.2em;
+  }
+
+  .log-feedback.success {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  /* Desktop 1050x500 tuning */
+  @media (min-width: 860px) {
+    .app-shell {
+      height: 100vh;
+      max-height: 640px;
+    }
+    .canvas-wrap {
+      min-height: 320px;
+    }
+  }
+
+  /* Tablet & Mobile Responsive Stacking (down to 360px) */
+  @media (max-width: 859px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+    .canvas-wrap {
+      height: 410px;
+      min-height: 360px;
+    }
+    .goal-hint {
+      display: none;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .app-shell {
+      padding: 8px 10px 12px;
+    }
+    .canvas-wrap {
+      height: 430px;
+    }
+    .actions-row {
+      grid-template-columns: 1fr 1fr;
+    }
+    .actions-row #btnFire {
+      grid-column: 1 / -1;
+    }
+    .readout-tray {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app-shell">
+  <header class="app-header">
+    <div class="title-group">
+      <h1 class="app-title">Fusion Ignition &amp; Electrostatic Barrier Explorer</h1>
+      <span class="equation-pill" aria-label="Deuterium plus Tritium yields Helium-4 plus neutron plus 17.6 MeV">²₁H + ³₁H → ⁴₂He + ¹₀n + 17.6 MeV</span>
+    </div>
+    <span class="goal-hint">Overcome Coulomb repulsion to reach Strong Nuclear Force range</span>
+  </header>
+
+  <section class="workspace" aria-label="Simulation workspace">
+    <!-- Left / Top Interactive Stage (~65%) -->
+    <div class="panel stage-panel">
+      <div class="stage-header">
+        <div id="statusBadge" class="status-pill" role="status" aria-live="polite">
+          <span class="status-icon" id="statusIcon">→</span>
+          <span id="statusText">Approaching nuclei — testing kinetic energy vs. barrier</span>
+        </div>
+        <span id="regimeSummary" class="stage-subtext">Lab Baseline · Barrier ~105 M°C</span>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="simCanvas" aria-label="Interactive animation of Deuterium and Tritium nuclei approaching, deflecting under electrostatic repulsion at low temperature, or fusing inside strong nuclear force range at high temperature"></canvas>
+      </div>
+    </div>
+
+    <!-- Right / Bottom Controls & Live Readouts (~35%) -->
+    <aside class="panel controls-panel" aria-label="Plasma controls and readouts">
+      <div class="control-block">
+        <div class="slider-head">
+          <label class="slider-label" for="tempSlider">Plasma Temperature</label>
+          <span class="slider-value" id="tempReadout">15 million °C</span>
+        </div>
+        <input type="range" id="tempSlider" min="1" max="200" step="1" value="15" aria-describedby="tempTicks">
+        <div class="scale-ticks" id="tempTicks">
+          <span>1 M°C</span>
+          <span>15 M°C (Sun)</span>
+          <span class="highlight-tick">100–150 M°C (Lab)</span>
+          <span>200 M°C</span>
+        </div>
+      </div>
+
+      <div class="control-block">
+        <div class="slider-head">
+          <label class="slider-label" for="pressureSlider">Density / Pressure</label>
+          <span class="slider-value" id="pressureReadout">5.0 atm (Lab)</span>
+        </div>
+        <input type="range" id="pressureSlider" min="1" max="100" step="1" value="20" aria-describedby="pressureTicks">
+        <div class="scale-ticks" id="pressureTicks">
+          <span>Low Vacuum</span>
+          <span>Lab (5 atm)</span>
+          <span>High Compression</span>
+          <span>Solar Core</span>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" class="btn btn-primary" id="btnFire">Fire Collision</button>
+        <button type="button" class="btn btn-secondary" id="btnPlayPause" aria-pressed="false">Pause</button>
+        <button type="button" class="btn btn-secondary" id="btnReset">Reset</button>
+      </div>
+
+      <div class="readout-tray" aria-label="Live fusion metrics">
+        <div class="metric">
+          <span class="metric-label">Fusion Rate</span>
+          <span class="metric-val" id="fusionRateVal">0.00 /m³·s</span>
+          <span class="metric-sub" id="fusionRateSub">0% barrier crossing</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Energy Output</span>
+          <span class="metric-val" id="energyOutVal">0.00 MW/m³</span>
+          <span class="metric-sub" id="energyOutSub">Session: 0.0 MeV</span>
+        </div>
+      </div>
+
+      <div class="checkpoint-area">
+        <div class="milestone-row">
+          <span class="milestone-chip" id="mileRepel">○ 1. Low-T Repulsion</span>
+          <span class="milestone-chip" id="mileFuse">○ 2. D–T Fusion Ignition</span>
+        </div>
+        <div class="log-row">
+          <button type="button" class="btn btn-log" id="btnLogResult">Check / Log Result</button>
+        </div>
+        <div class="log-feedback" id="logFeedback" aria-live="polite">
+          Test repulsion at low temperature, then ignite D–T fusion.
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // DOM References
+  const canvas = document.getElementById('simCanvas');
+  const canvasWrap = document.getElementById('canvasWrap');
+  const ctx = canvas.getContext('2d');
+
+  const tempSlider = document.getElementById('tempSlider');
+  const tempReadout = document.getElementById('tempReadout');
+  const pressureSlider = document.getElementById('pressureSlider');
+  const pressureReadout = document.getElementById('pressureReadout');
+
+  const btnFire = document.getElementById('btnFire');
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  const btnReset = document.getElementById('btnReset');
+  const btnLogResult = document.getElementById('btnLogResult');
+
+  const statusBadge = document.getElementById('statusBadge');
+  const statusIcon = document.getElementById('statusIcon');
+  const statusText = document.getElementById('statusText');
+  const regimeSummary = document.getElementById('regimeSummary');
+
+  const fusionRateVal = document.getElementById('fusionRateVal');
+  const fusionRateSub = document.getElementById('fusionRateSub');
+  const energyOutVal = document.getElementById('energyOutVal');
+  const energyOutSub = document.getElementById('energyOutSub');
+
+  const mileRepel = document.getElementById('mileRepel');
+  const mileFuse = document.getElementById('mileFuse');
+  const logFeedback = document.getElementById('logFeedback');
+
+  // Reduced Motion Support
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = motionQuery.matches;
+  motionQuery.addEventListener?.('change', (e) => {
+    reducedMotion = e.matches;
+  });
+
+  // Simulation Parameters & State
+  const INITIAL_TEMP = 15;       // million °C
+  const INITIAL_PRESSURE = 20;   // 1..100 slider (20 = Lab Tokamak 5.0 atm)
+
+  let tempMC = INITIAL_TEMP;
+  let pressureIdx = INITIAL_PRESSURE;
+  let isPlaying = true;
+
+  // Checkpoint tracking
+  let observedRepulsion = false;
+  let observedIgnition = false;
+  let lastRepelTemp = null;
+  let lastFuseTemp = null;
+  let lastFuseMode = '';
+  let autoCompleteNotified = false;
+
+  // Session counters
+  let fusionCount = 0;
+  let sessionMeV = 0;
+
+  // Canonical Physics Constants (in scaled femtometer-friendly simulation space)
+  // Canonical horizontal span ~ 560 units, vertical chamber ~ 260 units
+  const R_STRONG = 46;           // Strong Nuclear Force range (~2 fm)
+  const K_COULOMB = 4600;        // Scaled Coulomb constant: K_COULOMB / R_STRONG = 100
+  const D_START = 350;           // Starting separation
+  const IMPACT_PARAM = 13;       // Slight offset so deflections carve clear hyperbolic arcs
+
+  // Collision State Machine
+  let sim = {
+    phase: 'approach', // 'approach' | 'tunneling' | 'fusing' | 'products' | 'cooldown'
+    rx: -D_START,
+    ry: -IMPACT_PARAM,
+    vx: 0,
+    vy: 0,
+    deflected: false,
+    fusionMode: 'kinetic', // 'kinetic' | 'tunneling'
+    phaseTimer: 0,
+    minSepSeen: D_START,
+    trailD: [],
+    trailT: [],
+    hePos: { x: 0, y: 0, vx: 0, vy: 0 },
+    nPos: { x: 0, y: 0, vx: 0, vy: 0 },
+    gammaRadius: 0,
+    gammaAlpha: 0
+  };
+
+  // Ambient Plasma Background Particles (to visualize Temperature speed & Density packing)
+  const ambientIons = Array.from({ length: 48 }, (_, i) => ({
+    nx: ((i * 73) % 997) / 997,
+    ny: ((i * 191) % 991) / 991,
+    vx: Math.cos(i * 1.7),
+    vy: Math.sin(i * 2.3),
+    isTritium: i % 2 === 1
+  }));
+
+  // Canvas Dimensions
+  let viewW = 640;
+  let viewH = 380;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // Physics Helper Functions
+  function getEffectiveIgnitionTemp(p) {
+    // At p=1 (low vacuum): ~130 M°C
+    // At p=20 (Lab baseline): ~105 M°C (within 100-150 M°C lab ignition zone)
+    // At p=55 (high compression): ~62 M°C
+    // At p=100 (Solar Core compression): 15 M°C
+    if (p <= 20) {
+      return 130 - ((p - 1) / 19) * 25; // 130 -> 105
+    }
+    const t = (p - 20) / 80; // 0..1
+    return 105 - 90 * Math.pow(t, 1.15); // 105 -> 15
+  }
+
+  function getPressureInfo(p) {
+    if (p < 10) {
+      const atm = (0.2 + ((p - 1) / 8) * 1.6).toFixed(1);
+      return {
+        label: `${atm} atm (Low Vacuum)`,
+        short: 'Low Vacuum',
+        densityRatio: 0.1 + p * 0.04,
+        isSolarScale: false
+      };
+    }
+    if (p <= 35) {
+      const atm = (2.0 + ((p - 10) / 25) * 8.0).toFixed(1);
+      return {
+        label: `${atm} atm (Lab)`,
+        short: 'Lab Tokamak',
+        densityRatio: 0.6 + ((p - 10) / 25) * 1.0,
+        isSolarScale: false
+      };
+    }
+    if (p < 80) {
+      const atm = Math.round(12 * Math.pow(10, ((p - 35) / 44) * 2.4));
+      return {
+        label: `${atm.toLocaleString()} atm (High)`,
+        short: 'High Compression',
+        densityRatio: 1.6 + ((p - 35) / 45) * 4.5,
+        isSolarScale: false
+      };
+    }
+    if (p < 96) {
+      const exp = (5 + ((p - 80) / 15) * 5).toFixed(1);
+      return {
+        label: `10^${exp} atm (Extreme)`,
+        short: 'Extreme Gravity/P',
+        densityRatio: 8 + ((p - 80) / 16) * 14,
+        isSolarScale: true
+      };
+    }
+    return {
+      label: `~2.5×10¹¹ atm (Solar Core)`,
+      short: 'Solar Core Scale',
+      densityRatio: 26,
+      isSolarScale: true
+    };
+  }
+
+  function getEnergyTotalFromTemp(T) {
+    // Scaled total energy so E(100) = 100 = K_COULOMB / R_STRONG
+    // Gives clean approach r_min = 156 at 1 M°C, 117 at 15 M°C, 46 at 100 M°C
+    return 28.75 + 0.7125 * T;
+  }
+
+  function computeDTPhysicsMetrics(T, p) {
+    // Real D-T Gamow reactivity curve shape (T_keV = T / 11.6)
+    const TkeV = Math.max(0.08, T / 11.6);
+    const gamow = Math.pow(TkeV, -2 / 3) * Math.exp(-19.94 / Math.pow(TkeV, 1 / 3));
+    // Normalize so at T = 150 M°C (12.93 keV), base reactivity = 1.0 (~2e-22 m3/s)
+    const refTkeV = 150 / 11.6;
+    const refGamow = Math.pow(refTkeV, -2 / 3) * Math.exp(-19.94 / Math.pow(refTkeV, 1 / 3));
+    const normSigV = gamow / refGamow;
+
+    const effIgnT = getEffectiveIgnitionTemp(p);
+    // Density multiplier: at Lab p=20 -> n = 2.0e20 m^-3 (n_D*n_T = 1e40)
+    // Scale steeply at extreme/solar compression so Solar Core @ 15 M°C outputs intense fusion power
+    let densityFactor;
+    if (p <= 40) {
+      densityFactor = Math.pow(p / 20, 1.4); // 0.015 .. 2.6x
+    } else if (p < 80) {
+      densityFactor = 2.6 * Math.pow(10, ((p - 40) / 40) * 1.8); // up to ~160x
+    } else {
+      densityFactor = 160 * Math.pow(10, ((p - 80) / 20) * 3.6); // up to ~6.5e5x for solar-scale tunneling
+    }
+
+    // At Lab baseline (p=20, T=150 M°C), rate = 1.2e18 reactions/m3/s -> 3.38 MW/m3
+    let rawRate18 = 1.2 * Math.pow(densityFactor, 2) * normSigV;
+    // Clamp ultra-tiny below-threshold noise to 0 for pedagogical clarity when T < 15 at low pressure
+    if (T < effIgnT * 0.45 && rawRate18 < 0.005) {
+      rawRate18 = 0;
+    }
+
+    const powerMW = rawRate18 * 2.819; // 1e18 * 17.6 MeV in MJ = 2.819 MW
+    const classicalRatio = T / 105; // 1.0 around 105 M°C
+    const ignited = T >= effIgnT;
+
+    return {
+      effIgnT,
+      normSigV,
+      rate18: rawRate18,
+      powerMW,
+      ignited,
+      classicalRatio
+    };
+  }
+
+  function formatRate(rate18) {
+    if (rate18 < 0.005) return '0.00 × 10¹⁸ /m³·s';
+    if (rate18 < 100) return `${rate18.toFixed(2)} × 10¹⁸ /m³·s`;
+    if (rate18 < 1000) return `${rate18.toFixed(1)} × 10¹⁸ /m³·s`;
+    const exp = Math.floor(Math.log10(rate18)) + 18;
+    const mant = rate18 / Math.pow(10, exp - 18);
+    return `${mant.toFixed(2)} × 10^${exp} /m³·s`;
+  }
+
+  function formatPower(mw) {
+    if (mw < 0.01) return '0.00 MW/m³';
+    if (mw < 100) return `${mw.toFixed(2)} MW/m³`;
+    if (mw < 1000) return `${mw.toFixed(1)} MW/m³`;
+    const gw = mw / 1000;
+    if (gw < 1000) return `${gw.toFixed(2)} GW/m³`;
+    const tw = gw / 1000;
+    return `${tw.toFixed(2)} TW/m³`;
+  }
+
+  // Initialize / Spawn a Collision
+  function spawnCollision() {
+    const E = getEnergyTotalFromTemp(tempMC);
+    const V0 = K_COULOMB / D_START;
+    const vMag = Math.sqrt(Math.max(1, 2 * (E - V0)));
+
+    sim.phase = 'approach';
+    sim.rx = -D_START;
+    sim.ry = -IMPACT_PARAM;
+    sim.vx = vMag;
+    sim.vy = 0;
+    sim.deflected = false;
+    sim.fusionMode = 'kinetic';
+    sim.phaseTimer = 0;
+    sim.minSepSeen = D_START;
+    sim.trailD = [];
+    sim.trailT = [];
+    sim.gammaRadius = 0;
+    sim.gammaAlpha = 0;
+
+    updateStatusBanner();
+  }
+
+  // Status Banner & UI Sync
+  function updateStatusBanner() {
+    const effIgnT = getEffectiveIgnitionTemp(pressureIdx);
+    const pInfo = getPressureInfo(pressureIdx);
+    regimeSummary.textContent = `${pInfo.short} · Threshold ~${Math.round(effIgnT)} M°C`;
+
+    if (sim.phase === 'fusing' || sim.phase === 'products') {
+      statusBadge.className = 'status-pill fuse';
+      statusIcon.textContent = '✦';
+      statusText.textContent = sim.fusionMode === 'tunneling'
+        ? 'Tunneling Fusion! Extreme pressure bridged barrier → ⁴He + n⁰'
+        : 'Fusion Ignition! Overcame barrier → ⁴He + n⁰ + 17.6 MeV';
+    } else if (sim.phase === 'tunneling') {
+      statusBadge.className = 'status-pill fuse';
+      statusIcon.textContent = '≈';
+      statusText.textContent = 'Quantum tunneling through barrier under high pressure!';
+    } else if (sim.deflected) {
+      statusBadge.className = 'status-pill repel';
+      statusIcon.textContent = '⇄';
+      statusText.textContent = 'Electrostatic Repulsion — protons deflected outside strong-force range';
+    } else {
+      const sep = Math.hypot(sim.rx, sim.ry);
+      if (sep < 190) {
+        statusBadge.className = tempMC >= effIgnT ? 'status-pill' : 'status-pill repel';
+        statusIcon.textContent = tempMC >= effIgnT ? '»' : '⇄';
+        statusText.textContent = tempMC >= effIgnT
+          ? 'High kinetic energy charging through Coulomb repulsion...'
+          : 'Coulomb barrier pushing back — slowing approaching nuclei...';
+      } else {
+        statusBadge.className = 'status-pill';
+        statusIcon.textContent = '→';
+        statusText.textContent = 'Approaching D & T nuclei — comparing kinetic speed vs. repulsion';
+      }
+    }
+  }
+
+  function updateReadoutsAndLabels() {
+    const metrics = computeDTPhysicsMetrics(tempMC, pressureIdx);
+    const pInfo = getPressureInfo(pressureIdx);
+
+    tempReadout.textContent = `${tempMC} million °C`;
+    tempReadout.className = 'slider-value ' + (metrics.ignited ? 'ignited' : (tempMC >= 70 ? 'warn' : ''));
+
+    pressureReadout.textContent = pInfo.label;
+    pressureReadout.className = 'slider-value ' + (pInfo.isSolarScale ? 'ignited' : '');
+
+    fusionRateVal.textContent = formatRate(metrics.rate18);
+    fusionRateVal.className = 'metric-val ' + (metrics.ignited ? 'active' : '');
+
+    const barrierPct = Math.min(100, Math.round((tempMC / metrics.effIgnT) * 100));
+    fusionRateSub.textContent = metrics.ignited
+      ? (tempMC < 100 ? 'Tunneling-assisted ignition' : 'Barrier overcome (Ignited)')
+      : `${barrierPct}% of ignition energy`;
+
+    energyOutVal.textContent = formatPower(metrics.powerMW);
+    energyOutVal.className = 'metric-val ' + (metrics.ignited ? 'active' : '');
+    energyOutSub.textContent = `Session: ${sessionMeV.toFixed(1)} MeV (${fusionCount} fused)`;
+
+    updateStatusBanner();
+  }
+
+  function markRepulsionObserved() {
+    if (!observedRepulsion) {
+      observedRepulsion = true;
+      mileRepel.textContent = '✓ 1. Low-T Repulsion';
+      mileRepel.classList.add('done');
+    }
+    lastRepelTemp = tempMC;
+    checkAutoCompletion();
+  }
+
+  function markIgnitionObserved(mode) {
+    if (!observedIgnition) {
+      observedIgnition = true;
+      mileFuse.textContent = '✓ 2. D–T Fusion Ignition';
+      mileFuse.classList.add('done');
+    }
+    lastFuseTemp = tempMC;
+    lastFuseMode = mode === 'tunneling' ? 'high-pressure tunneling' : 'kinetic barrier crossing';
+    checkAutoCompletion();
+  }
+
+  function buildCompletionSummary() {
+    const pInfo = getPressureInfo(pressureIdx);
+    if (observedRepulsion && observedIgnition) {
+      return `Observed D–T Coulomb deflection (${lastRepelTemp ?? 15} M°C) and fusion ignition (${lastFuseTemp ?? tempMC} M°C via ${lastFuseMode}).`;
+    }
+    if (observedIgnition) {
+      return `Achieved D–T fusion ignition at ${lastFuseTemp ?? tempMC} M°C (${pInfo.short}), releasing 17.6 MeV per reaction.`;
+    }
+    if (observedRepulsion) {
+      return `Observed D–T electrostatic deflection at ${lastRepelTemp ?? tempMC} M°C (${pInfo.short}); barrier not yet overcome.`;
+    }
+    const metrics = computeDTPhysicsMetrics(tempMC, pressureIdx);
+    return `Explored D–T plasma at ${tempMC} M°C and ${pInfo.label} (fusion rate ${formatRate(metrics.rate18)}).`;
+  }
+
+  function notifyHost(summary) {
+    window.parent?.postMessage({
+      type: 'sim-complete',
+      activityId: 'l5-sim-fusion-barrier',
+      summary
+    }, '*');
+  }
+
+  function checkAutoCompletion() {
+    if (observedRepulsion && observedIgnition) {
+      btnLogResult.classList.add('ready');
+      btnLogResult.textContent = 'Checkpoint Complete — Log Result';
+      if (!autoCompleteNotified) {
+        autoCompleteNotified = true;
+        const summary = buildCompletionSummary();
+        notifyHost(summary);
+        logFeedback.textContent = '✓ Both repulsion & ignition observed! Click above to re-log anytime.';
+        logFeedback.className = 'log-feedback success';
+      }
+    }
+  }
+
+  // Physics Step Update
+  function stepPhysics(dt) {
+    // Update ambient background drift speed based on sqrt(T)
+    if (!reducedMotion) {
+      const bgSpeed = (0.04 + 0.22 * Math.sqrt(tempMC / 200)) * dt;
+      for (let i = 0; i < ambientIons.length; i++) {
+        const ion = ambientIons[i];
+        ion.nx += ion.vx * bgSpeed;
+        ion.ny += ion.vy * bgSpeed;
+        if (ion.nx < 0.02) { ion.nx = 0.02; ion.vx = Math.abs(ion.vx); }
+        if (ion.nx > 0.98) { ion.nx = 0.98; ion.vx = -Math.abs(ion.vx); }
+        if (ion.ny < 0.06) { ion.ny = 0.06; ion.vy = Math.abs(ion.vy); }
+        if (ion.ny > 0.94) { ion.ny = 0.94; ion.vy = -Math.abs(ion.vy); }
+      }
+    }
+
+    const effIgnT = getEffectiveIgnitionTemp(pressureIdx);
+
+    if (sim.phase === 'approach') {
+      // Scale speed smoothly so 1 M°C isn't sluggish and 200 M°C is clearly super-fast
+      const timeScale = 12.5 + 3.5 * Math.sqrt(tempMC / 100);
+      let physDt = dt * timeScale;
+      const substeps = 10;
+      const h = physDt / substeps;
+
+      // Dynamically tune kinetic speed along current velocity direction if user moves Temp slider mid-approach
+      const targetE = getEnergyTotalFromTemp(tempMC);
+      const rNow = Math.hypot(sim.rx, sim.ry);
+      const vNowSq = sim.vx * sim.vx + sim.vy * sim.vy;
+      const curE = 0.5 * vNowSq + K_COULOMB / Math.max(25, rNow);
+      if (Math.abs(curE - targetE) > 0.4 && rNow > R_STRONG * 1.1) {
+        const desiredV2 = Math.max(0.2, 2 * (targetE - K_COULOMB / rNow));
+        const currentV = Math.sqrt(Math.max(1e-6, vNowSq));
+        const blend = Math.min(1, dt * 8);
+        const targetV = Math.sqrt(desiredV2);
+        const newV = currentV + (targetV - currentV) * blend;
+        const scaleV = newV / currentV;
+        sim.vx *= scaleV;
+        sim.vy *= scaleV;
+      }
+
+      for (let s = 0; s < substeps; s++) {
+        const r2 = sim.rx * sim.rx + sim.ry * sim.ry;
+        const r = Math.sqrt(r2);
+        sim.minSepSeen = Math.min(sim.minSepSeen, r);
+
+        // Check Strong Nuclear Force range entry (classical crossing!)
+        if (r <= R_STRONG) {
+          sim.phase = 'fusing';
+          sim.fusionMode = 'kinetic';
+          sim.phaseTimer = 0;
+          fusionCount++;
+          sessionMeV += 17.6;
+          markIgnitionObserved('kinetic');
+          updateReadoutsAndLabels();
+          return;
+        }
+
+        // Velocity Verlet with 1/r^2 Coulomb repulsion
+        const invR3 = 1 / Math.max(1, r2 * r);
+        const ax1 = K_COULOMB * sim.rx * invR3;
+        const ay1 = K_COULOMB * sim.ry * invR3;
+
+        sim.rx += sim.vx * h + 0.5 * ax1 * h * h;
+        sim.ry += sim.vy * h + 0.5 * ay1 * h * h;
+
+        const r2Next = sim.rx * sim.rx + sim.ry * sim.ry;
+        const rNext = Math.sqrt(r2Next);
+        const invR3Next = 1 / Math.max(1, r2Next * rNext);
+        const ax2 = K_COULOMB * sim.rx * invR3Next;
+        const ay2 = K_COULOMB * sim.ry * invR3Next;
+
+        sim.vx += 0.5 * (ax1 + ax2) * h;
+        sim.vy += 0.5 * (ay1 + ay2) * h;
+
+        // Detect turning point (radial velocity switches from negative to positive)
+        const vRadial = (sim.rx * sim.vx + sim.ry * sim.vy) / Math.max(1, rNext);
+        if (vRadial > 0 && !sim.deflected) {
+          // Check pressure-assisted quantum tunneling!
+          if (tempMC >= effIgnT && pressureIdx > 25) {
+            sim.phase = 'tunneling';
+            sim.fusionMode = 'tunneling';
+            sim.phaseTimer = 0;
+            updateStatusBanner();
+            return;
+          }
+          sim.deflected = true;
+          markRepulsionObserved();
+          updateStatusBanner();
+        }
+      }
+
+      // Record particle trails cleanly
+      const pDx = 0.6 * sim.rx;
+      const pDy = 0.6 * sim.ry;
+      const pTx = -0.4 * sim.rx;
+      const pTy = -0.4 * sim.ry;
+      if (sim.trailD.length === 0 || Math.hypot(pDx - sim.trailD[sim.trailD.length - 1].x, pDy - sim.trailD[sim.trailD.length - 1].y) > 6) {
+        sim.trailD.push({ x: pDx, y: pDy });
+        sim.trailT.push({ x: pTx, y: pTy });
+        if (sim.trailD.length > 48) sim.trailD.shift();
+        if (sim.trailT.length > 48) sim.trailT.shift();
+      }
+
+      // End of outbound deflection
+      if (sim.deflected && Math.hypot(sim.rx, sim.ry) > D_START + 25) {
+        sim.phase = 'cooldown';
+        sim.phaseTimer = 0;
+      }
+      updateStatusBanner();
+    } else if (sim.phase === 'tunneling') {
+      sim.phaseTimer += dt;
+      const tNorm = Math.min(1, sim.phaseTimer / 0.3);
+      // Smoothly pull separation inside Strong Force range
+      sim.rx *= (1 - 0.14 * (dt * 60) * 0.12);
+      sim.ry *= (1 - 0.14 * (dt * 60) * 0.12);
+      if (tNorm >= 1 || Math.hypot(sim.rx, sim.ry) <= R_STRONG * 0.65) {
+        sim.phase = 'fusing';
+        sim.phaseTimer = 0;
+        fusionCount++;
+        sessionMeV += 17.6;
+        markIgnitionObserved('tunneling');
+        updateReadoutsAndLabels();
+      }
+    } else if (sim.phase === 'fusing') {
+      sim.phaseTimer += dt;
+      // Snap together tightly inside core
+      sim.rx *= Math.pow(0.04, dt * 6);
+      sim.ry *= Math.pow(0.04, dt * 6);
+      if (sim.phaseTimer >= 0.24) {
+        sim.phase = 'products';
+        sim.phaseTimer = 0;
+        // Conservation of momentum: He-4 (mass 4) carries 3.5 MeV; neutron (mass 1) carries 14.1 MeV (4x speed!)
+        const angle = -0.38; // clean upward-right shoot for neutron, opposite for He-4
+        const vHe = 44;
+        const vN = 176;
+        sim.hePos = { x: 0, y: 0, vx: -Math.cos(angle) * vHe, vy: -Math.sin(angle) * vHe };
+        sim.nPos = { x: 0, y: 0, vx: Math.cos(angle) * vN, vy: Math.sin(angle) * vN };
+        sim.gammaRadius = 10;
+        sim.gammaAlpha = 1.0;
+        updateStatusBanner();
+      }
+    } else if (sim.phase === 'products') {
+      sim.phaseTimer += dt;
+      sim.hePos.x += sim.hePos.vx * dt;
+      sim.hePos.y += sim.hePos.vy * dt;
+      sim.nPos.x += sim.nPos.vx * dt;
+      sim.nPos.y += sim.nPos.vy * dt;
+      if (!reducedMotion) {
+        sim.gammaRadius += 230 * dt;
+        sim.gammaAlpha = Math.max(0, 1 - sim.phaseTimer / 1.35);
+      } else {
+        sim.gammaRadius = 95;
+        sim.gammaAlpha = Math.max(0, 0.85 - sim.phaseTimer / 1.45);
+      }
+      if (sim.phaseTimer >= 1.55) {
+        sim.phase = 'cooldown';
+        sim.phaseTimer = 0;
+      }
+    } else if (sim.phase === 'cooldown') {
+      sim.phaseTimer += dt;
+      if (sim.phaseTimer >= 0.3) {
+        spawnCollision();
+      }
+    }
+  }
+
+  // Drawing Helpers
+  function drawPillLabel(text, x, y, opts = {}) {
+    const {
+      bg = 'rgba(255, 255, 255, 0.92)',
+      border = '#cbd5e1',
+      color = '#0f172a',
+      font = '600 11px "DM Sans", system-ui, sans-serif',
+      padX = 7,
+      padY = 3,
+      align = 'center'
+    } = opts;
+
+    ctx.save();
+    ctx.font = font;
+    const metrics = ctx.measureText(text);
+    const w = metrics.width + padX * 2;
+    const h = 18 + (padY - 3) * 2;
+
+    let left = align === 'center' ? x - w / 2 : (align === 'left' ? x : x - w);
+    left = Math.max(6, Math.min(viewW - w - 6, left));
+    const top = Math.max(4, y - h / 2);
+
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(left, top, w, h, 6);
+    ctx.fill();
+    if (border) ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, left + w / 2, top + h / 2 + 0.5);
+    ctx.restore();
+  }
+
+  function drawNucleon(x, y, r, isProton) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = isProton ? '#c93336' : '#475569';
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    // Symbol for colorblind-safe clarity
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${Math.round(r * 1.15)}px "IBM Plex Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isProton ? '+' : 'n', x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawDeuterium(x, y, r) {
+    const off = r * 0.62;
+    drawNucleon(x - off * 0.7, y + off * 0.35, r, false); // Neutron
+    drawNucleon(x + off * 0.7, y - off * 0.35, r, true);  // Proton
+  }
+
+  function drawTritium(x, y, r) {
+    const off = r * 0.72;
+    drawNucleon(x + off * 0.7, y - off * 0.65, r, false); // Neutron 1
+    drawNucleon(x + off * 0.7, y + off * 0.65, r, false); // Neutron 2
+    drawNucleon(x - off * 0.7, y, r, true);               // Proton
+  }
+
+  function drawHelium4(x, y, r) {
+    const off = r * 0.68;
+    drawNucleon(x - off, y - off * 0.55, r, false);
+    drawNucleon(x + off, y + off * 0.55, r, false);
+    drawNucleon(x + off * 0.55, y - off, r, true);
+    drawNucleon(x - off * 0.55, y + off, r, true);
+  }
+
+  function drawArrow(x1, y1, x2, y2, color, lineW = 2.4, headSize = 7) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const angle = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = lineW;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headSize * Math.cos(angle - Math.PI / 6), y2 - headSize * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headSize * Math.cos(angle + Math.PI / 6), y2 - headSize * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Render Main Canvas Scene
+  function renderCanvas() {
+    ctx.save();
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    const isStackedStrip = viewW < 500;
+    const stripH = isStackedStrip ? 168 : 114;
+    const chamberH = Math.max(190, viewH - stripH);
+
+    // 1. Chamber Background + Subtle Grid + Thermal Tint
+    const heatFrac = (tempMC - 1) / 199;
+    const bgGrad = ctx.createRadialGradient(viewW * 0.5, chamberH * 0.5, 18, viewW * 0.5, chamberH * 0.5, viewW * 0.65);
+    bgGrad.addColorStop(0, heatFrac > 0.5 ? `rgba(254, 242, 242, ${0.25 + heatFrac * 0.35})` : '#ffffff');
+    bgGrad.addColorStop(1, '#f8fafc');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, viewW, chamberH);
+
+    // Subtle measurement grid
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+    ctx.lineWidth = 1;
+    const gridStep = 36;
+    for (let gx = (viewW % gridStep) / 2; gx < viewW; gx += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, chamberH);
+      ctx.stroke();
+    }
+    for (let gy = (chamberH % gridStep) / 2; gy < chamberH; gy += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(viewW, gy);
+      ctx.stroke();
+    }
+
+    // 2. Ambient Plasma Ions (density & temperature cue)
+    const visibleIons = Math.min(ambientIons.length, Math.max(6, Math.round(6 + (pressureIdx / 100) * 42)));
+    for (let i = 0; i < visibleIons; i++) {
+      const ion = ambientIons[i];
+      const ix = ion.nx * viewW;
+      const iy = 28 + ion.ny * (chamberH - 36);
+      ctx.beginPath();
+      ctx.arc(ix, iy, pressureIdx > 75 ? 3.2 : 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = ion.isTritium ? 'rgba(100, 116, 139, 0.2)' : 'rgba(201, 51, 54, 0.16)';
+      ctx.fill();
+    }
+
+    // Scale from canonical coordinates to canvas chamber
+    const cx = viewW * 0.5;
+    const cy = chamberH * 0.52;
+    const scale = Math.min(viewW / 540, chamberH / 235);
+    const nucR = Math.max(7.2, Math.min(10.5, 8.8 * scale));
+
+    const strongPx = R_STRONG * scale;
+
+    // 3. Draw Collision Entities
+    if (sim.phase === 'approach' || sim.phase === 'tunneling') {
+      const dx = cx + 0.6 * sim.rx * scale;
+      const dy = cy + 0.6 * sim.ry * scale;
+      const tx = cx - 0.4 * sim.rx * scale;
+      const ty = cy - 0.4 * sim.ry * scale;
+
+      // Trajectory trails
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.6;
+      if (sim.trailD.length > 1) {
+        ctx.strokeStyle = 'rgba(201, 51, 54, 0.38)';
+        ctx.beginPath();
+        sim.trailD.forEach((pt, idx) => {
+          const px = cx + pt.x * scale;
+          const py = cy + pt.y * scale;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+      if (sim.trailT.length > 1) {
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.38)';
+        ctx.beginPath();
+        sim.trailT.forEach((pt, idx) => {
+          const px = cx + pt.x * scale;
+          const py = cy + pt.y * scale;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Strong Nuclear Force Range Ring around Tritium target nucleus
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(tx, ty, strongPx, 0, Math.PI * 2);
+      ctx.fillStyle = sim.phase === 'tunneling'
+        ? 'rgba(4, 120, 87, 0.14)'
+        : 'rgba(4, 120, 87, 0.06)';
+      ctx.fill();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#047857';
+      ctx.stroke();
+      ctx.restore();
+
+      // Label Strong Nuclear Force Range clearly below Tritium ring
+      const ringLabelY = Math.min(chamberH - 14, ty + strongPx + 13);
+      drawPillLabel('Strong Nuclear Force Range (~2 fm)', tx, ringLabelY, {
+        bg: 'rgba(236, 253, 245, 0.94)',
+        border: '#a7f3d0',
+        color: '#047857',
+        font: '600 10.5px "DM Sans", system-ui, sans-serif'
+      });
+
+      // Electrostatic Repulsion Arrows & Field Arcs (when approaching within Coulomb zone)
+      const sepCanon = Math.hypot(sim.rx, sim.ry);
+      if (sepCanon < 250 && sim.phase === 'approach') {
+        const strength = Math.min(1, Math.pow(85 / Math.max(46, sepCanon), 1.35));
+        const ux = (dx - tx) / Math.max(1, Math.hypot(dx - tx, dy - ty));
+        const uy = (dy - ty) / Math.max(1, Math.hypot(dx - tx, dy - ty));
+        const arrowLen = (18 + strength * 26) * Math.min(1.1, scale);
+
+        // Outward repulsion arrow on Deuterium (pushing away from Tritium)
+        const dTailX = dx + ux * (nucR * 2.1);
+        const dTailY = dy + uy * (nucR * 2.1);
+        drawArrow(dTailX, dTailY, dTailX + ux * arrowLen, dTailY + uy * arrowLen, '#b45309', 2.4, 7);
+
+        // Outward repulsion arrow on Tritium (pushing away from Deuterium)
+        const tTailX = tx - ux * (nucR * 2.3);
+        const tTailY = ty - uy * (nucR * 2.3);
+        drawArrow(tTailX, tTailY, tTailX - ux * arrowLen, tTailY - uy * arrowLen, '#b45309', 2.4, 7);
+
+        // Subtle barrier arc in between
+        const midX = (dx + tx) / 2;
+        const midY = (dy + ty) / 2;
+        const repelLabelY = Math.max(36, Math.min(dy, ty) - nucR * 3.1 - 14);
+        drawPillLabel('Electrostatic Repulsion (+ / +)', midX, repelLabelY, {
+          bg: 'rgba(255, 251, 235, 0.96)',
+          border: '#fde68a',
+          color: '#b45309',
+          font: '600 10.5px "DM Sans", system-ui, sans-serif'
+        });
+      }
+
+      // Tunneling Bridge visual (only during extreme-pressure tunneling)
+      if (sim.phase === 'tunneling') {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#047857';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(dx, dy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.restore();
+        drawPillLabel('Quantum Tunneling!', (dx + tx) / 2, Math.max(38, Math.min(dy, ty) - 34), {
+          bg: '#ecfdf5',
+          border: '#047857',
+          color: '#047857',
+          font: '700 11px "DM Sans", system-ui, sans-serif'
+        });
+      }
+
+      // Draw Nuclei
+      drawDeuterium(dx, dy, nucR);
+      drawTritium(tx, ty, nucR);
+
+      // Nucleus Labels (offset cleanly above/below to avoid overlap)
+      drawPillLabel('Deuterium (²₁H)', dx, dy - nucR * 2.3, {
+        font: '600 11px "DM Sans", system-ui, sans-serif'
+      });
+      drawPillLabel('Tritium (³₁H)', tx, ty - nucR * 2.5, {
+        font: '600 11px "DM Sans", system-ui, sans-serif'
+      });
+    } else if (sim.phase === 'fusing') {
+      // Strong Nuclear Force Snap & Core Glow
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, strongPx, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 120, 87, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = '#047857';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+
+      const dx = cx + 0.6 * sim.rx * scale;
+      const dy = cy + 0.6 * sim.ry * scale;
+      const tx = cx - 0.4 * sim.rx * scale;
+      const ty = cy - 0.4 * sim.ry * scale;
+      drawDeuterium(dx, dy, nucR);
+      drawTritium(tx, ty, nucR);
+
+      drawPillLabel('Strong Nuclear Force Engaged!', cx, cy - strongPx - 14, {
+        bg: '#ecfdf5',
+        border: '#047857',
+        color: '#047857',
+        font: '700 11px "DM Sans", system-ui, sans-serif'
+      });
+    } else if (sim.phase === 'products' || sim.phase === 'cooldown') {
+      // Strong Force Zone stays lightly visible at origin
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, strongPx, 0, Math.PI * 2);
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(4, 120, 87, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+
+      if (sim.phase === 'products') {
+        // Gamma / Energy Wave Rings + Stylized Sinusoidal Gamma Ray Pulse
+        if (sim.gammaAlpha > 0.02) {
+          ctx.save();
+          const waveR = sim.gammaRadius * scale;
+          ctx.beginPath();
+          ctx.arc(cx, cy, waveR, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(201, 51, 54, ${sim.gammaAlpha * 0.72})`;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+
+          if (waveR > 22) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, waveR * 0.68, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(180, 83, 9, ${sim.gammaAlpha * 0.55})`;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          }
+
+          // Gamma wavy ray arrow downward-right
+          const rayLen = Math.min(125 * scale, Math.max(30, waveR * 0.85));
+          const rayAngle = 0.65;
+          ctx.translate(cx, cy);
+          ctx.rotate(rayAngle);
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(180, 83, 9, ${sim.gammaAlpha})`;
+          ctx.lineWidth = 2.2;
+          for (let px = 8; px <= rayLen; px += 3) {
+            const py = Math.sin(px * 0.35) * 4.5;
+            if (px === 8) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          const gLabelX = cx + Math.cos(0.65) * Math.min(110 * scale, waveR * 0.72);
+          const gLabelY = cy + Math.sin(0.65) * Math.min(110 * scale, waveR * 0.72) + 16;
+          drawPillLabel('Energy Wave (γ + 17.6 MeV)', gLabelX, Math.min(chamberH - 14, gLabelY), {
+            bg: 'rgba(255, 251, 235, 0.95)',
+            border: '#fde68a',
+            color: '#b45309',
+            font: '700 10.5px "DM Sans", system-ui, sans-serif'
+          });
+        }
+
+        // Helium-4 Nucleus & Fast Free Neutron
+        const hex = cx + sim.hePos.x * scale;
+        const hey = cy + sim.hePos.y * scale;
+        const nx = cx + sim.nPos.x * scale;
+        const ny = cy + sim.nPos.y * scale;
+
+        // Motion trail for fast neutron
+        ctx.save();
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+        ctx.restore();
+
+        drawHelium4(hex, hey, nucR);
+        drawPillLabel('Helium-4 (⁴₂He · 3.5 MeV)', hex, Math.max(36, hey - nucR * 2.5), {
+          bg: '#ecfdf5',
+          border: '#a7f3d0',
+          color: '#047857',
+          font: '700 10.5px "DM Sans", system-ui, sans-serif'
+        });
+
+        // Keep fast neutron nicely inside frame for visibility
+        const clampedNx = Math.min(viewW - 44, nx);
+        const clampedNy = Math.max(34, ny);
+        drawNucleon(clampedNx, clampedNy, nucR * 0.95, false);
+        drawPillLabel('Neutron (n⁰ · 14.1 MeV)', clampedNx, clampedNy + nucR * 2.1, {
+          font: '700 10.5px "DM Sans", system-ui, sans-serif'
+        });
+      }
+    }
+
+    // 4. Compact Canvas Legend (Top-Left)
+    ctx.save();
+    const legendText = viewW < 430
+      ? '+ Proton   n Neutron   ◌ Strong Force'
+      : '+ Proton    n Neutron    ◌ Strong Nuclear Force Range';
+    ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
+    const lw = ctx.measureText(legendText).width + 18;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(8, 7, lw, 22, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Draw mini legend icons
+    let lx = 18;
+    const ly = 18;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#c93336';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 8px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+', lx, ly + 0.5);
+
+    ctx.fillStyle = '#374151';
+    ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Proton', lx + 9, ly + 0.5);
+
+    lx += 54;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 8px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('n', lx, ly + 0.5);
+
+    ctx.fillStyle = '#374151';
+    ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Neutron', lx + 9, ly + 0.5);
+
+    lx += 60;
+    ctx.beginPath();
+    ctx.setLineDash([2.5, 2]);
+    ctx.arc(lx, ly, 5.5, 0, Math.PI * 2);
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#047857';
+    ctx.fillText(viewW < 430 ? 'Strong Force' : 'Strong Force Range', lx + 9, ly + 0.5);
+    ctx.restore();
+
+    // 5. Lower Dual Insight Strip: Coulomb Barrier Plot + Ignition Threshold Scale
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, chamberH, viewW, stripH);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, chamberH);
+    ctx.lineTo(viewW, chamberH);
+    ctx.stroke();
+
+    if (!isStackedStrip) {
+      const splitX = Math.round(viewW * 0.47);
+      ctx.beginPath();
+      ctx.moveTo(splitX, chamberH + 8);
+      ctx.lineTo(splitX, viewH - 8);
+      ctx.stroke();
+
+      drawPotentialWellChart(12, chamberH + 6, splitX - 24, stripH - 12);
+      drawIgnitionThresholdScale(splitX + 14, chamberH + 6, viewW - splitX - 28, stripH - 12);
+    } else {
+      const halfH = Math.floor(stripH / 2);
+      drawPotentialWellChart(10, chamberH + 4, viewW - 20, halfH - 6);
+      ctx.beginPath();
+      ctx.moveTo(10, chamberH + halfH);
+      ctx.lineTo(viewW - 10, chamberH + halfH);
+      ctx.stroke();
+      drawIgnitionThresholdScale(10, chamberH + halfH + 4, viewW - 20, halfH - 8);
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawPotentialWellChart(x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Potential Energy V(r) vs. Separation', x, y);
+
+    const plotX = x + 6;
+    const plotY = y + 17;
+    const plotW = w - 12;
+    const plotH = h - 28;
+    if (plotW < 60 || plotH < 28) { ctx.restore(); return; }
+
+    // Zero baseline (middle-low so nuclear well plunges visibly below zero)
+    const zeroY = plotY + plotH * 0.64;
+    const peakY = plotY + 6;
+    const peakX = plotX + plotW * 0.24; // r = R_strong
+
+    // Strong nuclear well shaded zone (left of peakX)
+    ctx.fillStyle = 'rgba(4, 120, 87, 0.08)';
+    ctx.fillRect(plotX, plotY, peakX - plotX, plotH);
+
+    // Baseline
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(plotX, zeroY);
+    ctx.lineTo(plotX + plotW, zeroY);
+    ctx.stroke();
+
+    // Potential Curve V(r): 1/r repulsion right of peakX, deep strong-force well left of peakX
+    ctx.beginPath();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    const steps = 60;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = plotX + t * plotW;
+      let py;
+      if (px <= peakX) {
+        const u = px / Math.max(1, peakX - plotX) - plotX / Math.max(1, peakX - plotX);
+        // Deep attractive potential well
+        const wellDepth = plotH * 0.34;
+        const frac = (px - plotX) / Math.max(1, peakX - plotX);
+        if (frac < 0.72) {
+          py = zeroY + wellDepth * Math.sin((frac / 0.72) * Math.PI * 0.85);
+        } else {
+          const climb = (frac - 0.72) / 0.28;
+          py = (zeroY + wellDepth * Math.sin(0.85 * Math.PI)) * (1 - climb) + peakY * climb;
+        }
+      } else {
+        const fracRight = (px - peakX) / Math.max(1, plotX + plotW - peakX);
+        const rScaled = 1 + fracRight * 6.5;
+        py = zeroY - (zeroY - peakY) / rScaled;
+      }
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Current Kinetic Energy Horizontal Dashed Line (scales with tempMC)
+    const energyNorm = Math.min(1.22, getEnergyTotalFromTemp(tempMC) / 100);
+    const ekY = zeroY - (zeroY - peakY) * Math.min(1.12, energyNorm);
+    const metrics = computeDTPhysicsMetrics(tempMC, pressureIdx);
+
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = metrics.ignited ? '#047857' : '#c93336';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(plotX, ekY);
+    ctx.lineTo(plotX + plotW, ekY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Live separation marker dot tracking the nuclei
+    const sepNow = (sim.phase === 'fusing' || sim.phase === 'products')
+      ? R_STRONG * 0.5
+      : Math.hypot(sim.rx, sim.ry);
+    let dotX;
+    if (sepNow <= R_STRONG) {
+      dotX = plotX + (sepNow / R_STRONG) * (peakX - plotX) * 0.8;
+    } else {
+      const frac = Math.min(1, (sepNow - R_STRONG) / (D_START - R_STRONG));
+      dotX = peakX + frac * (plotX + plotW - peakX);
+    }
+    ctx.beginPath();
+    ctx.arc(dotX, ekY, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = metrics.ignited ? '#047857' : '#c93336';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Micro annotations
+    ctx.font = '600 9.5px "DM Sans", system-ui, sans-serif';
+    ctx.fillStyle = '#047857';
+    ctx.textAlign = 'left';
+    ctx.fillText('Strong Well', plotX + 2, plotY + plotH - 9);
+
+    ctx.fillStyle = '#b45309';
+    ctx.textAlign = 'center';
+    ctx.fillText('Coulomb Peak', Math.min(plotX + plotW - 35, peakX + 34), peakY - 1);
+
+    ctx.fillStyle = metrics.ignited ? '#047857' : '#c93336';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Kinetic E (${tempMC} M°C)`, plotX + plotW, Math.max(plotY + 2, ekY - 10));
+
+    ctx.restore();
+  }
+
+  function drawIgnitionThresholdScale(x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Ignition Threshold: Lab Plasma vs. Sun\'s Core', x, y);
+
+    const barX = x + 6;
+    const barW = w - 12;
+    const barY = y + Math.round(h * 0.49);
+    const barH = 10;
+    if (barW < 80) { ctx.restore(); return; }
+
+    const toX = (tVal) => barX + ((Math.max(1, Math.min(200, tVal)) - 1) / 199) * barW;
+
+    // Base bar track
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 5);
+    ctx.fill();
+
+    // Lab D-T Ignition Zone (100 - 150 M°C)
+    const labStart = toX(100);
+    const labEnd = toX(150);
+    ctx.fillStyle = 'rgba(4, 120, 87, 0.28)';
+    ctx.fillRect(labStart, barY - 2, labEnd - labStart, barH + 4);
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(labStart, barY - 2, labEnd - labStart, barH + 4);
+
+    // Sun's Core Marker (~15 M°C)
+    const sunX = toX(15);
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sunX, barY - 5);
+    ctx.lineTo(sunX, barY + barH + 5);
+    ctx.stroke();
+
+    // Dynamic Effective Threshold @ Current Pressure
+    const effT = getEffectiveIgnitionTemp(pressureIdx);
+    const effX = toX(effT);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(effX, barY + barH + 2);
+    ctx.lineTo(effX - 5, barY + barH + 9);
+    ctx.lineTo(effX + 5, barY + barH + 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Current Plasma Temperature Pointer (Triangle above bar)
+    const curX = toX(tempMC);
+    const ignited = tempMC >= effT;
+    ctx.fillStyle = ignited ? '#047857' : '#c93336';
+    ctx.beginPath();
+    ctx.moveTo(curX, barY - 1);
+    ctx.lineTo(curX - 5.5, barY - 9);
+    ctx.lineTo(curX + 5.5, barY - 9);
+    ctx.closePath();
+    ctx.fill();
+
+    // Scale Labels (placed cleanly above/below without collision)
+    ctx.font = '600 9.5px "DM Sans", system-ui, sans-serif';
+
+    ctx.fillStyle = '#b45309';
+    ctx.textAlign = 'left';
+    ctx.fillText('Sun ~15M', Math.max(barX, sunX - 10), barY - 20);
+
+    ctx.fillStyle = '#047857';
+    ctx.textAlign = 'center';
+    ctx.fillText('Lab Ignition (100–150M°C)', (labStart + labEnd) / 2, barY - 20);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('1', barX, barY + barH + 11);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#047857';
+    const reqTxt = `Req.@P: ${Math.round(effT)}M°C`;
+    const clampedEffLabelX = Math.max(barX + 55, Math.min(barX + barW - 55, effX));
+    ctx.fillText(reqTxt, clampedEffLabelX, barY + barH + 11);
+
+    ctx.fillStyle = '#475569';
+    ctx.textAlign = 'right';
+    ctx.fillText('200M', barX + barW, barY + barH + 11);
+
+    ctx.restore();
+  }
+
+  // Canvas Resize Handling
+  function resizeCanvas() {
+    const rect = canvasWrap.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.round(rect.width);
+    viewH = Math.round(rect.height);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderCanvas();
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resizeCanvas).observe(canvasWrap);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // Event Listeners
+  tempSlider.addEventListener('input', () => {
+    const prevT = tempMC;
+    tempMC = Number(tempSlider.value);
+    updateReadoutsAndLabels();
+    // If nuclei already bounced far outbound and user raised T across barrier, queue next collision cleanly
+    if (sim.deflected && tempMC >= getEffectiveIgnitionTemp(pressureIdx) && prevT < getEffectiveIgnitionTemp(pressureIdx) && Math.hypot(sim.rx, sim.ry) > 160) {
+      spawnCollision();
+    }
+    renderCanvas();
+  });
+
+  pressureSlider.addEventListener('input', () => {
+    pressureIdx = Number(pressureSlider.value);
+    updateReadoutsAndLabels();
+    renderCanvas();
+  });
+
+  btnFire.addEventListener('click', () => {
+    if (!isPlaying) {
+      isPlaying = true;
+      btnPlayPause.textContent = 'Pause';
+      btnPlayPause.setAttribute('aria-pressed', 'false');
+    }
+    spawnCollision();
+    renderCanvas();
+  });
+
+  btnPlayPause.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    btnPlayPause.textContent = isPlaying ? 'Pause' : 'Play';
+    btnPlayPause.setAttribute('aria-pressed', String(!isPlaying));
+  });
+
+  btnReset.addEventListener('click', () => {
+    tempMC = INITIAL_TEMP;
+    pressureIdx = INITIAL_PRESSURE;
+    tempSlider.value = String(INITIAL_TEMP);
+    pressureSlider.value = String(INITIAL_PRESSURE);
+    fusionCount = 0;
+    sessionMeV = 0;
+    isPlaying = true;
+    btnPlayPause.textContent = 'Pause';
+    btnPlayPause.setAttribute('aria-pressed', 'false');
+    spawnCollision();
+    updateReadoutsAndLabels();
+    renderCanvas();
+  });
+
+  btnLogResult.addEventListener('click', () => {
+    const summary = buildCompletionSummary();
+    notifyHost(summary);
+    if (observedRepulsion && observedIgnition) {
+      logFeedback.textContent = '✓ Result logged! Confirmed both electrostatic deflection and D–T ignition.';
+      logFeedback.className = 'log-feedback success';
+    } else {
+      logFeedback.textContent = `✓ Snapshot logged! (${!observedRepulsion ? 'Try low-T repulsion too.' : 'Now raise T or pressure to ignite fusion!'})`;
+      logFeedback.className = 'log-feedback success';
+    }
+  });
+
+  // Animation Loop
+  let lastTime = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    if (isPlaying) {
+      stepPhysics(dt);
+      renderCanvas();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Boot
+  spawnCollision();
+  updateReadoutsAndLabels();
+  resizeCanvas();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

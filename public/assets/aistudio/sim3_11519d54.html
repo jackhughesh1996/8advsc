@@ -1,0 +1,2013 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uranium-235 Fission &amp; Chain Reaction Controller</title>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --surface: #ffffff;
+      --tray: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #374151;
+      --text-muted: #64748b;
+      --text-tray-muted: #475569;
+      --accent: #c93336;
+      --accent-hover: #ad2629;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --radius-lg: 10px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-body);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Compact Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 36px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      letter-spacing: -0.015em;
+    }
+
+    .eq-badge {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-tray-muted);
+      background: var(--tray);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Challenge Progress Pill */
+    .challenge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-body);
+      max-width: 100%;
+    }
+
+    .challenge-pill.is-complete {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .challenge-pill.is-warn {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .challenge-bar-wrap {
+      width: 68px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--tray);
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .challenge-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.12s linear;
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    /* Two-Zone Main Grid: 65% Stage / 35% Controls */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 65fr) minmax(305px, 35fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 660 / 416;
+      max-height: 432px;
+      margin: 0 auto;
+    }
+
+    #reactorCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+    }
+
+    /* Control & Readouts Panel */
+    .control-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    /* Live Status Header */
+    .status-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .state-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .micro-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-heading);
+      font-size: 0.88rem;
+      font-weight: 700;
+      width: fit-content;
+      border: 1px solid transparent;
+    }
+
+    .state-badge.subcritical {
+      background: var(--tray);
+      border-color: var(--border-strong);
+      color: var(--text-heading);
+    }
+
+    .state-badge.critical {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .state-badge.supercritical {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--accent);
+    }
+
+    .state-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .temp-block {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .temp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: var(--tray);
+      border: 1px solid var(--border);
+      color: var(--text-heading);
+    }
+
+    .temp-pill.warm {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .temp-pill.overheat {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--accent);
+    }
+
+    .temp-status-text {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .temp-status-text.overheat {
+      color: var(--accent);
+    }
+
+    /* Metrics & Sparkline */
+    .telemetry-block {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .metrics-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.77rem;
+      color: var(--text-body);
+    }
+
+    .metric-item strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    .sparkline-wrap {
+      position: relative;
+      width: 100%;
+      height: 46px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    #sparklineCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Controls Tray */
+    .controls-tray {
+      background: var(--tray);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-heading);
+    }
+
+    .slider-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    .range-touch-wrap {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: var(--border-strong);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--text-heading);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: var(--accent);
+      transform: scale(1.06);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--text-heading);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--text-tray-muted);
+      margin-top: -4px;
+    }
+
+    /* Moderator Switch Row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-label-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toggle-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-heading);
+    }
+
+    .toggle-sub {
+      font-size: 0.72rem;
+      color: var(--text-tray-muted);
+    }
+
+    .switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      min-width: 118px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-heading);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .switch-btn[aria-checked="true"] {
+      background: #0284c7;
+      border-color: #0369a1;
+      color: #ffffff;
+    }
+
+    .switch-btn[aria-checked="false"] {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--text-heading);
+    }
+
+    /* Action Buttons */
+    .actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    button {
+      font-family: var(--font-body);
+    }
+
+    button:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-heading);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--tray);
+    }
+
+    .btn-secondary.is-logged {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .feedback-line {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      min-height: 1.1em;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .feedback-line.is-success {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .feedback-line.is-warn {
+      color: var(--warning);
+      font-weight: 600;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 880px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .canvas-wrap {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .app-shell {
+        padding: 8px;
+      }
+
+      h1 {
+        font-size: 1rem;
+      }
+
+      .btn-secondary-row {
+        grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      }
+
+      .challenge-pill {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>Uranium-235 Fission &amp; Chain Reaction Controller</h1>
+        <span class="eq-badge" aria-label="Fission reaction equation">n + ²³⁵U → ¹⁴¹Ba + ⁹²Kr + 3n</span>
+      </div>
+      <div id="challengePill" class="challenge-pill" role="status" aria-live="polite">
+        <span id="challengeIcon" aria-hidden="true">◎</span>
+        <span id="challengeText">Hold Critical Steady (no overheat):</span>
+        <span id="challengeTime" class="mono-num">0.0 / 10.0 s</span>
+        <div class="challenge-bar-wrap" aria-hidden="true">
+          <div id="challengeBarFill" class="challenge-bar-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-card" aria-label="Interactive Reactor Core Visualization">
+        <div class="canvas-wrap">
+          <canvas id="reactorCanvas" width="660" height="416">
+            Interactive uranium-235 reactor core simulation showing U-235 nuclei, slow and fast neutrons, Ba-141 and Kr-92 fission fragments, and movable control rods.
+          </canvas>
+        </div>
+      </section>
+
+      <aside class="control-panel" aria-label="Reactor Controls and Live Telemetry">
+        <!-- State & Temperature -->
+        <div class="status-row">
+          <div class="state-block">
+            <span class="micro-label">Criticality State</span>
+            <div id="stateBadge" class="state-badge subcritical" aria-live="polite">
+              <span id="stateIcon" aria-hidden="true">▼</span>
+              <span id="stateLabel">Subcritical</span>
+            </div>
+            <span id="stateSub" class="state-sub">Fire trigger neutron to begin</span>
+          </div>
+
+          <div class="temp-block">
+            <span class="micro-label">Core Temp</span>
+            <div id="tempPill" class="temp-pill">
+              <span id="tempIcon" aria-hidden="true">●</span>
+              <span id="tempValue">300 K</span>
+            </div>
+            <span id="tempStatus" class="temp-status-text">Normal (&lt; 850 K)</span>
+          </div>
+        </div>
+
+        <!-- Fission Rate & Sparkline -->
+        <div class="telemetry-block">
+          <div class="metrics-strip">
+            <span class="metric-item">Fissions: <strong id="rateVal">0.0 /s</strong></span>
+            <span class="metric-item">Neutrons: <strong id="neutronVal">0</strong></span>
+            <span class="metric-item">k<sub>eff</sub>: <strong id="keffVal">0.00</strong></span>
+          </div>
+          <div class="sparkline-wrap" aria-label="Live fission rate history graph">
+            <canvas id="sparklineCanvas" width="320" height="46"></canvas>
+          </div>
+        </div>
+
+        <!-- Control Tray -->
+        <div class="controls-tray">
+          <div class="slider-block">
+            <div class="slider-header">
+              <label class="slider-label" for="rodSlider">Control Rod Insertion</label>
+              <span id="rodValue" class="slider-value">68% inserted</span>
+            </div>
+            <div class="range-touch-wrap">
+              <input
+                id="rodSlider"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="68"
+                aria-label="Control rod insertion percentage from 0 percent withdrawn to 100 percent inserted"
+              />
+            </div>
+            <div class="slider-ticks" aria-hidden="true">
+              <span>0% Withdrawn</span>
+              <span>55% Critical band</span>
+              <span>100% Inserted</span>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-label-col">
+              <span class="toggle-title">Moderator (Slow Neutrons)</span>
+              <span id="modDesc" class="toggle-sub">Water slows fast n → triggers fission</span>
+            </div>
+            <button
+              id="moderatorBtn"
+              type="button"
+              class="switch-btn"
+              role="switch"
+              aria-checked="true"
+              aria-label="Toggle neutron moderator"
+            >
+              <span id="modIcon" aria-hidden="true">✓</span>
+              <span id="modText">ON · Slow n</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions-stack">
+          <button id="fireBtn" type="button" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="4" cy="8" r="2.5" fill="currentColor" />
+              <path d="M7.5 8H14M14 8L11 5M14 8L11 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Fire Trigger Neutron
+          </button>
+
+          <div class="btn-secondary-row">
+            <button id="playPauseBtn" type="button" class="btn-secondary" aria-pressed="false">
+              <span id="playPauseIcon" aria-hidden="true">❚❚</span>
+              <span id="playPauseText">Pause</span>
+            </button>
+            <button id="resetBtn" type="button" class="btn-secondary">
+              <span aria-hidden="true">↺</span>
+              <span>Reset</span>
+            </button>
+            <button id="logBtn" type="button" class="btn-secondary">
+              <span id="logIcon" aria-hidden="true">✓</span>
+              <span id="logText">Log Result</span>
+            </button>
+          </div>
+
+          <div id="feedbackLine" class="feedback-line" aria-live="polite">
+            Tip: Withdraw rods near ~52–58% with Moderator ON for steady fission.
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // Configuration & Geometry (Logical 660 x 416 stage space)
+      // =========================================================================
+      const LOGICAL_W = 660;
+      const LOGICAL_H = 416;
+
+      const VESSEL = {
+        x: 42,
+        y: 50,
+        w: 576,
+        h: 316,
+        x2: 618,
+        y2: 366
+      };
+
+      const GRID_COLS = 7;
+      const GRID_ROWS = 5;
+      const GRID_DX = 82;
+      const GRID_DY = 65;
+      const GRID_X0 = VESSEL.x + 42; // 84
+      const GRID_Y0 = VESSEL.y + 28; // 78
+
+      const ROD_COUNT = 6;
+      const ROD_WIDTH = 10;
+      const ROD_CAPTURE_HALF = 12.5;
+      const ROD_MIN_Y = VESSEL.y + 4;
+      const ROD_MAX_Y = VESSEL.y2 - 4;
+      const ROD_X = [];
+      for (let i = 0; i < ROD_COUNT; i++) {
+        ROD_X.push(GRID_X0 + GRID_DX * 0.5 + i * GRID_DX); // 125, 207, ... 535
+      }
+
+      const NUCLEUS_RADIUS = 14;
+      const CAPTURE_RADIUS = 16.5;
+      const FAST_SPEED = 225;
+      const SLOW_SPEED = 96;
+      const AMBIENT_TEMP = 300;
+      const OVERHEAT_TEMP = 850;
+      const CHALLENGE_TARGET_SEC = 10.0;
+      const MAX_NEUTRONS = 55;
+
+      // =========================================================================
+      // DOM References
+      // =========================================================================
+      const reactorCanvas = document.getElementById('reactorCanvas');
+      const rCtx = reactorCanvas.getContext('2d');
+      const sparkCanvas = document.getElementById('sparklineCanvas');
+      const sCtx = sparkCanvas.getContext('2d');
+
+      const rodSlider = document.getElementById('rodSlider');
+      const rodValueEl = document.getElementById('rodValue');
+      const moderatorBtn = document.getElementById('moderatorBtn');
+      const modIconEl = document.getElementById('modIcon');
+      const modTextEl = document.getElementById('modText');
+      const modDescEl = document.getElementById('modDesc');
+
+      const fireBtn = document.getElementById('fireBtn');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playPauseIcon = document.getElementById('playPauseIcon');
+      const playPauseText = document.getElementById('playPauseText');
+      const resetBtn = document.getElementById('resetBtn');
+      const logBtn = document.getElementById('logBtn');
+      const logText = document.getElementById('logText');
+
+      const stateBadge = document.getElementById('stateBadge');
+      const stateIcon = document.getElementById('stateIcon');
+      const stateLabel = document.getElementById('stateLabel');
+      const stateSub = document.getElementById('stateSub');
+
+      const tempPill = document.getElementById('tempPill');
+      const tempIcon = document.getElementById('tempIcon');
+      const tempValueEl = document.getElementById('tempValue');
+      const tempStatusEl = document.getElementById('tempStatus');
+
+      const rateValEl = document.getElementById('rateVal');
+      const neutronValEl = document.getElementById('neutronVal');
+      const keffValEl = document.getElementById('keffVal');
+
+      const challengePill = document.getElementById('challengePill');
+      const challengeIcon = document.getElementById('challengeIcon');
+      const challengeText = document.getElementById('challengeText');
+      const challengeTime = document.getElementById('challengeTime');
+      const challengeBarFill = document.getElementById('challengeBarFill');
+      const feedbackLine = document.getElementById('feedbackLine');
+
+      // =========================================================================
+      // Reduced Motion Preference
+      // =========================================================================
+      const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let prefersReducedMotion = motionQuery.matches;
+      motionQuery.addEventListener('change', (e) => {
+        prefersReducedMotion = e.matches;
+      });
+
+      // =========================================================================
+      // Simulation State
+      // =========================================================================
+      let state = {
+        rodTarget: 68,
+        rodDisplay: 68,
+        moderatorOn: true,
+        paused: false,
+        simTime: 0,
+        temp: AMBIENT_TEMP,
+        totalFissions: 0,
+        fissionTimestamps: [],
+        rateHistory: [],
+        rateSampleTimer: 0,
+        smoothedRate: 0,
+        smoothedKeff: 0,
+        criticality: 'Subcritical', // 'Subcritical' | 'Critical Steady' | 'Supercritical'
+        holdSeconds: 0,
+        overheatedOnce: false,
+        challengeComplete: false,
+        hostNotified: false,
+        nuclei: [],
+        neutrons: [],
+        fragments: [],
+        effects: [],
+        noticeText: '',
+        noticeTimer: 0,
+        lastFissionTime: -10,
+        emitterPulse: 0
+      };
+
+      // =========================================================================
+      // Initialization & Reset
+      // =========================================================================
+      function buildLattice() {
+        const list = [];
+        for (let r = 0; r < GRID_ROWS; r++) {
+          for (let c = 0; c < GRID_COLS; c++) {
+            list.push({
+              id: r * GRID_COLS + c,
+              row: r,
+              col: c,
+              x: GRID_X0 + c * GRID_DX,
+              y: GRID_Y0 + r * GRID_DY,
+              status: 'intact', // 'intact' | 'excited' | 'spent'
+              timer: 0,
+              appearScale: 1
+            });
+          }
+        }
+        return list;
+      }
+
+      function resetSimulation(preserveSettings = false) {
+        if (!preserveSettings) {
+          state.rodTarget = 68;
+          state.rodDisplay = 68;
+          state.moderatorOn = true;
+          rodSlider.value = '68';
+        } else {
+          state.rodDisplay = state.rodTarget;
+        }
+
+        state.paused = false;
+        state.simTime = 0;
+        state.temp = AMBIENT_TEMP;
+        state.totalFissions = 0;
+        state.fissionTimestamps = [];
+        state.rateHistory = new Array(60).fill(0);
+        state.rateSampleTimer = 0;
+        state.smoothedRate = 0;
+        state.smoothedKeff = 0;
+        state.criticality = 'Subcritical';
+        state.holdSeconds = 0;
+        state.overheatedOnce = false;
+        state.challengeComplete = false;
+        state.hostNotified = false;
+        state.nuclei = buildLattice();
+        state.neutrons = [];
+        state.fragments = [];
+        state.effects = [];
+        state.noticeText = '';
+        state.noticeTimer = 0;
+        state.lastFissionTime = -10;
+        state.emitterPulse = 0;
+
+        logBtn.classList.remove('is-logged');
+        logText.textContent = 'Log Result';
+        setFeedback('Tip: Withdraw rods near ~52–58% with Moderator ON for steady fission.', 'neutral');
+        syncControlsUI();
+        updateReadoutsUI();
+      }
+
+      function setFeedback(msg, tone = 'neutral') {
+        feedbackLine.textContent = msg;
+        feedbackLine.classList.remove('is-success', 'is-warn');
+        if (tone === 'success') feedbackLine.classList.add('is-success');
+        if (tone === 'warn') feedbackLine.classList.add('is-warn');
+      }
+
+      // =========================================================================
+      // Host Communication Hook
+      // =========================================================================
+      function notifyHostCompletion(summaryText) {
+        try {
+          window.parent?.postMessage({
+            type: 'sim-complete',
+            activityId: 'l5-sim-fission-chain',
+            summary: summaryText
+          }, '*');
+        } catch (_) {
+          // Standalone execution safe fallback
+        }
+      }
+
+      function buildSummaryText() {
+        const modLabel = state.moderatorOn ? 'Moderator ON' : 'Moderator OFF';
+        const rods = `${Math.round(state.rodTarget)}% rod insertion`;
+        if (state.challengeComplete) {
+          return `Held Critical Steady state for 10.0s at ${rods} with ${modLabel} (${Math.round(state.temp)} K, ${state.totalFissions} fissions).`;
+        }
+        return `Tested ${state.criticality} regime at ${rods} with ${modLabel} (${state.smoothedRate.toFixed(1)} fissions/s, ${Math.round(state.temp)} K).`;
+      }
+
+      // =========================================================================
+      // Controls Wiring
+      // =========================================================================
+      function syncControlsUI() {
+        rodValueEl.textContent = `${Math.round(state.rodTarget)}% inserted`;
+
+        moderatorBtn.setAttribute('aria-checked', state.moderatorOn ? 'true' : 'false');
+        if (state.moderatorOn) {
+          modIconEl.textContent = '✓';
+          modTextEl.textContent = 'ON · Slow n';
+          modDescEl.textContent = 'Water slows fast n → triggers fission';
+        } else {
+          modIconEl.textContent = '✕';
+          modTextEl.textContent = 'OFF · Fast n';
+          modDescEl.textContent = 'Dry core: neutrons stay fast & miss';
+        }
+
+        playPauseBtn.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
+        playPauseIcon.textContent = state.paused ? '▶' : '❚❚';
+        playPauseText.textContent = state.paused ? 'Play' : 'Pause';
+      }
+
+      rodSlider.addEventListener('input', () => {
+        state.rodTarget = Number(rodSlider.value);
+        syncControlsUI();
+      });
+
+      moderatorBtn.addEventListener('click', () => {
+        state.moderatorOn = !state.moderatorOn;
+        syncControlsUI();
+        if (!state.moderatorOn) {
+          setFeedback('Moderator OFF: emitted neutrons remain fast and bypass U-235.', 'warn');
+        } else {
+          setFeedback('Moderator ON: water slows fast neutrons into fission-ready slow neutrons.', 'neutral');
+        }
+      });
+
+      fireBtn.addEventListener('click', () => {
+        if (state.paused) {
+          state.paused = false;
+          syncControlsUI();
+        }
+        fireTriggerNeutron();
+      });
+
+      playPauseBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        syncControlsUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        resetSimulation(false);
+      });
+
+      logBtn.addEventListener('click', () => {
+        const summary = buildSummaryText();
+        notifyHostCompletion(summary);
+        logBtn.classList.add('is-logged');
+        logText.textContent = 'Logged ✓';
+        setFeedback(`Logged: ${summary}`, 'success');
+      });
+
+      // =========================================================================
+      // Neutron & Fission Mechanics
+      // =========================================================================
+      function fireTriggerNeutron() {
+        if (state.neutrons.length >= MAX_NEUTRONS) return;
+
+        // Aim toward an intact central-row nucleus so the initial split demonstrates cleanly
+        const midTargets = state.nuclei.filter(
+          (n) => n.status === 'intact' && n.row >= 1 && n.row <= 3
+        );
+        let target = null;
+        if (midTargets.length > 0) {
+          // Prefer row 2 leftmost intact nucleus
+          midTargets.sort((a, b) => (Math.abs(a.row - 2) - Math.abs(b.row - 2)) || (a.col - b.col));
+          target = midTargets[0];
+        }
+
+        const startX = VESSEL.x + 6;
+        const startY = GRID_Y0 + 2 * GRID_DY;
+        let angle = (Math.random() - 0.5) * 0.14;
+        if (target) {
+          angle = Math.atan2(target.y - startY, target.x - startX);
+        }
+
+        const isSlow = state.moderatorOn;
+        const speed = isSlow ? SLOW_SPEED : FAST_SPEED;
+
+        state.neutrons.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          thermal: isSlow,
+          thermTimer: isSlow ? 0 : 0.28 + Math.random() * 0.12,
+          scatterTimer: 0.42 + Math.random() * 0.25,
+          age: 0,
+          isTrigger: true,
+          trail: []
+        });
+
+        state.emitterPulse = 1.0;
+
+        if (!state.moderatorOn) {
+          state.noticeText = 'Fast trigger neutron — turn Moderator ON to slow neutrons';
+          state.noticeTimer = 2.6;
+        }
+      }
+
+      function spawnFissionProducts(nucleus) {
+        nucleus.status = 'spent';
+        nucleus.timer = 1.35; // reload latency for deeper 3D fuel pin representation
+        nucleus.appearScale = 0;
+
+        state.totalFissions += 1;
+        state.fissionTimestamps.push(state.simTime);
+        state.lastFissionTime = state.simTime;
+
+        // Core heat pulse (~23 K equivalent integrated via cooling equation)
+        state.temp = Math.min(1350, state.temp + 22);
+
+        // Energy flash effect
+        state.effects.push({
+          type: 'energy',
+          x: nucleus.x,
+          y: nucleus.y,
+          age: 0,
+          duration: 0.55
+        });
+
+        // Recoiling Ba-141 (heavier) and Kr-92 (lighter) in opposite directions
+        const recoilAngle = Math.random() * Math.PI * 2;
+        const baSpeed = 40;
+        const krSpeed = 58; // lighter fragment recoils faster (momentum conservation)
+
+        state.fragments.push({
+          isotope: 'Ba-141',
+          x: nucleus.x + Math.cos(recoilAngle) * 5,
+          y: nucleus.y + Math.sin(recoilAngle) * 5,
+          vx: Math.cos(recoilAngle) * baSpeed,
+          vy: Math.sin(recoilAngle) * baSpeed,
+          radius: 11.5,
+          color: '#6d28d9',
+          age: 0,
+          life: 1.55
+        });
+
+        state.fragments.push({
+          isotope: 'Kr-92',
+          x: nucleus.x - Math.cos(recoilAngle) * 5,
+          y: nucleus.y - Math.sin(recoilAngle) * 5,
+          vx: -Math.cos(recoilAngle) * krSpeed,
+          vy: -Math.sin(recoilAngle) * krSpeed,
+          radius: 9.5,
+          color: '#0f766e',
+          age: 0,
+          life: 1.55
+        });
+
+        // Always emit exactly 3 prompt fast neutrons (~120° apart)
+        const baseAngle = recoilAngle + Math.PI * 0.5 + (Math.random() - 0.5) * 0.4;
+        for (let i = 0; i < 3; i++) {
+          if (state.neutrons.length >= MAX_NEUTRONS) break;
+          const a = baseAngle + i * ((Math.PI * 2) / 3) + (Math.random() - 0.5) * 0.34;
+          state.neutrons.push({
+            x: nucleus.x + Math.cos(a) * 10,
+            y: nucleus.y + Math.sin(a) * 10,
+            vx: Math.cos(a) * FAST_SPEED,
+            vy: Math.sin(a) * FAST_SPEED,
+            thermal: false,
+            thermTimer: 0.24 + Math.random() * 0.16,
+            scatterTimer: 0.30 + Math.random() * 0.22,
+            age: 0,
+            isTrigger: false,
+            trail: []
+          });
+        }
+      }
+
+      // =========================================================================
+      // Physics Step
+      // =========================================================================
+      function getRodTipY() {
+        return ROD_MIN_Y + (state.rodDisplay / 100) * (ROD_MAX_Y - ROD_MIN_Y);
+      }
+
+      function computePhysicsKeff(intactFraction) {
+        if (!state.moderatorOn) return 0.04;
+        // Analytical baseline matching the 2D thermal diffusion geometry
+        const r = state.rodDisplay / 100; // 0..1
+        // At 0%: ~1.92, at 55%: ~1.06 (cold), at 68%: ~0.78, at 100%: ~0.36
+        const rodCurve = 1.92 - 1.56 * Math.pow(r, 0.92);
+        const tempFactor = Math.max(0.76, Math.min(1.04, 1.03 - Math.max(0, state.temp - 420) / 2300));
+        const fuelFactor = 0.42 + 0.58 * intactFraction;
+        return Math.max(0.05, rodCurve * tempFactor * fuelFactor);
+      }
+
+      function stepSimulation(dt) {
+        if (state.paused) return;
+
+        state.simTime += dt;
+
+        // Smooth visual rod movement
+        state.rodDisplay += (state.rodTarget - state.rodDisplay) * Math.min(1, dt * 14);
+        if (state.emitterPulse > 0) {
+          state.emitterPulse = Math.max(0, state.emitterPulse - dt * 2.5);
+        }
+        if (state.noticeTimer > 0) {
+          state.noticeTimer = Math.max(0, state.noticeTimer - dt);
+        }
+
+        const rodTipY = getRodTipY();
+
+        // 1. Update U-235 nuclei (excited -> split, spent -> reload)
+        let intactCount = 0;
+        for (let i = 0; i < state.nuclei.length; i++) {
+          const nuc = state.nuclei[i];
+          if (nuc.status === 'intact') {
+            intactCount++;
+            if (nuc.appearScale < 1) {
+              nuc.appearScale = Math.min(1, nuc.appearScale + dt * 3.2);
+            }
+          } else if (nuc.status === 'excited') {
+            nuc.timer -= dt;
+            if (nuc.timer <= 0) {
+              spawnFissionProducts(nuc);
+            }
+          } else if (nuc.status === 'spent') {
+            nuc.timer -= dt;
+            if (nuc.timer <= 0) {
+              nuc.status = 'intact';
+              nuc.appearScale = prefersReducedMotion ? 1 : 0.25;
+            }
+          }
+        }
+
+        const intactFraction = intactCount / state.nuclei.length;
+        const tempFeedback = Math.max(0.74, Math.min(1.0, 1.01 - Math.max(0, state.temp - 500) / 1800));
+
+        // 2. Update neutrons
+        const nextNeutrons = [];
+        for (let i = 0; i < state.neutrons.length; i++) {
+          const n = state.neutrons[i];
+          n.age += dt;
+
+          // Record brief trail for fast neutrons
+          if (!n.thermal && !prefersReducedMotion) {
+            n.trail.push({ x: n.x, y: n.y });
+            if (n.trail.length > 5) n.trail.shift();
+          } else if (n.trail.length > 0) {
+            n.trail.length = 0;
+          }
+
+          // Thermalization by moderator
+          if (!n.thermal && state.moderatorOn) {
+            n.thermTimer -= dt;
+            if (n.thermTimer <= 0) {
+              n.thermal = true;
+              const curAngle = Math.atan2(n.vy, n.vx) + (Math.random() - 0.5) * 0.9;
+              n.vx = Math.cos(curAngle) * SLOW_SPEED;
+              n.vy = Math.sin(curAngle) * SLOW_SPEED;
+              n.trail.length = 0;
+            }
+          }
+
+          // Thermal diffusion scattering in water moderator
+          if (n.thermal && state.moderatorOn) {
+            n.scatterTimer -= dt;
+            if (n.scatterTimer <= 0) {
+              n.scatterTimer = 0.28 + Math.random() * 0.22;
+              const curAngle = Math.atan2(n.vy, n.vx);
+              const scatterDelta = (Math.random() - 0.5) * (Math.PI * 0.72);
+              const nextAngle = curAngle + scatterDelta;
+              n.vx = Math.cos(nextAngle) * SLOW_SPEED;
+              n.vy = Math.sin(nextAngle) * SLOW_SPEED;
+            }
+          }
+
+          // Integrate position (sub-stepped lightly to prevent rod tunneling)
+          const subSteps = n.thermal ? 1 : 2;
+          const subDt = dt / subSteps;
+          let consumed = false;
+
+          for (let s = 0; s < subSteps; s++) {
+            n.x += n.vx * subDt;
+            n.y += n.vy * subDt;
+
+            // Check control rod absorption (slow/thermal neutrons absorbed cleanly on crossing rod blade)
+            if (n.thermal && n.y <= rodTipY + 2) {
+              for (let r = 0; r < ROD_X.length; r++) {
+                if (Math.abs(n.x - ROD_X[r]) <= ROD_CAPTURE_HALF) {
+                  consumed = true;
+                  state.effects.push({
+                    type: 'absorb',
+                    x: ROD_X[r],
+                    y: Math.max(VESSEL.y + 8, Math.min(rodTipY, n.y)),
+                    age: 0,
+                    duration: 0.45
+                  });
+                  break;
+                }
+              }
+              if (consumed) break;
+            }
+
+            // Check U-235 capture (only slow neutrons split U-235)
+            if (n.thermal && n.age > 0.06) {
+              for (let k = 0; k < state.nuclei.length; k++) {
+                const nuc = state.nuclei[k];
+                if (nuc.status !== 'intact') continue;
+                const dx = n.x - nuc.x;
+                const dy = n.y - nuc.y;
+                if (dx * dx + dy * dy <= CAPTURE_RADIUS * CAPTURE_RADIUS) {
+                  if (Math.random() <= 0.96 * tempFeedback) {
+                    nuc.status = 'excited';
+                    nuc.timer = prefersReducedMotion ? 0.01 : 0.09;
+                    consumed = true;
+                    break;
+                  } else {
+                    // Elastic scatter bounce if radiative/non-fission encounter
+                    const bounce = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.5;
+                    n.vx = Math.cos(bounce) * SLOW_SPEED;
+                    n.vy = Math.sin(bounce) * SLOW_SPEED;
+                    n.x = nuc.x + Math.cos(bounce) * (CAPTURE_RADIUS + 2);
+                    n.y = nuc.y + Math.sin(bounce) * (CAPTURE_RADIUS + 2);
+                  }
+                }
+              }
+              if (consumed) break;
+            }
+
+            // Vessel boundary reflection vs leakage
+            const hitLeft = n.x <= VESSEL.x + 3;
+            const hitRight = n.x >= VESSEL.x2 - 3;
+            const hitTop = n.y <= VESSEL.y + 3;
+            const hitBot = n.y >= VESSEL.y2 - 3;
+
+            if (hitLeft || hitRight || hitTop || hitBot) {
+              // Fast neutrons (especially with moderator OFF) leak out of the vessel freely
+              const reflectProb = (n.thermal && state.moderatorOn) ? 0.56 : 0.0;
+              if (Math.random() < reflectProb) {
+                if (hitLeft) { n.x = VESSEL.x + 4; n.vx = Math.abs(n.vx); }
+                if (hitRight) { n.x = VESSEL.x2 - 4; n.vx = -Math.abs(n.vx); }
+                if (hitTop) { n.y = VESSEL.y + 4; n.vy = Math.abs(n.vy); }
+                if (hitBot) { n.y = VESSEL.y2 - 4; n.vy = -Math.abs(n.vy); }
+              } else {
+                consumed = true;
+                break;
+              }
+            }
+          }
+
+          if (!consumed) {
+            nextNeutrons.push(n);
+          }
+        }
+        state.neutrons = nextNeutrons;
+
+        // Delayed neutron precursor guard (models real delayed-neutron stabilization in critical zone
+        // so an active ~1.0 k_eff reaction does not suffer unfair random small-N extinction mid-challenge)
+        if (
+          state.moderatorOn &&
+          state.neutrons.length === 0 &&
+          state.fragments.length > 0 &&
+          (state.simTime - state.lastFissionTime) < 1.3 &&
+          computePhysicsKeff(intactFraction) >= 0.90
+        ) {
+          const donor = state.fragments[state.fragments.length - 1];
+          const a = Math.random() * Math.PI * 2;
+          state.neutrons.push({
+            x: donor.x,
+            y: donor.y,
+            vx: Math.cos(a) * SLOW_SPEED,
+            vy: Math.sin(a) * SLOW_SPEED,
+            thermal: true,
+            thermTimer: 0,
+            scatterTimer: 0.35,
+            age: 0.1,
+            isTrigger: false,
+            trail: []
+          });
+        }
+
+        // 3. Update daughter fragments (Ba-141, Kr-92)
+        const nextFragments = [];
+        for (let i = 0; i < state.fragments.length; i++) {
+          const f = state.fragments[i];
+          f.age += dt;
+          if (f.age >= f.life) continue;
+          const drag = Math.exp(-dt * 2.2);
+          f.vx *= drag;
+          f.vy *= drag;
+          f.x = Math.max(VESSEL.x + f.radius, Math.min(VESSEL.x2 - f.radius, f.x + f.vx * dt));
+          f.y = Math.max(VESSEL.y + f.radius, Math.min(VESSEL.y2 - f.radius, f.y + f.vy * dt));
+          nextFragments.push(f);
+        }
+        state.fragments = nextFragments;
+
+        // 4. Update visual effects
+        const nextEffects = [];
+        for (let i = 0; i < state.effects.length; i++) {
+          const ef = state.effects[i];
+          ef.age += dt;
+          if (ef.age < ef.duration) nextEffects.push(ef);
+        }
+        state.effects = nextEffects;
+
+        // 5. Thermal cooling & rolling fission rate metrics
+        const coolingRate = 0.29;
+        state.temp -= coolingRate * (state.temp - AMBIENT_TEMP) * dt;
+        state.temp = Math.max(AMBIENT_TEMP, state.temp);
+
+        // Trim fission timestamps to last 2.0 seconds for responsive rate measurement
+        const cutoff = state.simTime - 2.0;
+        while (state.fissionTimestamps.length > 0 && state.fissionTimestamps[0] < cutoff) {
+          state.fissionTimestamps.shift();
+        }
+        const instantRate = state.fissionTimestamps.length / 2.0;
+        state.smoothedRate += (instantRate - state.smoothedRate) * Math.min(1, dt * 3.5);
+
+        // Sample sparkline history every 0.33s (~20s rolling window)
+        state.rateSampleTimer += dt;
+        if (state.rateSampleTimer >= 0.33) {
+          state.rateSampleTimer -= 0.33;
+          state.rateHistory.push(state.smoothedRate);
+          if (state.rateHistory.length > 60) state.rateHistory.shift();
+        }
+
+        // Compute live k_eff and classify Criticality State
+        const kPhysics = computePhysicsKeff(intactFraction);
+        const hasActivity = state.neutrons.length > 0 || state.smoothedRate >= 0.25;
+
+        if (!hasActivity) {
+          state.smoothedKeff += (0 - state.smoothedKeff) * Math.min(1, dt * 4.0);
+          state.criticality = 'Subcritical';
+        } else {
+          state.smoothedKeff += (kPhysics - state.smoothedKeff) * Math.min(1, dt * 2.8);
+          if (!state.moderatorOn && state.smoothedRate < 1.2) {
+            state.criticality = 'Subcritical';
+          } else if (state.smoothedRate > 8.6 || kPhysics > 1.14) {
+            state.criticality = 'Supercritical';
+          } else if (kPhysics < 0.87 || (state.smoothedRate < 1.0 && state.neutrons.length < 3)) {
+            state.criticality = 'Subcritical';
+          } else {
+            state.criticality = 'Critical Steady';
+          }
+        }
+
+        // 6. Challenge tracker: Hold Critical Steady for 10s without overheating
+        const isOverheated = state.temp >= OVERHEAT_TEMP;
+        if (!state.challengeComplete) {
+          if (isOverheated) {
+            if (state.holdSeconds > 0) {
+              state.holdSeconds = 0;
+              setFeedback('Overheated (≥ 850 K)! Insert control rods to cool below 850 K.', 'warn');
+            }
+            state.overheatedOnce = true;
+          } else if (state.criticality === 'Critical Steady') {
+            state.holdSeconds = Math.min(CHALLENGE_TARGET_SEC, state.holdSeconds + dt);
+            if (state.holdSeconds >= CHALLENGE_TARGET_SEC) {
+              state.challengeComplete = true;
+              const summary = buildSummaryText();
+              if (!state.hostNotified) {
+                state.hostNotified = true;
+                notifyHostCompletion(summary);
+              }
+              setFeedback('Challenge Complete! Critical Steady held for 10.0s without overheating.', 'success');
+            }
+          } else {
+            // Gentle decay instead of harsh instant reset on brief transition
+            state.holdSeconds = Math.max(0, state.holdSeconds - dt * 0.45);
+          }
+        }
+      }
+
+      // =========================================================================
+      // UI Telemetry Updates
+      // =========================================================================
+      function updateReadoutsUI() {
+        // Criticality Badge
+        stateBadge.classList.remove('subcritical', 'critical', 'supercritical');
+        if (state.criticality === 'Critical Steady') {
+          stateBadge.classList.add('critical');
+          stateIcon.textContent = '=';
+          stateLabel.textContent = 'Critical Steady';
+          stateSub.textContent = 'Self-sustaining (~1 split/generation)';
+        } else if (state.criticality === 'Supercritical') {
+          stateBadge.classList.add('supercritical');
+          stateIcon.textContent = '▲';
+          stateLabel.textContent = 'Supercritical';
+          stateSub.textContent = 'Runaway growth — insert control rods!';
+        } else {
+          stateBadge.classList.add('subcritical');
+          stateIcon.textContent = '▼';
+          stateLabel.textContent = 'Subcritical';
+          if (state.neutrons.length === 0 && state.totalFissions === 0) {
+            stateSub.textContent = 'Fire trigger neutron to start';
+          } else if (!state.moderatorOn) {
+            stateSub.textContent = 'No moderator — neutrons stay fast';
+          } else {
+            stateSub.textContent = 'Chain reaction decaying';
+          }
+        }
+
+        // Core Temp
+        const tRounded = Math.round(state.temp);
+        tempValueEl.textContent = `${tRounded} K`;
+        tempPill.classList.remove('warm', 'overheat');
+        tempStatusEl.classList.remove('overheat');
+        if (tRounded >= OVERHEAT_TEMP) {
+          tempPill.classList.add('overheat');
+          tempIcon.textContent = '⚠';
+          tempStatusEl.textContent = 'OVERHEAT (≥ 850 K)';
+          tempStatusEl.classList.add('overheat');
+        } else if (tRounded >= 720) {
+          tempPill.classList.add('warm');
+          tempIcon.textContent = '▲';
+          tempStatusEl.textContent = 'Elevated (< 850 K)';
+        } else {
+          tempIcon.textContent = '●';
+          tempStatusEl.textContent = 'Normal (< 850 K)';
+        }
+
+        // Numeric telemetry
+        rateValEl.textContent = `${state.smoothedRate.toFixed(1)} /s`;
+        neutronValEl.textContent = `${state.neutrons.length}`;
+        keffValEl.textContent = `${state.smoothedKeff.toFixed(2)}`;
+
+        // Challenge Pill
+        challengePill.classList.remove('is-complete', 'is-warn');
+        if (state.challengeComplete) {
+          challengePill.classList.add('is-complete');
+          challengeIcon.textContent = '✓';
+          challengeText.textContent = 'Critical Steady Held:';
+          challengeTime.textContent = '10.0 / 10.0 s';
+          challengeBarFill.style.width = '100%';
+        } else if (tRounded >= OVERHEAT_TEMP) {
+          challengePill.classList.add('is-warn');
+          challengeIcon.textContent = '⚠';
+          challengeText.textContent = 'Overheat! Cool core:';
+          challengeTime.textContent = `${state.holdSeconds.toFixed(1)} / 10.0 s`;
+          challengeBarFill.style.width = `${(state.holdSeconds / CHALLENGE_TARGET_SEC) * 100}%`;
+        } else {
+          challengeIcon.textContent = '◎';
+          challengeText.textContent = 'Hold Critical Steady (no overheat):';
+          challengeTime.textContent = `${state.holdSeconds.toFixed(1)} / 10.0 s`;
+          challengeBarFill.style.width = `${(state.holdSeconds / CHALLENGE_TARGET_SEC) * 100}%`;
+        }
+      }
+
+      // =========================================================================
+      // Canvas Rendering
+      // =========================================================================
+      function fitCanvasHiDPI(canvas, ctx, logicalW, logicalH) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const rect = canvas.getBoundingClientRect();
+        const targetW = Math.max(1, Math.round(rect.width * dpr));
+        const targetH = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(targetW / logicalW, 0, 0, targetH / logicalH, 0, 0);
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function renderReactor() {
+        fitCanvasHiDPI(reactorCanvas, rCtx, LOGICAL_W, LOGICAL_H);
+        const ctx = rCtx;
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Top control rod drive manifold bar
+        ctx.fillStyle = '#e2e8f0';
+        drawRoundedRect(ctx, VESSEL.x + 28, 12, VESSEL.w - 56, 24, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 10.5px "DM Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CONTROL ROD DRIVE BANK', LOGICAL_W * 0.5, 24);
+
+        // Vessel exterior steel frame
+        ctx.fillStyle = '#ffffff';
+        drawRoundedRect(ctx, VESSEL.x - 4, VESSEL.y - 4, VESSEL.w + 8, VESSEL.h + 8, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Vessel interior coolant / moderator background
+        let coreBg = '#f8fafc';
+        if (state.moderatorOn) {
+          if (state.temp >= OVERHEAT_TEMP) {
+            coreBg = '#fef2f2';
+          } else if (state.temp >= 700) {
+            coreBg = '#fff7ed';
+          } else {
+            coreBg = '#eff6ff';
+          }
+        }
+        ctx.fillStyle = coreBg;
+        drawRoundedRect(ctx, VESSEL.x, VESSEL.y, VESSEL.w, VESSEL.h, 7);
+        ctx.fill();
+
+        // Subtle moderator watermark label when OFF
+        if (!state.moderatorOn) {
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.22)';
+          ctx.font = '700 15px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('DRY CORE — NO MODERATOR (FAST NEUTRONS ONLY)', LOGICAL_W * 0.5, VESSEL.y + 20);
+        }
+
+        // Control rod guide channels (subtle dashed vertical paths)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        for (let i = 0; i < ROD_X.length; i++) {
+          ctx.beginPath();
+          ctx.moveTo(ROD_X[i], VESSEL.y + 2);
+          ctx.lineTo(ROD_X[i], VESSEL.y2 - 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Left Neutron Emitter Nozzle
+        const nozzleY = GRID_Y0 + 2 * GRID_DY;
+        ctx.fillStyle = state.emitterPulse > 0 ? '#c93336' : '#334155';
+        drawRoundedRect(ctx, 14, nozzleY - 12, 28, 24, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 9px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('n→', 28, nozzleY + 0.5);
+
+        // Draw U-235 Nuclei Lattice
+        for (let i = 0; i < state.nuclei.length; i++) {
+          const nuc = state.nuclei[i];
+
+          if (nuc.status === 'spent') {
+            // Subtle spent fuel lattice marker
+            ctx.beginPath();
+            ctx.arc(nuc.x, nuc.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.fill();
+            continue;
+          }
+
+          ctx.save();
+          ctx.translate(nuc.x, nuc.y);
+          const scale = nuc.appearScale;
+          ctx.scale(scale, scale);
+
+          if (nuc.status === 'excited') {
+            // Brief U-236* splitting elongation
+            ctx.scale(1.22, 0.84);
+            ctx.beginPath();
+            ctx.arc(0, 0, NUCLEUS_RADIUS + 3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(217, 119, 6, 0.32)';
+            ctx.fill();
+          }
+
+          // Outer subtle shell
+          ctx.beginPath();
+          ctx.arc(0, 0, NUCLEUS_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = nuc.status === 'excited' ? '#b45309' : '#1e40af';
+          ctx.fill();
+          ctx.strokeStyle = nuc.status === 'excited' ? '#f59e0b' : '#1e3a8a';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Subtle nucleon highlight cluster
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.beginPath();
+          ctx.arc(-4, -4, 4.5, 0, Math.PI * 2);
+          ctx.arc(4, -3, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp isotope label inside nucleus
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 8.5px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(nuc.status === 'excited' ? 'U236*' : 'U235', 0, 0.5);
+          ctx.restore();
+        }
+
+        // Draw Control Rods (sliding down from top manifold)
+        const rodTipY = getRodTipY();
+        for (let i = 0; i < ROD_X.length; i++) {
+          const rx = ROD_X[i];
+
+          // Actuator stem connecting manifold to vessel
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(rx - 2, 36, 4, VESSEL.y - 36);
+
+          // Rod absorber blade
+          const bladeH = Math.max(6, rodTipY - (VESSEL.y + 1));
+          ctx.fillStyle = '#334155';
+          drawRoundedRect(ctx, rx - ROD_WIDTH * 0.5, VESSEL.y + 1, ROD_WIDTH, bladeH, 3);
+          ctx.fill();
+
+          // Metallic specular highlight strip
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(rx - 2, VESSEL.y + 2, 2.5, Math.max(0, bladeH - 4));
+        }
+
+        // Draw Splitting Energy Rings & Absorption Effects
+        for (let i = 0; i < state.effects.length; i++) {
+          const ef = state.effects[i];
+          const p = ef.age / ef.duration;
+          const alpha = Math.max(0, 1 - p);
+
+          if (ef.type === 'energy') {
+            const rad = prefersReducedMotion ? 22 : 14 + p * 26;
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(217, 119, 6, ${alpha * 0.65})`;
+            ctx.lineWidth = 2.5 * (1 - p * 0.5);
+            ctx.stroke();
+          } else if (ef.type === 'absorb') {
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, 4 + p * 8, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(51, 65, 85, ${alpha * 0.8})`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            if (!prefersReducedMotion && p < 0.75) {
+              ctx.fillStyle = `rgba(51, 65, 85, ${alpha})`;
+              ctx.font = '600 9px "DM Sans", system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('absorbed', ef.x, ef.y - 10 - p * 6);
+            }
+          }
+        }
+
+        // Draw Daughter Fragments (Ba-141 & Kr-92)
+        for (let i = 0; i < state.fragments.length; i++) {
+          const f = state.fragments[i];
+          const fadeStart = f.life * 0.65;
+          const alpha = f.age > fadeStart ? Math.max(0, 1 - (f.age - fadeStart) / (f.life - fadeStart)) : 1;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+          ctx.fillStyle = f.color;
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          // High-contrast label halo
+          ctx.font = '700 9px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.strokeText(f.isotope, f.x, f.y - f.radius - 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(f.isotope, f.x, f.y - f.radius - 2);
+          ctx.restore();
+        }
+
+        // Draw Moving Neutrons
+        for (let i = 0; i < state.neutrons.length; i++) {
+          const n = state.neutrons[i];
+          if (n.thermal) {
+            // Slow (Thermal) Neutron: Sky/Cobalt Blue + Quantum Wave Halo
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, 8.5, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.36)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, 4.4, 0, Math.PI * 2);
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          } else {
+            // Fast Neutron: Orange-Red with velocity trail
+            if (n.trail.length > 1) {
+              ctx.beginPath();
+              ctx.moveTo(n.trail[0].x, n.trail[0].y);
+              for (let t = 1; t < n.trail.length; t++) {
+                ctx.lineTo(n.trail[t].x, n.trail[t].y);
+              }
+              ctx.lineTo(n.x, n.y);
+              ctx.strokeStyle = 'rgba(234, 88, 12, 0.45)';
+              ctx.lineWidth = 2.6;
+              ctx.lineCap = 'round';
+              ctx.stroke();
+            }
+
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ea580c';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        // Transient educational notice pill inside vessel top
+        if (state.noticeTimer > 0 && state.noticeText) {
+          const alpha = Math.min(1, state.noticeTimer * 1.4);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+          drawRoundedRect(ctx, LOGICAL_W * 0.5 - 190, VESSEL.y + 8, 380, 24, 6);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.noticeText, LOGICAL_W * 0.5, VESSEL.y + 20);
+          ctx.restore();
+        }
+
+        // Bottom Legend Strip
+        renderLegendStrip(ctx);
+      }
+
+      function renderLegendStrip(ctx) {
+        const ly = 392;
+        ctx.font = '600 11px "DM Sans", system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+
+        const items = [
+          { type: 'u235', label: 'U-235 Fuel', x: 46 },
+          { type: 'ba', label: 'Ba-141 / Kr-92', x: 138 },
+          { type: 'slow', label: 'Slow n (splits U-235)', x: 256 },
+          { type: 'fast', label: 'Fast n', x: 398 },
+          { type: 'rod', label: 'Control Rod', x: 468 }
+        ];
+
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.type === 'u235') {
+            ctx.beginPath();
+            ctx.arc(it.x, ly, 6.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e40af';
+            ctx.fill();
+            ctx.fillStyle = '#374151';
+            ctx.textAlign = 'left';
+            ctx.fillText(it.label, it.x + 10, ly);
+          } else if (it.type === 'ba') {
+            ctx.beginPath();
+            ctx.arc(it.x - 3, ly, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#6d28d9';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(it.x + 6, ly, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#0f766e';
+            ctx.fill();
+            ctx.fillStyle = '#374151';
+            ctx.textAlign = 'left';
+            ctx.fillText(it.label, it.x + 15, ly);
+          } else if (it.type === 'slow') {
+            ctx.beginPath();
+            ctx.arc(it.x, ly, 7, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(it.x, ly, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.fillStyle = '#374151';
+            ctx.textAlign = 'left';
+            ctx.fillText(it.label, it.x + 11, ly);
+          } else if (it.type === 'fast') {
+            ctx.beginPath();
+            ctx.moveTo(it.x - 10, ly);
+            ctx.lineTo(it.x, ly);
+            ctx.strokeStyle = 'rgba(234, 88, 12, 0.55)';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(it.x, ly, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = '#ea580c';
+            ctx.fill();
+            ctx.fillStyle = '#374151';
+            ctx.textAlign = 'left';
+            ctx.fillText(it.label, it.x + 8, ly);
+          } else if (it.type === 'rod') {
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(it.x - 3, ly - 7, 6, 14);
+            ctx.fillStyle = '#374151';
+            ctx.textAlign = 'left';
+            ctx.fillText(it.label, it.x + 8, ly);
+          }
+        }
+
+        // Right-aligned cumulative fission counter
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Total Splits: ${state.totalFissions}`, VESSEL.x2, ly);
+      }
+
+      // =========================================================================
+      // Sparkline Graph Rendering (Logical 320 x 46)
+      // =========================================================================
+      function renderSparkline() {
+        const W = 320;
+        const H = 46;
+        fitCanvasHiDPI(sparkCanvas, sCtx, W, H);
+        const ctx = sCtx;
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Dynamic Y ceiling (12 /s default, expands cleanly on supercritical spikes)
+        let peak = 10;
+        for (let i = 0; i < state.rateHistory.length; i++) {
+          if (state.rateHistory[i] > peak) peak = state.rateHistory[i];
+        }
+        const yMax = Math.max(12, Math.ceil(peak / 4) * 4);
+        const padL = 24;
+        const padR = 6;
+        const padT = 4;
+        const padB = 5;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const yFor = (val) => padT + plotH - (Math.min(yMax, Math.max(0, val)) / yMax) * plotH;
+
+        // Shaded Critical Steady Target Band (2.0 to 6.5 fissions/s)
+        const yHigh = yFor(6.5);
+        const yLow = yFor(2.0);
+        ctx.fillStyle = 'rgba(4, 120, 87, 0.10)';
+        ctx.fillRect(padL, yHigh, plotW, yLow - yHigh);
+
+        // Overheat threshold line (~8.5 /s)
+        const yDanger = yFor(8.5);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(201, 51, 54, 0.38)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padL, yDanger);
+        ctx.lineTo(W - padR, yDanger);
+        ctx.stroke();
+        ctx.restore();
+
+        // Axis labels
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 8.5px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${yMax}`, padL - 4, 2);
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('0', padL - 4, H - 2);
+
+        // Sparkline Curve
+        const data = state.rateHistory;
+        if (data.length > 1) {
+          let lineColor = '#475569';
+          if (state.criticality === 'Critical Steady') lineColor = '#047857';
+          else if (state.criticality === 'Supercritical') lineColor = '#c93336';
+
+          ctx.beginPath();
+          for (let i = 0; i < data.length; i++) {
+            const px = padL + (i / (data.length - 1)) * plotW;
+            const py = yFor(data[i]);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = lineColor;
+          ctx.lineWidth = 1.9;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+      }
+
+      // =========================================================================
+      // Main Animation Loop
+      // =========================================================================
+      let lastFrameTime = performance.now();
+      let uiThrottle = 0;
+
+      function frame(now) {
+        const rawDt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        const dt = Math.min(0.04, Math.max(0, rawDt));
+
+        stepSimulation(dt);
+        renderReactor();
+        renderSparkline();
+
+        uiThrottle += dt;
+        if (uiThrottle >= 0.08 || state.paused) {
+          uiThrottle = 0;
+          updateReadoutsUI();
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      // Boot cleanly
+      resetSimulation(false);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

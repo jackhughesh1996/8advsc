@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lesson 6 Worksheet &amp; Key — Half-Life and Random Decay</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body class="worksheet-page" data-worksheet-mode="student">
+    <header class="ws-toolbar" role="region" aria-label="Worksheet controls">
+      <div class="ws-toolbar-inner">
+        <div class="ws-toolbar-left">
+          <a class="btn btn-secondary btn-sm" href="./lesson-6.html">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Back to Lesson 6</span>
+          </a>
+          <a class="ws-hub-text-link" href="./index.html">Unit Hub</a>
+        </div>
+
+        <div class="ws-mode-switch" role="group" aria-label="Worksheet display mode">
+          <button type="button" class="ws-mode-btn is-active" data-ws-mode="student" aria-pressed="true">
+            Student Worksheet
+          </button>
+          <button type="button" class="ws-mode-btn" data-ws-mode="key" aria-pressed="false">
+            Teacher Answer Key
+          </button>
+        </div>
+
+        <div class="ws-toolbar-right">
+          <button type="button" class="btn btn-secondary btn-sm" data-open-periodic-table>
+            Periodic Table
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" data-print-page>
+            Print / Save A4 PDF
+          </button>
+        </div>
+      </div>
+      <p class="ws-mode-banner" id="ws-mode-banner" aria-live="polite">
+        Student worksheet · Print double-sided on A4
+      </p>
+    </header>
+
+    <main class="ws-sheets-wrap" id="ws-sheets-wrap">
+      <!-- ================================================================
+           SHEET 1 (FRONT OF A4)
+           ================================================================ -->
+      <section class="ws-sheet ws-sheet-front" aria-label="Worksheet page 1 of 2">
+        <header class="ws-sheet-header">
+          <div class="ws-title-block">
+            <p class="ws-kicker">Elements &amp; Compounds · Lesson 6 · Page 1 of 2</p>
+            <h1>Half-Life and Random Decay</h1>
+          </div>
+          <div class="ws-student-fields">
+            <div class="ws-field-line"><span>Name</span><span class="ws-blank-rule"></span></div>
+            <div class="ws-field-row">
+              <div class="ws-field-line"><span>Class</span><span class="ws-blank-rule"></span></div>
+              <div class="ws-field-line"><span>Date</span><span class="ws-blank-rule"></span></div>
+            </div>
+          </div>
+        </header>
+
+        <aside class="ws-ref-strip" aria-label="Quick reference">
+          <span class="ws-ref-label">Formula</span>
+          <div class="ws-ref-items">
+            <span class="tabular-nums">n = t &divide; T<sub>&frac12;</sub></span> &nbsp;|&nbsp;
+            <span class="tabular-nums">N = N<sub>0</sub> &times; (&frac12;)<sup>n</sup></span> &nbsp;|&nbsp;
+            <span class="tabular-nums">A = A<sub>0</sub> &times; (&frac12;)<sup>n</sup></span> &nbsp;|&nbsp;
+            Parent + Daughter = Total (constant)
+          </div>
+        </aside>
+
+        <!-- Part A: Random Decay & Conservation -->
+        <section class="ws-section" aria-labelledby="ws-l6-part-a">
+          <div class="ws-section-head">
+            <h2 id="ws-l6-part-a">Part A. Random Decay, Sample Size &amp; Conservation (Q1–Q2)</h2>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>1. Two trials run for one half-life: Sample X starts with <span class="tabular-nums">8</span> nuclei and Sample Y starts with <span class="tabular-nums">256</span> nuclei. Which sample is more likely to finish close to <span class="tabular-nums">50%</span> parents remaining, and why?</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              <strong>Sample Y (256 nuclei).</strong> Each decay is random (50% chance per half-life), so small samples fluctuate widely, whereas random variations average out closer to 50% in large samples.
+            </p>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>2. An unstable parent nucleus survives two half-lives. Mia says, &ldquo;It is overdue and must decay soon.&rdquo; Explain her error.</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              Nuclear decay has no memory. A surviving parent still has an independent <strong>50% chance</strong> of decaying during the next half-life.
+            </p>
+          </div>
+        </section>
+
+        <!-- Part B: Reading Decay Curves -->
+        <section class="ws-section ws-section-grow" aria-labelledby="ws-l6-part-b">
+          <div class="ws-section-head">
+            <h2 id="ws-l6-part-b">Part B. Reading a Cropped Decay Graph (Q1–Q2)</h2>
+          </div>
+
+          <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; background: #ffffff;">
+            <svg viewBox="0 0 540 112" style="width: 100%; height: auto; display: block;" role="img" aria-label="Activity in becquerels against elapsed time in hours starting at 2 hours with 120 Bq, falling to 60 Bq at 6 hours, 30 Bq at 10 hours, and 15 Bq at 14 hours">
+              <line x1="52" y1="12" x2="52" y2="86" stroke="#334155" stroke-width="1.3" />
+              <line x1="52" y1="86" x2="508" y2="86" stroke="#334155" stroke-width="1.3" />
+              <text x="16" y="49" text-anchor="middle" transform="rotate(-90 16 49)" fill="#334155" font-size="8.5" font-weight="700">Activity (Bq)</text>
+              <text x="280" y="105" text-anchor="middle" fill="#334155" font-size="8.5" font-weight="700">Elapsed time (hours)</text>
+              <line x1="52" y1="49" x2="180" y2="49" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="180" y1="49" x2="180" y2="86" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="52" y1="67.5" x2="308" y2="67.5" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="308" y1="67.5" x2="308" y2="86" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+              <path d="M 52 16 Q 116 36 180 49 T 308 67.5 T 436 76.7" fill="none" stroke="#c93336" stroke-width="2.2" />
+              <circle cx="52" cy="16" r="3.2" fill="#0f172a" /><text x="61" y="18" fill="#0f172a" font-size="8.2" font-weight="700">120 Bq</text>
+              <circle cx="180" cy="49" r="3.2" fill="#0f172a" /><text x="188" y="45" fill="#0f172a" font-size="8.2" font-weight="700">60 Bq</text>
+              <circle cx="308" cy="67.5" r="3.2" fill="#0f172a" /><text x="316" y="63" fill="#0f172a" font-size="8.2" font-weight="700">30 Bq</text>
+              <circle cx="436" cy="76.7" r="3.2" fill="#0f172a" /><text x="444" y="72" fill="#0f172a" font-size="8.2" font-weight="700">15 Bq</text>
+              <text x="52" y="96" text-anchor="middle" fill="#475569" font-size="8">2</text>
+              <text x="180" y="96" text-anchor="middle" fill="#475569" font-size="8">6</text>
+              <text x="308" y="96" text-anchor="middle" fill="#475569" font-size="8">10</text>
+              <text x="436" y="96" text-anchor="middle" fill="#475569" font-size="8">14</text>
+            </svg>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>1. Readings began at <span class="tabular-nums">2 hours</span>. Use two points on the curve to find the half-life in hours.</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              Activity halves from <strong>120 Bq at 2 h</strong> to <strong>60 Bq at 6 h</strong> (and 60 &rarr; 30 Bq from 6 h to 10 h), so <strong>T<sub>&frac12;</sub> = 4 hours</strong>.
+            </p>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>2. Predict the sample&rsquo;s activity at <span class="tabular-nums">18 hours</span>.</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              18 h is one more half-life after 14 h (15 Bq), so activity halves to <strong>7.5 Bq</strong>.
+            </p>
+          </div>
+        </section>
+
+        <footer class="ws-sheet-footer">
+          <span>Lesson 6 · Half-Life and Random Decay</span>
+          <span>Turn over for calculations and applications</span>
+        </footer>
+      </section>
+
+      <!-- ================================================================
+           SHEET 2 (BACK OF A4)
+           ================================================================ -->
+      <section class="ws-sheet ws-sheet-back" aria-label="Worksheet page 2 of 2">
+        <header class="ws-sheet-header">
+          <div class="ws-title-block">
+            <p class="ws-kicker">Elements &amp; Compounds · Lesson 6 · Page 2 of 2</p>
+            <h1>Calculations &amp; Real-World Applications</h1>
+          </div>
+        </header>
+
+        <!-- Part C: Half-life Calculations & Bq Activity -->
+        <section class="ws-section" aria-labelledby="ws-l6-part-c">
+          <div class="ws-section-head">
+            <h2 id="ws-l6-part-c">Part C. Half-Life Calculations &amp; Activity (Q1–Q3)</h2>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>1. A sample starts with <span class="tabular-nums">160</span> unstable parent nuclei and has <span class="tabular-nums">T<sub>&frac12;</sub> = 5 days</span>. Using <span class="tabular-nums">N = N<sub>0</sub>(&frac12;)<sup>n</sup></span>, find after <span class="tabular-nums">20 days</span>: (a) how many parent nuclei remain, and (b) how many daughter nuclei have formed.</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              n = 20 &divide; 5 = 4 half-lives. (a) N = 160 &times; (&frac12;)<sup>4</sup> = 160 &divide; 16 = <strong>10 parent nuclei</strong>. (b) 160 &minus; 10 = <strong>150 daughter nuclei</strong>.
+            </p>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>2. Phosphorus-32 (<span class="nuclide"><span class="nuclide-az"><span>32</span><span>15</span></span><span class="nuclide-sym">P</span></span>, <span class="tabular-nums">T<sub>&frac12;</sub> = 14 days</span>, &beta;<sup>&minus;</sup>) starts at <span class="tabular-nums">800 Bq</span>. (a) What is its activity after <span class="tabular-nums">42 days</span>? (b) Why does activity fall, and does each &beta;<sup>&minus;</sup> particle carry less energy?</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              (a) n = 42 &divide; 14 = 3 half-lives; A = 800 &times; (&frac12;)<sup>3</sup> = <strong>100 Bq</strong>. (b) Fewer parent nuclei remain so decays per second drop, but each decay releases &beta;<sup>&minus;</sup> particles with the <strong>same energy range</strong>.
+            </p>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>3. A sample drops from <span class="tabular-nums">100%</span> to <span class="tabular-nums">12.5%</span> parent nuclei in <span class="tabular-nums">18 hours</span>. Find its half-life.</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              100% &rarr; 50% &rarr; 25% &rarr; 12.5% takes 3 half-lives. T<sub>&frac12;</sub> = 18 &divide; 3 = <strong>6 hours</strong>.
+            </p>
+          </div>
+        </section>
+
+        <!-- Part D: Real-World Applications -->
+        <section class="ws-section ws-section-grow" aria-labelledby="ws-l6-part-d">
+          <div class="ws-section-head">
+            <h2 id="ws-l6-part-d">Part D. Real-World Isotope Scales (Q1–Q3)</h2>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>1. Carbon-14 has <span class="tabular-nums">T<sub>&frac12;</sub> = 5,730 years</span>. An ancient wooden bowl contains <span class="tabular-nums">25%</span> of the C-14 found in living wood. Estimate its age, and explain why C-14 cannot date a <span class="tabular-nums">70-million-year-old</span> dinosaur rock.</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              25% = 2 half-lives = 2 &times; 5,730 = <strong>11,460 years</strong>. After ~50,000 years too little C-14 remains to measure (and rocks have no organic carbon); geologists use long-lived isotopes like Uranium-238 instead.
+            </p>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>2. Explain why hospitals use Technetium-99m (<span class="tabular-nums">T<sub>&frac12;</sub> = 6 hours</span>, &gamma; emitter) for medical scans rather than Caesium-137 (<span class="tabular-nums">T<sub>&frac12;</sub> = 30 years</span>).</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              Tc-99m lasts long enough for imaging and its gamma rays exit the body, then it decays rapidly (less than 0.4% after 48 hours) to keep patient radiation dose low. Cs-137 would irradiate tissue for decades.
+            </p>
+          </div>
+
+          <div class="ws-prompt-box">
+            <p class="ws-q-stem">
+              <strong>3. Lesson 5 fission reactors produce Plutonium-239 (<span class="tabular-nums">T<sub>&frac12;</sub> = 24,100 years</span>). Why does this create a long-term waste storage challenge?</strong>
+            </p>
+            <div class="ws-writing-lines" aria-hidden="true"><span class="ws-write-line"></span></div>
+            <p class="ws-key-paragraph">
+              Because Pu-239 takes tens of thousands of years per half-life, spent fuel remains hazardous for hundreds of thousands of years and requires secure geological isolation.
+            </p>
+          </div>
+        </section>
+
+        <footer class="ws-sheet-footer">
+          <span>Lesson 6 · Half-Life and Random Decay</span>
+          <span>Page 2 of 2</span>
+        </footer>
+      </section>
+    </main>
+
+    <script>
+      const buttons = [...document.querySelectorAll('[data-ws-mode]')];
+      const banner = document.getElementById('ws-mode-banner');
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        const mode = button.dataset.wsMode;
+        document.body.dataset.worksheetMode = mode;
+        buttons.forEach((item) => {
+          const active = item === button;
+          item.classList.toggle('is-active', active);
+          item.setAttribute('aria-pressed', String(active));
+        });
+        banner.textContent = mode === 'key'
+          ? 'Teacher Answer Key · Print double-sided on A4'
+          : 'Student worksheet · Print double-sided on A4';
+      }));
+    </script>
+    <script type="module" src="./assets/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Curve of Binding Energy &amp; Mass Defect Explorer</title>
+<style>
+:root {
+--bg-canvas: #f8fafc;
+--bg-surface: #ffffff;
+--bg-tray: #f1f5f9;
+--border-hairline: #e2e8f0;
+--border-strong: #cbd5e1;
+--text-heading: #0f172a;
+--text-body: #374151;
+--text-muted: #64748b;
+--text-muted-tray: #475569;
+--accent-primary: #c93336;
+--accent-primary-hover: #ad2629;
+--accent-success: #047857;
+--bg-success: #ecfdf5;
+--border-success: #a7f3d0;
+--accent-warn: #b45309;
+--bg-warn: #fffbeb;
+--border-warn: #fde68a;
+--bg-accent-tint: #fef2f2;
+--border-accent-tint: #fecaca;
+--font-head: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+--font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+--radius-md: 10px;
+--radius-sm: 7px;
+}
+Code
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-body);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.38;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button, input, select {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 12px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Header Bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 6px 12px;
+}
+
+.title-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.app-subtitle {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.mode-btn {
+  min-height: 40px;
+  padding: 0 11px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted-tray);
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.mode-btn:hover {
+  color: var(--text-heading);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.btn-reset {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-reset:hover {
+  background: var(--bg-tray);
+  border-color: var(--text-muted);
+}
+
+/* Two-zone main layout: 65% stage, 35% controls/readouts */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Left Stage */
+.stage-panel {
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.stage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stage-prompt {
+  font-size: 12.5px;
+  color: var(--text-body);
+  font-weight: 500;
+  min-width: 0;
+}
+
+.stage-prompt strong {
+  color: var(--text-heading);
+}
+
+.nuclide-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.nuc-chip {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 7px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-tray);
+  color: var(--text-heading);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.nuc-chip:hover {
+  border-color: var(--border-strong);
+  background: #e2e8f0;
+}
+
+.nuc-chip.is-selected {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+}
+
+.nuc-chip.is-product {
+  background: var(--bg-success);
+  border-color: var(--accent-success);
+  color: var(--accent-success);
+}
+
+.nuc-chip.is-product-down {
+  background: var(--bg-warn);
+  border-color: var(--accent-warn);
+  color: var(--accent-warn);
+}
+
+.curve-wrap {
+  flex: 1;
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+#curve-svg {
+  width: 100%;
+  height: auto;
+  max-height: 246px;
+  display: block;
+  overflow: visible;
+}
+
+.svg-nuclide-btn {
+  cursor: pointer;
+}
+
+.svg-nuclide-btn:focus-visible circle.nuc-ring-focus {
+  stroke: var(--accent-primary);
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+.svg-nuclide-btn:hover circle.nuc-dot {
+  r: 6.5;
+}
+
+/* Bottom Strip inside Left Stage: Animated Balance + Playback/Conservation */
+.stage-bottom {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.balance-wrap {
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+}
+
+#balance-svg {
+  width: 100%;
+  height: auto;
+  max-height: 108px;
+  display: block;
+}
+
+.playback-conservation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.play-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-play {
+  min-height: 40px;
+  min-width: 82px;
+  padding: 0 11px;
+  border: none;
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.btn-play:hover {
+  background: var(--accent-primary-hover);
+}
+
+.slider-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slider-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  gap: 4px;
+}
+
+.slider-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-heading);
+  font-weight: 600;
+}
+
+input[type="range"].stage-slider {
+  width: 100%;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.conservation-box {
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cons-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted-tray);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cons-badge {
+  color: var(--accent-success);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.cons-equation {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right Panel */
+.right-panel {
+  gap: 8px;
+}
+
+.panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.tab-btn {
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted-tray);
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.tab-btn[aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.tab-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--bg-tray);
+  color: var(--text-muted-tray);
+  border: 1px solid var(--border-hairline);
+}
+
+.tab-badge.done {
+  background: var(--bg-success);
+  color: var(--accent-success);
+  border-color: var(--border-success);
+}
+
+.tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tab-pane[hidden] {
+  display: none;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.preset-btn {
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.preset-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-tray);
+}
+
+.preset-btn.active {
+  border-color: var(--accent-primary);
+  background: var(--bg-accent-tint);
+}
+
+.preset-eq {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-heading);
+  line-height: 1.2;
+}
+
+.preset-tag {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.15;
+}
+
+/* Outcome Status Banner */
+.outcome-banner {
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-tray);
+}
+
+.outcome-banner.uphill {
+  background: var(--bg-success);
+  border-color: var(--border-success);
+  color: var(--accent-success);
+}
+
+.outcome-banner.downhill {
+  background: var(--bg-warn);
+  border-color: var(--border-warn);
+  color: var(--accent-warn);
+}
+
+.outcome-banner.inspect {
+  background: var(--bg-tray);
+  border-color: var(--border-strong);
+  color: var(--text-heading);
+}
+
+.outcome-title {
+  font-family: var(--font-head);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.outcome-dir {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Readouts Grid */
+.reaction-eq-display {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-heading);
+  background: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 5px 8px;
+  text-align: center;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.metric-cell {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.metric-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.metric-value.pos {
+  color: var(--accent-success);
+}
+
+.metric-value.neg {
+  color: var(--accent-warn);
+}
+
+.explain-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-body);
+  line-height: 1.38;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+
+.btn-goto-check {
+  min-height: 40px;
+  width: 100%;
+  border: 1px solid var(--accent-primary);
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: auto;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-goto-check:hover {
+  background: var(--bg-accent-tint);
+}
+
+/* Concept Check Tab */
+.quiz-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.quiz-q {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-heading);
+  line-height: 1.3;
+}
+
+.quiz-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-opt {
+  min-height: 40px;
+  padding: 6px 9px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: left;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.quiz-opt:hover {
+  background: var(--bg-tray);
+  border-color: var(--border-strong);
+}
+
+.quiz-opt.selected-correct {
+  background: var(--bg-success);
+  border-color: var(--accent-success);
+  color: var(--accent-success);
+  font-weight: 600;
+}
+
+.quiz-opt.selected-wrong {
+  background: var(--bg-warn);
+  border-color: var(--accent-warn);
+  color: var(--accent-warn);
+  font-weight: 600;
+}
+
+.quiz-feedback {
+  font-size: 11.5px;
+  line-height: 1.3;
+  min-height: 15px;
+}
+
+.quiz-feedback.ok {
+  color: var(--accent-success);
+  font-weight: 600;
+}
+
+.quiz-feedback.try {
+  color: var(--accent-warn);
+  font-weight: 600;
+}
+
+.btn-log {
+  min-height: 42px;
+  width: 100%;
+  border: none;
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-log:hover {
+  background: var(--accent-primary-hover);
+}
+
+.log-status {
+  font-size: 11.5px;
+  text-align: center;
+  font-weight: 600;
+  min-height: 16px;
+}
+
+.log-status.ok {
+  color: var(--accent-success);
+}
+
+.log-status.warn {
+  color: var(--accent-warn);
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+  .app {
+    min-height: auto;
+  }
+  #curve-svg {
+    max-height: none;
+  }
+  #balance-svg {
+    max-height: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .app {
+    padding: 6px 8px;
+  }
+  .topbar {
+    padding: 8px;
+  }
+  .stage-bottom {
+    grid-template-columns: 1fr;
+  }
+  .preset-grid {
+    grid-template-columns: 1fr;
+  }
+  .mode-btn {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="title-group">
+<h1 class="app-title">Curve of Binding Energy &amp; Mass Defect Explorer</h1>
+<p class="app-subtitle">Compare nuclear fusion &amp; fission paths to see when rest mass turns into energy (<span style="font-family: var(--font-mono);">E = Δmc²</span>).</p>
+</div>
+<div class="header-actions">
+<div class="mode-toggle" role="group" aria-label="Interaction mode">
+<button type="button" class="mode-btn" data-mode="fuse" aria-pressed="true">Fuse Light Nuclei</button>
+<button type="button" class="mode-btn" data-mode="split" aria-pressed="false">Split Heavy Nucleus</button>
+<button type="button" class="mode-btn" data-mode="inspect" aria-pressed="false">Inspect Any Nuclide</button>
+</div>
+<button type="button" id="btn-reset" class="btn-reset" aria-label="Reset simulation">↺ Reset</button>
+</div>
+</header>
+Code
+<main class="main-grid">
+  <!-- LEFT ZONE (65%): Interactive Curve + Mass Balance + Conservation -->
+  <section class="panel stage-panel" aria-label="Interactive binding energy stage">
+    <div class="stage-toolbar">
+      <div id="stage-prompt" class="stage-prompt">
+        Click 2 nuclei on the curve or chips to fuse, or pick a preset.
+      </div>
+      <div class="nuclide-strip" role="group" aria-label="Quick select key nuclei">
+        <button type="button" class="nuc-chip" data-nuc="H-2">H-2</button>
+        <button type="button" class="nuc-chip" data-nuc="He-4">He-4</button>
+        <button type="button" class="nuc-chip" data-nuc="C-12">C-12</button>
+        <button type="button" class="nuc-chip" data-nuc="Fe-56">Fe-56</button>
+        <button type="button" class="nuc-chip" data-nuc="Kr-92">Kr-92</button>
+        <button type="button" class="nuc-chip" data-nuc="Ba-141">Ba-141</button>
+        <button type="button" class="nuc-chip" data-nuc="U-235">U-235</button>
+      </div>
+    </div>
+
+    <div class="curve-wrap">
+      <svg id="curve-svg" viewBox="0 0 640 245" role="img" aria-label="Binding Energy per Nucleon versus Mass Number A"></svg>
+    </div>
+
+    <div class="stage-bottom">
+      <div class="balance-wrap">
+        <svg id="balance-svg" viewBox="0 0 370 108" role="img" aria-label="Mass defect balance scale comparing reactants and products"></svg>
+      </div>
+
+      <div class="playback-conservation">
+        <div class="play-row">
+          <button type="button" id="btn-play" class="btn-play" aria-label="Play or pause reaction animation">▶ Play</button>
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="progress-slider">Reaction Progress</label>
+              <span id="progress-val" class="slider-val">100 %</span>
+            </div>
+            <input type="range" id="progress-slider" class="stage-slider" min="0" max="100" step="1" value="100" aria-label="Reaction progress percentage" />
+          </div>
+        </div>
+
+        <div class="conservation-box" aria-live="polite">
+          <div class="cons-header">
+            <span>Nucleon Conservation (A)</span>
+            <span id="cons-status" class="cons-badge">✓ Conserved</span>
+          </div>
+          <div id="cons-eq" class="cons-equation">Before: 2 + 3 = 5  →  After: 4 + 1 = 5</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT ZONE (35%): Controls, Live Readouts & 2-Question Check -->
+  <aside class="panel right-panel" aria-label="Reaction presets, readouts, and concept check">
+    <div class="panel-tabs" role="tablist" aria-label="Panel sections">
+      <button type="button" role="tab" id="tab-lab" class="tab-btn" aria-selected="true" aria-controls="pane-lab">Reactions &amp; Readouts</button>
+      <button type="button" role="tab" id="tab-check" class="tab-btn" aria-selected="false" aria-controls="pane-check">
+        Concept Check <span id="check-badge" class="tab-badge">0/2</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: Presets & Live Readouts -->
+    <div id="pane-lab" class="tab-pane" role="tabpanel" aria-labelledby="tab-lab">
+      <p class="section-label">Reaction Presets</p>
+      <div class="preset-grid">
+        <button type="button" class="preset-btn active" data-preset="dt_fusion">
+          <span class="preset-eq">D + T → He-4 + n</span>
+          <span class="preset-tag">Light fusion • Uphill</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="fe_he_fusion">
+          <span class="preset-eq">Fe-56 + He-4 → Ni-60</span>
+          <span class="preset-tag">Past peak step (Ni-60)</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="u235_fission">
+          <span class="preset-eq">U-235 + n → Ba-141 + Kr-92 + 3n</span>
+          <span class="preset-tag">Heavy fission • Uphill</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="fe_fe_fusion">
+          <span class="preset-eq">Fe-56 + Fe-56 → Te-112</span>
+          <span class="preset-tag">Iron fusion • Downhill</span>
+        </button>
+      </div>
+
+      <div id="outcome-banner" class="outcome-banner uphill" aria-live="polite">
+        <span id="outcome-title" class="outcome-title">▲ Energy Released</span>
+        <span id="outcome-dir" class="outcome-dir">Moves Uphill</span>
+      </div>
+
+      <div id="reaction-eq" class="reaction-eq-display">H-2 (D) + H-3 (T) → He-4 + n</div>
+
+      <div class="metrics-grid">
+        <div class="metric-cell">
+          <span class="metric-label">Avg. Binding / Nucleon</span>
+          <span id="m-ba" class="metric-value">2.14 → 5.66 MeV</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Mass Change (Δm)</span>
+          <span id="m-dm" class="metric-value pos">-0.0189 u (lost)</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Energy (E = Δmc²)</span>
+          <span id="m-energy" class="metric-value pos">+17.59 MeV Released</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Total Nucleons (A)</span>
+          <span id="m-nucleons" class="metric-value">5 → 5 (Conserved)</span>
+        </div>
+      </div>
+
+      <p id="explain-text" class="explain-text">
+        Fusing light D and T climbs steeply uphill toward tightly bound He-4, converting 0.0189 u of rest mass into 17.59 MeV of energy.
+      </p>
+
+      <button type="button" id="btn-goto-check" class="btn-goto-check">Go to 2-Question Concept Check →</button>
+    </div>
+
+    <!-- TAB 2: 2-Question Concept Check -->
+    <div id="pane-check" class="tab-pane" role="tabpanel" aria-labelledby="tab-check" hidden>
+      <div class="quiz-block">
+        <p class="quiz-q">1. Why does Iron-56 (Fe-56) sit at the peak of the Binding Energy curve?</p>
+        <div class="quiz-opts" data-q="q1">
+          <button type="button" class="quiz-opt" data-q="q1" data-choice="a">A) Its nucleons are most tightly bound per nucleon, so moving away from Fe-56 cannot raise stability further.</button>
+          <button type="button" class="quiz-opt" data-q="q1" data-choice="b">B) Fe-56 has the highest total atomic mass of any nucleus on the chart.</button>
+          <button type="button" class="quiz-opt" data-q="q1" data-choice="c">C) Fe-56 has zero mass defect, meaning its bound mass equals its separated nucleons.</button>
+        </div>
+        <div id="fb-q1" class="quiz-feedback" aria-live="polite"></div>
+      </div>
+
+      <div class="quiz-block">
+        <p class="quiz-q">2. Why does U-235 release energy by splitting (fission) rather than fusing?</p>
+        <div class="quiz-opts" data-q="q2">
+          <button type="button" class="quiz-opt" data-q="q2" data-choice="a">A) Splitting moves its nucleons leftward and uphill into more tightly bound fragments (Ba-141 + Kr-92) with less total mass.</button>
+          <button type="button" class="quiz-opt" data-q="q2" data-choice="b">B) Fusing U-235 pushes it higher past Fe-56 toward greater stability.</button>
+          <button type="button" class="quiz-opt" data-q="q2" data-choice="c">C) Splitting U-235 creates extra protons and neutrons so nucleon number A increases.</button>
+        </div>
+        <div id="fb-q2" class="quiz-feedback" aria-live="polite"></div>
+      </div>
+
+      <button type="button" id="btn-log-result" class="btn-log">Check / Log Result</button>
+      <div id="log-status" class="log-status" aria-live="polite"></div>
+    </div>
+  </aside>
+</main>
+</div>
+<script>
+(() => {
+'use strict';
+
+const U_TO_MEV = 931.4941;
+const M_H1 = 1.0078250;
+const M_N = 1.0086649;
+
+const ELEMENTS = [
+'n', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne',
+'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca',
+'Sc', 'Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn',
+'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr', 'Rb', 'Sr', 'Y', 'Zr',
+'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd', 'In', 'Sn',
+'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'La', 'Ce', 'Pr', 'Nd',
+'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb',
+'Lu', 'Hf', 'Ta', 'W', 'Re', 'Os', 'Ir', 'Pt', 'Au', 'Hg',
+'Tl', 'Pb', 'Bi', 'Po', 'At', 'Rn', 'Fr', 'Ra', 'Ac', 'Th',
+'Pa', 'U', 'Np', 'Pu', 'Am', 'Cm', 'Bk', 'Cf', 'Es', 'Fm',
+'Md', 'No', 'Lr', 'Rf', 'Db', 'Sg', 'Bh', 'Hs', 'Mt', 'Ds',
+'Rg', 'Cn', 'Nh', 'Fl', 'Mc', 'Lv', 'Ts', 'Og'
+];
+
+function buildNuclide(id, label, A, Z, massU, opts = {}) {
+const N = A - Z;
+const dmU = Z * M_H1 + N * M_N - massU;
+const bindingMeV = Math.max(0, dmU * U_TO_MEV);
+const baMeV = A > 0 ? bindingMeV / A : 0;
+return {
+id,
+label,
+A,
+Z,
+N,
+massU,
+dmU,
+bindingMeV,
+baMeV,
+clickable: !!opts.clickable,
+permanentLabel: !!opts.permanentLabel,
+isPeak: !!opts.isPeak,
+labelOffset: opts.labelOffset || { dx: 0, dy: -11, anchor: 'middle' }
+};
+}
+
+// Authentic AME2020 atomic masses
+const NUCLIDES = {
+'n': buildNuclide('n', 'n', 1, 0, 1.0086649, { clickable: true, permanentLabel: false }),
+'H-1': buildNuclide('H-1', 'H-1 (p)', 1, 1, 1.0078250, { clickable: false }),
+'H-2': buildNuclide('H-2', 'H-2', 2, 1, 2.0141018, { clickable: true, permanentLabel: true, labelOffset: { dx: 11, dy: 4, anchor: 'start' } }),
+'H-3': buildNuclide('H-3', 'T (H-3)', 3, 1, 3.0160493, { clickable: true, permanentLabel: true, labelOffset: { dx: 11, dy: 4, anchor: 'start' } }),
+'He-4': buildNuclide('He-4', 'He-4', 4, 2, 4.0026033, { clickable: true, permanentLabel: true, labelOffset: { dx: 10, dy: 9, anchor: 'start' } }),
+'Li-7': buildNuclide('Li-7', 'Li-7', 7, 3, 7.0160034, { clickable: true, permanentLabel: false }),
+'Be-8': buildNuclide('Be-8', 'Be-8', 8, 4, 8.0053051, { clickable: false }),
+'C-12': buildNuclide('C-12', 'C-12', 12, 6, 12.0000000, { clickable: true, permanentLabel: true, labelOffset: { dx: 7, dy: -11, anchor: 'start' } }),
+'O-16': buildNuclide('O-16', 'O-16', 16, 8, 15.9949146, { clickable: true, permanentLabel: false }),
+'Mg-24': buildNuclide('Mg-24', 'Mg-24', 24, 12, 23.9850417, { clickable: false }),
+'Mg-28': buildNuclide('Mg-28', 'Mg-28', 28, 12, 27.9838768, { clickable: false }),
+'Si-28': buildNuclide('Si-28', 'Si-28', 28, 14, 27.9769265, { clickable: true, permanentLabel: false }),
+'Si-30': buildNuclide('Si-30', 'Si-30', 30, 14, 29.9737701, { clickable: false }),
+'Ca-49': buildNuclide('Ca-49', 'Ca-49', 49, 20, 48.9556729, { clickable: false }),
+'Fe-56': buildNuclide('Fe-56', 'Fe-56', 56, 26, 55.9349363, { clickable: true, permanentLabel: true, isPeak: true, labelOffset: { dx: 0, dy: -14, anchor: 'middle' } }),
+'Ni-60': buildNuclide('Ni-60', 'Ni-60', 60, 28, 59.9307853, { clickable: true, permanentLabel: true, labelOffset: { dx: 12, dy: 16, anchor: 'start' } }),
+'Kr-92': buildNuclide('Kr-92', 'Kr-92', 92, 36, 91.9261731, { clickable: true, permanentLabel: true, labelOffset: { dx: 0, dy: -11, anchor: 'middle' } }),
+'Te-112': buildNuclide('Te-112', 'Te-112', 112, 52, 111.917020, { clickable: true, permanentLabel: false }),
+'Ba-141': buildNuclide('Ba-141', 'Ba-141', 141, 56, 140.914410, { clickable: true, permanentLabel: true, labelOffset: { dx: 0, dy: -11, anchor: 'middle' } }),
+'U-233': buildNuclide('U-233', 'U-233', 233, 92, 233.039635, { clickable: false }),
+'U-235': buildNuclide('U-235', 'U-235', 235, 92, 235.043930, { clickable: true, permanentLabel: true, labelOffset: { dx: -4, dy: -11, anchor: 'end' } })
+};
+
+// Smooth physically accurate curve backbone points (A, B/A in MeV)
+const CURVE_POINTS = [
+[1, 0.00], [2, 1.112], [3, 2.827], [4, 7.074],
+[6, 5.332], [7, 5.607], [9, 6.463], [12, 7.680],
+[14, 7.476], [16, 7.976], [20, 8.032], [28, 8.448],
+[40, 8.551], [48, 8.723], [56, 8.790], [60, 8.781],
+[75, 8.701], [92, 8.513], [112, 8.398], [120, 8.505],
+[141, 8.326], [158, 8.204], [180, 8.023], [208, 7.867],
+[235, 7.591], [238, 7.570]
+];
+
+function semfNuclide(Z, A) {
+const aV = 15.75, aS = 17.8, aC = 0.711, aA = 23.7, aP = 11.18;
+let delta = 0;
+if (A % 2 === 0) {
+delta = (Z % 2 === 0) ? aP / Math.sqrt(A) : -aP / Math.sqrt(A);
+}
+const B = Math.max(0,
+aV * A
+- aS * Math.pow(A, 2 / 3)
+- aC * (Z * (Z - 1)) / Math.pow(A, 1 / 3)
+- aA * Math.pow(A - 2 * Z, 2) / A
++ delta
+);
+const sym = Z < ELEMENTS.length ? ELEMENTS[Z] : `Z${Z}`;
+const id = `${sym}-${A}`;
+const massU = Z * M_H1 + (A - Z) * M_N - (B / U_TO_MEV);
+return buildNuclide(id, id, A, Z, massU, { clickable: false });
+}
+
+function findOrSynthesizeNuclide(Z, A) {
+for (const key in NUCLIDES) {
+if (NUCLIDES[key].A === A && NUCLIDES[key].Z === Z) {
+return NUCLIDES[key];
+}
+}
+if (A <= 1) return Z === 1 ? NUCLIDES['H-1'] : NUCLIDES['n'];
+return semfNuclide(Z, A);
+}
+
+// Compute reaction metrics strictly from participant masses
+function buildReaction({ id, mode, equation, reactants, products, note, forceTag }) {
+const sumMassBefore = reactants.reduce((s, r) => s + r.nuclide.massU * r.count, 0);
+const sumMassAfter = products.reduce((s, p) => s + p.nuclide.massU * p.count, 0);
+const dmLost = sumMassBefore - sumMassAfter; // positive => mass lost => energy released
+const energyMeV = dmLost * U_TO_MEV;
+
+const aBefore = reactants.reduce((s, r) => s + r.nuclide.A * r.count, 0);
+const aAfter = products.reduce((s, p) => s + p.nuclide.A * p.count, 0);
+
+const bindBefore = reactants.reduce((s, r) => s + r.nuclide.bindingMeV * r.count, 0);
+const bindAfter = products.reduce((s, p) => s + p.nuclide.bindingMeV * p.count, 0);
+const avgBaBefore = aBefore > 0 ? bindBefore / aBefore : 0;
+const avgBaAfter = aAfter > 0 ? bindAfter / aAfter : 0;
+
+const direction = energyMeV >= 0.05 ? 'uphill' : (energyMeV <= -0.05 ? 'downhill' : 'neutral');
+
+return {
+id: id || 'custom',
+mode,
+equation,
+reactants,
+products,
+sumMassBefore,
+sumMassAfter,
+dmLost,
+energyMeV,
+aBefore,
+aAfter,
+avgBaBefore,
+avgBaAfter,
+direction,
+forceTag: forceTag || null,
+note
+};
+}
+
+const PRESETS = {
+dt_fusion: () => buildReaction({
+id: 'dt_fusion',
+mode: 'fuse',
+equation: 'H-2 (D) + H-3 (T) → He-4 + n',
+reactants: [{ nuclide: NUCLIDES['H-2'], count: 1 }, { nuclide: NUCLIDES['H-3'], count: 1 }],
+products: [{ nuclide: NUCLIDES['He-4'], count: 1 }, { nuclide: NUCLIDES['n'], count: 1 }],
+note: 'Fusing light D and T climbs steeply uphill toward tightly bound He-4. Rest mass decreases by 0.0189 u, releasing 17.59 MeV.'
+}),
+fe_he_fusion: () => buildReaction({
+id: 'fe_he_fusion',
+mode: 'fuse',
+equation: 'Fe-56 + He-4 → Ni-60',
+reactants: [{ nuclide: NUCLIDES['Fe-56'], count: 1 }, { nuclide: NUCLIDES['He-4'], count: 1 }],
+products: [{ nuclide: NUCLIDES['Ni-60'], count: 1 }],
+forceTag: 'Core steps past Fe-56 peak (8.79 → 8.78)',
+note: 'Notice Ni-60 (8.78 MeV/u) sits slightly downhill past Peak Fe-56 (8.79 MeV/u)! Only He-4 starting lower (7.07 MeV/u) gives +6.29 MeV overall—try Fe-56 + Fe-56 to see dramatic downhill absorption.'
+}),
+u235_fission: () => buildReaction({
+id: 'u235_fission',
+mode: 'split',
+equation: 'U-235 + n → Ba-141 + Kr-92 + 3n',
+reactants: [{ nuclide: NUCLIDES['U-235'], count: 1 }, { nuclide: NUCLIDES['n'], count: 1 }],
+products: [
+{ nuclide: NUCLIDES['Ba-141'], count: 1 },
+{ nuclide: NUCLIDES['Kr-92'], count: 1 },
+{ nuclide: NUCLIDES['n'], count: 3 }
+],
+note: 'Splitting heavy U-235 moves its nucleons leftward and uphill toward Ba-141 and Kr-92. Missing mass (0.1860 u) becomes 173.3 MeV of energy.'
+}),
+fe_fe_fusion: () => buildReaction({
+id: 'fe_fe_fusion',
+mode: 'fuse',
+equation: 'Fe-56 + Fe-56 → Te-112',
+reactants: [{ nuclide: NUCLIDES['Fe-56'], count: 2 }],
+products: [{ nuclide: NUCLIDES['Te-112'], count: 1 }],
+note: 'Fusing two Peak Fe-56 nuclei (8.79 MeV/u) pushes products far downhill to Te-112 (8.40 MeV/u). You must supply 43.9 MeV, increasing total mass by 0.0472 u.'
+})
+};
+
+function buildCustomFusion(id1, id2) {
+const pair = [id1, id2].sort().join('+');
+if (pair === 'H-2+H-3') return PRESETS.dt_fusion();
+if (pair === 'Fe-56+He-4') return PRESETS.fe_he_fusion();
+if (pair === 'Fe-56+Fe-56') return PRESETS.fe_fe_fusion();
+if (pair === 'U-235+n') return PRESETS.u235_fission();
+
+const n1 = NUCLIDES[id1];
+const n2 = NUCLIDES[id2];
+
+if (id1 === 'n' && id2 === 'n') {
+return buildReaction({
+id: 'custom_nn',
+mode: 'fuse',
+equation: 'n + n → (unbound; no stable product)',
+reactants: [{ nuclide: NUCLIDES['n'], count: 2 }],
+products: [{ nuclide: NUCLIDES['n'], count: 2 }],
+note: 'Two free neutrons cannot bind into a stable nucleus. Try pairing n with H-2 (Deuterium) or U-235!'
+});
+}
+
+if (pair === 'H-2+H-2') {
+return buildReaction({
+id: 'custom_dd',
+mode: 'fuse',
+equation: 'H-2 + H-2 → He-4',
+reactants: [{ nuclide: NUCLIDES['H-2'], count: 2 }],
+products: [{ nuclide: NUCLIDES['He-4'], count: 1 }],
+note: 'Fusing two H-2 nuclei climbs sharply uphill from 1.11 to 7.07 MeV/u, releasing 23.85 MeV!'
+});
+}
+
+if (pair === 'He-4+He-4') {
+return buildReaction({
+id: 'custom_he4he4',
+mode: 'fuse',
+equation: 'He-4 + He-4 → Be-8',
+reactants: [{ nuclide: NUCLIDES['He-4'], count: 2 }],
+products: [{ nuclide: NUCLIDES['Be-8'], count: 1 }],
+note: 'Because He-4 is an unusually tight local spike (7.074 MeV/u), Be-8 sits slightly downhill (7.062 MeV/u) and absorbs 0.09 MeV (and quickly decays).'
+});
+}
+
+if (pair === 'C-12+C-12') {
+return buildReaction({
+id: 'custom_c12c12',
+mode: 'fuse',
+equation: 'C-12 + C-12 → Mg-24',
+reactants: [{ nuclide: NUCLIDES['C-12'], count: 2 }],
+products: [{ nuclide: NUCLIDES['Mg-24'], count: 1 }],
+note: 'Carbon fusion in massive stars climbs uphill from C-12 (7.68 MeV/u) to Mg-24 (8.26 MeV/u), releasing 13.93 MeV.'
+});
+}
+
+const A_sum = n1.A + n2.A;
+const Z_sum = n1.Z + n2.Z;
+const prod = findOrSynthesizeNuclide(Z_sum, A_sum);
+const eq = `${id1 === id2 ? `${n1.label} + ${n1.label}` : `${n1.label} + ${n2.label}`} → ${prod.label}`;
+const reactants = id1 === id2
+? [{ nuclide: n1, count: 2 }]
+: [{ nuclide: n1, count: 1 }, { nuclide: n2, count: 1 }];
+
+const tmp = buildReaction({
+id: 'custom_fuse',
+mode: 'fuse',
+equation: eq,
+reactants,
+products: [{ nuclide: prod, count: 1 }],
+note: ''
+});
+
+if (A_sum > 240) {
+tmp.note = `Fusing into superheavy A=${A_sum} pushes far past Fe-56 where electrostatic proton repulsion dominates, going steeply downhill and absorbing ${Math.abs(tmp.energyMeV).toFixed(1)} MeV.`;
+} else if (tmp.direction === 'uphill') {
+tmp.note = `Combining ${n1.label} and ${n2.label} moves uphill on the curve (${tmp.avgBaBefore.toFixed(2)} → ${tmp.avgBaAfter.toFixed(2)} MeV/u), converting ${tmp.dmLost.toFixed(4)} u of mass into ${tmp.energyMeV.toFixed(2)} MeV.`;
+} else {
+tmp.note = `Combining ${n1.label} and ${n2.label} drops downhill on the curve (${tmp.avgBaBefore.toFixed(2)} → ${tmp.avgBaAfter.toFixed(2)} MeV/u), requiring ${Math.abs(tmp.energyMeV).toFixed(2)} MeV of input energy (products gain mass).`;
+}
+return tmp;
+}
+
+function buildCustomFission(id) {
+if (id === 'U-235') return PRESETS.u235_fission();
+
+const n = NUCLIDES[id];
+if (id === 'n') {
+return buildReaction({
+id: 'split_n',
+mode: 'split',
+equation: 'n (A = 1) cannot be split',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: n, count: 1 }],
+note: 'A single neutron (A=1) cannot split into smaller nucleons. Click a bound nucleus like He-4, C-12, Fe-56, or U-235.'
+});
+}
+
+if (id === 'H-2') {
+return buildReaction({
+id: 'split_h2',
+mode: 'split',
+equation: 'H-2 → H-1 (p) + n',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['H-1'], count: 1 }, { nuclide: NUCLIDES['n'], count: 1 }],
+note: 'Breaking apart H-2 drops downhill from 1.11 MeV/u to unbound nucleons (0 MeV/u), absorbing 2.22 MeV.'
+});
+}
+
+if (id === 'H-3') {
+return buildReaction({
+id: 'split_h3',
+mode: 'split',
+equation: 'H-3 (T) → H-2 + n',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['H-2'], count: 1 }, { nuclide: NUCLIDES['n'], count: 1 }],
+note: 'Splitting H-3 drops downhill from 2.83 MeV/u, absorbing 6.26 MeV of energy into product mass.'
+});
+}
+
+if (id === 'He-4') {
+return buildReaction({
+id: 'split_he4',
+mode: 'split',
+equation: 'He-4 → H-2 + H-2',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['H-2'], count: 2 }],
+note: 'Splitting tightly bound He-4 (7.07 MeV/u) into H-2 (1.11 MeV/u) drops steeply downhill, absorbing 23.85 MeV!'
+});
+}
+
+if (id === 'C-12') {
+return buildReaction({
+id: 'split_c12',
+mode: 'split',
+equation: 'C-12 → 3 He-4',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['He-4'], count: 3 }],
+note: 'Breaking C-12 (7.68 MeV/u) into three He-4 nuclei (7.07 MeV/u) goes downhill, absorbing 7.27 MeV.'
+});
+}
+
+if (id === 'Fe-56') {
+return buildReaction({
+id: 'split_fe56',
+mode: 'split',
+equation: 'Fe-56 → Si-28 + Mg-28',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['Si-28'], count: 1 }, { nuclide: NUCLIDES['Mg-28'], count: 1 }],
+note: 'Splitting Peak Fe-56 (8.79 MeV/u) moves downhill to lighter nuclei (~8.36 MeV/u), absorbing 24.1 MeV into product mass!'
+});
+}
+
+if (id === 'Ni-60') {
+return buildReaction({
+id: 'split_ni60',
+mode: 'split',
+equation: 'Ni-60 → Si-30 + Si-30',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['Si-30'], count: 2 }],
+note: 'Splitting Ni-60 (8.78 MeV/u) drops downhill to Si-30 (8.52 MeV/u), absorbing 15.6 MeV.'
+});
+}
+
+if (id === 'Te-112') {
+return buildReaction({
+id: 'split_te112',
+mode: 'split',
+equation: 'Te-112 → Fe-56 + Fe-56',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['Fe-56'], count: 2 }],
+note: 'Because Te-112 (8.40 MeV/u) sits right of the peak, splitting it into two Peak Fe-56 nuclei climbs uphill and releases 43.9 MeV!'
+});
+}
+
+if (id === 'Ba-141') {
+return buildReaction({
+id: 'split_ba141',
+mode: 'split',
+equation: 'Ba-141 → Kr-92 + Ca-49',
+reactants: [{ nuclide: n, count: 1 }],
+products: [{ nuclide: NUCLIDES['Kr-92'], count: 1 }, { nuclide: NUCLIDES['Ca-49'], count: 1 }],
+note: 'Splitting Ba-141 (8.33 MeV/u) leftward climbs uphill toward Kr-92 and Ca-49 (~8.56 MeV/u), releasing 32.8 MeV.'
+});
+}
+
+// General balanced symmetric split conserving A and Z
+const a1 = Math.floor(n.A / 2);
+const a2 = n.A - a1;
+const z1 = Math.floor(n.Z / 2);
+const z2 = n.Z - z1;
+const d1 = findOrSynthesizeNuclide(z1, a1);
+const d2 = findOrSynthesizeNuclide(z2, a2);
+const eq = `${n.label} → ${d1.id === d2.id ? `2 ${d1.label}` : `${d1.label} + ${d2.label}`}`;
+const products = d1.id === d2.id
+? [{ nuclide: d1, count: 2 }]
+: [{ nuclide: d1, count: 1 }, { nuclide: d2, count: 1 }];
+
+const tmp = buildReaction({
+id: 'custom_split',
+mode: 'split',
+equation: eq,
+reactants: [{ nuclide: n, count: 1 }],
+products,
+note: ''
+});
+tmp.note = tmp.direction === 'uphill'
+? `Splitting ${n.label} moves fragments uphill (${tmp.avgBaBefore.toFixed(2)} → ${tmp.avgBaAfter.toFixed(2)} MeV/u), releasing ${tmp.energyMeV.toFixed(2)} MeV.`
+: `Splitting ${n.label} moves fragments downhill (${tmp.avgBaBefore.toFixed(2)} → ${tmp.avgBaAfter.toFixed(2)} MeV/u), absorbing ${Math.abs(tmp.energyMeV).toFixed(2)} MeV.`;
+return tmp;
+}
+
+// Application State
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const state = {
+mode: 'fuse', // 'fuse' | 'split' | 'inspect'
+activePreset: 'dt_fusion',
+pendingFusionFirst: null,
+inspectedId: 'Fe-56',
+reaction: PRESETS.dt_fusion(),
+progress: 1.0, // 0..1
+playing: false,
+rafId: null,
+lastTimestamp: 0,
+hoveredId: null,
+testedEvents: new Set(['D + T → He-4 + n']),
+quiz: { q1: null, q2: null, q1Correct: false, q2Correct: false, logged: false }
+};
+
+// DOM refs
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+const nucChips = Array.from(document.querySelectorAll('.nuc-chip'));
+const curveSvg = document.getElementById('curve-svg');
+const balanceSvg = document.getElementById('balance-svg');
+const stagePromptEl = document.getElementById('stage-prompt');
+const btnPlay = document.getElementById('btn-play');
+const progressSlider = document.getElementById('progress-slider');
+const progressVal = document.getElementById('progress-val');
+const consStatusEl = document.getElementById('cons-status');
+const consEqEl = document.getElementById('cons-eq');
+const outcomeBanner = document.getElementById('outcome-banner');
+const outcomeTitle = document.getElementById('outcome-title');
+const outcomeDir = document.getElementById('outcome-dir');
+const reactionEqEl = document.getElementById('reaction-eq');
+const mBa = document.getElementById('m-ba');
+const mDm = document.getElementById('m-dm');
+const mEnergy = document.getElementById('m-energy');
+const mNucleons = document.getElementById('m-nucleons');
+const explainText = document.getElementById('explain-text');
+const tabLab = document.getElementById('tab-lab');
+const tabCheck = document.getElementById('tab-check');
+const paneLab = document.getElementById('pane-lab');
+const paneCheck = document.getElementById('pane-check');
+const checkBadge = document.getElementById('check-badge');
+const btnGotoCheck = document.getElementById('btn-goto-check');
+const btnReset = document.getElementById('btn-reset');
+const btnLogResult = document.getElementById('btn-log-result');
+const logStatusEl = document.getElementById('log-status');
+
+// Coordinate helpers for Curve SVG (viewBox 0 0 640 245)
+const PLOT = { left: 50, right: 18, top: 20, bottom: 36, w: 572, h: 189 };
+function xA(A) {
+const clamped = Math.max(1, Math.min(240, A));
+return PLOT.left + ((clamped - 1) / 239) * PLOT.w;
+}
+function yBA(ba) {
+const clamped = Math.max(0, Math.min(9.5, ba));
+return PLOT.top + ((9.5 - clamped) / 9.5) * PLOT.h;
+}
+
+function svgEl(tag, attrs = {}, text = null) {
+const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+for (const [k, v] of Object.entries(attrs)) {
+el.setAttribute(k, v);
+}
+if (text !== null) el.textContent = text;
+return el;
+}
+
+function lerp(a, b, t) {
+return a + (b - a) * t;
+}
+
+function easeOutCubic(t) {
+return 1 - Math.pow(1 - t, 3);
+}
+
+// Animation Controller
+function stopAnimation() {
+state.playing = false;
+if (state.rafId) {
+cancelAnimationFrame(state.rafId);
+state.rafId = null;
+}
+btnPlay.textContent = '▶ Play';
+}
+
+function startAnimation(fromZero = false) {
+if (reducedMotion) {
+state.progress = 1;
+stopAnimation();
+renderAll();
+return;
+}
+if (fromZero) state.progress = 0;
+state.playing = true;
+state.lastTimestamp = performance.now();
+btnPlay.textContent = '⏸ Pause';
+
+const step = (now) => {
+if (!state.playing) return;
+const dt = Math.min(0.06, (now - state.lastTimestamp) / 1000);
+state.lastTimestamp = now;
+state.progress = Math.min(1, state.progress + dt / 1.25);
+renderAll();
+if (state.progress >= 1) {
+stopAnimation();
+} else {
+state.rafId = requestAnimationFrame(step);
+}
+};
+if (state.rafId) cancelAnimationFrame(state.rafId);
+state.rafId = requestAnimationFrame(step);
+}
+
+// Render Curve of Binding Energy SVG
+function renderCurveSVG() {
+curveSvg.innerHTML = '';
+
+// Defs for arrowheads
+const defs = svgEl('defs');
+const makeMarker = (id, color) => {
+const m = svgEl('marker', {
+id, viewBox: '0 0 10 10', refX: '7', refY: '5',
+markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse'
+});
+m.appendChild(svgEl('path', { d: 'M 0 1.5 L 8.5 5 L 0 8.5 z', fill: color }));
+return m;
+};
+defs.appendChild(makeMarker('arrow-up', '#047857'));
+defs.appendChild(makeMarker('arrow-down', '#b45309'));
+curveSvg.appendChild(defs);
+
+// Subtle regime shading: Fusion left of Fe-56, Fission right of Fe-56
+const peakX = xA(56);
+curveSvg.appendChild(svgEl('rect', {
+x: PLOT.left, y: PLOT.top, width: peakX - PLOT.left, height: PLOT.h,
+fill: '#f1f5f9', opacity: '0.55'
+}));
+curveSvg.appendChild(svgEl('rect', {
+x: peakX, y: PLOT.top, width: PLOT.left + PLOT.w - peakX, height: PLOT.h,
+fill: '#f8fafc', opacity: '0.7'
+}));
+
+// Gridlines Y (0, 2, 4, 6, 8)
+[0, 2, 4, 6, 8].forEach((val) => {
+const y = yBA(val);
+curveSvg.appendChild(svgEl('line', {
+x1: PLOT.left, y1: y, x2: PLOT.left + PLOT.w, y2: y,
+stroke: val === 0 ? '#94a3b8' : '#e2e8f0', 'stroke-width': val === 0 ? '1.2' : '1'
+}));
+curveSvg.appendChild(svgEl('text', {
+x: PLOT.left - 7, y: y + 3.5, 'text-anchor': 'end',
+fill: '#475569', 'font-size': '10', 'font-family': 'var(--font-mono)'
+}, val.toString()));
+});
+// Top 9.5 tick
+curveSvg.appendChild(svgEl('line', {
+x1: PLOT.left, y1: yBA(9.5), x2: PLOT.left + PLOT.w, y2: yBA(9.5),
+stroke: '#e2e8f0', 'stroke-width': '1', 'stroke-dasharray': '3,3'
+}));
+curveSvg.appendChild(svgEl('text', {
+x: PLOT.left - 7, y: yBA(9.5) + 3.5, 'text-anchor': 'end',
+fill: '#475569', 'font-size': '10', 'font-family': 'var(--font-mono)'
+}, '9.5'));
+
+// Gridlines X (1, 56, 100, 150, 200, 240)
+[1, 56, 100, 150, 200, 240].forEach((a) => {
+const x = xA(a);
+if (a !== 1) {
+curveSvg.appendChild(svgEl('line', {
+x1: x, y1: PLOT.top, x2: x, y2: PLOT.top + PLOT.h,
+stroke: a === 56 ? '#cbd5e1' : '#e2e8f0',
+'stroke-width': a === 56 ? '1.3' : '1',
+'stroke-dasharray': a === 56 ? '4,3' : 'none'
+}));
+}
+curveSvg.appendChild(svgEl('text', {
+x, y: PLOT.top + PLOT.h + 13, 'text-anchor': 'middle',
+fill: a === 56 ? '#0f172a' : '#475569',
+'font-weight': a === 56 ? '700' : '400',
+'font-size': '10', 'font-family': 'var(--font-mono)'
+}, a.toString()));
+});
+
+// Y-axis line & labels
+curveSvg.appendChild(svgEl('line', {
+x1: PLOT.left, y1: PLOT.top, x2: PLOT.left, y2: PLOT.top + PLOT.h,
+stroke: '#94a3b8', 'stroke-width': '1.2'
+}));
+
+curveSvg.appendChild(svgEl('text', {
+x: 13, y: PLOT.top + PLOT.h / 2,
+transform: `rotate(-90 13 ${PLOT.top + PLOT.h / 2})`,
+'text-anchor': 'middle', fill: '#374151', 'font-size': '10.5', 'font-weight': '600'
+}, 'Binding Energy / Nucleon (MeV)'));
+
+curveSvg.appendChild(svgEl('text', {
+x: PLOT.left + PLOT.w / 2, y: 239,
+'text-anchor': 'middle', fill: '#374151', 'font-size': '10.5', 'font-weight': '600'
+}, 'Mass Number (A = total protons + neutrons)'));
+
+// Regime Annotations
+curveSvg.appendChild(svgEl('text', {
+x: xA(28), y: 201, 'text-anchor': 'middle',
+fill: '#64748b', 'font-size': '9.5', 'font-weight': '600'
+}, '← Fusion climbs uphill'));
+
+curveSvg.appendChild(svgEl('text', {
+x: xA(148), y: 201, 'text-anchor': 'middle',
+fill: '#64748b', 'font-size': '9.5', 'font-weight': '600'
+}, 'Fission climbs uphill → (leftward)'));
+
+// Peak Stability badge at Fe-56
+curveSvg.appendChild(svgEl('rect', {
+x: peakX - 66, y: 3, width: 132, height: 15, rx: 4,
+fill: '#ffffff', stroke: '#cbd5e1', 'stroke-width': '1'
+}));
+curveSvg.appendChild(svgEl('text', {
+x: peakX, y: 13.5, 'text-anchor': 'middle',
+fill: '#0f172a', 'font-size': '9.5', 'font-weight': '700'
+}, '★ Peak Stability: Fe-56 (8.79)'));
+
+// Draw smooth Binding Energy curve
+let dPath = '';
+CURVE_POINTS.forEach((pt, idx) => {
+const px = xA(pt[0]);
+const py = yBA(pt[1]);
+dPath += (idx === 0 ? `M ${px} ${py}` : ` L ${px} ${py}`);
+});
+curveSvg.appendChild(svgEl('path', {
+d: dPath, fill: 'none', stroke: '#334155', 'stroke-width': '2.3',
+'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+}));
+
+// Reaction trajectory overlay when in Fuse or Split mode
+const t = easeOutCubic(state.progress);
+if (state.mode !== 'inspect') {
+const rx = state.reaction;
+const isUp = rx.direction === 'uphill';
+const isDown = rx.direction === 'downhill';
+const outcomeColor = isUp ? '#047857' : (isDown ? '#b45309' : '#475569');
+
+// Average B/A vertical indicator arrow
+if (Math.abs(rx.avgBaAfter - rx.avgBaBefore) > 0.04) {
+const yStart = yBA(rx.avgBaBefore);
+const yEnd = yBA(rx.avgBaAfter);
+const yCurr = lerp(yStart, yEnd, t);
+const arrowX = 528;
+
+curveSvg.appendChild(svgEl('line', {
+x1: arrowX - 28, y1: yStart, x2: arrowX + 10, y2: yStart,
+stroke: '#64748b', 'stroke-width': '1.2', 'stroke-dasharray': '3,2'
+}));
+curveSvg.appendChild(svgEl('line', {
+x1: arrowX - 28, y1: yEnd, x2: arrowX + 10, y2: yEnd,
+stroke: outcomeColor, 'stroke-width': '1.4', 'stroke-dasharray': '3,2'
+}));
+if (Math.abs(yCurr - yStart) > 4) {
+curveSvg.appendChild(svgEl('line', {
+x1: arrowX, y1: yStart, x2: arrowX, y2: yCurr,
+stroke: outcomeColor, 'stroke-width': '2.6',
+'marker-end': isUp ? 'url(#arrow-up)' : 'url(#arrow-down)'
+}));
+}
+const midY = (yStart + yEnd) / 2;
+const labelBgY = Math.max(24, Math.min(180, midY - 8));
+curveSvg.appendChild(svgEl('rect', {
+x: arrowX + 14, y: labelBgY - 8, width: 88, height: 22, rx: 4,
+fill: isUp ? '#ecfdf5' : '#fffbeb',
+stroke: isUp ? '#a7f3d0' : '#fde68a'
+}));
+curveSvg.appendChild(svgEl('text', {
+x: arrowX + 58, y: labelBgY + 6, 'text-anchor': 'middle',
+fill: outcomeColor, 'font-size': '9.5', 'font-weight': '700'
+}, isUp ? '▲ Climbs Uphill' : '▼ Goes Downhill'));
+}
+
+// Curved travel arcs from reactants to non-neutron products
+const mainReactants = rx.reactants.map(r => r.nuclide);
+const mainProducts = rx.products.filter(p => p.nuclide.A > 1 || rx.products.length === 1).map(p => p.nuclide);
+
+mainReactants.forEach((rn) => {
+mainProducts.forEach((pn) => {
+if (rn.id === pn.id && mainReactants.length === 1 && mainProducts.length === 1) return;
+const x1 = xA(rn.A), y1 = yBA(rn.baMeV);
+const x2 = xA(Math.min(240, pn.A)), y2 = yBA(pn.baMeV);
+const mx = (x1 + x2) / 2;
+const my = Math.min(y1, y2) - 22;
+curveSvg.appendChild(svgEl('path', {
+d: `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`,
+fill: 'none', stroke: outcomeColor, 'stroke-width': '1.7',
+'stroke-dasharray': '4,3', opacity: '0.75'
+}));
+
+// Traveling particle along quadratic Bezier at progress t
+const bx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
+const by = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
+if (t > 0.02 && t < 0.98) {
+curveSvg.appendChild(svgEl('circle', {
+cx: bx, cy: by, r: '5',
+fill: outcomeColor, stroke: '#ffffff', 'stroke-width': '1.5'
+}));
+}
+});
+});
+}
+
+// Determine active role sets for styling
+const reactantSet = new Set(state.mode === 'inspect' ? [] : state.reaction.reactants.map(r => r.nuclide.id));
+const productSet = new Set(state.mode === 'inspect' ? [] : state.reaction.products.map(p => p.nuclide.id));
+const customOffChartProducts = state.mode !== 'inspect'
+? state.reaction.products.filter(p => !NUCLIDES[p.nuclide.id])
+: [];
+
+// Render clickable nuclides
+Object.values(NUCLIDES).filter(n => n.clickable).forEach((nuc) => {
+const cx = xA(nuc.A);
+const cy = yBA(nuc.baMeV);
+const isReactant = reactantSet.has(nuc.id) || state.pendingFusionFirst === nuc.id;
+const isProduct = productSet.has(nuc.id);
+const isInspected = state.mode === 'inspect' && state.inspectedId === nuc.id;
+const isHovered = state.hoveredId === nuc.id;
+
+let dotFill = '#ffffff';
+let dotStroke = '#334155';
+let dotR = nuc.permanentLabel ? 4.8 : 3.6;
+
+if (isInspected || state.pendingFusionFirst === nuc.id) {
+dotFill = '#c93336';
+dotStroke = '#ffffff';
+dotR = 6.2;
+} else if (isProduct && state.progress > 0.15) {
+dotFill = state.reaction.direction === 'downhill' ? '#b45309' : '#047857';
+dotStroke = '#ffffff';
+dotR = 6;
+} else if (isReactant) {
+dotFill = '#0f172a';
+dotStroke = '#c93336';
+dotR = 5.8;
+} else if (nuc.isPeak) {
+dotFill = '#fef2f2';
+dotStroke = '#c93336';
+dotR = 5.4;
+}
+
+const g = svgEl('g', {
+class: 'svg-nuclide-btn',
+role: 'button',
+tabindex: '0',
+'aria-label': `${nuc.label}, mass number A=${nuc.A}, binding energy ${nuc.baMeV.toFixed(2)} MeV per nucleon`
+});
+
+// Leader line for Ni-60 so it never collides with Fe-56
+if (nuc.id === 'Ni-60') {
+g.appendChild(svgEl('line', {
+x1: cx, y1: cy, x2: cx + 10, y2: cy + 12,
+stroke: '#94a3b8', 'stroke-width': '1'
+}));
+}
+
+// Focus halo
+g.appendChild(svgEl('circle', {
+cx, cy, r: 9.5, fill: 'none', stroke: 'transparent',
+class: 'nuc-ring-focus', opacity: '0'
+}));
+
+// Selection ring if pending or inspected
+if (state.pendingFusionFirst === nuc.id || isInspected) {
+g.appendChild(svgEl('circle', {
+cx, cy, r: 9.5, fill: 'none', stroke: '#c93336',
+'stroke-width': '1.6', 'stroke-dasharray': '3,2'
+}));
+}
+
+// Visible dot
+g.appendChild(svgEl('circle', {
+cx, cy, r: dotR, fill: dotFill, stroke: dotStroke, 'stroke-width': '2',
+class: 'nuc-dot'
+}));
+
+// Label (permanent OR active in reaction OR hovered)
+const showLabel = nuc.permanentLabel || isReactant || isProduct || isInspected || isHovered;
+if (showLabel && nuc.id !== 'Fe-56') {
+const lx = cx + nuc.labelOffset.dx;
+const ly = cy + nuc.labelOffset.dy;
+const lbl = svgEl('text', {
+x: lx, y: ly,
+'text-anchor': nuc.labelOffset.anchor,
+fill: isProduct ? (state.reaction.direction === 'downhill' ? '#b45309' : '#047857') : (isReactant || isInspected ? '#c93336' : '#0f172a'),
+'font-size': (isReactant || isProduct || isInspected) ? '10.5' : '9.5',
+'font-weight': (isReactant || isProduct || isInspected) ? '700' : '600',
+'font-family': 'var(--font-mono)'
+}, nuc.label);
+g.appendChild(lbl);
+}
+
+// Generous invisible touch hit target
+g.appendChild(svgEl('circle', {
+cx, cy, r: 12, fill: 'transparent'
+}));
+
+g.addEventListener('mouseenter', () => {
+state.hoveredId = nuc.id;
+renderCurveSVG();
+});
+g.addEventListener('mouseleave', () => {
+if (state.hoveredId === nuc.id) {
+state.hoveredId = null;
+renderCurveSVG();
+}
+});
+g.addEventListener('click', () => handleNuclideSelect(nuc.id));
+g.addEventListener('keydown', (e) => {
+if (e.key === 'Enter' || e.key === ' ') {
+e.preventDefault();
+handleNuclideSelect(nuc.id);
+}
+});
+
+curveSvg.appendChild(g);
+});
+
+// Draw any synthesized custom product nuclide marker (e.g. Mg-24, Ti-44, U-233, or >240)
+customOffChartProducts.forEach((p) => {
+const pn = p.nuclide;
+const clampedA = Math.min(240, pn.A);
+const cx = xA(clampedA);
+const cy = yBA(pn.baMeV);
+const col = state.reaction.direction === 'downhill' ? '#b45309' : '#047857';
+
+curveSvg.appendChild(svgEl('circle', {
+cx, cy, r: 5.8, fill: col, stroke: '#ffffff', 'stroke-width': '2'
+}));
+const tag = pn.A > 240 ? `${pn.label} (A=${pn.A}→)` : pn.label;
+curveSvg.appendChild(svgEl('text', {
+x: clampedA > 205 ? cx - 8 : cx + 8,
+y: cy - 8,
+'text-anchor': clampedA > 205 ? 'end' : 'start',
+fill: col, 'font-size': '10.5', 'font-weight': '700', 'font-family': 'var(--font-mono)'
+}, tag));
+});
+}
+
+// Render Animated Mass-Scale Balance SVG (viewBox 0 0 370 108)
+function renderBalanceSVG() {
+balanceSvg.innerHTML = '';
+
+let leftLabel = 'Before (Reactants)';
+let rightLabel = 'After (Products)';
+let leftMass = state.reaction.sumMassBefore;
+let rightMass = state.reaction.sumMassAfter;
+let dm = state.reaction.dmLost;
+let energy = state.reaction.energyMeV;
+let isInspect = state.mode === 'inspect';
+
+if (isInspect) {
+const nuc = NUCLIDES[state.inspectedId];
+leftLabel = `Unbound (${nuc.Z}p + ${nuc.N}n)`;
+rightLabel = `Bound ${nuc.label}`;
+leftMass = nuc.Z * M_H1 + nuc.N * M_N;
+rightMass = nuc.massU;
+dm = nuc.dmU;
+energy = nuc.bindingMeV;
+}
+
+const t = isInspect ? 1 : easeOutCubic(state.progress);
+
+// Compute realistic visual tilt angle (positive = right pan goes UP/lighter, left pan goes DOWN/heavier)
+// Wait: in SVG rotate(deg), +deg rotates clockwise -> right side goes DOWN, left side goes UP!
+// So if right pan is LIGHTER (energy released, dm > 0), right goes UP => negative angle!
+let targetAngle = 0;
+if (Math.abs(dm) > 0.0005) {
+const mag = Math.min(11, Math.max(4.5, Math.abs(dm) * 120));
+targetAngle = dm > 0 ? -mag : mag;
+}
+const angleDeg = targetAngle * t;
+const rad = (angleDeg * Math.PI) / 180;
+
+const pivotX = 185, pivotY = 58;
+const halfBeam = 96;
+const lx = pivotX - Math.cos(rad) * halfBeam;
+const ly = pivotY - Math.sin(rad) * halfBeam;
+const rx = pivotX + Math.cos(rad) * halfBeam;
+const ry = pivotY + Math.sin(rad) * halfBeam;
+
+// Title bar
+balanceSvg.appendChild(svgEl('text', {
+x: 6, y: 12, fill: '#475569', 'font-size': '9.5', 'font-weight': '700'
+}, 'MASS-DEFECT BALANCE (Δm)'));
+
+// Status badge on top-right
+let badgeTxt = 'Balanced (Δm = 0)';
+let badgeColor = '#475569';
+if (dm > 0.0005) {
+badgeTxt = isInspect ? `Mass Defect: -${dm.toFixed(4)} u` : `Mass Lost: -${(dm * t).toFixed(4)} u → Energy`;
+badgeColor = '#047857';
+} else if (dm < -0.0005) {
+badgeTxt = `Mass Gained: +${(Math.abs(dm) * t).toFixed(4)} u`;
+badgeColor = '#b45309';
+}
+balanceSvg.appendChild(svgEl('text', {
+x: 364, y: 12, 'text-anchor': 'end', fill: badgeColor,
+'font-size': '9.5', 'font-weight': '700', 'font-family': 'var(--font-mono)'
+}, badgeTxt));
+
+// Stand & Fulcrum
+balanceSvg.appendChild(svgEl('rect', {
+x: 153, y: 97, width: 64, height: 6, rx: 3, fill: '#94a3b8'
+}));
+balanceSvg.appendChild(svgEl('polygon', {
+points: `${pivotX},58 ${pivotX - 10},97 ${pivotX + 10},97`,
+fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': '1.2'
+}));
+
+// Beam
+balanceSvg.appendChild(svgEl('line', {
+x1: lx, y1: ly, x2: rx, y2: ry,
+stroke: '#0f172a', 'stroke-width': '3.5', 'stroke-linecap': 'round'
+}));
+balanceSvg.appendChild(svgEl('circle', {
+cx: pivotX, cy: pivotY, r: 4, fill: '#c93336'
+}));
+
+// Helper to draw Pan + Weight Block
+const drawPan = (px, py, title, massVal, isHeavier, accentCol) => {
+const panY = py + 24;
+// Hanger strings
+balanceSvg.appendChild(svgEl('line', { x1: px, y1: py, x2: px - 24, y2: panY, stroke: '#64748b', 'stroke-width': '1' }));
+balanceSvg.appendChild(svgEl('line', { x1: px, y1: py, x2: px + 24, y2: panY, stroke: '#64748b', 'stroke-width': '1' }));
+// Pan tray
+balanceSvg.appendChild(svgEl('path', {
+d: `M ${px - 32} ${panY} Q ${px} ${panY + 7} ${px + 32} ${panY}`,
+fill: 'none', stroke: '#334155', 'stroke-width': '2.4', 'stroke-linecap': 'round'
+}));
+// Mass block sitting on pan
+balanceSvg.appendChild(svgEl('rect', {
+x: px - 26, y: panY - 14, width: 52, height: 14, rx: 3,
+fill: isHeavier ? '#ffffff' : '#f8fafc',
+stroke: accentCol, 'stroke-width': '1.3'
+}));
+balanceSvg.appendChild(svgEl('text', {
+x: px, y: panY - 4, 'text-anchor': 'middle',
+fill: '#0f172a', 'font-size': '8.8', 'font-weight': '700', 'font-family': 'var(--font-mono)'
+}, `${massVal.toFixed(4)} u`));
+// Label below pan
+balanceSvg.appendChild(svgEl('text', {
+x: px, y: panY + 14, 'text-anchor': 'middle',
+fill: '#374151', 'font-size': '8.8', 'font-weight': '600'
+}, title));
+};
+
+const displayedRightMass = lerp(leftMass, rightMass, t);
+drawPan(lx, ly, leftLabel, leftMass, dm > 0.0005, '#334155');
+drawPan(rx, ry, rightLabel, displayedRightMass, dm < -0.0005, dm > 0.0005 ? '#047857' : (dm < -0.0005 ? '#b45309' : '#334155'));
+
+// Energy Release / Absorption Callout above right pan
+if (Math.abs(dm) > 0.0005 && t > 0.15) {
+const eTagY = Math.max(20, ry - 15);
+if (dm > 0) {
+// Energy lifts off lighter Products pan
+balanceSvg.appendChild(svgEl('rect', {
+x: rx - 46, y: eTagY - 4, width: 92, height: 16, rx: 8,
+fill: '#ecfdf5', stroke: '#047857', 'stroke-width': '1'
+}));
+balanceSvg.appendChild(svgEl('text', {
+x: rx, y: eTagY + 7, 'text-anchor': 'middle',
+fill: '#047857', 'font-size': '8.8', 'font-weight': '700', 'font-family': 'var(--font-mono)'
+}, `▲ +${(energy * t).toFixed(1)} MeV`));
+} else {
+// Energy absorbed adds mass into Products pan
+balanceSvg.appendChild(svgEl('rect', {
+x: rx - 46, y: eTagY - 4, width: 92, height: 16, rx: 8,
+fill: '#fffbeb', stroke: '#b45309', 'stroke-width': '1'
+}));
+balanceSvg.appendChild(svgEl('text', {
+x: rx, y: eTagY + 7, 'text-anchor': 'middle',
+fill: '#b45309', 'font-size': '8.8', 'font-weight': '700', 'font-family': 'var(--font-mono)'
+}, `▼ +${(Math.abs(energy) * t).toFixed(1)} MeV in`));
+}
+}
+}
+
+function formatSideSum(items) {
+const parts = [];
+items.forEach((item) => {
+for (let i = 0; i < item.count; i++) {
+parts.push(item.nuclide.A);
+}
+});
+const total = parts.reduce((a, b) => a + b, 0);
+return parts.length > 1 ? `${parts.join(' + ')} = ${total}` : `${total}`;
+}
+
+function renderControlsAndReadouts() {
+// Mode buttons
+modeBtns.forEach((btn) => {
+btn.setAttribute('aria-pressed', btn.dataset.mode === state.mode ? 'true' : 'false');
+});
+
+// Preset buttons active state
+presetBtns.forEach((btn) => {
+btn.classList.toggle('active', state.mode !== 'inspect' && btn.dataset.preset === state.activePreset);
+});
+
+// Stage guidance prompt
+if (state.mode === 'fuse') {
+if (state.pendingFusionFirst) {
+const first = NUCLIDES[state.pendingFusionFirst];
+stagePromptEl.innerHTML = `<strong>Step 2:</strong> Click a 2nd nucleus to fuse with <strong>${first.label}</strong> (A=${first.A}).`;
+} else {
+stagePromptEl.innerHTML = `<strong>Fuse mode:</strong> Click any 2 nuclei on the curve/chips to test fusion.`;
+}
+} else if (state.mode === 'split') {
+stagePromptEl.innerHTML = `<strong>Split mode:</strong> Click any nucleus (A ≥ 2) on the curve/chips to split it.`;
+} else {
+stagePromptEl.innerHTML = `<strong>Inspect mode:</strong> Click any nucleus to view its binding energy &amp; mass defect.`;
+}
+
+// Quick-select chips highlight
+const rIds = new Set(state.mode === 'inspect' ? [state.inspectedId] : state.reaction.reactants.map(r => r.nuclide.id));
+const pIds = new Set(state.mode === 'inspect' ? [] : state.reaction.products.map(p => p.nuclide.id));
+nucChips.forEach((chip) => {
+const id = chip.dataset.nuc;
+chip.classList.remove('is-selected', 'is-product', 'is-product-down');
+if (state.pendingFusionFirst === id || (state.mode === 'inspect' && state.inspectedId === id) || (state.mode !== 'inspect' && !state.pendingFusionFirst && rIds.has(id))) {
+chip.classList.add('is-selected');
+} else if (pIds.has(id)) {
+chip.classList.add(state.reaction.direction === 'downhill' ? 'is-product-down' : 'is-product');
+}
+});
+
+// Progress slider
+const pct = Math.round(state.progress * 100);
+progressSlider.value = pct;
+progressVal.textContent = `${pct} %`;
+
+// Conservation & Right Panel Readouts
+if (state.mode === 'inspect') {
+const nuc = NUCLIDES[state.inspectedId];
+consStatusEl.textContent = '✓ Bound State';
+consEqEl.textContent = `${nuc.label}: ${nuc.Z} protons + ${nuc.N} neutrons = ${nuc.A} nucleons`;
+
+outcomeBanner.className = 'outcome-banner inspect';
+outcomeTitle.textContent = `● Inspecting ${nuc.label}`;
+outcomeDir.textContent = nuc.isPeak ? 'Peak Stability' : (nuc.A < 56 ? 'Left of Peak' : 'Right of Peak');
+
+reactionEqEl.textContent = `${nuc.label} (Z = ${nuc.Z}, N = ${nuc.N}, A = ${nuc.A})`;
+mBa.textContent = `${nuc.baMeV.toFixed(2)} MeV / u`;
+mBa.className = 'metric-value';
+mDm.textContent = `${nuc.dmU.toFixed(4)} u defect`;
+mDm.className = 'metric-value pos';
+mEnergy.textContent = `${nuc.bindingMeV.toFixed(2)} MeV total`;
+mEnergy.className = 'metric-value pos';
+mNucleons.textContent = `${nuc.A} nucleons`;
+
+explainText.textContent = nuc.A === 1
+? 'A free nucleon (A=1) has zero binding energy because it is not bound to other nucleons.'
+: `${nuc.label} weighs ${nuc.dmU.toFixed(4)} u less than its ${nuc.Z} separated protons and ${nuc.N} neutrons—this missing mass equals its ${nuc.bindingMeV.toFixed(1)} MeV binding energy.`;
+} else {
+const rx = state.reaction;
+const beforeStr = formatSideSum(rx.reactants);
+const afterStr = formatSideSum(rx.products);
+consStatusEl.textContent = rx.aBefore === rx.aAfter ? '✓ Conserved' : 'Check';
+consEqEl.textContent = `Before: ${beforeStr} → After: ${afterStr}`;
+
+if (rx.direction === 'uphill') {
+outcomeBanner.className = 'outcome-banner uphill';
+outcomeTitle.textContent = '▲ Energy Released';
+outcomeDir.textContent = rx.forceTag || 'Moves Uphill';
+} else if (rx.direction === 'downhill') {
+outcomeBanner.className = 'outcome-banner downhill';
+outcomeTitle.textContent = '▼ Energy Absorbed';
+outcomeDir.textContent = 'Moves Downhill';
+} else {
+outcomeBanner.className = 'outcome-banner inspect';
+outcomeTitle.textContent = '● No Reaction Shift';
+outcomeDir.textContent = 'Δm = 0';
+}
+
+reactionEqEl.textContent = rx.equation;
+mBa.textContent = `${rx.avgBaBefore.toFixed(2)} → ${rx.avgBaAfter.toFixed(2)} MeV`;
+mBa.className = 'metric-value';
+
+if (rx.dmLost > 0.0005) {
+mDm.textContent = `-${rx.dmLost.toFixed(4)} u (lost)`;
+mDm.className = 'metric-value pos';
+mEnergy.textContent = `+${rx.energyMeV.toFixed(2)} MeV Released`;
+mEnergy.className = 'metric-value pos';
+} else if (rx.dmLost < -0.0005) {
+mDm.textContent = `+${Math.abs(rx.dmLost).toFixed(4)} u (gained)`;
+mDm.className = 'metric-value neg';
+mEnergy.textContent = `${Math.abs(rx.energyMeV).toFixed(2)} MeV Absorbed`;
+mEnergy.className = 'metric-value neg';
+} else {
+mDm.textContent = '0.0000 u';
+mDm.className = 'metric-value';
+mEnergy.textContent = '0.00 MeV';
+mEnergy.className = 'metric-value';
+}
+
+mNucleons.textContent = `${rx.aBefore} → ${rx.aAfter} (Conserved)`;
+explainText.textContent = rx.note;
+}
+}
+
+function renderAll() {
+renderCurveSVG();
+renderBalanceSVG();
+renderControlsAndReadouts();
+}
+
+// Interaction Handlers
+function handleNuclideSelect(id) {
+if (state.mode === 'inspect') {
+state.inspectedId = id;
+state.testedEvents.add(`Inspect ${id}`);
+stopAnimation();
+state.progress = 1;
+renderAll();
+return;
+}
+
+if (state.mode === 'fuse') {
+if (!state.pendingFusionFirst) {
+state.pendingFusionFirst = id;
+renderAll();
+} else {
+const firstId = state.pendingFusionFirst;
+state.pendingFusionFirst = null;
+state.activePreset = null;
+state.reaction = buildCustomFusion(firstId, id);
+state.testedEvents.add(state.reaction.equation);
+startAnimation(true);
+}
+return;
+}
+
+if (state.mode === 'split') {
+state.activePreset = id === 'U-235' ? 'u235_fission' : null;
+state.reaction = buildCustomFission(id);
+state.testedEvents.add(state.reaction.equation);
+startAnimation(true);
+}
+}
+
+modeBtns.forEach((btn) => {
+btn.addEventListener('click', () => {
+const nextMode = btn.dataset.mode;
+state.mode = nextMode;
+state.pendingFusionFirst = null;
+stopAnimation();
+state.progress = 1;
+
+if (nextMode === 'split' && state.reaction.mode !== 'split') {
+state.activePreset = 'u235_fission';
+state.reaction = PRESETS.u235_fission();
+state.testedEvents.add(state.reaction.equation);
+} else if (nextMode === 'fuse' && state.reaction.mode !== 'fuse') {
+state.activePreset = 'dt_fusion';
+state.reaction = PRESETS.dt_fusion();
+state.testedEvents.add(state.reaction.equation);
+}
+renderAll();
+});
+});
+
+presetBtns.forEach((btn) => {
+btn.addEventListener('click', () => {
+const key = btn.dataset.preset;
+if (!PRESETS[key]) return;
+const rx = PRESETS[key]();
+state.mode = rx.mode;
+state.activePreset = key;
+state.pendingFusionFirst = null;
+state.reaction = rx;
+state.testedEvents.add(rx.equation);
+startAnimation(true);
+});
+});
+
+nucChips.forEach((chip) => {
+chip.addEventListener('click', () => handleNuclideSelect(chip.dataset.nuc));
+});
+
+btnPlay.addEventListener('click', () => {
+if (state.mode === 'inspect') {
+state.mode = 'fuse';
+state.activePreset = 'dt_fusion';
+state.reaction = PRESETS.dt_fusion();
+}
+if (state.playing) {
+stopAnimation();
+} else {
+startAnimation(state.progress >= 0.99);
+}
+});
+
+progressSlider.addEventListener('input', (e) => {
+stopAnimation();
+state.progress = Number(e.target.value) / 100;
+renderAll();
+});
+
+btnReset.addEventListener('click', () => {
+stopAnimation();
+state.mode = 'fuse';
+state.activePreset = 'dt_fusion';
+state.pendingFusionFirst = null;
+state.inspectedId = 'Fe-56';
+state.reaction = PRESETS.dt_fusion();
+state.progress = 1;
+switchTab('lab');
+renderAll();
+});
+
+// Right Panel Tabs
+function switchTab(which) {
+const isLab = which === 'lab';
+tabLab.setAttribute('aria-selected', isLab ? 'true' : 'false');
+tabCheck.setAttribute('aria-selected', isLab ? 'false' : 'true');
+paneLab.hidden = !isLab;
+paneCheck.hidden = isLab;
+}
+
+tabLab.addEventListener('click', () => switchTab('lab'));
+tabCheck.addEventListener('click', () => switchTab('check'));
+btnGotoCheck.addEventListener('click', () => switchTab('check'));
+
+// Concept Check Logic
+const QUIZ_ANSWER = { q1: 'a', q2: 'a' };
+const QUIZ_FEEDBACK = {
+q1: {
+a: '✓ Correct! Peak binding energy per nucleon at Fe-56 means neither fusion nor fission from Fe-56 can climb higher.',
+b: '✗ Heavy nuclei like U-235 have much more total mass than Fe-56—Fe-56 peaks in binding energy per nucleon, not total mass.',
+c: '✗ Fe-56 actually has a large mass defect (~0.53 u, 492 MeV), which is why its nucleons are tightly bound.'
+},
+q2: {
+a: '✓ Correct! Splitting U-235 moves its nucleons leftward and uphill toward Ba-141 and Kr-92, releasing mass defect as energy.',
+b: '✗ Moving rightward past U-235 goes steeply downhill (absorbing energy), not uphill toward Fe-56.',
+c: '✗ Total nucleon count (A) is always conserved before and after nuclear reactions.'
+}
+};
+
+document.querySelectorAll('.quiz-opt').forEach((btn) => {
+btn.addEventListener('click', () => {
+const q = btn.dataset.q;
+const choice = btn.dataset.choice;
+state.quiz[q] = choice;
+const isOk = choice === QUIZ_ANSWER[q];
+state.quiz[`${q}Correct`] = isOk;
+
+const container = btn.closest('.quiz-opts');
+container.querySelectorAll('.quiz-opt').forEach((opt) => {
+opt.classList.remove('selected-correct', 'selected-wrong');
+});
+btn.classList.add(isOk ? 'selected-correct' : 'selected-wrong');
+
+const fb = document.getElementById(`fb-${q}`);
+fb.textContent = QUIZ_FEEDBACK[q][choice];
+fb.className = `quiz-feedback ${isOk ? 'ok' : 'try'}`;
+
+const score = (state.quiz.q1Correct ? 1 : 0) + (state.quiz.q2Correct ? 1 : 0);
+checkBadge.textContent = `${score}/2`;
+checkBadge.classList.toggle('done', score === 2);
+
+if (logStatusEl.classList.contains('warn')) {
+logStatusEl.textContent = '';
+logStatusEl.className = 'log-status';
+}
+});
+});
+
+btnLogResult.addEventListener('click', () => {
+const score = (state.quiz.q1Correct ? 1 : 0) + (state.quiz.q2Correct ? 1 : 0);
+if (score < 2) {
+logStatusEl.textContent = 'Select the correct answers for both questions above to log your result.';
+logStatusEl.className = 'log-status warn';
+return;
+}
+
+const testedList = Array.from(state.testedEvents).slice(0, 3).join('; ');
+const summary = `Explored ${state.testedEvents.size} nuclear states (${testedList}) and verified why Fe-56 is peak stability while U-235 releases energy by splitting.`;
+state.quiz.logged = true;
+
+try {
+window.parent?.postMessage({
+type: 'sim-complete',
+activityId: 'l5-sim-binding-curve',
+summary
+}, '*');
+} catch (err) {
+// Graceful no-op if standalone or sandboxed
+}
+
+logStatusEl.textContent = '✓ Concept check passed and result logged to lesson.';
+logStatusEl.className = 'log-status ok';
+});
+
+// Initial Render
+renderAll();
+})();
+</script>
+</body>
+</html>

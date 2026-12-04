@@ -3,14 +3,84 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lesson 6: Trends in the Periodic Table — Elements and Compounds</title>
+    <title>Lesson 6: Half-Life &amp; Random Decay — Elements and Compounds</title>
     <meta
       name="description"
-      content="Lesson 6 of Elements and Compounds: Connect Groups, Periods, and electron shell patterns to periodic trends in atomic mass, atomic radius, nuclear electron pull, and electronegativity."
+      content="Lesson 6 of Elements and Compounds: Explain how random nuclear decays produce predictable half-life curves, apply N = N0(1/2)^n, interpret Bq activity graphs, and connect half-life scales to dating, medical tracers, and nuclear waste."
     />
     <link rel="stylesheet" href="./assets/styles.css" />
+    <style>
+      .l6hl-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        align-items: stretch;
+      }
+
+      .l6hl-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .l6hl-card-label {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .l6hl-formula-box {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        padding: 10px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .l6hl-formula-math {
+        font-family: var(--font-mono);
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: var(--text-heading);
+      }
+
+      .l6hl-svg-frame {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        padding: 8px 10px;
+      }
+
+      .l6hl-svg-frame svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .l6hl-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      @media (max-width: 860px) {
+        .l6hl-grid-2,
+        .l6hl-mini-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
   </head>
-  <body data-lesson-id="lesson-6" data-projection-deck="true" class="is-slideshow-mode">
+  <body data-lesson-id="lesson-6" data-content-id="half-life-random-decay" data-projection-deck="true" class="is-slideshow-mode">
     <header class="site-header">
       <div class="site-header-accent"></div>
       <div class="lesson-topbar-inner">
@@ -23,7 +93,7 @@
 
         <div class="topbar-center">
           <div class="topbar-lesson-row">
-            <span class="topbar-lesson-title">Lesson 6: Trends in the Periodic Table</span>
+            <span class="topbar-lesson-title">Lesson 6: Half-Life &amp; Random Decay</span>
           </div>
         </div>
 
@@ -35,7 +105,9 @@
             </svg>
             <span class="btn-label-desktop">Periodic Table</span>
           </button>
-          <a class="btn btn-secondary btn-sm" href="./lesson-5.html" data-published-lesson-link="lesson-5" hidden>Prev</a>
+          <a class="btn btn-secondary btn-sm" href="./lesson-6-plan.html">Lesson Plan</a>
+          <a class="btn btn-secondary btn-sm" href="./lesson-6-worksheet.html">Worksheet</a>
+          <a class="btn btn-secondary btn-sm" href="./lesson-5.html">Prev</a>
           <a class="btn btn-primary btn-sm" href="./lesson-7.html" data-published-lesson-link="lesson-7" hidden>Next</a>
         </nav>
       </div>
@@ -44,28 +116,26 @@
     <main class="slideshow-workspace" id="slideshow-workspace">
       <div class="slideshow-stage" id="slideshow-stage">
         <!-- Slide 01: Title & Success Criteria -->
-        <section class="slide is-active" data-slide-title="Title &amp; Success Criteria">
+        <section class="slide is-active" data-slide-id="half-life-1" data-slide-title="Title &amp; Success Criteria">
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 01 · Lesson 06 of 09</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 01 · Lesson 06 of 10</span>
           </div>
           <div class="slide-centered-body">
-            <h1 class="slide-title-lg">Trends in the Periodic Table</h1>
+            <h1 class="slide-title-lg" data-edit-id="title">Half-Life and Random Decay</h1>
             <div class="slide-two-col">
               <div class="slide-panel">
-                <span class="slide-panel-label">Lesson Overview</span>
-                <p class="lead-text">
-                  Zoom back out from the nucleus (Lessons 3–5) to the electron shells (Lesson 2).
-                  Use <strong>Groups</strong>, <strong>Periods</strong>, and <strong>electrostatic attraction</strong>
-                  to explain why atomic mass, atomic radius, electronegativity, and the tendency to gain or lose electrons follow clear Periodic Table patterns.
+                <span class="slide-panel-label" data-edit-id="intention-label">Nuclear Arc · Timing the Nucleus</span>
+                <p class="lead-text" data-edit-id="goal">
+                  In Lesson 4, unstable nuclei emitted α, β<sup>−</sup>, and γ radiation. In Lesson 5, fission reactors created radioactive fragments. Today we ask: <strong>when</strong> do unstable nuclei decay, and how fast does their activity fall over time?
                 </p>
                 <div class="slide-quick-facts">
                   <div class="slide-fact-box">
-                    <span class="slide-fact-value">4 Core Trends</span>
-                    <span class="slide-fact-label">Mass, radius, electronegativity &amp; e<sup>−</sup> pull</span>
+                    <span class="slide-fact-value">N = N<sub>0</sub>(½)<sup>n</sup></span>
+                    <span class="slide-fact-label">Predictable pattern from random events</span>
                   </div>
                   <div class="slide-fact-box">
-                    <span class="slide-fact-value">2 Key Families</span>
-                    <span class="slide-fact-label">Losing e<sup>−</sup> (Group 1) vs. gaining e<sup>−</sup> (Group 17)</span>
+                    <span class="slide-fact-value">Hours → Billions of Yr</span>
+                    <span class="slide-fact-label">Tracers, Carbon-14 dating &amp; waste</span>
                   </div>
                 </div>
                 <div>
@@ -76,19 +146,23 @@
               </div>
 
               <div class="criteria-block">
-                <span class="criteria-heading">Success Criteria (click to reveal)</span>
+                <span class="criteria-heading" data-edit-id="criteria-label">Success Criteria (click to reveal)</span>
                 <ul class="criteria-list">
-                  <li data-reveal-step data-reveal-label="Success Criterion 1: Hidden — click, press Space, or Down arrow to reveal">
+                  <li data-reveal-step data-reveal-label="Success Criterion 1 — click, press Space, or press Down to reveal">
                     <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span>Identify Groups (columns = valence electrons/similar properties) and Periods (rows = number of electron shells).</span>
+                    <span data-edit-id="criterion-1">I can explain how random nuclear decays produce a predictable half-life pattern in a large sample.</span>
                   </li>
-                  <li data-reveal-step data-reveal-label="Success Criterion 2: Hidden — click, press Space, or Down arrow to reveal">
+                  <li data-reveal-step data-reveal-label="Success Criterion 2 — click, press Space, or press Down to reveal">
                     <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span>Describe and explain periodic trends in atomic mass, atomic radius, electronegativity, and tendency to gain or lose electrons.</span>
+                    <span data-edit-id="criterion-2">I can read a decay table or graph and use N = N<sub>0</sub>(½)<sup>n</sup> to calculate remaining parent nuclei, daughter nuclei, or elapsed time.</span>
                   </li>
-                  <li data-reveal-step data-reveal-label="Success Criterion 3: Hidden — click, press Space, or Down arrow to reveal">
+                  <li data-reveal-step data-reveal-label="Success Criterion 3 — click, press Space, or press Down to reveal">
                     <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span>Predict properties of elements based on their position in the Periodic Table.</span>
+                    <span data-edit-id="criterion-3">I can explain why sample activity (Bq) falls as parent nuclei decay, without changing particle energy or absorbed dose rules.</span>
+                  </li>
+                  <li data-reveal-step data-reveal-label="Success Criterion 4 — click, press Space, or press Down to reveal">
+                    <span class="criteria-bullet" aria-hidden="true">·</span>
+                    <span data-edit-id="criterion-4">I can connect an isotope’s half-life to its use or risk in radiometric dating, medical tracers, and nuclear waste storage.</span>
                   </li>
                 </ul>
               </div>
@@ -96,1109 +170,497 @@
           </div>
         </section>
 
-        <!-- Slide 02: Groups, Periods & Electron Shell Patterns (All Black Shells & Complete Electron Counts) -->
-        <section class="slide" data-slide-title="Groups, Periods &amp; Electron Shells" aria-labelledby="l5-groups-periods-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 02 · Reading Periodic Table Coordinates</span>
-          </div>
-          <div class="slide-centered-body" style="gap: 14px;">
-            <h2 class="slide-title-md" id="l5-groups-periods-heading">Groups (Columns) vs. Periods (Rows)</h2>
-            <p class="slide-concept-intro">
-              An element’s row and column act like GPS coordinates for its electron shell arrangement from Lesson 2.
-            </p>
+        <!-- Slide 02: Do Now + Coin-Flip Randomness Model -->
+        <section class="slide" data-slide-id="half-life-individual" data-slide-title="One nucleus or a whole sample?">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 02 · One Nucleus vs. a Large Sample</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">One nucleus or a whole sample?</h2>
+            <div class="book-prompt-banner"><p data-edit-id="retrieval"><strong>Do Now:</strong> <span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> undergoes beta-minus decay. What daughter nucleus forms? What does 1 Bq measure?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal carbon-14 and becquerel answers"><p data-edit-id="retrieval-answer"><span class="nuclide"><span class="nuclide-az"><span>14</span><span>7</span></span><span class="nuclide-sym">N</span></span> forms when a neutron turns into a proton. Becquerels (Bq) measure <strong>activity</strong>: 1 Bq = 1 nuclear decay per second.</p></div>
 
-            <div class="slide-two-col">
-              <div class="slide-panel" style="background: #ffffff; justify-content: center; padding: 14px 16px; gap: 8px;">
-                <span class="slide-panel-label">Visual Map · Complete Shell Diagrams (Groups 1, 2, 17, 18)</span>
-                <svg viewBox="0 0 490 285" style="width: 100%; height: auto; display: block;" role="img" aria-label="Periodic Table coordinate grid showing all electron shells and all electrons in black for H, He, Li, Be, F, Ne, Na, Mg, Cl, Ar, K, Ca, Br, and Kr">
-                  <rect x="0" y="0" width="490" height="285" rx="8" fill="#f8fafc" />
+            <div class="l6hl-svg-frame">
+              <svg viewBox="0 0 760 155" role="img" aria-label="Comparing a single unpredictable coin flip against a small sample of 8 nuclei and a large sample of 256 nuclei averaging near 50 percent" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="8" width="224" height="139" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="120" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">1 Nucleus (1 Coin Flip)</text>
+                <circle cx="88" cy="76" r="22" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>
+                <text x="88" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">50%</text>
+                <text x="128" y="72" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">Decay or</text>
+                <text x="128" y="88" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">survive?</text>
+                <text x="120" y="130" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#b91c1c">Impossible to predict</text>
 
-                  <!-- Column Headers -->
-                  <text x="112" y="18" text-anchor="middle" fill="#c93336" font-size="10.5" font-weight="700">Group 1</text>
-                  <text x="112" y="30" text-anchor="middle" fill="#64748b" font-size="9">1 valence e<tspan baseline-shift="super" font-size="72%">−</tspan></text>
-                  <text x="204" y="18" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Group 2</text>
-                  <text x="204" y="30" text-anchor="middle" fill="#64748b" font-size="9">2 valence e<tspan baseline-shift="super" font-size="72%">−</tspan></text>
-                  <text x="310" y="18" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Group 17</text>
-                  <text x="310" y="30" text-anchor="middle" fill="#64748b" font-size="9">7 valence e<tspan baseline-shift="super" font-size="72%">−</tspan></text>
-                  <text x="418" y="18" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Group 18</text>
-                  <text x="418" y="30" text-anchor="middle" fill="#64748b" font-size="9">Stable outer shell</text>
+                <rect x="250" y="8" width="244" height="139" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="372" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">8 Nuclei (Noisy Small Sample)</text>
+                <g transform="translate(290,54)">
+                  <circle cx="14" cy="14" r="10" fill="#c93336"/><circle cx="42" cy="14" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                  <circle cx="70" cy="14" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><circle cx="98" cy="14" r="10" fill="#c93336"/>
+                  <circle cx="14" cy="40" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><circle cx="42" cy="40" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                  <circle cx="70" cy="40" r="10" fill="#c93336"/><circle cx="98" cy="40" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                  <text x="148" y="24" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="#0f172a">3 / 8</text>
+                  <text x="148" y="42" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#475569">(37.5% left)</text>
+                </g>
+                <text x="372" y="130" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="600" fill="#b45309">Randomness causes big scatter</text>
 
-                  <!-- Coordinate Highlights (Red = Group 1 Column, Blue = Period 3 Row) -->
-                  <rect x="76" y="36" width="76" height="226" rx="8" fill="#fef2f2" stroke="#c93336" stroke-width="1.4" stroke-dasharray="4 3" />
-                  <rect x="8" y="142" width="472" height="58" rx="8" fill="#e0f2fe" fill-opacity="0.45" stroke="#0284c7" stroke-width="1.4" />
-
-                  <!-- Period Labels -->
-                  <text x="40" y="59" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">Period 1</text>
-                  <text x="40" y="71" text-anchor="middle" fill="#64748b" font-size="9">1 shell</text>
-
-                  <text x="40" y="110" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">Period 2</text>
-                  <text x="40" y="122" text-anchor="middle" fill="#64748b" font-size="9">2 shells</text>
-
-                  <text x="40" y="168" text-anchor="middle" fill="#0369a1" font-size="10" font-weight="700">Period 3</text>
-                  <text x="40" y="180" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="600">3 shells</text>
-
-                  <text x="40" y="232" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">Period 4</text>
-                  <text x="40" y="244" text-anchor="middle" fill="#64748b" font-size="9">4 shells</text>
-
-                  <!-- PERIOD 1: H (1) & He (2) -->
-                  <g transform="translate(106,62)">
-                    <circle r="10" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <circle cx="0" cy="-10" r="2.1" fill="#0f172a" />
-                    <text x="20" y="4" fill="#0f172a" font-size="10" font-weight="700">H</text>
-                  </g>
-                  <text x="256" y="65" text-anchor="middle" fill="#94a3b8" font-size="10">···</text>
-                  <g transform="translate(410,62)">
-                    <circle r="10" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <circle cx="0" cy="-10" r="2.1" fill="#0f172a" />
-                    <circle cx="0" cy="10" r="2.1" fill="#0f172a" />
-                    <text x="20" y="4" fill="#0f172a" font-size="10" font-weight="700">He</text>
-                  </g>
-
-                  <!-- PERIOD 2: Li (2,1), Be (2,2), F (2,7), Ne (2,8) -->
-                  <g transform="translate(106,113)">
-                    <circle r="8" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="15" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-8" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="8" r="1.9" fill="#0f172a" />
-                    <!-- 1 outer -->
-                    <circle cx="0" cy="-15" r="2.1" fill="#0f172a" />
-                    <text x="22" y="4" fill="#0f172a" font-size="10" font-weight="700">Li</text>
-                  </g>
-                  <g transform="translate(198,113)">
-                    <circle r="8" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="15" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-8" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="8" r="1.9" fill="#0f172a" />
-                    <!-- 2 outer -->
-                    <circle cx="0" cy="-15" r="2.1" fill="#0f172a" />
-                    <circle cx="0" cy="15" r="2.1" fill="#0f172a" />
-                    <text x="22" y="4" fill="#0f172a" font-size="10" font-weight="700">Be</text>
-                  </g>
-                  <g transform="translate(302,113)">
-                    <circle r="8" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="15" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-8" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="8" r="1.9" fill="#0f172a" />
-                    <!-- 7 outer (r=15) -->
-                    <circle cx="0" cy="-15" r="1.9" fill="#0f172a" />
-                    <circle cx="11.7" cy="-9.4" r="1.9" fill="#0f172a" />
-                    <circle cx="14.6" cy="3.3" r="1.9" fill="#0f172a" />
-                    <circle cx="6.5" cy="13.5" r="1.9" fill="#0f172a" />
-                    <circle cx="-6.5" cy="13.5" r="1.9" fill="#0f172a" />
-                    <circle cx="-14.6" cy="3.3" r="1.9" fill="#0f172a" />
-                    <circle cx="-11.7" cy="-9.4" r="1.9" fill="#0f172a" />
-                    <text x="22" y="4" fill="#0f172a" font-size="10" font-weight="700">F</text>
-                  </g>
-                  <g transform="translate(410,113)">
-                    <circle r="8" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="15" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-8" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="8" r="1.9" fill="#0f172a" />
-                    <!-- 8 outer (r=15) -->
-                    <circle cx="0" cy="-15" r="1.9" fill="#0f172a" />
-                    <circle cx="10.6" cy="-10.6" r="1.9" fill="#0f172a" />
-                    <circle cx="15" cy="0" r="1.9" fill="#0f172a" />
-                    <circle cx="10.6" cy="10.6" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="15" r="1.9" fill="#0f172a" />
-                    <circle cx="-10.6" cy="10.6" r="1.9" fill="#0f172a" />
-                    <circle cx="-15" cy="0" r="1.9" fill="#0f172a" />
-                    <circle cx="-10.6" cy="-10.6" r="1.9" fill="#0f172a" />
-                    <text x="22" y="4" fill="#0f172a" font-size="10" font-weight="700">Ne</text>
-                  </g>
-
-                  <!-- PERIOD 3: Na (2,8,1), Mg (2,8,2), Cl (2,8,7), Ar (2,8,8) -->
-                  <g transform="translate(106,171)">
-                    <circle r="7" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="13" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="20" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner (r=7) -->
-                    <circle cx="0" cy="-7" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="7" r="1.7" fill="#0f172a" />
-                    <!-- 8 middle (r=13) -->
-                    <circle cx="0" cy="-13" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="13" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="-13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <!-- 1 outer (r=20) -->
-                    <circle cx="0" cy="-20" r="2.1" fill="#0f172a" />
-                    <text x="26" y="4" fill="#0f172a" font-size="10" font-weight="700">Na</text>
-                  </g>
-                  <g transform="translate(198,171)">
-                    <circle r="7" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="13" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="20" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-7" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="7" r="1.7" fill="#0f172a" />
-                    <!-- 8 middle -->
-                    <circle cx="0" cy="-13" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="13" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="-13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <!-- 2 outer -->
-                    <circle cx="0" cy="-20" r="2.1" fill="#0f172a" />
-                    <circle cx="0" cy="20" r="2.1" fill="#0f172a" />
-                    <text x="26" y="4" fill="#0f172a" font-size="10" font-weight="700">Mg</text>
-                  </g>
-                  <g transform="translate(302,171)">
-                    <circle r="7" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="13" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="20" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-7" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="7" r="1.7" fill="#0f172a" />
-                    <!-- 8 middle -->
-                    <circle cx="0" cy="-13" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="13" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="-13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <!-- 7 outer (r=20) -->
-                    <circle cx="0" cy="-20" r="1.9" fill="#0f172a" />
-                    <circle cx="15.6" cy="-12.5" r="1.9" fill="#0f172a" />
-                    <circle cx="19.5" cy="4.5" r="1.9" fill="#0f172a" />
-                    <circle cx="8.7" cy="18.0" r="1.9" fill="#0f172a" />
-                    <circle cx="-8.7" cy="18.0" r="1.9" fill="#0f172a" />
-                    <circle cx="-19.5" cy="4.5" r="1.9" fill="#0f172a" />
-                    <circle cx="-15.6" cy="-12.5" r="1.9" fill="#0f172a" />
-                    <text x="26" y="4" fill="#0f172a" font-size="10" font-weight="700">Cl</text>
-                  </g>
-                  <g transform="translate(410,171)">
-                    <circle r="7" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="13" fill="none" stroke="#0f172a" stroke-width="1" />
-                    <circle r="20" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 inner -->
-                    <circle cx="0" cy="-7" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="7" r="1.7" fill="#0f172a" />
-                    <!-- 8 middle -->
-                    <circle cx="0" cy="-13" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="0" cy="13" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="9.2" r="1.7" fill="#0f172a" />
-                    <circle cx="-13" cy="0" r="1.7" fill="#0f172a" />
-                    <circle cx="-9.2" cy="-9.2" r="1.7" fill="#0f172a" />
-                    <!-- 8 outer (r=20) -->
-                    <circle cx="0" cy="-20" r="1.9" fill="#0f172a" />
-                    <circle cx="14.1" cy="-14.1" r="1.9" fill="#0f172a" />
-                    <circle cx="20" cy="0" r="1.9" fill="#0f172a" />
-                    <circle cx="14.1" cy="14.1" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="20" r="1.9" fill="#0f172a" />
-                    <circle cx="-14.1" cy="14.1" r="1.9" fill="#0f172a" />
-                    <circle cx="-20" cy="0" r="1.9" fill="#0f172a" />
-                    <circle cx="-14.1" cy="-14.1" r="1.9" fill="#0f172a" />
-                    <text x="26" y="4" fill="#0f172a" font-size="10" font-weight="700">Ar</text>
-                  </g>
-
-                  <!-- PERIOD 4: K (2,8,8,1), Ca (2,8,8,2), Br (2,8,18,7), Kr (2,8,18,8) -->
-                  <g transform="translate(106,233)">
-                    <circle r="6" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="11.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="17.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="24" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 shell 1 -->
-                    <circle cx="0" cy="-6" r="1.5" fill="#0f172a" />
-                    <circle cx="0" cy="6" r="1.5" fill="#0f172a" />
-                    <!-- 8 shell 2 -->
-                    <circle cx="0" cy="-11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="0" cy="11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="-11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <!-- 8 shell 3 -->
-                    <circle cx="0" cy="-17.5" r="1.6" fill="#0f172a" />
-                    <circle cx="12.4" cy="-12.4" r="1.6" fill="#0f172a" />
-                    <circle cx="17.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="12.4" cy="12.4" r="1.6" fill="#0f172a" />
-                    <circle cx="0" cy="17.5" r="1.6" fill="#0f172a" />
-                    <circle cx="-12.4" cy="12.4" r="1.6" fill="#0f172a" />
-                    <circle cx="-17.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="-12.4" cy="-12.4" r="1.6" fill="#0f172a" />
-                    <!-- 1 shell 4 -->
-                    <circle cx="0" cy="-24" r="2.1" fill="#0f172a" />
-                    <text x="30" y="4" fill="#0f172a" font-size="10" font-weight="700">K</text>
-                  </g>
-
-                  <g transform="translate(198,233)">
-                    <circle r="6" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="11.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="17.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="24" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 shell 1 -->
-                    <circle cx="0" cy="-6" r="1.5" fill="#0f172a" />
-                    <circle cx="0" cy="6" r="1.5" fill="#0f172a" />
-                    <!-- 8 shell 2 -->
-                    <circle cx="0" cy="-11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="0" cy="11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="-11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <!-- 8 shell 3 -->
-                    <circle cx="0" cy="-17.5" r="1.6" fill="#0f172a" />
-                    <circle cx="12.4" cy="-12.4" r="1.6" fill="#0f172a" />
-                    <circle cx="17.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="12.4" cy="12.4" r="1.6" fill="#0f172a" />
-                    <circle cx="0" cy="17.5" r="1.6" fill="#0f172a" />
-                    <circle cx="-12.4" cy="12.4" r="1.6" fill="#0f172a" />
-                    <circle cx="-17.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="-12.4" cy="-12.4" r="1.6" fill="#0f172a" />
-                    <!-- 2 shell 4 -->
-                    <circle cx="0" cy="-24" r="2.1" fill="#0f172a" />
-                    <circle cx="0" cy="24" r="2.1" fill="#0f172a" />
-                    <text x="30" y="4" fill="#0f172a" font-size="10" font-weight="700">Ca</text>
-                  </g>
-
-                  <g transform="translate(302,233)">
-                    <circle r="6" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="11.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="17.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="24" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 shell 1 -->
-                    <circle cx="0" cy="-6" r="1.5" fill="#0f172a" />
-                    <circle cx="0" cy="6" r="1.5" fill="#0f172a" />
-                    <!-- 8 shell 2 -->
-                    <circle cx="0" cy="-11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="0" cy="11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="-11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <!-- 18 shell 3 (r=17.5) -->
-                    <circle cx="0" cy="-17.5" r="1.55" fill="#0f172a" />
-                    <circle cx="6.0" cy="-16.4" r="1.55" fill="#0f172a" />
-                    <circle cx="11.3" cy="-13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="15.2" cy="-8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="17.2" cy="-3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="17.2" cy="3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="15.2" cy="8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="11.3" cy="13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="6.0" cy="16.4" r="1.55" fill="#0f172a" />
-                    <circle cx="0" cy="17.5" r="1.55" fill="#0f172a" />
-                    <circle cx="-6.0" cy="16.4" r="1.55" fill="#0f172a" />
-                    <circle cx="-11.3" cy="13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="-15.2" cy="8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="-17.2" cy="3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="-17.2" cy="-3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="-15.2" cy="-8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="-11.3" cy="-13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="-6.0" cy="-16.4" r="1.55" fill="#0f172a" />
-                    <!-- 7 shell 4 (r=24) -->
-                    <circle cx="0" cy="-24" r="1.9" fill="#0f172a" />
-                    <circle cx="18.8" cy="-15.0" r="1.9" fill="#0f172a" />
-                    <circle cx="23.4" cy="5.4" r="1.9" fill="#0f172a" />
-                    <circle cx="10.4" cy="21.6" r="1.9" fill="#0f172a" />
-                    <circle cx="-10.4" cy="21.6" r="1.9" fill="#0f172a" />
-                    <circle cx="-23.4" cy="5.4" r="1.9" fill="#0f172a" />
-                    <circle cx="-18.8" cy="-15.0" r="1.9" fill="#0f172a" />
-                    <text x="30" y="4" fill="#0f172a" font-size="10" font-weight="700">Br</text>
-                  </g>
-
-                  <g transform="translate(410,233)">
-                    <circle r="6" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="11.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="17.5" fill="none" stroke="#0f172a" stroke-width="0.95" />
-                    <circle r="24" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                    <circle r="2.2" fill="#0f172a" />
-                    <!-- 2 shell 1 -->
-                    <circle cx="0" cy="-6" r="1.5" fill="#0f172a" />
-                    <circle cx="0" cy="6" r="1.5" fill="#0f172a" />
-                    <!-- 8 shell 2 -->
-                    <circle cx="0" cy="-11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="0" cy="11.5" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="8.1" r="1.6" fill="#0f172a" />
-                    <circle cx="-11.5" cy="0" r="1.6" fill="#0f172a" />
-                    <circle cx="-8.1" cy="-8.1" r="1.6" fill="#0f172a" />
-                    <!-- 18 shell 3 (r=17.5) -->
-                    <circle cx="0" cy="-17.5" r="1.55" fill="#0f172a" />
-                    <circle cx="6.0" cy="-16.4" r="1.55" fill="#0f172a" />
-                    <circle cx="11.3" cy="-13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="15.2" cy="-8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="17.2" cy="-3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="17.2" cy="3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="15.2" cy="8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="11.3" cy="13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="6.0" cy="16.4" r="1.55" fill="#0f172a" />
-                    <circle cx="0" cy="17.5" r="1.55" fill="#0f172a" />
-                    <circle cx="-6.0" cy="16.4" r="1.55" fill="#0f172a" />
-                    <circle cx="-11.3" cy="13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="-15.2" cy="8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="-17.2" cy="3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="-17.2" cy="-3.0" r="1.55" fill="#0f172a" />
-                    <circle cx="-15.2" cy="-8.8" r="1.55" fill="#0f172a" />
-                    <circle cx="-11.3" cy="-13.4" r="1.55" fill="#0f172a" />
-                    <circle cx="-6.0" cy="-16.4" r="1.55" fill="#0f172a" />
-                    <!-- 8 shell 4 (r=24) -->
-                    <circle cx="0" cy="-24" r="1.9" fill="#0f172a" />
-                    <circle cx="17.0" cy="-17.0" r="1.9" fill="#0f172a" />
-                    <circle cx="24" cy="0" r="1.9" fill="#0f172a" />
-                    <circle cx="17.0" cy="17.0" r="1.9" fill="#0f172a" />
-                    <circle cx="0" cy="24" r="1.9" fill="#0f172a" />
-                    <circle cx="-17.0" cy="17.0" r="1.9" fill="#0f172a" />
-                    <circle cx="-24" cy="0" r="1.9" fill="#0f172a" />
-                    <circle cx="-17.0" cy="-17.0" r="1.9" fill="#0f172a" />
-                    <text x="30" y="4" fill="#0f172a" font-size="10" font-weight="700">Kr</text>
-                  </g>
-
-                  <!-- Footer legend -->
-                  <text x="245" y="276" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600">
-                    Red box: Group 1 (1 outer e<tspan baseline-shift="super" font-size="72%">−</tspan>) · Blue box: Period 3 (3 electron shells)
-                  </text>
-                </svg>
-              </div>
-
-              <div style="display: flex; flex-direction: column; gap: 12px;">
-                <div class="slide-panel" data-reveal-step data-reveal-label="Groups = Valence Electrons — press → or ↓ to reveal">
-                  <span class="slide-panel-label">Vertical Columns · Groups</span>
-                  <h3 style="font-size: 1.08rem;">Groups = Valence Electrons</h3>
-                  <ul class="force-bullet-list">
-                    <li><strong>Same outer shell count:</strong> Main-group elements in the same column share the same number of outer-shell (<strong>valence</strong>) electrons (G1 = <span class="tabular-nums">1</span>, G2 = <span class="tabular-nums">2</span>, G17 = <span class="tabular-nums">7</span>).</li>
-                    <li><strong>Similar behaviour:</strong> Li (<span class="tabular-nums">2, 1</span>), Na (<span class="tabular-nums">2, 8, 1</span>), and K (<span class="tabular-nums">2, 8, 8, 1</span>) all share <span class="tabular-nums">1</span> outer electron.</li>
-                  </ul>
-                </div>
-
-                <div class="slide-panel" data-reveal-step data-reveal-label="Periods = Number of Electron Shells — press → or ↓ to reveal">
-                  <span class="slide-panel-label">Horizontal Rows · Periods</span>
-                  <h3 style="font-size: 1.08rem;">Periods = Number of Electron Shells</h3>
-                  <ul class="force-bullet-list">
-                    <li><strong>Shell counter:</strong> Moving down each row adds one brand-new electron shell (P1 = <span class="tabular-nums">1</span>, P2 = <span class="tabular-nums">2</span>, P3 = <span class="tabular-nums">3</span>, P4 = <span class="tabular-nums">4</span> shells).</li>
-                    <li><strong>Coordinate shortcut:</strong> Check <strong>Period</strong> for shell rings, then check <strong>Group</strong> for outer electrons.</li>
-                  </ul>
-                </div>
-              </div>
+                <rect x="512" y="8" width="240" height="139" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="632" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">256+ Nuclei (Large Sample)</text>
+                <rect x="540" y="54" width="184" height="36" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+                <rect x="540" y="54" width="91" height="36" rx="4" fill="#c93336"/>
+                <text x="585" y="76" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#ffffff">~128 (50%)</text>
+                <text x="678" y="76" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#334155">~128</text>
+                <text x="632" y="130" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#047857">Fraction averages near 50%</text>
+              </svg>
             </div>
+
+            <div class="book-prompt-banner"><p data-edit-id="question">Two identical carbon-14 nuclei sit side by side. Which will decay first? Now imagine trillions of nuclei in a wood sample—what <em>can</em> we predict?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Like two fair coins, we cannot tell which nucleus decays first. Across a large sample, random 50% chances average out so we can accurately predict the <strong>fraction remaining</strong> over a given time.</p></div>
           </div>
         </section>
 
-        <!-- Slide 03: Interactive Simulation — Group & Period Electron Shell Explorer -->
-        <section
-          class="slide activity-card"
-          data-slide-title="Sim: Group &amp; Period Shell Explorer"
-          data-activity="sim-slot"
-          data-activity-id="l5-sim-shells"
-          data-sim-src="./sims/l5-sim-shells.html"
-          data-sim-title="Group &amp; Period Electron Shell Explorer"
-          data-sim-height="520px"
-          aria-labelledby="l5-sim-shells-heading"
-        >
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 03 · Interactive Simulation</span>
+        <!-- Slide 03: Half-life & The No-Memory Rule -->
+        <section class="slide" data-slide-id="half-life-definition" data-slide-title="What is a half-life?">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Definition &amp; The Memoryless Rule</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">What is a half-life (T<sub>½</sub>)?</h2>
+            <div class="definition-callout">
+              <span class="definition-callout-label" data-edit-id="def-label">Key Definition</span>
+              <p data-edit-id="definition"><strong>Half-life (T<sub>½</sub>)</strong> is the time taken for <strong>half</strong> of the remaining radioactive parent nuclei in a sample to decay, on average—or for the sample’s activity to halve.</p>
+            </div>
+
+            <div class="l6hl-svg-frame">
+              <svg viewBox="0 0 760 138" role="img" aria-label="Comparing a brand-new unstable nucleus and a surviving unstable nucleus after 2 half-lives: both still have a 50 percent chance of decaying in the next half-life" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="10" width="355" height="118" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="187" y="33" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Fresh Parent Nucleus (0 half-lives old)</text>
+                <circle cx="80" cy="76" r="21" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>
+                <text x="80" y="81" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">C-14</text>
+                <path d="M114 76 H162" stroke="#475569" stroke-width="2" marker-end="url(#hlArrow)"/>
+                <text x="174" y="69" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Next T½ survival chance:</text>
+                <text x="174" y="92" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="700" fill="#c93336">50% decay · 50% stay</text>
+
+                <rect x="395" y="10" width="355" height="118" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="572" y="33" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Survivor Nucleus (2 half-lives old)</text>
+                <circle cx="465" cy="76" r="21" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>
+                <text x="465" y="81" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">C-14</text>
+                <path d="M499 76 H547" stroke="#475569" stroke-width="2" marker-end="url(#hlArrow)"/>
+                <text x="559" y="69" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Next T½ survival chance:</text>
+                <text x="559" y="92" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="700" fill="#c93336">Still 50% · No memory!</text>
+
+                <defs>
+                  <marker id="hlArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 8 5 L 0 9 z" fill="#475569"/>
+                  </marker>
+                </defs>
+              </svg>
+            </div>
+
+            <div class="book-prompt-banner"><p data-edit-id="question">A carbon-14 nucleus survives two full half-lives without decaying. Does its chance of decaying during the third half-life go up, go down, or stay the same?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">It <strong>stays exactly 50%</strong>. Nuclei do not age or wear out—every surviving parent starts each new half-life with the same 50% decay chance.</p></div>
           </div>
+        </section>
+
+        <!-- Slide 04: Interactive Simulator -->
+        <section class="slide activity-card" data-slide-id="half-life-3" data-slide-title="Simulate Sample Size, Isotopes &amp; Activity" data-activity="sim-slot" data-activity-id="l6-sim-halflife" data-sim-src="./sims/l4-sim-halflife.html" data-sim-title="Half-life, activity and random decay simulator" data-sim-height="540px">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 04 · Interactive Simulator</span></div>
           <div class="activity-header">
             <div>
-              <h2 class="activity-title slide-title-md" id="l5-sim-shells-heading">Group &amp; Period Electron Shell Explorer</h2>
-              <p class="activity-prompt">
-                Switch between <strong>Highlight Column (Group)</strong> and <strong>Highlight Row (Period)</strong> on the projector to show how Periodic Table coordinates determine occupied electron shells and valence electrons.
-              </p>
+              <h2 class="activity-title slide-title-md" data-edit-id="title">Compare Sample Sizes, Daughters &amp; Activity (Bq)</h2>
+              <p class="activity-prompt" data-edit-id="trial">Run <strong>8 nuclei</strong> vs. <strong>256 nuclei</strong> for 3 half-lives with <strong>Overlay Expected Curve</strong> on. Then switch to <strong>Parent + Daughter</strong> and test <strong>Phosphorus-32</strong> in <strong>Activity (Bq)</strong> mode.</p>
             </div>
           </div>
+          <div data-sim-mount></div>
+          <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show trial predictions and explanation"><p data-edit-id="answer">We expect <strong>4 of 8</strong> after 1 T<sub>½</sub>, and <strong>128 → 64 → 32</strong> from 256. Larger samples hug the expected curve more closely, <strong>Parent + Daughter</strong> always totals 256, and <strong>Activity (Bq)</strong> halves in lockstep with parent nuclei.</p></div>
+        </section>
 
-          <div class="book-prompt-banner">
-            <strong>Write in your exercise book first:</strong> Predict the number of electron shells and valence electrons for <strong>Magnesium (G2, P3)</strong> and <strong>Chlorine (G17, P3)</strong> before checking in the simulator.
+        <!-- Slide 05: Parent Falls, Daughter Rises (Table + Dual Conservation Curve) -->
+        <section class="slide" data-slide-id="half-life-table" data-slide-title="Parent Falls, Daughter Rises">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Conservation &amp; Smooth Curves</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">Parent nuclei fall while daughter nuclei rise</h2>
+            <div class="l6hl-grid-2">
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="table-label">Expected Counts (Total = 256 nuclei)</span>
+                <table class="student-table">
+                  <thead>
+                    <tr><th scope="col">Half-lives (n)</th><th scope="col">Parents</th><th scope="col">Daughters</th><th scope="col">Fraction left</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="tabular-nums">0</td><td class="tabular-nums">256</td><td class="tabular-nums">0</td><td class="tabular-nums">1 (100%)</td></tr>
+                    <tr><td class="tabular-nums">1</td><td class="tabular-nums">128</td><td class="tabular-nums">128</td><td class="tabular-nums">½ (50%)</td></tr>
+                    <tr><td class="tabular-nums">2</td><td class="tabular-nums">64</td><td class="tabular-nums">192</td><td class="tabular-nums">¼ (25%)</td></tr>
+                    <tr><td class="tabular-nums">3</td><td class="tabular-nums">32</td><td class="tabular-nums">224</td><td class="tabular-nums">⅛ (12.5%)</td></tr>
+                    <tr><td class="tabular-nums">4</td><td class="tabular-nums">16</td><td class="tabular-nums">240</td><td class="tabular-nums">1/16 (6.25%)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="curve-label">Mirror Curves: Parent + Daughter = 256</span>
+                <svg viewBox="0 0 380 210" role="img" aria-label="Graph showing parent nuclei decaying from 256 to 16 and daughter nuclei rising from 0 to 240 across 4 half-lives" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M48 168H355 M48 132H355 M48 96H355 M48 60H355 M48 24H355" stroke="#e2e8f0"/>
+                  <path d="M48 24V168H355" fill="none" stroke="#334155" stroke-width="1.8"/>
+                  <g font-family="IBM Plex Mono,monospace" font-size="10.5" fill="#475569" text-anchor="end">
+                    <text x="42" y="172">0</text><text x="42" y="136">64</text><text x="42" y="100">128</text><text x="42" y="64">192</text><text x="42" y="28">256</text>
+                  </g>
+                  <g font-family="IBM Plex Mono,monospace" font-size="10.5" fill="#475569" text-anchor="middle">
+                    <text x="48" y="184">0</text><text x="125" y="184">1</text><text x="202" y="184">2</text><text x="278" y="184">3</text><text x="355" y="184">4</text>
+                  </g>
+                  <text x="202" y="202" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" font-weight="600" fill="#334155">Elapsed Half-Lives (n)</text>
+                  <path d="M48,24 C86,60 105,82 125,96 C152,115 175,126 202,132 C235,142 256,147 278,150 C310,154 332,157 355,159" fill="none" stroke="#c93336" stroke-width="3"/>
+                  <path d="M48,168 C86,132 105,110 125,96 C152,77 175,66 202,60 C235,50 256,45 278,42 C310,38 332,35 355,33" fill="none" stroke="#0284c7" stroke-width="3"/>
+                  <circle cx="125" cy="96" r="4" fill="#0f172a"/>
+                  <text x="165" y="47" font-family="DM Sans,sans-serif" font-size="11" font-weight="700" fill="#0284c7">Daughter nuclei</text>
+                  <text x="220" y="124" font-family="DM Sans,sans-serif" font-size="11" font-weight="700" fill="#c93336">Parent nuclei</text>
+                </svg>
+              </div>
+            </div>
+            <div class="book-prompt-banner"><p data-edit-id="question">Why do atoms not vanish when they decay? And why is a real decay curve smooth rather than stepping down once every half-life?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Each decayed parent transforms into a <strong>daughter nucleus</strong>, so <strong>Parent + Daughter stays constant</strong> (256). Real samples contain billions of nuclei decaying continuously every second, creating a smooth exponential curve.</p></div>
           </div>
         </section>
 
-        <!-- Slide 04: Atomic Mass & Atomic Radius Trends (Clean Pedagogical Colour Discipline) -->
-        <section class="slide" data-slide-title="Atomic Mass &amp; Atomic Radius Trends" aria-labelledby="l5-size-mass-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 04 · Size &amp; Mass Patterns</span>
+        <!-- Slide 06: How to Read Half-Life on Any Graph -->
+        <section class="slide" data-slide-id="half-life-graph" data-slide-title="Find the half-life on a graph">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Graph-Reading Construction Lines</span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">How to read half-life from a decay curve</h2>
+            <svg viewBox="0 0 700 260" style="display:block;width:100%;max-height:36vh" role="img" aria-label="Expected parent nuclei remaining against elapsed days with dashed construction lines showing 256 to 128 takes 4 days and 128 to 64 takes 4 days" xmlns="http://www.w3.org/2000/svg">
+              <g font-family="IBM Plex Mono,monospace" font-size="14" fill="#334155">
+                <path d="M88 205H656" stroke="#cbd5e1"/><text x="76" y="210" text-anchor="end">0</text>
+                <path d="M88 160H656" stroke="#e2e8f0"/><text x="76" y="165" text-anchor="end">64</text>
+                <path d="M88 115H656" stroke="#e2e8f0"/><text x="76" y="120" text-anchor="end">128</text>
+                <path d="M88 70H656" stroke="#e2e8f0"/><text x="76" y="75" text-anchor="end">192</text>
+                <path d="M88 25H656" stroke="#e2e8f0"/><text x="76" y="30" text-anchor="end">256</text>
+                <path d="M88 25V205" stroke="#cbd5e1"/><text x="88" y="226" text-anchor="middle">0</text>
+                <path d="M230 25V205" stroke="#e2e8f0"/><text x="230" y="226" text-anchor="middle">4</text>
+                <path d="M372 25V205" stroke="#e2e8f0"/><text x="372" y="226" text-anchor="middle">8</text>
+                <path d="M514 25V205" stroke="#e2e8f0"/><text x="514" y="226" text-anchor="middle">12</text>
+                <path d="M656 25V205" stroke="#e2e8f0"/><text x="656" y="226" text-anchor="middle">16</text>
+                <path d="M88 25V205H656" fill="none" stroke="#334155" stroke-width="2"/>
+              </g>
+              <!-- Dashed construction lines -->
+              <path d="M88 115 H230 V205" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 4"/>
+              <path d="M88 160 H372 V205" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="5 4"/>
+              <path d="M96 196 H224" stroke="#0284c7" stroke-width="2.5"/>
+              <path d="M238 196 H366" stroke="#047857" stroke-width="2.5"/>
+              <text x="160" y="190" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0284c7">1st T½ = 4 d</text>
+              <text x="302" y="190" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#047857">2nd T½ = 4 d</text>
+
+              <polyline points="88.0,25.0 111.7,44.4 135.3,61.6 159.0,77.0 182.7,90.8 206.3,103.3 230.0,115.0 253.7,125.1 277.3,134.1 301.0,142.1 324.7,149.1 348.3,155.1 372.0,160.0 395.7,164.5 419.3,168.5 443.0,172.0 466.7,175.2 490.3,178.0 514.0,182.5 561.3,187.5 608.7,191.2 656.0,193.8" fill="none" stroke="#c93336" stroke-width="4"/>
+              <circle cx="88" cy="25" r="5" fill="#c93336"/><text x="98" y="21" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">256</text>
+              <circle cx="230" cy="115" r="5" fill="#c93336"/><text x="240" y="109" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">128</text>
+              <circle cx="372" cy="160" r="5" fill="#c93336"/><text x="382" y="154" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">64</text>
+              <circle cx="514" cy="182.5" r="5" fill="#c93336"/><text x="524" y="176" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">32</text>
+              <text x="372" y="250" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="14" font-weight="600" fill="#334155">Elapsed time (days)</text>
+              <text transform="translate(20 115) rotate(-90)" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="14" font-weight="600" fill="#334155">Parent nuclei remaining</text>
+            </svg>
+            <div class="book-prompt-banner"><p data-edit-id="question">Use the blue and green ruler lines: how long does it take to halve from 256 → 128, and from 128 → 64? How long until only 32 parents remain?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Both halvings take <strong>4 days</strong>, proving half-life stays constant at <strong>4 days</strong>. Reaching 32 parents (⅛ of 256) takes 3 half-lives = <strong>12 days</strong>.</p></div>
           </div>
+        </section>
+
+        <!-- Slide 07: Worked Examples + Exponential Formula -->
+        <section class="slide" data-slide-id="half-life-worked" data-slide-title="Worked Examples &amp; Formula">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Halving Chains &amp; Exponential Formula</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">Calculating remaining nuclei: halving chain &amp; formula</h2>
+
+            <div class="l6hl-formula-box">
+              <span class="l6hl-formula-math" data-edit-id="formula-main">n = t ÷ T<sub>½</sub> &nbsp;&nbsp;|&nbsp;&nbsp; N = N<sub>0</sub> × (½)<sup>n</sup> &nbsp;&nbsp;|&nbsp;&nbsp; A = A<sub>0</sub> × (½)<sup>n</sup></span>
+              <span data-edit-id="formula-note"><strong>N<sub>0</sub></strong> = start count · <strong>n</strong> = number of half-lives · works for counts, %, mass, or Bq</span>
+            </div>
+
+            <div class="l6hl-grid-2">
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="forward-label">1. Forward Example (Find N)</span>
+                <p data-edit-id="forward-q">A sample starts with <strong>N<sub>0</sub> = 96</strong> parent nuclei and has <strong>T<sub>½</sub> = 3 hours</strong>. How many parents remain after <strong>9 hours</strong>?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal forward worked solution">
+                  <p data-edit-id="forward-a"><strong>Step 1:</strong> n = 9 ÷ 3 = <strong>3 half-lives</strong>.<br><strong>Chain:</strong> 96 → 48 → 24 → <strong>12 parents</strong>.<br><strong>Formula:</strong> N = 96 × (½)<sup>3</sup> = 96 × ⅛ = <strong>12 parents</strong>.</p>
+                </div>
+              </div>
+
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="backward-label">2. Backward Example (Find t)</span>
+                <p data-edit-id="backward-q"><strong>25%</strong> of an isotope’s parent nuclei remain. Its half-life is <strong>6 hours</strong>. How much time has elapsed?</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal backward worked solution">
+                  <p data-edit-id="backward-a"><strong>Step 1:</strong> 100% → 50% → 25% = (½)<sup>2</sup>, so <strong>n = 2 half-lives</strong>.<br><strong>Step 2:</strong> t = n × T<sub>½</sub> = 2 × 6 h = <strong>12 hours</strong>.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 08: Wide-Scale Isotope Half-Life Comparison -->
+        <section class="slide" data-slide-id="half-life-scales" data-slide-title="Comparing Half-Lives Across Scales">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Wide-Scale Isotope Comparison</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">Half-lives span from fractions of a second to billions of years</h2>
+
+            <div class="l6hl-svg-frame">
+              <svg viewBox="0 0 760 190" role="img" aria-label="Logarithmic timeline of isotope half-lives from Technetium-99m at 6 hours to Uranium-238 at 4.47 billion years" xmlns="http://www.w3.org/2000/svg">
+                <line x1="50" y1="98" x2="710" y2="98" stroke="#334155" stroke-width="3"/>
+                <polygon points="710,92 724,98 710,104" fill="#334155"/>
+                <!-- 6 nodes along scale -->
+                <g font-family="DM Sans,sans-serif" text-anchor="middle">
+                  <circle cx="80" cy="98" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
+                  <text x="80" y="42" font-size="12" font-weight="700" fill="#0f172a">Tc-99m</text>
+                  <text x="80" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#0284c7">6 hours</text>
+                  <line x1="80" y1="64" x2="80" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="80" y="130" font-size="11" fill="#475569">Medical</text>
+                  <text x="80" y="145" font-size="11" fill="#475569">organ scan</text>
+
+                  <circle cx="200" cy="98" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
+                  <text x="200" y="42" font-size="12" font-weight="700" fill="#0f172a">P-32</text>
+                  <text x="200" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#0284c7">14 days</text>
+                  <line x1="200" y1="64" x2="200" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="200" y="130" font-size="11" fill="#475569">Lab &amp; plant</text>
+                  <text x="200" y="145" font-size="11" fill="#475569">bio tracer</text>
+
+                  <circle cx="320" cy="98" r="8" fill="#c93336" stroke="#ffffff" stroke-width="2"/>
+                  <text x="320" y="42" font-size="12" font-weight="700" fill="#0f172a">Cs-137</text>
+                  <text x="320" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#c93336">30 years</text>
+                  <line x1="320" y1="64" x2="320" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="320" y="130" font-size="11" fill="#475569">Fission waste</text>
+                  <text x="320" y="145" font-size="11" fill="#475569">(centuries)</text>
+
+                  <circle cx="445" cy="98" r="8" fill="#047857" stroke="#ffffff" stroke-width="2"/>
+                  <text x="445" y="42" font-size="12" font-weight="700" fill="#0f172a">C-14</text>
+                  <text x="445" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#047857">5,730 yr</text>
+                  <line x1="445" y1="64" x2="445" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="445" y="130" font-size="11" fill="#475569">Archaeology</text>
+                  <text x="445" y="145" font-size="11" fill="#475569">dating</text>
+
+                  <circle cx="570" cy="98" r="8" fill="#c93336" stroke="#ffffff" stroke-width="2"/>
+                  <text x="570" y="42" font-size="12" font-weight="700" fill="#0f172a">Pu-239</text>
+                  <text x="570" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#c93336">24,100 yr</text>
+                  <line x1="570" y1="64" x2="570" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="570" y="130" font-size="11" fill="#475569">Deep-geology</text>
+                  <text x="570" y="145" font-size="11" fill="#475569">nuclear waste</text>
+
+                  <circle cx="685" cy="98" r="8" fill="#047857" stroke="#ffffff" stroke-width="2"/>
+                  <text x="685" y="42" font-size="12" font-weight="700" fill="#0f172a">U-238</text>
+                  <text x="685" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#047857">4.47 Gyr</text>
+                  <line x1="685" y1="64" x2="685" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="685" y="130" font-size="11" fill="#475569">Earth &amp; rock</text>
+                  <text x="685" y="145" font-size="11" fill="#475569">dating</text>
+                </g>
+                <text x="380" y="176" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="600" fill="#64748b">Short half-life = high initial activity, decays quickly · Long half-life = low activity per gram, persists for ages</text>
+              </svg>
+            </div>
+
+            <div class="book-prompt-banner"><p data-edit-id="question">Equal masses of Tc-99m (6 hours) and U-238 (4.47 billion years) are placed on two detectors. Which has a far higher initial activity in Bq, and why?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer"><strong>Tc-99m</strong> has vastly higher initial activity. Because its half-life is only 6 hours, a much larger fraction of its nuclei decay every second—whereas U-238 decays so slowly that it stays weakly radioactive for billions of years.</p></div>
+          </div>
+        </section>
+
+        <!-- Slide 09: Application 1 — Carbon-14 Radiometric Dating -->
+        <section class="slide" data-slide-id="half-life-c14-dating" data-slide-title="Application: Carbon-14 Dating">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Radiometric Dating (Carbon-14)</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">Using half-life as a clock: Carbon-14 dating</h2>
+
+            <div class="l6hl-svg-frame">
+              <svg viewBox="0 0 760 155" role="img" aria-label="Carbon-14 dating timeline: living tree maintains 100 percent C-14, after death C-14 drops to 50 percent at 5730 years, 25 percent at 11460 years, and 12.5 percent at 17190 years" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="14" width="166" height="126" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+                <text x="93" y="38" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#047857">Living Organism</text>
+                <text x="93" y="64" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">Takes in CO2 with</text>
+                <text x="93" y="80" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">steady C-14 ratio</text>
+                <text x="93" y="114" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="700" fill="#047857">100% C-14</text>
+
+                <path d="M182 77 H204" stroke="#334155" stroke-width="2"/>
+                <rect x="208" y="14" width="170" height="126" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="293" y="38" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">1 Half-Life After Death</text>
+                <text x="293" y="64" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">Intake stops; C-14</text>
+                <text x="293" y="80" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">decays into N-14</text>
+                <text x="293" y="108" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="700" fill="#c93336">50% C-14 left</text>
+                <text x="293" y="128" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" fill="#475569">Age = 5,730 yr</text>
+
+                <path d="M384 77 H406" stroke="#334155" stroke-width="2"/>
+                <rect x="410" y="14" width="165" height="126" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="492" y="38" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">2 Half-Lives</text>
+                <text x="492" y="68" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">Quarter of original</text>
+                <text x="492" y="84" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">C-14 remaining</text>
+                <text x="492" y="108" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="700" fill="#c93336">25% C-14 left</text>
+                <text x="492" y="128" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" fill="#475569">Age = 11,460 yr</text>
+
+                <path d="M581 77 H603" stroke="#334155" stroke-width="2"/>
+                <rect x="607" y="14" width="143" height="126" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="678" y="38" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">3 Half-Lives</text>
+                <text x="678" y="68" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">One-eighth of</text>
+                <text x="678" y="84" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">C-14 remaining</text>
+                <text x="678" y="108" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" font-weight="700" fill="#c93336">12.5% left</text>
+                <text x="678" y="128" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" fill="#475569">Age = 17,190 yr</text>
+              </svg>
+            </div>
+
+            <div class="book-prompt-banner"><p data-edit-id="question">(1) An ancient wooden spear has <strong>12.5%</strong> of its original <span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> left. How old is it? (2) Why can’t Carbon-14 date a 66-million-year-old dinosaur rock?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer"><strong>(1)</strong> 100% → 50% → 25% → 12.5% = 3 half-lives = 3 × 5,730 = <strong>17,190 years</strong>. <strong>(2)</strong> Beyond ~50,000 years (about 9–10 half-lives), almost no measurable C-14 remains—and rocks contain no organic carbon, so geologists use <strong>Uranium-238 (T<sub>½</sub> = 4.47 billion yr)</strong> instead.</p></div>
+          </div>
+        </section>
+
+        <!-- Slide 10: Application 2 — Medical Tracers vs. Nuclear Waste -->
+        <section class="slide" data-slide-id="half-life-medicine-waste" data-slide-title="Medical Tracers vs. Nuclear Waste">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Choosing &amp; Containing Isotopes</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">Why half-life dictates medical safety and waste storage</h2>
+
+            <div class="l6hl-grid-2">
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="med-label">Medical Tracer · Technetium-99m (T<sub>½</sub> = 6 hours)</span>
+                <p data-edit-id="med-copy">Injected into patients for bone and organ imaging. Emits low-ionising <strong>gamma (γ) rays</strong> that escape the body to reach a hospital camera.</p>
+                <ul class="force-bullet-list">
+                  <li data-edit-id="med-b1"><strong>Long enough</strong> to prepare the dose and complete the scan.</li>
+                  <li data-edit-id="med-b2"><strong>Short enough</strong> that after 2 days (8 half-lives), less than <strong>0.4%</strong> remains (<span class="tabular-nums">(½)<sup>8</sup> = 1/256</span>).</li>
+                </ul>
+              </div>
+
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="waste-label">Reactor Fission Waste (Lesson 5 Link)</span>
+                <p data-edit-id="waste-copy">Splitting <span class="nuclide"><span class="nuclide-az"><span>235</span><span>92</span></span><span class="nuclide-sym">U</span></span> creates radioactive daughters like <strong>Caesium-137 (T<sub>½</sub> = 30 yr)</strong> and <strong>Plutonium-239 (T<sub>½</sub> = 24,100 yr)</strong>.</p>
+                <ul class="force-bullet-list">
+                  <li data-edit-id="waste-b1">Even after <strong>300 years</strong> (10 half-lives of Cs-137), ~0.1% remains and Pu-239 has barely dropped.</li>
+                  <li data-edit-id="waste-b2">Requires shielded, geologically stable storage for thousands of years.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="book-prompt-banner"><p data-edit-id="question">Why would an isotope with a 10-second half-life or a 1,000-year half-life be unsuitable as an injected hospital scan tracer?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">At <strong>10 seconds</strong>, it decays before reaching the scanner. At <strong>1,000 years</strong>, it stays radioactive inside the patient for life, giving an unacceptably large absorbed dose.</p></div>
+          </div>
+        </section>
+
+        <!-- Slide 11: Phosphorus-32 Activity (Bq) vs. Particle Energy vs. Dose (Gy) -->
+        <section class="slide" data-slide-id="half-life-activity" data-slide-title="Activity (Bq) vs. Particle Energy &amp; Dose">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Phosphorus-32: Activity vs. Dose</span></div>
+          <div class="slide-centered-body" style="gap: 12px;">
+            <h2 class="slide-title-md" data-edit-id="title">Why activity (Bq) falls while particle energy stays the same</h2>
+
+            <div class="l6hl-svg-frame">
+              <svg viewBox="0 0 760 135" role="img" aria-label="Phosphorus-32 sample at day 0 with 800 Bq emitting many beta-minus particles compared with day 28 at 200 Bq emitting one-quarter as many beta-minus particles of the same energy" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="10" width="340" height="115" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="180" y="32" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Day 0 · 100% P-32 Parents</text>
+                <circle cx="80" cy="76" r="26" fill="#fef2f2" stroke="#c93336" stroke-width="2"/>
+                <text x="80" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="#c93336">800 Bq</text>
+                <path d="M114 62 H175 M114 72 H175 M114 82 H175 M114 92 H175" stroke="#c93336" stroke-width="2"/>
+                <text x="188" y="72" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">800 decays/sec</text>
+                <text x="188" y="90" font-family="DM Sans,sans-serif" font-size="11" fill="#475569">Many β<tspan baseline-shift="super" font-size="72%">−</tspan> emitted/sec</text>
+
+                <path d="M358 68 H398" stroke="#334155" stroke-width="2.5"/>
+                <text x="378" y="56" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#334155">28 d (2 T½)</text>
+
+                <rect x="406" y="10" width="344" height="115" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="578" y="32" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Day 28 · 25% P-32 + 75% S-32</text>
+                <circle cx="476" cy="76" r="26" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+                <text x="476" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="#334155">200 Bq</text>
+                <path d="M510 76 H571" stroke="#c93336" stroke-width="2"/>
+                <text x="584" y="72" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">200 decays/sec</text>
+                <text x="584" y="90" font-family="DM Sans,sans-serif" font-size="11" fill="#475569">Same energy per β<tspan baseline-shift="super" font-size="72%">−</tspan>!</text>
+              </svg>
+            </div>
+
+            <div class="book-prompt-banner"><p data-edit-id="question">Phosphorus-32 (<span class="nuclide"><span class="nuclide-az"><span>32</span><span>15</span></span><span class="nuclide-sym">P</span></span>, T<sub>½</sub> = 14 days, β<sup>−</sup>) starts at <strong>800 Bq</strong>. (1) Find its activity and daughter nucleus after 28 days. (2) Does each beta particle lose energy, and can 200 Bq alone give absorbed dose in grays (Gy)?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal phosphorus-32 equation and activity answers">
+              <p data-edit-id="rate"><strong>(1)</strong> 28 ÷ 14 = 2 half-lives: 800 → 400 → <strong>200 Bq</strong>. Daughter: <span class="nuclide"><span class="nuclide-az"><span>32</span><span>16</span></span><span class="nuclide-sym">S</span></span> (Sulfur-32).</p>
+            </div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal beta energy and absorbed dose distinction">
+              <p data-edit-id="dose"><strong>(2)</strong> Fewer parents remain so decays per second drop, but each decay releases the <strong>same β<sup>−</sup> energy range</strong>. Absorbed dose (Gy) requires <strong>energy absorbed per kilogram of tissue</strong>, not Bq alone.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 12: Cropped-Start Graph Challenge -->
+        <section class="slide" data-slide-id="half-life-cropped-graph" data-slide-title="Read a graph with the start missing">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 12 · Graph Challenge Without t = 0</span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Read a graph when the start (t = 0) is missing</h2>
+            <svg viewBox="0 0 690 265" style="display:block;width:100%;max-height:34vh" role="img" aria-label="Activity in becquerels against elapsed time starting at 4 hours and 60 Bq, halving to 30 Bq at 9 hours and 15 Bq at 14 hours" xmlns="http://www.w3.org/2000/svg">
+              <g font-family="IBM Plex Mono,monospace" font-size="14" fill="#334155">
+                <path d="M89 205H659" stroke="#cbd5e1"/><text x="77" y="210" text-anchor="end">0</text>
+                <path d="M89 160H659" stroke="#e2e8f0"/><text x="77" y="165" text-anchor="end">15</text>
+                <path d="M89 115H659" stroke="#e2e8f0"/><text x="77" y="120" text-anchor="end">30</text>
+                <path d="M89 70H659" stroke="#e2e8f0"/><text x="77" y="75" text-anchor="end">45</text>
+                <path d="M89 25H659" stroke="#e2e8f0"/><text x="77" y="30" text-anchor="end">60</text>
+                <path d="M89 25V205" stroke="#cbd5e1"/><text x="89" y="226" text-anchor="middle">4</text>
+                <path d="M279 25V205" stroke="#e2e8f0"/><text x="279" y="226" text-anchor="middle">9</text>
+                <path d="M469 25V205" stroke="#e2e8f0"/><text x="469" y="226" text-anchor="middle">14</text>
+                <path d="M659 25V205" stroke="#e2e8f0"/><text x="659" y="226" text-anchor="middle">19</text>
+                <path d="M89 25V205H659" fill="none" stroke="#334155" stroke-width="2"/>
+                <polyline points="89.0,25.0 136.5,58.5 184.0,84.2 231.5,103.6 279.0,115.0 326.5,128.4 374.0,139.7 421.5,150.2 469.0,160.0 516.5,167.2 564.0,173.3 611.5,178.4 659.0,182.5" fill="none" stroke="#c93336" stroke-width="4"/>
+                <circle cx="89.0" cy="25.0" r="5" fill="#c93336"/><text x="100" y="20" font-weight="700">60</text>
+                <circle cx="279.0" cy="115.0" r="5" fill="#c93336"/><text x="290" y="109" font-weight="700">30</text>
+                <circle cx="469.0" cy="160.0" r="5" fill="#c93336"/><text x="480" y="154" font-weight="700">15</text>
+                <text x="374" y="253" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600">Elapsed time (hours)</text>
+                <text transform="translate(20 115) rotate(-90)" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600">Activity (Bq)</text>
+              </g>
+            </svg>
+            <div class="book-prompt-banner"><p data-edit-id="question">Measurements began 4 hours after the experiment started. Find the half-life using two points on the graph, then predict the activity at <strong>19 hours</strong>.</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Activity halves from <strong>60 Bq (4 h) → 30 Bq (9 h)</strong> and again <strong>30 Bq (9 h) → 15 Bq (14 h)</strong>, so <strong>T<sub>½</sub> = 5 hours</strong>. After 5 more hours (at 19 h), activity halves to <strong>7.5 Bq</strong>.</p></div>
+          </div>
+        </section>
+
+        <!-- Slide 13: Diagnostic Misconception Check -->
+        <section class="slide" data-slide-id="half-life-misconceptions" data-slide-title="Spot the Misconception">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 13 · Diagnostic Misconception Check</span></div>
           <div class="slide-centered-body" style="gap: 14px;">
-            <h2 class="slide-title-md" id="l5-size-mass-heading">Atomic Mass &amp; Atomic Radius Trends</h2>
-            <p class="slide-concept-intro">
-              Compare what happens inside the nucleus (<strong>protons + neutrons → mass</strong>) against what happens to the electron cloud (<strong>nuclear pull vs. new shells → radius</strong>).
-            </p>
-
-            <div class="slide-two-col">
-              <div class="slide-panel" style="background: #ffffff; justify-content: center; padding: 14px 16px; gap: 8px;">
-                <span class="slide-panel-label">Visual Comparison · Atomic Radius &amp; Mass Scale</span>
-                <svg viewBox="0 0 470 302" style="width: 100%; height: auto; display: block;" role="img" aria-label="Atomic radius and mass comparison showing radius shrinking across Period 3 from Sodium to Chlorine as nuclear charge increases from 11+ to 17+, and growing down Group 1 from Lithium to Potassium as new shells are added">
-                  <rect x="0" y="0" width="470" height="302" rx="8" fill="#f8fafc" />
-
-                  <!-- Top Panel: Across Period 3 -->
-                  <rect x="12" y="10" width="446" height="136" rx="8" fill="#ffffff" stroke="#e2e8f0" />
-                  <text x="24" y="29" fill="#0f172a" font-size="10.5" font-weight="700">Across Period 3 (All have 3 shells → more protons pull tighter)</text>
-                  <path d="M115 41 L355 41" stroke="#c93336" stroke-width="1.8" />
-                  <polygon points="353,37 362,41 353,45" fill="#c93336" />
-                  <text x="238" y="38" text-anchor="middle" fill="#c93336" font-size="9.5" font-weight="700">Radius shrinks (→) · Mass rises (→)</text>
-
-                  <!-- Na (3 shells, 190 pm, 23.0 u) -->
-                  <g transform="translate(68,90)">
-                    <circle r="32" fill="#f8fafc" stroke="#0f172a" stroke-width="1.4" />
-                    <circle r="22" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="13" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="8.5" fill="#c93336" />
-                    <text y="3" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700">11+</text>
-                    <text y="45" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">Na · 190 pm · 23.0 u</text>
-                  </g>
-
-                  <!-- Mg (3 shells, 145 pm, 24.3 u) -->
-                  <g transform="translate(182,90)">
-                    <circle r="25" fill="#f8fafc" stroke="#0f172a" stroke-width="1.4" />
-                    <circle r="17.5" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="11" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="8.5" fill="#c93336" />
-                    <text y="3" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700">12+</text>
-                    <text y="45" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">Mg · 145 pm · 24.3 u</text>
-                  </g>
-
-                  <!-- Si (3 shells, 111 pm, 28.1 u) -->
-                  <g transform="translate(296,90)">
-                    <circle r="19.5" fill="#f8fafc" stroke="#0f172a" stroke-width="1.4" />
-                    <circle r="14" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="10" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="8.5" fill="#c93336" />
-                    <text y="3" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700">14+</text>
-                    <text y="45" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">Si · 111 pm · 28.1 u</text>
-                  </g>
-
-                  <!-- Cl (3 shells, 79 pm, 35.5 u) -->
-                  <g transform="translate(404,90)">
-                    <circle r="14.5" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" />
-                    <circle r="11" fill="none" stroke="#94a3b8" stroke-width="0.8" />
-                    <circle r="8.2" fill="#c93336" />
-                    <text y="2.8" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="700">17+</text>
-                    <text y="45" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">Cl · 79 pm · 35.5 u</text>
-                  </g>
-
-                  <!-- Bottom Panel: Down Group 1 -->
-                  <rect x="12" y="156" width="446" height="136" rx="8" fill="#ffffff" stroke="#e2e8f0" />
-                  <text x="24" y="175" fill="#0f172a" font-size="10.5" font-weight="700">Down Group 1 (Each row adds a brand-new shell farther out)</text>
-                  <path d="M115 187 L355 187" stroke="#c93336" stroke-width="1.8" />
-                  <polygon points="353,183 362,187 353,191" fill="#c93336" />
-                  <text x="238" y="184" text-anchor="middle" fill="#c93336" font-size="9.5" font-weight="700">Radius grows (↓ Group) · Mass rises (↓ Group)</text>
-
-                  <!-- Li (2 shells, 167 pm, 6.9 u) -->
-                  <g transform="translate(92,235)">
-                    <circle r="24" fill="#f8fafc" stroke="#0f172a" stroke-width="1.4" />
-                    <circle r="14" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="8.5" fill="#c93336" />
-                    <text y="3" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700">3+</text>
-                    <text y="47" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">Li (2 shells) · 167 pm · 6.9 u</text>
-                  </g>
-
-                  <!-- Na (3 shells, 190 pm, 23.0 u) -->
-                  <g transform="translate(235,235)">
-                    <circle r="29" fill="#f8fafc" stroke="#0f172a" stroke-width="1.4" />
-                    <circle r="20" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="12" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="8.5" fill="#c93336" />
-                    <text y="3" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700">11+</text>
-                    <text y="47" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">Na (3 shells) · 190 pm · 23.0 u</text>
-                  </g>
-
-                  <!-- K (4 shells, 243 pm, 39.1 u) -->
-                  <g transform="translate(382,235)">
-                    <circle r="36" fill="#f8fafc" stroke="#0f172a" stroke-width="1.4" />
-                    <circle r="27" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="19" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="12" fill="none" stroke="#94a3b8" stroke-width="0.9" />
-                    <circle r="8.5" fill="#c93336" />
-                    <text y="3" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="700">19+</text>
-                    <text y="47" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700">K (4 shells) · 243 pm · 39.1 u</text>
-                  </g>
-                </svg>
+            <h2 class="slide-title-md" data-edit-id="title">Two classic half-life mistakes — diagnose both</h2>
+            <div class="l6hl-grid-2">
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="claim-1-label">Student Claim A</span>
+                <p data-edit-id="claim-1">“This nucleus has already survived two half-lives without decaying, so it is overdue and almost certain to decay in the third half-life.”</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal diagnosis for Claim A">
+                  <p data-edit-id="fix-1"><strong>Incorrect.</strong> Decay is memoryless. A surviving parent nucleus still has an exact <strong>50% chance</strong> of decaying during the next half-life—it never becomes overdue.</p>
+                </div>
               </div>
 
-              <div style="display: flex; flex-direction: column; gap: 12px;">
-                <div class="slide-panel" data-reveal-step data-reveal-label="Trend 01: Atomic Mass — press → or ↓ to reveal">
-                  <span class="slide-panel-label">Trend 01 · Atomic Mass (u)</span>
-                  <h3 style="font-size: 1.08rem;">Increases Across &amp; Down</h3>
-                  <ul class="force-bullet-list">
-                    <li><strong>Across &amp; down:</strong> Adding protons and neutrons makes nuclei steadily heavier (aside from rare neutron-isotope swaps like Ar <span class="tabular-nums">39.95</span> vs. K <span class="tabular-nums">39.10</span>).</li>
-                  </ul>
-                </div>
-
-                <div class="slide-panel" data-reveal-step data-reveal-label="Trend 02: Atomic Radius — press → or ↓ to reveal">
-                  <span class="slide-panel-label">Trend 02 · Atomic Radius (pm)</span>
-                  <h3 style="font-size: 1.08rem;">Shrinks Across (→) · Grows Down (↓)</h3>
-                  <ul class="force-bullet-list">
-                    <li><strong>Across a Period (→):</strong> Same shell count, more protons (<span class="tabular-nums">+Z</span>) → stronger inward electrostatic pull shrinks the atom (e.g., Na <span class="tabular-nums">190 pm</span> → Cl <span class="tabular-nums">79 pm</span>).</li>
-                    <li><strong>Down a Group (↓):</strong> Each row adds a new outer shell farther out, plus inner-shell shielding → atom expands (Li <span class="tabular-nums">167 pm</span> → K <span class="tabular-nums">243 pm</span>).</li>
-                  </ul>
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="claim-2-label">Student Claim B</span>
+                <p data-edit-id="claim-2">“After 2 half-lives, 100% of the sample has only 0% left—because two halves make one whole.”</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal diagnosis for Claim B">
+                  <p data-edit-id="fix-2"><strong>Incorrect.</strong> Each half-life halves the <em>remaining</em> parents, not the original amount: <strong>100% → 50% → 25%</strong> (¼ remains, never zero after 2 half-lives).</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Slide 05: Modelled Comparison — Lithium vs. Sodium (Down Group 1) -->
-        <section class="slide" data-slide-title="Modelled Comparison: Lithium vs. Sodium" aria-labelledby="l5-group1-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 05 · Modelled Group 1 Comparison</span>
-          </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" id="l5-group1-heading">Modelled Comparison: Why Sodium Loses Its Outer Electron More Easily Than Lithium</h2>
-            <p class="slide-concept-intro">
-              Atoms do not &ldquo;want&rdquo; shells—<strong>inward electrostatic attraction</strong> from protons acts against <strong>shell distance</strong> and <strong>inner-electron shielding</strong>. Notice Shell 3 can hold up to <span class="tabular-nums">18</span> electrons (not full at <span class="tabular-nums">8</span>), though an outer octet of <span class="tabular-nums">8</span> is stable.
-            </p>
-
-            <!-- Top Row: Pure Atom-Specific Diagrams Only (Inward pull arrows only, Red +Z nucleus) -->
-            <div class="alkali-compare-grid">
-              <div class="alkali-card">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <strong style="font-size: 1.05rem;">Lithium (Li · Z = 3 · Period 2)</strong>
-                  <span class="tabular-nums" style="font-size: 0.85rem; color: var(--text-heading); font-weight: 700;">Shells: 2, 1</span>
-                </div>
-                <div class="alkali-svg-wrap">
-                  <svg viewBox="0 0 240 168" width="220" height="154" aria-label="Lithium atom showing 2 shells, 3 electrons, and strong inward electrostatic pull on its 2nd-shell valence electron">
-                    <circle cx="108" cy="78" r="13.5" fill="#c93336" />
-                    <text x="108" y="82" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">3+</text>
-                    <circle cx="108" cy="78" r="28" fill="none" stroke="#0f172a" stroke-width="1.3" />
-                    <circle cx="108" cy="78" r="48" fill="none" stroke="#0f172a" stroke-width="1.5" />
-                    <!-- Shell 1: 2 electrons -->
-                    <circle cx="108" cy="50" r="4" fill="#0f172a" />
-                    <circle cx="108" cy="106" r="4" fill="#0f172a" />
-                    <!-- Shell 2: 1 valence electron -->
-                    <circle cx="156" cy="78" r="4.8" fill="#0f172a" />
-                    <!-- Strong inward electrostatic pull arrow -->
-                    <path d="M150 78 L126 78" stroke="#0284c7" stroke-width="2.5" />
-                    <polygon points="129,74 122,78 129,82" fill="#0284c7" />
-                    <text x="120" y="158" text-anchor="middle" fill="#0369a1" font-size="10" font-weight="700">2 shells · 2 inner e<tspan baseline-shift="super" font-size="72%">−</tspan> · Stronger inward pull</text>
-                  </svg>
-                </div>
-              </div>
-
-              <div class="alkali-card">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <strong style="font-size: 1.05rem;">Sodium (Na · Z = 11 · Period 3)</strong>
-                  <span class="tabular-nums" style="font-size: 0.85rem; color: var(--text-heading); font-weight: 700;">Shells: 2, 8, 1</span>
-                </div>
-                <div class="alkali-svg-wrap">
-                  <svg viewBox="0 0 240 168" width="220" height="154" aria-label="Sodium atom showing 3 shells, 11 electrons, and weaker inward electrostatic pull on its farther 3rd-shell valence electron">
-                    <circle cx="108" cy="78" r="13.5" fill="#c93336" />
-                    <text x="108" y="82" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">11+</text>
-                    <circle cx="108" cy="78" r="24" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                    <circle cx="108" cy="78" r="42" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                    <circle cx="108" cy="78" r="62" fill="none" stroke="#0f172a" stroke-width="1.5" />
-                    <!-- Shell 1: 2 electrons -->
-                    <circle cx="108" cy="54" r="3.5" fill="#0f172a" />
-                    <circle cx="108" cy="102" r="3.5" fill="#0f172a" />
-                    <!-- Shell 2: 8 electrons -->
-                    <circle cx="150" cy="78" r="3.7" fill="#0f172a" />
-                    <circle cx="137.7" cy="107.7" r="3.7" fill="#0f172a" />
-                    <circle cx="108" cy="120" r="3.7" fill="#0f172a" />
-                    <circle cx="78.3" cy="107.7" r="3.7" fill="#0f172a" />
-                    <circle cx="66" cy="78" r="3.7" fill="#0f172a" />
-                    <circle cx="78.3" cy="48.3" r="3.7" fill="#0f172a" />
-                    <circle cx="108" cy="36" r="3.7" fill="#0f172a" />
-                    <circle cx="137.7" cy="48.3" r="3.7" fill="#0f172a" />
-                    <!-- Shell 3: 1 valence electron -->
-                    <circle cx="170" cy="78" r="4.8" fill="#0f172a" />
-                    <!-- Weaker dashed inward pull arrow -->
-                    <path d="M164 78 L154 78" stroke="#64748b" stroke-width="1.8" stroke-dasharray="2.5 2" />
-                    <polygon points="156,75 151,78 156,81" fill="#64748b" />
-                    <text x="120" y="158" text-anchor="middle" fill="#c93336" font-size="10" font-weight="700">3 shells · 10 inner e<tspan baseline-shift="super" font-size="72%">−</tspan> shield 11+ core · Weaker pull</text>
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            <div class="shell-rule-grid">
-              <div class="reveal-answer-box" data-reveal-step data-reveal-label="Modelled Point 1: Why Group 1 atoms form +1 ions — press → or ↓ to reveal">
-                <span class="reveal-answer-heading">Modelled Point 1 · Removing 1 Outer Electron</span>
-                <p>
-                  Losing the single weakly held outer electron leaves Li with <span class="tabular-nums">2</span> electrons in Shell 1 and Na with a stable outer octet of <span class="tabular-nums">8</span> in Shell 2, forming <strong><span class="tabular-nums">+1</span> ions</strong> (Li<sup>+</sup>, Na<sup>+</sup>). Removing a second electron would break into a much closer, tightly held inner shell.
-                </p>
-              </div>
-
-              <div class="reveal-answer-box" data-reveal-step data-reveal-label="Modelled Point 2: Why Na loses its outer electron more easily than Li — press → or ↓ to reveal">
-                <span class="reveal-answer-heading">Modelled Point 2 · Distance &amp; Shielding Beat +11 vs. +3</span>
-                <p>
-                  Sodium’s outer electron sits in <strong>Shell 3</strong> rather than Shell 2, and <span class="tabular-nums">10</span> inner electrons shield the <span class="tabular-nums">11+</span> nucleus (compared with only <span class="tabular-nums">2</span> inner electrons in Li). That extra distance and shielding mean weaker inward electrostatic attraction—so Na loses its outer electron more easily than Li.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Slide 06: Your Turn on Paper — Potassium vs. Lithium (Down Group 1) -->
-        <section class="slide" data-slide-title="Compare Potassium vs. Lithium (Group 1)" aria-labelledby="l5-k-li-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 06 · Group 1 Explanation Task</span>
-          </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" id="l5-k-li-heading">Now You Explain: Potassium (K) vs. Lithium (Li)</h2>
-            <div class="book-prompt-banner">
-              <strong>Write in your exercise book:</strong> Compare <strong>Potassium (K, Z = 19 · 2, 8, 8, 1)</strong> and <strong>Lithium (Li, Z = 3 · 2, 1)</strong>. Which atom loses its outer electron more easily? Explain why using <strong>occupied shells</strong>, <strong>distance</strong>, <strong>inner-electron shielding</strong>, and <strong>inward electrostatic pull</strong>.
-            </div>
-
-            <div class="reveal-diagram-card" style="gap: 12px;">
-              <div class="alkali-compare-grid">
-                <div class="alkali-card">
-                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <strong style="font-size: 1.02rem;">Lithium (Li · Z = 3 · Period 2)</strong>
-                    <span class="tabular-nums" style="font-size: 0.85rem; color: var(--text-heading); font-weight: 700;">Shells: 2, 1</span>
-                  </div>
-                  <div class="alkali-svg-wrap">
-                    <svg viewBox="0 0 240 168" width="220" height="154" aria-label="Lithium atom with 2 shells and 2 inner electrons">
-                      <circle cx="110" cy="78" r="13.5" fill="#c93336" />
-                      <text x="110" y="82" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">3+</text>
-                      <circle cx="110" cy="78" r="28" fill="none" stroke="#0f172a" stroke-width="1.3" />
-                      <circle cx="110" cy="78" r="48" fill="none" stroke="#0f172a" stroke-width="1.5" />
-                      <circle cx="110" cy="50" r="3.8" fill="#0f172a" />
-                      <circle cx="110" cy="106" r="3.8" fill="#0f172a" />
-                      <circle cx="158" cy="78" r="4.8" fill="#0f172a" />
-                      <g class="diagram-highlight">
-                        <path d="M151 78 L128 78" stroke="#0284c7" stroke-width="2.4" />
-                        <polygon points="131,74 124,78 131,82" fill="#0284c7" />
-                        <text x="120" y="158" text-anchor="middle" fill="#0369a1" font-size="10" font-weight="700">2 shells · Close to 3+ core · Stronger pull</text>
-                      </g>
-                    </svg>
-                  </div>
-                </div>
-
-                <div class="alkali-card">
-                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <strong style="font-size: 1.02rem;">Potassium (K · Z = 19 · Period 4)</strong>
-                    <span class="tabular-nums" style="font-size: 0.85rem; color: var(--text-heading); font-weight: 700;">Shells: 2, 8, 8, 1</span>
-                  </div>
-                  <div class="alkali-svg-wrap">
-                    <svg viewBox="0 0 240 168" width="220" height="154" aria-label="Potassium atom showing 4 shells and 19 electrons, with 18 inner electrons shielding the 4th-shell valence electron">
-                      <circle cx="110" cy="78" r="12.5" fill="#c93336" />
-                      <text x="110" y="81.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">19+</text>
-                      <circle cx="110" cy="78" r="20" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                      <circle cx="110" cy="78" r="34" fill="none" stroke="#0f172a" stroke-width="1.1" />
-                      <circle cx="110" cy="78" r="48" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                      <circle cx="110" cy="78" r="64" fill="none" stroke="#0f172a" stroke-width="1.5" />
-                      <!-- Shell 1: 2 -->
-                      <circle cx="110" cy="58" r="2.8" fill="#0f172a" />
-                      <circle cx="110" cy="98" r="2.8" fill="#0f172a" />
-                      <!-- Shell 2: 8 -->
-                      <circle cx="144" cy="78" r="2.8" fill="#0f172a" />
-                      <circle cx="134" cy="102" r="2.8" fill="#0f172a" />
-                      <circle cx="110" cy="112" r="2.8" fill="#0f172a" />
-                      <circle cx="86" cy="102" r="2.8" fill="#0f172a" />
-                      <circle cx="76" cy="78" r="2.8" fill="#0f172a" />
-                      <circle cx="86" cy="54" r="2.8" fill="#0f172a" />
-                      <circle cx="110" cy="44" r="2.8" fill="#0f172a" />
-                      <circle cx="134" cy="54" r="2.8" fill="#0f172a" />
-                      <!-- Shell 3: 8 -->
-                      <circle cx="158" cy="78" r="3.1" fill="#0f172a" />
-                      <circle cx="143.9" cy="111.9" r="3.1" fill="#0f172a" />
-                      <circle cx="110" cy="126" r="3.1" fill="#0f172a" />
-                      <circle cx="76.1" cy="111.9" r="3.1" fill="#0f172a" />
-                      <circle cx="62" cy="78" r="3.1" fill="#0f172a" />
-                      <circle cx="76.1" cy="44.1" r="3.1" fill="#0f172a" />
-                      <circle cx="110" cy="30" r="3.1" fill="#0f172a" />
-                      <circle cx="143.9" cy="44.1" r="3.1" fill="#0f172a" />
-                      <!-- Shell 4: 1 valence electron -->
-                      <circle cx="174" cy="78" r="4.8" fill="#0f172a" />
-                      <g class="diagram-highlight">
-                        <path d="M168 78 L161 78" stroke="#64748b" stroke-width="1.8" stroke-dasharray="2.5 2" />
-                        <polygon points="163,75 158,78 163,81" fill="#64748b" />
-                        <text x="120" y="158" text-anchor="middle" fill="#c93336" font-size="10" font-weight="700">4 shells · 18 inner e<tspan baseline-shift="super" font-size="72%">−</tspan> shield 19+ core · Much weaker pull</text>
-                      </g>
-                    </svg>
-                  </div>
-                </div>
-              </div>
-
-              <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Answer: Potassium vs. Lithium — press → or ↓ to reveal">
-                <span class="reveal-answer-heading">Model Answer · Potassium vs. Lithium</span>
-                <p>
-                  <strong>Potassium (K)</strong> loses its outer electron much more easily than <strong>Lithium (Li)</strong>. Potassium’s <span class="tabular-nums">1</span> valence electron sits in <strong>Shell 4</strong> (much farther from the nucleus than Li’s Shell 2) and is shielded by <strong><span class="tabular-nums">18</span> inner electrons</strong> rather than <span class="tabular-nums">2</span>. Even though K has <span class="tabular-nums">19</span> protons, distance and shielding make the inward electrostatic pull on its outer electron much weaker—leaving a stable outer octet of <span class="tabular-nums">8</span> in Shell 3 (Shell 3 can hold up to <span class="tabular-nums">18</span> total, though <span class="tabular-nums">8</span> is stable before Shell 4 fills).
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Slide 07: Nuclear Pull & Group 17 (Fluorine vs. Chlorine) -->
-        <section class="slide" data-slide-title="Nuclear Pull: Group 17 (F vs. Cl)" aria-labelledby="l5-group17-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 07 · Group 17 · Free Electron vs. Bonded Pull</span>
-          </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" id="l5-group17-heading">Group 17: Gaining an Isolated Electron vs. Pulling in a Bond</h2>
-            <div class="book-prompt-banner">
-              <strong>Predict in your exercise book:</strong> Both <strong>F (<span class="tabular-nums">2, 7</span>)</strong> and <strong>Cl (<span class="tabular-nums">2, 8, 7</span>)</strong> have <span class="tabular-nums">7</span> valence electrons. Why do they attract <span class="tabular-nums">1</span> extra electron strongly, and how might F’s compact <span class="tabular-nums">2</span>nd shell behave differently from Cl’s <span class="tabular-nums">3</span>rd shell?
-            </div>
-
-            <div class="alkali-compare-grid">
-              <div class="alkali-card">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <strong style="font-size: 1.02rem;">Fluorine (F · Z = 9 · Period 2)</strong>
-                  <span class="tabular-nums" style="font-size: 0.85rem; color: var(--text-heading); font-weight: 700;">Shells: 2, 7</span>
-                </div>
-                <div class="alkali-svg-wrap">
-                  <svg viewBox="0 0 240 168" width="220" height="154" aria-label="Fluorine atom showing 2 shells, 9 electrons, and compact 2nd-shell valence space">
-                    <circle cx="112" cy="78" r="13.5" fill="#c93336" />
-                    <text x="112" y="82" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">9+</text>
-                    <circle cx="112" cy="78" r="26" fill="none" stroke="#0f172a" stroke-width="1.3" />
-                    <circle cx="112" cy="78" r="46" fill="none" stroke="#0f172a" stroke-width="1.5" />
-                    <circle cx="112" cy="52" r="4" fill="#0f172a" />
-                    <circle cx="112" cy="104" r="4" fill="#0f172a" />
-                    <circle cx="144.5" cy="110.5" r="4.4" fill="#0f172a" />
-                    <circle cx="112" cy="124" r="4.4" fill="#0f172a" />
-                    <circle cx="79.5" cy="110.5" r="4.4" fill="#0f172a" />
-                    <circle cx="66" cy="78" r="4.4" fill="#0f172a" />
-                    <circle cx="79.5" cy="45.5" r="4.4" fill="#0f172a" />
-                    <circle cx="112" cy="32" r="4.4" fill="#0f172a" />
-                    <circle cx="144.5" cy="45.5" r="4.4" fill="#0f172a" />
-                    <circle cx="158" cy="78" r="5.5" fill="none" stroke="#047857" stroke-width="1.8" stroke-dasharray="2 2" />
-                    <path d="M202 78 L169 78" stroke="#047857" stroke-width="2.4" />
-                    <polygon points="172,74 165,78 172,82" fill="#047857" />
-                    <circle cx="207" cy="78" r="5" fill="#047857" />
-                    <text x="120" y="158" text-anchor="middle" fill="#047857" font-size="9.8" font-weight="700">2 shells · Tight 2nd shell · Crowded e<tspan baseline-shift="super" font-size="72%">−</tspan>–e<tspan baseline-shift="super" font-size="72%">−</tspan> repulsion</text>
-                  </svg>
-                </div>
-              </div>
-
-              <div class="alkali-card">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <strong style="font-size: 1.02rem;">Chlorine (Cl · Z = 17 · Period 3)</strong>
-                  <span class="tabular-nums" style="font-size: 0.85rem; color: var(--text-heading); font-weight: 700;">Shells: 2, 8, 7</span>
-                </div>
-                <div class="alkali-svg-wrap">
-                  <svg viewBox="0 0 240 168" width="220" height="154" aria-label="Chlorine atom showing 3 shells, 17 electrons, and roomier 3rd shell">
-                    <circle cx="112" cy="78" r="13.5" fill="#c93336" />
-                    <text x="112" y="82" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">17+</text>
-                    <circle cx="112" cy="78" r="23" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                    <circle cx="112" cy="78" r="42" fill="none" stroke="#0f172a" stroke-width="1.2" />
-                    <circle cx="112" cy="78" r="62" fill="none" stroke="#0f172a" stroke-width="1.5" />
-                    <circle cx="112" cy="55" r="3.5" fill="#0f172a" />
-                    <circle cx="112" cy="101" r="3.5" fill="#0f172a" />
-                    <circle cx="154" cy="78" r="3.7" fill="#0f172a" />
-                    <circle cx="141.7" cy="107.7" r="3.7" fill="#0f172a" />
-                    <circle cx="112" cy="120" r="3.7" fill="#0f172a" />
-                    <circle cx="82.3" cy="107.7" r="3.7" fill="#0f172a" />
-                    <circle cx="70" cy="78" r="3.7" fill="#0f172a" />
-                    <circle cx="82.3" cy="48.3" r="3.7" fill="#0f172a" />
-                    <circle cx="112" cy="36" r="3.7" fill="#0f172a" />
-                    <circle cx="141.7" cy="48.3" r="3.7" fill="#0f172a" />
-                    <circle cx="155.8" cy="121.8" r="4.2" fill="#0f172a" />
-                    <circle cx="112" cy="140" r="4.2" fill="#0f172a" />
-                    <circle cx="68.2" cy="121.8" r="4.2" fill="#0f172a" />
-                    <circle cx="50" cy="78" r="4.2" fill="#0f172a" />
-                    <circle cx="68.2" cy="34.2" r="4.2" fill="#0f172a" />
-                    <circle cx="112" cy="16" r="4.2" fill="#0f172a" />
-                    <circle cx="155.8" cy="34.2" r="4.2" fill="#0f172a" />
-                    <circle cx="174" cy="78" r="5.5" fill="none" stroke="#047857" stroke-width="1.6" stroke-dasharray="2 2" />
-                    <path d="M206 78 L185 78" stroke="#047857" stroke-width="1.8" stroke-dasharray="3 2" />
-                    <polygon points="187,75 182,78 187,81" fill="#047857" />
-                    <circle cx="211" cy="78" r="5" fill="#047857" />
-                    <text x="120" y="158" text-anchor="middle" fill="#475569" font-size="9.8" font-weight="600">3 shells · Roomier 3rd shell (capacity 18; 8 is a stable octet)</text>
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            <div class="shell-rule-grid">
-              <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Answer 1: Why Group 17 atoms form −1 ions — press → or ↓ to reveal">
-                <span class="reveal-answer-heading">Model Answer 1 · Electrostatic Pull Forms −1 Ions</span>
-                <p>
-                  High nuclear charge with minimal shielding pulls an incoming electron strongly into the <span class="tabular-nums">8</span>th outer position, creating a stable valence octet (e.g. F<sup>−</sup> <span class="tabular-nums">2, 8</span> and Cl<sup>−</sup> <span class="tabular-nums">2, 8, 8</span>—note Shell 3 holds up to <span class="tabular-nums">18</span> total, though <span class="tabular-nums">8</span> in the outer shell is stable).
-                </p>
-              </div>
-
-              <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Answer 2: Isolated free electron vs. shared bonding pair — press → or ↓ to reveal">
-                <span class="reveal-answer-heading">Model Answer 2 · Free e<sup>−</sup> (Cl) vs. Shared Pair (F)</span>
-                <p>
-                  <strong>Isolated free electron:</strong> <strong>Cl releases slightly more energy</strong> than F when gaining a free electron because F’s tiny <span class="tabular-nums">2</span>nd shell packs electrons tightly, increasing e<sup>−</sup>–e<sup>−</sup> repulsion. <strong>In a bond:</strong> F still pulls <strong>shared bonding electrons harder</strong> (<span class="tabular-nums">3.98</span> vs. <span class="tabular-nums">3.16</span>) because the pair sits much closer to F’s nucleus.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Slide 08: Electronegativity Taught via Shared Electron Pair in HCl -->
-        <section class="slide" data-slide-title="Electronegativity: Shared Pair in HCl" aria-labelledby="l5-electronegativity-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 08 · Electronegativity in a Chemical Bond</span>
-          </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" id="l5-electronegativity-heading">Electronegativity: Pulling on a Shared Electron Pair in HCl</h2>
-            <p class="slide-concept-intro">
-              <strong>Electronegativity</strong> measures how strongly an atom pulls on <strong>shared bonding electrons</strong> inside a chemical bond—not isolated free electrons.
-            </p>
-
-            <div class="slide-two-col">
-              <div class="slide-panel" style="background: #ffffff; justify-content: center; padding: 12px 14px; gap: 10px;">
-                <span class="slide-panel-label">Shared Pair Model (HCl) &amp; Pauling Map</span>
-                <svg viewBox="0 0 460 124" style="width: 100%; height: auto; display: block;" role="img" aria-label="Hydrogen and Chlorine sharing a bonding electron pair in HCl, with the pair pulled closer to Chlorine because Chlorine has electronegativity 3.16 versus Hydrogen 2.20">
-                  <rect x="0" y="0" width="460" height="124" rx="8" fill="#f8fafc" stroke="#e2e8f0" />
-                  <!-- H atom on left -->
-                  <circle cx="118" cy="62" r="34" fill="none" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="4 3" />
-                  <circle cx="118" cy="62" r="13" fill="#c93336" />
-                  <text x="118" y="66" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">1+</text>
-                  <text x="48" y="54" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700">H</text>
-                  <text x="48" y="70" text-anchor="middle" fill="#0369a1" font-size="10" font-weight="700">EN 2.20</text>
-                  <!-- Cl atom on right -->
-                  <circle cx="308" cy="62" r="50" fill="none" stroke="#0f172a" stroke-width="1.6" />
-                  <circle cx="308" cy="62" r="33" fill="none" stroke="#94a3b8" stroke-width="1" />
-                  <circle cx="308" cy="62" r="16" fill="none" stroke="#94a3b8" stroke-width="1" />
-                  <circle cx="308" cy="62" r="13" fill="#c93336" />
-                  <text x="308" y="66" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">17+</text>
-                  <text x="404" y="54" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700">Cl</text>
-                  <text x="404" y="70" text-anchor="middle" fill="#c93336" font-size="10" font-weight="700">EN 3.16</text>
-                  <!-- Shared electron pair shifted toward Cl -->
-                  <rect x="206" y="42" width="24" height="40" rx="12" fill="#fef2f2" stroke="#c93336" stroke-width="1.5" />
-                  <circle cx="218" cy="54" r="4.5" fill="#0f172a" />
-                  <circle cx="218" cy="70" r="4.5" fill="#0f172a" />
-                  <!-- Stronger pull arrow toward Cl -->
-                  <path d="M234 62 L274 62" stroke="#c93336" stroke-width="2.4" />
-                  <polygon points="271,58 279,62 271,66" fill="#c93336" />
-                  <text x="218" y="109" text-anchor="middle" fill="#c93336" font-size="9.5" font-weight="700">Shared pair pulled closer to Cl (3.16 &gt; 2.20)</text>
-                </svg>
-
-                <svg viewBox="0 0 460 198" style="width: 100%; height: auto; display: block;" role="img" aria-label="Pauling electronegativity trend peaking at Fluorine 3.98 with Group 18 Noble Gases rarely forming bonds">
-                  <rect x="0" y="0" width="460" height="198" rx="8" fill="#f8fafc" />
-                  <text x="64" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G1</text>
-                  <text x="112" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G2</text>
-                  <text x="160" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G13</text>
-                  <text x="208" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G14</text>
-                  <text x="256" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G15</text>
-                  <text x="304" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G16</text>
-                  <text x="352" y="20" text-anchor="middle" fill="#c93336" font-size="9" font-weight="700">G17</text>
-                  <text x="414" y="20" text-anchor="middle" fill="#64748b" font-size="9" font-weight="700">G18</text>
-
-                  <!-- P1 -->
-                  <rect x="42" y="26" width="44" height="34" rx="5" fill="#fecaca" stroke="#e2e8f0" />
-                  <text x="64" y="42" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">H</text>
-                  <text x="64" y="54" text-anchor="middle" fill="#374151" font-size="8.8" font-weight="600">2.20</text>
-                  <rect x="382" y="26" width="64" height="34" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="3 2" />
-                  <text x="414" y="42" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700">He</text>
-                  <text x="414" y="54" text-anchor="middle" fill="#64748b" font-size="7.8">Rarely bonds</text>
-
-                  <!-- P2 -->
-                  <rect x="42" y="66" width="44" height="36" rx="5" fill="#fff1f2" stroke="#e2e8f0" />
-                  <text x="64" y="83" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Li</text>
-                  <text x="64" y="96" text-anchor="middle" fill="#475569" font-size="8.8">0.98</text>
-                  <rect x="90" y="66" width="44" height="36" rx="5" fill="#ffe4e6" stroke="#e2e8f0" />
-                  <text x="112" y="83" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Be</text>
-                  <text x="112" y="96" text-anchor="middle" fill="#475569" font-size="8.8">1.57</text>
-                  <rect x="138" y="66" width="44" height="36" rx="5" fill="#fecdd3" stroke="#e2e8f0" />
-                  <text x="160" y="83" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">B</text>
-                  <text x="160" y="96" text-anchor="middle" fill="#475569" font-size="8.8">2.04</text>
-                  <rect x="186" y="66" width="44" height="36" rx="5" fill="#fda4af" stroke="#e2e8f0" />
-                  <text x="208" y="83" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">C</text>
-                  <text x="208" y="96" text-anchor="middle" fill="#0f172a" font-size="8.8" font-weight="600">2.55</text>
-                  <rect x="234" y="66" width="44" height="36" rx="5" fill="#fb7185" stroke="#e2e8f0" />
-                  <text x="256" y="83" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">N</text>
-                  <text x="256" y="96" text-anchor="middle" fill="#0f172a" font-size="8.8" font-weight="600">3.04</text>
-                  <rect x="282" y="66" width="44" height="36" rx="5" fill="#f43f5e" stroke="#e2e8f0" />
-                  <text x="304" y="83" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">O</text>
-                  <text x="304" y="96" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="600">3.44</text>
-                  <rect x="330" y="64" width="46" height="40" rx="5" fill="#c93336" stroke="#0f172a" stroke-width="1.8" />
-                  <text x="353" y="82" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800">F</text>
-                  <text x="353" y="96" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">3.98</text>
-                  <rect x="382" y="66" width="64" height="36" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="3 2" />
-                  <text x="414" y="83" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700">Ne</text>
-                  <text x="414" y="96" text-anchor="middle" fill="#64748b" font-size="7.8">Rarely bonds</text>
-
-                  <!-- P3 -->
-                  <rect x="42" y="108" width="44" height="36" rx="5" fill="#fff1f2" stroke="#e2e8f0" />
-                  <text x="64" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Na</text>
-                  <text x="64" y="138" text-anchor="middle" fill="#475569" font-size="8.8">0.93</text>
-                  <rect x="90" y="108" width="44" height="36" rx="5" fill="#ffe4e6" stroke="#e2e8f0" />
-                  <text x="112" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Mg</text>
-                  <text x="112" y="138" text-anchor="middle" fill="#475569" font-size="8.8">1.31</text>
-                  <rect x="138" y="108" width="44" height="36" rx="5" fill="#ffe4e6" stroke="#e2e8f0" />
-                  <text x="160" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Al</text>
-                  <text x="160" y="138" text-anchor="middle" fill="#475569" font-size="8.8">1.61</text>
-                  <rect x="186" y="108" width="44" height="36" rx="5" fill="#fecdd3" stroke="#e2e8f0" />
-                  <text x="208" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Si</text>
-                  <text x="208" y="138" text-anchor="middle" fill="#475569" font-size="8.8">1.90</text>
-                  <rect x="234" y="108" width="44" height="36" rx="5" fill="#fecaca" stroke="#e2e8f0" />
-                  <text x="256" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">P</text>
-                  <text x="256" y="138" text-anchor="middle" fill="#475569" font-size="8.8">2.19</text>
-                  <rect x="282" y="108" width="44" height="36" rx="5" fill="#fda4af" stroke="#e2e8f0" />
-                  <text x="304" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">S</text>
-                  <text x="304" y="138" text-anchor="middle" fill="#0f172a" font-size="8.8" font-weight="600">2.58</text>
-                  <rect x="330" y="108" width="46" height="36" rx="5" fill="#fb7185" stroke="#0f172a" stroke-width="1.4" />
-                  <text x="353" y="125" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="700">Cl</text>
-                  <text x="353" y="138" text-anchor="middle" fill="#0f172a" font-size="8.8" font-weight="600">3.16</text>
-                  <rect x="382" y="108" width="64" height="36" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="3 2" />
-                  <text x="414" y="125" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700">Ar</text>
-                  <text x="414" y="138" text-anchor="middle" fill="#64748b" font-size="7.8">Rarely bonds</text>
-
-                  <!-- P4 sample -->
-                  <rect x="42" y="150" width="44" height="34" rx="5" fill="#fff1f2" stroke="#e2e8f0" />
-                  <text x="64" y="165" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">K</text>
-                  <text x="64" y="177" text-anchor="middle" fill="#475569" font-size="8.5">0.82</text>
-                  <text x="208" y="170" text-anchor="middle" fill="#64748b" font-size="9">Pauling EN rises across Period → and up Group ↑</text>
-                  <rect x="330" y="150" width="46" height="34" rx="5" fill="#fb7185" stroke="#e2e8f0" />
-                  <text x="353" y="165" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">Br</text>
-                  <text x="353" y="177" text-anchor="middle" fill="#0f172a" font-size="8.5">2.96</text>
-                  <rect x="382" y="150" width="64" height="34" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="3 2" />
-                  <text x="414" y="165" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">Kr</text>
-                  <text x="414" y="177" text-anchor="middle" fill="#64748b" font-size="7.8">Rarely bonds</text>
-                </svg>
-              </div>
-
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div class="book-prompt-banner">
-                  <strong>Write in your exercise book:</strong> In an <strong>HCl</strong> molecule (<span class="tabular-nums">H = 2.20</span>, <span class="tabular-nums">Cl = 3.16</span>), which atom pulls the shared electron pair closer? Also explain why Group 18 elements lack standard Pauling numbers.
-                </div>
-
-                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Answer 1: Shared pair in HCl — press → or ↓ to reveal">
-                  <span class="reveal-answer-heading">Model Answer 1 · Pull on a Shared Bonding Pair</span>
-                  <p>
-                    Electronegativity measures an atom’s pull on <strong>shared electrons inside a chemical bond</strong>. In <strong>HCl</strong>, Chlorine (<span class="tabular-nums">3.16</span>) has a stronger pull on the shared pair than Hydrogen (<span class="tabular-nums">2.20</span>), so the pair sits closer to Cl. Across a Period and up a Group toward F (<span class="tabular-nums">3.98</span>), bonding electrons sit closer to a stronger net nuclear pull.
-                  </p>
-                </div>
-
-                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Answer 2: Why Group 18 has no Pauling scale value — press → or ↓ to reveal">
-                  <span class="reveal-answer-heading">Model Answer 2 · Noble Gases Rarely Bond (Not Zero Pull)</span>
-                  <p>
-                    Helium, Neon, and Argon already have stable outer electron arrangements, so they <strong>rarely form bonds</strong>—therefore we usually cannot measure how they pull on a shared bonding pair. That does <strong>not</strong> mean their nuclei have zero electrostatic pull on electrons!
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Slide 09: Projected Practice on Paper -->
-        <section class="slide" data-slide-title="Projected Practice: Trends &amp; Coordinates" aria-labelledby="trend-challenge-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 09 · Projected Practice on Paper</span>
-          </div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" id="trend-challenge-heading">Practice From Periodic Table Position</h2>
-            <div class="book-prompt-banner">
-              <strong>Answer Part A and Part B in your exercise book</strong> before answers are revealed on the projector.
-            </div>
-
-            <div class="trend-challenge-grid">
-              <div class="trend-pair-stack">
-                <div class="slide-panel" style="gap: 8px;">
-                  <span class="slide-panel-label">Part A · Pair Comparisons</span>
-                  <ol style="padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; line-height: 1.4;">
-                    <li>Larger atomic radius: <strong>Na (G1, P3)</strong> or <strong>Cl (G17, P3)</strong>? Why?</li>
-                    <li>Larger atomic radius: <strong>Li (G1, P2)</strong> or <strong>K (G1, P4)</strong>? Why?</li>
-                    <li>Stronger pull on shared bonding electrons: <strong>C (2.55)</strong> or <strong>F (3.98)</strong>?</li>
-                    <li>Group 17 check: Which releases more energy gaining an isolated free electron (<strong>F</strong> or <strong>Cl</strong>), and which pulls harder on a shared bonding pair?</li>
-                  </ol>
-                </div>
-
-                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Part A Model Answers — press → or ↓ to reveal">
-                  <span class="reveal-answer-heading">Part A Model Answers</span>
-                  <ul class="force-bullet-list">
-                    <li><strong>1. Na:</strong> Both have <span class="tabular-nums">3</span> shells, but Cl’s <span class="tabular-nums">17+</span> nucleus pulls the shells tighter than Na’s <span class="tabular-nums">11+</span> nucleus.</li>
-                    <li><strong>2. K:</strong> K has <span class="tabular-nums">4</span> occupied electron shells compared with Li’s <span class="tabular-nums">2</span> shells.</li>
-                    <li><strong>3. F:</strong> Both are in Period 2 (<span class="tabular-nums">2</span> shells), and F has more protons (<span class="tabular-nums">9+</span> vs. <span class="tabular-nums">6+</span>) pulling shared electrons closer.</li>
-                    <li><strong>4. Cl (free e<sup>−</sup>) vs. F (shared pair):</strong> Cl’s roomier 3rd shell gives less e<sup>−</sup>–e<sup>−</sup> repulsion for an isolated free electron, while F’s compact 2nd shell pulls shared bonding pairs hardest (<span class="tabular-nums">3.98</span>).</li>
-                  </ul>
-                </div>
-              </div>
-
-              <div class="trend-puzzle-stack">
-                <div class="slide-panel" style="gap: 8px;">
-                  <span class="slide-panel-label">Part B · Coordinates &amp; Reasoning</span>
-                  <ol style="padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; line-height: 1.4;">
-                    <li>Deduce shells, valence e<sup>−</sup>, and likely ion charge for <strong>Mg (G2, P3)</strong>, <strong>Cl (G17, P3)</strong>, and <strong>Ne (G18, P2)</strong>.</li>
-                    <li>Why does atomic radius decrease across Period 3 (<strong>Na → Ar</strong>)?</li>
-                    <li>Why does <strong>Br (<span class="tabular-nums">2, 8, 18, 7</span>)</strong> hold <span class="tabular-nums">18</span> electrons in Shell 3, whereas <strong>Cl (<span class="tabular-nums">2, 8, 7</span>)</strong> has <span class="tabular-nums">7</span>?</li>
-                    <li>Why does <strong>Neon</strong> have no standard Pauling electronegativity number?</li>
-                  </ol>
-                </div>
-
-                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Part B Model Answers — press → or ↓ to reveal">
-                  <span class="reveal-answer-heading">Part B Model Answers</span>
-                  <ul class="force-bullet-list">
-                    <li><strong>1. Coordinates:</strong> Mg = <span class="tabular-nums">3</span> shells, <span class="tabular-nums">2</span> valence e<sup>−</sup>, <strong>2+</strong>; Cl = <span class="tabular-nums">3</span> shells, <span class="tabular-nums">7</span> valence e<sup>−</sup>, <strong>1−</strong>; Ne = <span class="tabular-nums">2</span> shells, <span class="tabular-nums">8</span> valence e<sup>−</sup>, <strong>0</strong>.</li>
-                    <li><strong>2. Period 3 radius:</strong> More protons (<span class="tabular-nums">+Z</span>) pull the same <span class="tabular-nums">3</span> shells closer inward.</li>
-                    <li><strong>3. Shell 3 capacity:</strong> Shell 3 holds up to <span class="tabular-nums">18</span> electrons (not full at <span class="tabular-nums">8</span>); Cl sits in Period 3 with <span class="tabular-nums">7</span> outer e<sup>−</sup>, whereas Br’s Period 4 shell fills Shell 3 to <span class="tabular-nums">18</span> before ending with <span class="tabular-nums">7</span> in Shell 4.</li>
-                    <li><strong>4. Neon:</strong> Ne already has a stable outer octet and rarely forms bonds—not zero nuclear pull.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Slide 10: Key Ideas Summary & Exit Ticket -->
-        <section class="slide key-ideas-card" data-slide-title="Key Ideas &amp; Exit Ticket" aria-labelledby="l5-key-ideas-heading">
-          <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 10 · Summary &amp; Exit Ticket</span>
-          </div>
-          <h2 class="slide-title-md" id="l5-key-ideas-heading">Key Ideas Summary &amp; Exit Ticket</h2>
+        <!-- Slide 14: Key Ideas Summary, Exit Ticket & Bridge to Lesson 7 -->
+        <section class="slide key-ideas-card" data-slide-id="half-life-6" data-slide-title="Key Ideas &amp; Exit Ticket">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 14 · Summary, Exit Ticket &amp; Unit Bridge</span></div>
+          <h2 class="activity-title slide-title-md" data-edit-id="title">Key Ideas Summary &amp; Exit Ticket</h2>
 
           <ul class="key-ideas-list">
-            <li data-reveal-step data-reveal-label="Key Idea 1: Groups, Periods &amp; Shell 3 Capacity — press → or ↓ to reveal">
-              <span><strong>Groups &amp; Periods:</strong> Columns give valence electrons; rows give occupied electron shells. Shells hold up to <span class="tabular-nums">2, 8, 18, 32</span> (Shell 3 is not full at <span class="tabular-nums">8</span>), though an outer octet of <span class="tabular-nums">8</span> is stable.</span>
+            <li data-reveal-step data-reveal-label="Key Idea 1: Randomness &amp; Sample Size — press → or ↓ to reveal">
+              <span data-edit-id="idea-1"><strong>Random Yet Predictable:</strong> Individual decays are random and memoryless (50% per T<sub>½</sub>), while large samples reliably follow N = N<sub>0</sub>(½)<sup>n</sup>.</span>
             </li>
-            <li data-reveal-step data-reveal-label="Key Idea 2: Mass &amp; Radius — press → or ↓ to reveal">
-              <span><strong>Mass &amp; Radius:</strong> Mass increases across and down; radius shrinks across a Period (stronger nuclear charge on the same shell count) and grows down a Group (new shells + shielding).</span>
+            <li data-reveal-step data-reveal-label="Key Idea 2: Parent Conservation &amp; Graphs — press → or ↓ to reveal">
+              <span data-edit-id="idea-2"><strong>Conservation &amp; Graphs:</strong> Parents transmute into daughters (total nuclei stay constant), and any halving on a curve gives the same T<sub>½</sub>.</span>
             </li>
-            <li data-reveal-step data-reveal-label="Key Idea 3: Electrostatic Pull (Losing vs. Gaining) — press → or ↓ to reveal">
-              <span><strong>Electrostatic Pull:</strong> Atoms do not &ldquo;want&rdquo; shells—electrostatic pull acts. Down Group 1 (Li → Na → K), distance and shielding weaken inward pull; in Group 17, Cl releases slightly more energy gaining a free e<sup>−</sup> (less repulsion than F).</span>
+            <li data-reveal-step data-reveal-label="Key Idea 3: Activity vs. Energy &amp; Dose — press → or ↓ to reveal">
+              <span data-edit-id="idea-3"><strong>Activity (Bq) vs. Dose (Gy):</strong> Activity falls as parents run out, yet each decay emits radiation of the same characteristic energy.</span>
             </li>
-            <li data-reveal-step data-reveal-label="Key Idea 4: Electronegativity &amp; Noble Gases — press → or ↓ to reveal">
-              <span><strong>Electronegativity:</strong> Measures pull on <strong>shared bonding electrons</strong> (e.g. pulled toward Cl in HCl; peaking at F = <span class="tabular-nums">3.98</span>). Noble gases rarely bond rather than having zero nuclear pull.</span>
+            <li data-reveal-step data-reveal-label="Key Idea 4: Real-World Half-Life Scales — press → or ↓ to reveal">
+              <span data-edit-id="idea-4"><strong>Right Isotope for the Job:</strong> Short T<sub>½</sub> suits medical tracers (Tc-99m, 6 h); medium/long T<sub>½</sub> enables dating (C-14, U-238) and drives nuclear waste storage rules.</span>
             </li>
           </ul>
 
           <div class="exit-ticket-card">
-            <div class="book-prompt-banner">
-              <strong>Exit Ticket (write in your exercise book):</strong> (1) Using shell distance, shielding, and electrostatic pull, explain why <strong>Potassium (<span class="tabular-nums">2, 8, 8, 1</span>)</strong> loses its outer electron more easily than <strong>Lithium (<span class="tabular-nums">2, 1</span>)</strong>. (2) In <strong>HCl</strong> (<span class="tabular-nums">H = 2.20</span>, <span class="tabular-nums">Cl = 3.16</span>), state which atom pulls the shared electron pair closer and explain what electronegativity measures.
-            </div>
-
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Model Exit Ticket Answer — press → or ↓ to reveal">
-              <span class="reveal-answer-heading">Model Exit Ticket Answer</span>
-              <p>
-                <strong>(1) K vs. Li:</strong> K’s valence electron is in <strong>Shell 4</strong> and shielded by <span class="tabular-nums">18</span> inner electrons, whereas Li’s is in Shell 2 with only <span class="tabular-nums">2</span> inner electrons—so inward electrostatic pull is much weaker on K’s outer electron and it is lost more easily.
-                <strong>(2) HCl &amp; EN:</strong> Electronegativity measures how strongly an atom pulls <strong>shared bonding electrons</strong>; because Cl (<span class="tabular-nums">3.16</span>) &gt; H (<span class="tabular-nums">2.20</span>), the shared pair sits closer to Chlorine.
-              </p>
+            <div class="book-prompt-banner"><p data-edit-id="exit-prompt"><strong>Exit Ticket (exercise book):</strong> (1) An isotope starts at <strong>640 Bq</strong> with T<sub>½</sub> = <strong>6 hours</strong>. Use N = N<sub>0</sub>(½)<sup>n</sup> (or A = A<sub>0</sub>(½)<sup>n</sup>) to find its activity after <strong>18 hours</strong>. (2) Would you choose Tc-99m (6 h) or Cs-137 (30 yr) for a patient hospital scan? Explain why.</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal exit ticket model answer">
+              <p data-edit-id="exit-answer"><strong>(1)</strong> n = 18 ÷ 6 = 3 half-lives; A = 640 × (½)<sup>3</sup> = 640 × ⅛ = <strong>80 Bq</strong> (or 640 → 320 → 160 → 80 Bq). <strong>(2)</strong> Choose <strong>Tc-99m (6 h)</strong> so it stays active long enough for scanning, then decays away quickly rather than irradiating tissue for decades.</p>
             </div>
           </div>
 
           <nav class="lesson-footer-nav" aria-label="Lesson tools and pagination" style="margin-top: auto;">
             <div class="lesson-footer-tools">
-              <button type="button" class="btn btn-secondary btn-sm" data-export-summary>
-                Print / Export Summary
-              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-export-summary>Print / Export Summary</button>
+              <a class="btn btn-secondary btn-sm" href="./lesson-6-plan.html">View LEARN Plan</a>
+              <a class="btn btn-secondary btn-sm" href="./lesson-6-worksheet.html">Worksheet &amp; Key</a>
             </div>
             <div class="lesson-footer-pager">
-              <a class="btn btn-secondary btn-sm" href="./lesson-5.html" data-published-lesson-link="lesson-5" hidden>Prev: Lesson 5</a>
-              <a class="btn btn-primary btn-sm" href="./lesson-7.html" data-published-lesson-link="lesson-7" hidden>Next: Lesson 7</a>
+              <a class="btn btn-secondary btn-sm" href="./lesson-5.html">Prev: Lesson 5</a>
+              <a class="btn btn-primary btn-sm" href="./lesson-7.html" data-published-lesson-link="lesson-7" hidden>Next: Lesson 7 (Trends)</a>
             </div>
           </nav>
         </section>
       </div>
     </main>
-
     <script type="module" src="./assets/app.js"></script>
   </body>
 </html>

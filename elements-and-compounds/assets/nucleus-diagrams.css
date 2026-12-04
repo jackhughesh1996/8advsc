@@ -117,6 +117,143 @@ body.is-slideshow-mode:not(.is-scroll-mode)
   display: none;
 }
 
+.slide-panel > .nucleus-legend {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+}
+
+/* Lesson 5 Slide 03: Uncropped 1:1 Einstein E=mc2 graphic + caption below */
+.photo-frame-einstein .photo-frame-stage-einstein {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  max-width: 248px;
+  max-height: 248px;
+  margin-inline: auto;
+  padding: 0;
+  background: #050505;
+  border-style: solid;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.photo-frame-einstein .photo-frame-stage-einstein img {
+  object-fit: contain;
+}
+
+.photo-frame-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+/* Lesson 5 Slides 06 & 08: Enlarged equations, reaction strips & viewport fit */
+body.is-slideshow-mode .l5-reaction-slide {
+  gap: 8px;
+  padding: 16px 28px;
+}
+
+.l5-reaction-body {
+  gap: 10px;
+}
+
+.l5-reaction-intro {
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  line-height: 1.42;
+}
+
+.l5-reaction-slide .l5-photo-pair-grid {
+  grid-template-columns: minmax(0, 1.65fr) minmax(220px, 0.78fr);
+  gap: 14px;
+}
+
+.l5-reaction-slide .photo-frame-compact {
+  padding: 12px 14px;
+  gap: 10px;
+  justify-content: center;
+}
+
+.l5-reaction-slide .photo-frame-compact .photo-frame-stage {
+  min-height: 168px;
+  max-height: 224px;
+}
+
+.l5-reaction-callout {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.l5-reaction-eq-copy {
+  font-size: clamp(1.18rem, 1.55vw, 1.42rem);
+  line-height: 1.48;
+  margin: 0;
+}
+
+.l5-eq-balance {
+  font-size: 0.74em;
+  font-weight: 500;
+  color: var(--text-body);
+}
+
+.l5-callout-reaction {
+  background: #ffffff;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  gap: clamp(4px, 0.8vw, 14px);
+}
+
+.l5-callout-reaction .nucleus-model {
+  flex: 1 1 0;
+}
+
+.l5-callout-reaction .nucleus-model svg {
+  height: clamp(54px, 8.8vh, 88px);
+}
+
+.l5-callout-reaction .nucleus-model figcaption {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+.l5-callout-reaction .nucleus-arrow {
+  font-size: 1.3rem;
+  flex: 0 0 auto;
+}
+
+.l5-fission-reaction {
+  gap: clamp(2px, 0.45vw, 8px);
+}
+
+.l5-fission-reaction .nucleus-arrow {
+  font-size: 1.12rem;
+}
+
+.l5-reaction-callout .nucleus-legend {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.l5-reaction-slide .shell-rule-grid .slide-panel {
+  padding: 12px 16px;
+}
+
+.l5-reaction-slide .shell-rule-grid .slide-panel h3 {
+  font-size: 1.08rem;
+}
+
+.l5-reaction-slide .force-bullet-list {
+  font-size: 0.94rem;
+}
+
+@media (max-width: 900px) {
+  .l5-reaction-slide .l5-photo-pair-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .l4-instability-slide .slide-centered-body {
   gap: .65rem;
 }
