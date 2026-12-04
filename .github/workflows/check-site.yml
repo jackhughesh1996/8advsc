@@ -25,3 +25,20 @@ jobs:
       - run: bun run build
       - run: bun run playwright install --with-deps chromium
       - run: bun run test
+
+  npm-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Verify clean npm install without modifying the Bun lockfile
+        shell: bash
+        run: |
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          cp package.json "$temp_dir/"
+          cd "$temp_dir"
+          npm install --no-package-lock --no-audit --no-fund
