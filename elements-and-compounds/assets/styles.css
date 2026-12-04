@@ -7517,8 +7517,8 @@ body.is-slideshow-mode .l4-emission-panel h3 {
     gap: 5px;
     padding: 0;
   }
-  .worksheet-page[data-worksheet-mode='key']:has(.ws-l3-table) .ws-sheet-back {
-    zoom: 0.90;
+  .worksheet-page[data-worksheet-mode='key']:has(.ws-l3-table) .ws-sheet {
+    zoom: 0.84;
   }
   .ws-l3-svg { max-height: 40mm; }
   .ws-l3-stab-card .ws-l3-svg { max-height: 22mm; }
