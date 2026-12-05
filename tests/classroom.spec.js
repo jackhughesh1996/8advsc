@@ -15,10 +15,10 @@ test('Unit Hub shows teacher-led unit summary without percentage counters', { ta
   await expect(page.locator('.hub-progress-title')).toHaveText('Teacher-Led Unit');
   await expect(page.locator('#hub-progress-pct')).toBeHidden();
   await expect(page.locator('.hub-progress-panel .progress-track')).toBeHidden();
-  await expect(page.locator('#hub-lessons-count')).toHaveText('6 published lessons ready for classroom projection');
+  await expect(page.locator('#hub-lessons-count')).toHaveText('8 published lessons ready for classroom projection');
   await expect(page.locator('#hub-activities-count')).toHaveText('Interactive projector decks · Printed worksheets & LEARN plans below');
 
-  for (const num of [1, 2, 3, 4, 7, 8]) {
+  for (const num of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
     await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
@@ -38,6 +38,12 @@ test('draft previews stay out of the Compass export and published navigation', {
     await expect(page.getByRole('link', { name: `Preview Lesson ${lesson.number}`, exact: true })).toBeVisible();
   }
   await expect(page.locator('[data-compass-download]')).toHaveCount(PUBLISHED_LESSONS.length);
+  const lesson6Card = page.locator('.lesson-card', { hasText: 'Lesson 06' });
+  await expect(lesson6Card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-6-plan.html');
+  await expect(lesson6Card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-6-worksheet.html');
+  await expect(lesson6Card.getByRole('button', { name: 'Compass HTML' })).toBeVisible();
+  await expect(lesson6Card.getByRole('link', { name: 'Open Lesson 6' })).toHaveAttribute('href', './half-life-random-decay.html');
+
   await page.locator('[data-open-compass-export]').click();
   await expect(page.locator('[data-compass-modal-download]')).toHaveCount(PUBLISHED_LESSONS.length);
 
@@ -60,8 +66,12 @@ test('draft previews stay out of the Compass export and published navigation', {
   await expect(urlInput).toHaveValue(githubBase);
   await expect(page.locator('#compass-url-warning')).toBeHidden();
 
+  await page.goto(unit + 'decay-radiation-health.html');
+  await expect(page.locator('.topbar-actions [data-published-lesson-link="lesson-5"]')).toHaveJSProperty('hidden', false);
+
   const bondingPublished = PUBLISHED_LESSONS.some(({ id }) => id === 'lesson-8');
   await page.goto(unit + 'periodic-trends.html');
+  await expect(page.locator('.topbar-actions [data-published-lesson-link="lesson-6"]')).toHaveJSProperty('hidden', false);
   const nextLesson = page.locator('.topbar-actions [data-published-lesson-link="lesson-8"]');
   await expect(nextLesson).toHaveJSProperty('hidden', !bondingPublished);
 });
@@ -539,14 +549,28 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
   await expect(page.locator('.lp-table')).toContainText('Decline Past Iron');
 
-  // Lesson 6 (Half-life) follows Lesson 5 with 14 slides, upgraded isotope/Bq simulator, LEARN plan, and worksheet.
+  // Lesson 6 (Half-life) follows Lesson 5 with 17 slides, LEARN plan, and worksheet.
   await page.clock.install();
   await page.goto('about:blank');
-  await page.goto(unit + 'half-life-random-decay.html#slide-4');
-  await expect(page.locator('.slide')).toHaveCount(14);
+  await page.goto(unit + 'half-life-random-decay.html');
+  await expect(page.locator('.slide')).toHaveCount(17);
+  await expect(page.locator('.slide[data-slide-id="half-life-derivation"]')).toHaveCount(0);
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt, [data-sim-complete-toggle]')).toHaveCount(0);
 
+  // Slide 01 integrates Do Now and Success Criteria without a standalone Do Now slide.
+  const l6Slide1 = page.locator('.slide.is-active');
+  await expect(l6Slide1).toContainText('Do Now:');
+  await expect(l6Slide1.locator('.criteria-list li:not(.reveal-ghost-li)')).toHaveCount(3);
+  await expect(page.locator('#slideshow-workspace')).not.toContainText('Bq');
+
+  // Slide 02 renders Carbon-14 nucleus SVGs via the standard nucleus diagram kit with no overflow.
+  await page.locator('.slide-num-btn[data-slide-idx="1"]').click();
+  const l6Slide2 = page.locator('.slide.is-active');
+  await expect(l6Slide2.locator('.nucleus-reaction .nucleus-model svg')).toHaveCount(2);
+
+  // Slide 03 simulator uses Parent + Daughter and Proportion (%) without Activity (Bq).
+  await page.locator('.slide-num-btn[data-slide-idx="2"]').click();
   const halfLifeSlide = page.locator('.slide.is-active[data-activity-id="l6-sim-halflife"]');
   await expect(halfLifeSlide).toBeVisible();
   await expect(halfLifeSlide.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
@@ -555,6 +579,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   const halfLifeSim = halfLifeSlide.frameLocator('iframe');
   await expect(halfLifeSim.locator('#readoutParent')).toHaveText('8');
   await expect(halfLifeSim.locator('#checkpointForm')).toBeHidden();
+  await expect(halfLifeSim.getByRole('button', { name: 'Activity (Bq)' })).toHaveCount(0);
   await halfLifeSim.getByRole('button', { name: '+1 Half-Life', exact: true }).click();
   await expect(halfLifeSim.locator('#readoutHalfLives')).toHaveText('1.00');
   const smallParents = Number(await halfLifeSim.locator('#readoutParent').textContent());
@@ -566,15 +591,15 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(halfLifeSim.getByText('Expected curve', { exact: true })).toBeVisible();
   await halfLifeSim.locator('#isotopeSelect').selectOption('p32');
   await expect(halfLifeSim.locator('#isotopeHalfLifeBadge')).toHaveText('T½ = 14 d');
-  await expect(halfLifeSim.locator('#readoutActivity')).toHaveText('800 Bq');
   await halfLifeSim.getByRole('button', { name: 'Parent + Daughter', exact: true }).click();
   await expect(halfLifeSim.locator('#daughterLegendItem')).toBeVisible();
+  await halfLifeSim.getByRole('button', { name: 'Proportion (%)', exact: true }).click();
+  await expect(halfLifeSim.locator('#readoutExpectedPct')).toHaveText('100%');
   await halfLifeSim.getByRole('button', { name: '+1 Half-Life', exact: true }).click();
   const largeParents = Number(await halfLifeSim.locator('#readoutParent').textContent());
   await expect(halfLifeSim.locator('#readoutDaughter')).toHaveText(String(256 - largeParents));
   await halfLifeSim.getByRole('button', { name: 'Reset trial', exact: true }).click();
   await expect(halfLifeSim.locator('#readoutParent')).toHaveText('256');
-  await expect(halfLifeSim.locator('#readoutActivity')).toHaveText('800 Bq');
 
   const halfLifeAnswer = halfLifeSlide.locator('.reveal-answer-box[data-reveal-step]');
   await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
@@ -587,9 +612,81 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await page.keyboard.press('ArrowRight');
   await expect(halfLifeAnswer).not.toHaveClass(/is-reveal-hidden/);
 
+  // Slide 04 table uses .frac vinculum for 1/16 instead of literal slash.
+  await page.locator('.slide-num-btn[data-slide-idx="3"]').click();
+  await expect(page.locator('.slide.is-active table .frac .frac-den').last()).toHaveText('16');
+  await expect(page.locator('.slide.is-active table')).not.toContainText('/');
+
+  // Slide 05 renders exponential decay curve inside <svg> and reveals side-by-side worked boxes.
+  await page.locator('.slide-num-btn[data-slide-idx="4"]').click();
+  const l6Slide5 = page.locator('.slide.is-active[data-slide-id="half-life-graph"]');
+  await expect(l6Slide5).toBeVisible();
+  const slide5PolylineBox = await l6Slide5.locator('svg polyline').boundingBox();
+  expect(slide5PolylineBox).not.toBeNull();
+  expect(slide5PolylineBox.width).toBeGreaterThan(100);
+  expect(slide5PolylineBox.height).toBeGreaterThan(50);
+  await page.keyboard.press('ArrowRight');
+  await expect(l6Slide5.locator('.maths-parts-grid .maths-part-card')).toHaveCount(2);
+  await expect(l6Slide5.locator('.var-hl').first()).toBeVisible();
+
+  // Slides 06–10 switch arrow-key gradual release stages within each nominal slide, avoid Step tags, and avoid / or ÷.
+  await page.locator('.slide-num-btn[data-slide-idx="5"]').click();
+  const mathsSlide6 = page.locator('.slide.is-active');
+  await expect(mathsSlide6).toHaveAttribute('data-slide-id', 'half-life-calc-remaining');
+  await expect(mathsSlide6.locator('[data-stage-frame="1"]')).toBeVisible();
+  await expect(mathsSlide6.locator('[data-stage-frame="2"]')).toBeHidden();
+  await expect(mathsSlide6.locator('[data-stage-frame="3"]')).toBeHidden();
+  await expect(mathsSlide6.locator('[data-stage-frame="1"] .maths-parts-grid .maths-part-card')).toHaveCount(2);
+  await expect(mathsSlide6.locator('.maths-step-tag')).toHaveCount(0);
+  for (let s = 0; s < 9; s += 1) await page.keyboard.press('ArrowRight');
+  await expect(mathsSlide6).toHaveAttribute('data-slide-id', 'half-life-calc-remaining');
+  await expect(mathsSlide6.locator('[data-stage-frame="1"]')).toBeHidden();
+  await expect(mathsSlide6.locator('[data-stage-frame="2"]')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(mathsSlide6).toHaveAttribute('data-slide-id', 'half-life-calc-remaining');
+  await expect(mathsSlide6.locator('[data-stage-frame="2"]')).toBeHidden();
+  await expect(mathsSlide6.locator('[data-stage-frame="3"]')).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expect(mathsSlide6.locator('[data-stage-frame="2"]')).toBeVisible();
+
+  for (const idx of [5, 6, 7, 8, 9]) {
+    await page.locator(`.slide-num-btn[data-slide-idx="${idx}"]`).click();
+    await expect(page.locator('.slide.is-active .maths-step-tag')).toHaveCount(0);
+    const mathsContent = page.locator('.slide.is-active .maths-lhs, .slide.is-active .maths-rhs, .slide.is-active .maths-formula-banner');
+    const texts = await mathsContent.allTextContents();
+    for (const t of texts) {
+      expect(t).not.toMatch(/[÷/]/);
+    }
+  }
+
+  // Maths calculation test (Slide 11 You Do practice lab)
+  await page.locator('.slide-num-btn[data-slide-idx="10"]').click();
+  const hlPractice = page.locator('.slide.is-active[data-activity-id="l6-half-life-drill"]');
+  await expect(hlPractice).toBeVisible();
+  await expect(hlPractice.locator('[data-worked-note]').first()).toBeHidden();
+  await hlPractice.locator('[data-prob-id="t1-parents"]').fill('60');
+  await hlPractice.locator('[data-prob-id="t1-daughters"]').fill('420');
+  await hlPractice.locator('[data-prob-id="t2-halflife"]').fill('6');
+  await hlPractice.locator('[data-prob-id="t3-parents"]').fill('157.5');
+  await hlPractice.locator('[data-prob-id="t4-age"]').fill('9950');
+  await hlPractice.locator('[data-prob-check]').click();
+  await expect(hlPractice.locator('[data-prob-id].is-correct')).toHaveCount(5);
+  await expect(hlPractice.locator('.activity-feedback')).toContainText('All 5 calculations correct');
+  await expect(hlPractice.locator('[data-worked-note]').first()).toBeVisible();
+  await hlPractice.locator('[data-prob-reveal]').click();
+  await expect(hlPractice.locator('[data-worked-note]').first()).toBeHidden();
+  await hlPractice.locator('[data-prob-reset]').click();
+  await expect(hlPractice.locator('[data-prob-id="t1-parents"]')).toHaveValue('');
+
+  await page.locator('.slide-num-btn[data-slide-idx="15"]').click();
+  await expect(page.locator('.slide.is-active')).toHaveAttribute('data-slide-id', 'half-life-misconceptions');
+  await expect(page.locator('.slide.is-active .l6hl-card')).toHaveCount(3);
+  await expect(page.locator('.slide.is-active')).toContainText('35.4%');
+
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-6-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–14');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–17');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
   await expect(page.locator('.lp-table')).toContainText('Carbon-14 dating');
 
@@ -597,7 +694,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await page.goto(unit + 'lesson-6-worksheet.html');
   await expect(page.locator('main')).toContainText('Part A. Random Decay, Sample Size & Conservation');
   await expect(page.locator('main')).toContainText('Part B. Reading a Cropped Decay Graph');
-  await expect(page.locator('main')).toContainText('Part C. Half-Life Calculations & Activity');
+  await expect(page.locator('main')).toContainText('Part C. Exact & Non-Exact Half-Life Calculations');
   await expect(page.locator('main')).toContainText('Part D. Real-World Isotope Scales');
   const l6KeyParagraph = page.locator('.ws-key-paragraph').first();
   await expect(l6KeyParagraph).toBeHidden();
@@ -808,8 +905,11 @@ for (const lesson of LESSONS) {
       const layoutReport = await activeSlide.evaluate((slide) => {
         const problems = [];
 
-        // 1. Content SVGs that are not intentionally hidden must remain rendered with non-zero bounding boxes
+        // 1. Content SVGs that are not intentionally hidden must remain rendered with non-zero bounding boxes and no HTML sub/sup tags
         slide.querySelectorAll('svg').forEach((svg) => {
+          if (svg.querySelectorAll('sub, sup').length > 0) {
+            problems.push('SVG contains HTML <sub>/<sup> element instead of SVG <tspan>');
+          }
           if (svg.closest('button, a, template, .reveal-ghost-btn, .lesson-footer-nav, [data-sim-stage], [hidden]')) return;
           if (svg.hasAttribute('hidden') || getComputedStyle(svg).display === 'none') return;
           if (svg.closest(".l4-emission-frame") && !svg.checkVisibility()) return;
@@ -823,7 +923,7 @@ for (const lesson of LESSONS) {
 
         // 2. Inline phrasing inside prose must stay inline and never sit directly in a flex column
         const proseContainers = slide.querySelectorAll(
-          'p:not(.cosmic-particle-key), li > span:not(.criteria-bullet), .force-bullet-list > li, .key-ideas-list > li, .book-prompt-banner, .l6-callout, .l6-contrast-card, .l6-pair-answer, .l6-mistake-chip > span, .reveal-answer-box > span:not(.reveal-answer-heading)'
+          'p:not(.cosmic-particle-key), li > span:not(.criteria-bullet):not(.frac):not(.nuclide), .force-bullet-list > li, .key-ideas-list > li, .book-prompt-banner, .l6-callout, .l6-contrast-card, .l6-pair-answer, .l6-mistake-chip > span, .reveal-answer-box > span:not(.reveal-answer-heading)'
         );
         proseContainers.forEach((container) => {
           const cStyle = getComputedStyle(container);
@@ -840,17 +940,20 @@ for (const lesson of LESSONS) {
               pStyle &&
               (pStyle.display === 'flex' || pStyle.display === 'inline-flex') &&
               pStyle.flexDirection === 'column' &&
-              !parent.classList.contains('nuclide-az')
+              !parent.classList.contains('nuclide-az') &&
+              !parent.classList.contains('frac')
             ) {
               problems.push(`Inline <${inlineEl.tagName.toLowerCase()}> sits directly inside flex-column <${parent.tagName.toLowerCase()}.${parent.className}>`);
             }
             const allowedBlockHeading =
               inlineEl.matches('.key-ideas-list > li > strong:first-child') ||
-              inlineEl.matches('.nuclide-az > span');
+              inlineEl.matches('.nuclide-az > span') ||
+              inlineEl.matches('.frac > span');
             const allowedInlineFlex =
               inlineEl.classList.contains('nuclide') ||
               inlineEl.classList.contains('nuclide-az') ||
               inlineEl.classList.contains('nuclide-sym') ||
+              inlineEl.classList.contains('frac') ||
               inlineEl.classList.contains('worked-step-badge') ||
               inlineEl.classList.contains('l6-ion-block');
             if (!allowedBlockHeading && !allowedInlineFlex && iStyle.display !== 'inline') {

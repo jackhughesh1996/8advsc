@@ -6,9 +6,10 @@
     <title>Lesson 6: Half-Life &amp; Random Decay — Elements and Compounds</title>
     <meta
       name="description"
-      content="Lesson 6 of Elements and Compounds: Explain how random nuclear decays produce predictable half-life curves, apply N = N0(1/2)^n, interpret Bq activity graphs, and connect half-life scales to dating, medical tracers, and nuclear waste."
+      content="Lesson 6 of Elements and Compounds: Explain how random nuclear decays produce predictable half-life curves, apply N = N0(1/2)^n with proper vinculums across exact and non-exact half-lives, and connect isotope scales to dating, tracers, and waste."
     />
     <link rel="stylesheet" href="./assets/styles.css" />
+    <link rel="stylesheet" href="./assets/nucleus-diagrams.css" />
     <style>
       .l6hl-grid-2 {
         display: grid;
@@ -17,40 +18,76 @@
         align-items: stretch;
       }
 
+      .l6hl-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+      }
+
+      .l6hl-practice-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-items: stretch;
+      }
+
+      .l6hl-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
       .l6hl-card {
         background: var(--bg-surface);
         border: 1px solid var(--border-hairline);
         border-radius: var(--radius-md);
-        padding: 12px 14px;
+        padding: 12px 16px;
         display: flex;
         flex-direction: column;
         gap: 8px;
+        min-width: 0;
       }
 
       .l6hl-card-label {
         font-family: var(--font-mono);
-        font-size: 0.74rem;
-        font-weight: 600;
+        font-size: 0.78rem;
+        font-weight: 700;
         color: var(--text-muted);
       }
 
-      .l6hl-formula-box {
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-strong);
-        border-radius: var(--radius-md);
-        padding: 10px 14px;
-        display: flex;
-        flex-wrap: wrap;
+      .l6hl-nuc-row {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr);
+        gap: 16px;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
       }
 
-      .l6hl-formula-math {
+      .l6hl-nuc-row .nucleus-reaction {
+        justify-content: center;
+      }
+
+      .l6hl-nuc-row .nucleus-model {
+        flex: 0 1 112px;
+      }
+
+      .l6hl-nuc-row .nucleus-model svg {
+        height: 92px;
+      }
+
+      .l6hl-nuc-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .l6hl-nuc-chance {
         font-family: var(--font-mono);
-        font-size: 1.08rem;
+        font-size: 1.02rem;
         font-weight: 700;
-        color: var(--text-heading);
+        color: var(--accent-accessible);
+        margin: 0;
       }
 
       .l6hl-svg-frame {
@@ -66,15 +103,102 @@
         height: auto;
       }
 
-      .l6hl-mini-grid {
+      .l6hl-table-frac {
+        font-size: 1.04rem;
+        font-weight: 700;
+      }
+
+      .l6hl-calc-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        font-size: 0.92rem;
+        color: var(--text-heading);
+      }
+
+      .l6hl-keycap {
+        display: inline;
+        padding: 1px 6px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--text-heading);
+      }
+
+      .l6hl-trap-banner {
+        padding: 9px 13px;
+        background: var(--warning-soft);
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-sm);
+        font-size: 0.9rem;
+        line-height: 1.45;
+        color: #78350f;
+      }
+
+      .l6hl-tier-label {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--accent-accessible);
+      }
+
+      .l6hl-chain-row {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .l6hl-chain-cell {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-sm);
+        padding: 10px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+      }
+
+      .l6hl-chain-cell.is-highlight {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+      }
+
+      .l6hl-chain-head {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+
+      .l6hl-chain-val {
+        font-family: var(--font-mono);
+        font-size: 1.04rem;
+        font-weight: 700;
+        color: var(--text-heading);
+      }
+
+      .l6hl-chain-sub {
+        font-size: 0.8rem;
+        color: var(--text-body);
       }
 
       @media (max-width: 860px) {
         .l6hl-grid-2,
-        .l6hl-mini-grid {
+        .l6hl-mini-grid,
+        .l6hl-grid-3,
+        .l6hl-practice-grid,
+        .l6hl-chain-row,
+        .l6hl-nuc-row {
           grid-template-columns: 1fr;
         }
       }
@@ -115,29 +239,27 @@
 
     <main class="slideshow-workspace" id="slideshow-workspace">
       <div class="slideshow-stage" id="slideshow-stage">
-        <!-- Slide 01: Title & Success Criteria -->
-        <section class="slide is-active" data-slide-id="half-life-1" data-slide-title="Title &amp; Success Criteria">
+        <!-- Slide 01: Title, Compact Do Now & Success Criteria -->
+        <section class="slide is-active" data-slide-id="half-life-1" data-slide-title="Title, Do Now &amp; Success Criteria">
           <div class="slide-header-meta">
             <span class="slide-kicker" data-edit-id="slide-label">Slide 01 · Lesson 06 of 10</span>
           </div>
-          <div class="slide-centered-body">
+          <div class="slide-centered-body" style="gap: 12px;">
             <h1 class="slide-title-lg" data-edit-id="title">Half-Life and Random Decay</h1>
+
+            <div class="book-prompt-banner">
+              <p data-edit-id="do-now"><strong>Do Now:</strong> <span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> undergoes beta-minus decay. What daughter nucleus forms, and what does half-life measure in a radioactive sample?</p>
+            </div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal Do Now answer">
+              <p data-edit-id="do-now-answer"><span class="nuclide"><span class="nuclide-az"><span>14</span><span>7</span></span><span class="nuclide-sym">N</span></span> (Nitrogen-14) forms when a neutron turns into a proton. Half-life measures the time taken for half of the remaining unstable parent nuclei to decay.</p>
+            </div>
+
             <div class="slide-two-col">
               <div class="slide-panel">
                 <span class="slide-panel-label" data-edit-id="intention-label">Nuclear Arc · Timing the Nucleus</span>
                 <p class="lead-text" data-edit-id="goal">
-                  In Lesson 4, unstable nuclei emitted α, β<sup>−</sup>, and γ radiation. In Lesson 5, fission reactors created radioactive fragments. Today we ask: <strong>when</strong> do unstable nuclei decay, and how fast does their activity fall over time?
+                  In Lesson 4, unstable nuclei emitted α, β<sup>−</sup>, and γ radiation. Today we model how random individual decays build predictable exponential curves.
                 </p>
-                <div class="slide-quick-facts">
-                  <div class="slide-fact-box">
-                    <span class="slide-fact-value">N = N<sub>0</sub>(½)<sup>n</sup></span>
-                    <span class="slide-fact-label">Predictable pattern from random events</span>
-                  </div>
-                  <div class="slide-fact-box">
-                    <span class="slide-fact-value">Hours → Billions of Yr</span>
-                    <span class="slide-fact-label">Tracers, Carbon-14 dating &amp; waste</span>
-                  </div>
-                </div>
                 <div>
                   <button type="button" class="btn btn-secondary btn-sm" data-open-periodic-table>
                     Open Periodic Table Reference
@@ -148,21 +270,17 @@
               <div class="criteria-block">
                 <span class="criteria-heading" data-edit-id="criteria-label">Success Criteria (click to reveal)</span>
                 <ul class="criteria-list">
-                  <li data-reveal-step data-reveal-label="Success Criterion 1 — click, press Space, or press Down to reveal">
+                  <li data-reveal-step data-reveal-label="Success Criterion 1">
                     <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span data-edit-id="criterion-1">I can explain how random nuclear decays produce a predictable half-life pattern in a large sample.</span>
+                    <span data-edit-id="criterion-1">I can explain how random nuclear decays produce a predictable half-life pattern and conserve total parent + daughter nuclei.</span>
                   </li>
-                  <li data-reveal-step data-reveal-label="Success Criterion 2 — click, press Space, or press Down to reveal">
+                  <li data-reveal-step data-reveal-label="Success Criterion 2">
                     <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span data-edit-id="criterion-2">I can read a decay table or graph and use N = N<sub>0</sub>(½)<sup>n</sup> to calculate remaining parent nuclei, daughter nuclei, or elapsed time.</span>
+                    <span data-edit-id="criterion-2">I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T<sub>½</sub>) for both exact and non-exact half-lives.</span>
                   </li>
-                  <li data-reveal-step data-reveal-label="Success Criterion 3 — click, press Space, or press Down to reveal">
+                  <li data-reveal-step data-reveal-label="Success Criterion 3">
                     <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span data-edit-id="criterion-3">I can explain why sample activity (Bq) falls as parent nuclei decay, without changing particle energy or absorbed dose rules.</span>
-                  </li>
-                  <li data-reveal-step data-reveal-label="Success Criterion 4 — click, press Space, or press Down to reveal">
-                    <span class="criteria-bullet" aria-hidden="true">·</span>
-                    <span data-edit-id="criterion-4">I can connect an isotope’s half-life to its use or risk in radiometric dating, medical tracers, and nuclear waste storage.</span>
+                    <span data-edit-id="criterion-3">I can connect an isotope’s half-life to its use or risk in radiometric dating, medical tracers, and nuclear waste storage.</span>
                   </li>
                 </ul>
               </div>
@@ -170,85 +288,50 @@
           </div>
         </section>
 
-        <!-- Slide 02: Do Now + Coin-Flip Randomness Model -->
-        <section class="slide" data-slide-id="half-life-individual" data-slide-title="One nucleus or a whole sample?">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 02 · One Nucleus vs. a Large Sample</span></div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" data-edit-id="title">One nucleus or a whole sample?</h2>
-            <div class="book-prompt-banner"><p data-edit-id="retrieval"><strong>Do Now:</strong> <span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> undergoes beta-minus decay. What daughter nucleus forms? What does 1 Bq measure?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal carbon-14 and becquerel answers"><p data-edit-id="retrieval-answer"><span class="nuclide"><span class="nuclide-az"><span>14</span><span>7</span></span><span class="nuclide-sym">N</span></span> forms when a neutron turns into a proton. Becquerels (Bq) measure <strong>activity</strong>: 1 Bq = 1 nuclear decay per second.</p></div>
-
-            <div class="l6hl-svg-frame">
-              <svg viewBox="0 0 760 155" role="img" aria-label="Comparing a single unpredictable coin flip against a small sample of 8 nuclei and a large sample of 256 nuclei averaging near 50 percent" xmlns="http://www.w3.org/2000/svg">
-                <rect x="8" y="8" width="224" height="139" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="120" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">1 Nucleus (1 Coin Flip)</text>
-                <circle cx="88" cy="76" r="22" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>
-                <text x="88" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">50%</text>
-                <text x="128" y="72" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">Decay or</text>
-                <text x="128" y="88" font-family="DM Sans,sans-serif" font-size="11.5" fill="#334155">survive?</text>
-                <text x="120" y="130" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#b91c1c">Impossible to predict</text>
-
-                <rect x="250" y="8" width="244" height="139" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="372" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">8 Nuclei (Noisy Small Sample)</text>
-                <g transform="translate(290,54)">
-                  <circle cx="14" cy="14" r="10" fill="#c93336"/><circle cx="42" cy="14" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-                  <circle cx="70" cy="14" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><circle cx="98" cy="14" r="10" fill="#c93336"/>
-                  <circle cx="14" cy="40" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><circle cx="42" cy="40" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-                  <circle cx="70" cy="40" r="10" fill="#c93336"/><circle cx="98" cy="40" r="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-                  <text x="148" y="24" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="#0f172a">3 / 8</text>
-                  <text x="148" y="42" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#475569">(37.5% left)</text>
-                </g>
-                <text x="372" y="130" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="600" fill="#b45309">Randomness causes big scatter</text>
-
-                <rect x="512" y="8" width="240" height="139" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="632" y="30" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">256+ Nuclei (Large Sample)</text>
-                <rect x="540" y="54" width="184" height="36" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
-                <rect x="540" y="54" width="91" height="36" rx="4" fill="#c93336"/>
-                <text x="585" y="76" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#ffffff">~128 (50%)</text>
-                <text x="678" y="76" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#334155">~128</text>
-                <text x="632" y="130" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#047857">Fraction averages near 50%</text>
-              </svg>
-            </div>
-
-            <div class="book-prompt-banner"><p data-edit-id="question">Two identical carbon-14 nuclei sit side by side. Which will decay first? Now imagine trillions of nuclei in a wood sample—what <em>can</em> we predict?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Like two fair coins, we cannot tell which nucleus decays first. Across a large sample, random 50% chances average out so we can accurately predict the <strong>fraction remaining</strong> over a given time.</p></div>
-          </div>
-        </section>
-
-        <!-- Slide 03: Half-life & The No-Memory Rule -->
+        <!-- Slide 02: Definition & The Memoryless Rule (Standard Nucleus Kit) -->
         <section class="slide" data-slide-id="half-life-definition" data-slide-title="What is a half-life?">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Definition &amp; The Memoryless Rule</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 02 · Definition &amp; The Memoryless Rule</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">What is a half-life (T<sub>½</sub>)?</h2>
             <div class="definition-callout">
               <span class="definition-callout-label" data-edit-id="def-label">Key Definition</span>
-              <p data-edit-id="definition"><strong>Half-life (T<sub>½</sub>)</strong> is the time taken for <strong>half</strong> of the remaining radioactive parent nuclei in a sample to decay, on average—or for the sample’s activity to halve.</p>
+              <p data-edit-id="definition"><strong>Half-life (T<sub>½</sub>)</strong> is the time taken for <strong>half</strong> of the remaining radioactive parent nuclei in a sample to decay, on average.</p>
             </div>
 
-            <div class="l6hl-svg-frame">
-              <svg viewBox="0 0 760 138" role="img" aria-label="Comparing a brand-new unstable nucleus and a surviving unstable nucleus after 2 half-lives: both still have a 50 percent chance of decaying in the next half-life" xmlns="http://www.w3.org/2000/svg">
-                <rect x="10" y="10" width="355" height="118" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="187" y="33" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Fresh Parent Nucleus (0 half-lives old)</text>
-                <circle cx="80" cy="76" r="21" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>
-                <text x="80" y="81" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">C-14</text>
-                <path d="M114 76 H162" stroke="#475569" stroke-width="2" marker-end="url(#hlArrow)"/>
-                <text x="174" y="69" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Next T½ survival chance:</text>
-                <text x="174" y="92" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="700" fill="#c93336">50% decay · 50% stay</text>
+            <p class="nucleus-legend" data-edit-id="nuc-legend"><span class="nucleus-proton">●</span> Proton &nbsp; <span class="nucleus-neutron">●</span> Neutron &nbsp; <span class="nucleus-highlight">◯</span> Candidate nucleon</p>
 
-                <rect x="395" y="10" width="355" height="118" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="572" y="33" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Survivor Nucleus (2 half-lives old)</text>
-                <circle cx="465" cy="76" r="21" fill="#c93336" stroke="#991b1b" stroke-width="1.5"/>
-                <text x="465" y="81" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">C-14</text>
-                <path d="M499 76 H547" stroke="#475569" stroke-width="2" marker-end="url(#hlArrow)"/>
-                <text x="559" y="69" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Next T½ survival chance:</text>
-                <text x="559" y="92" font-family="IBM Plex Mono,monospace" font-size="16" font-weight="700" fill="#c93336">Still 50% · No memory!</text>
+            <div class="l6hl-grid-2">
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="fresh-label">Fresh Parent Nucleus (0 half-lives old)</span>
+                <div class="l6hl-nuc-row">
+                  <div class="nucleus-reaction">
+                    <figure class="nucleus-model" data-protons="6" data-neutrons="8" data-highlight="neutron">
+                      <figcaption data-edit-id="fresh-cap"><strong>Carbon-14</strong><br>6 protons · 8 neutrons</figcaption>
+                    </figure>
+                  </div>
+                  <div class="l6hl-nuc-text">
+                    <p data-edit-id="fresh-prompt" style="font-weight:700;font-size:0.96rem;color:var(--text-heading);margin:0;">Next T<sub>½</sub> chance:</p>
+                    <p class="l6hl-nuc-chance" data-edit-id="fresh-chance">50% decay · 50% stay</p>
+                    <p data-edit-id="fresh-note" style="font-size:0.86rem;color:var(--text-body);margin:0;">No internal clock tells it when to emit β<sup>−</sup>.</p>
+                  </div>
+                </div>
+              </div>
 
-                <defs>
-                  <marker id="hlArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 8 5 L 0 9 z" fill="#475569"/>
-                  </marker>
-                </defs>
-              </svg>
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="survivor-label">Survivor Nucleus (2 half-lives old)</span>
+                <div class="l6hl-nuc-row">
+                  <div class="nucleus-reaction">
+                    <figure class="nucleus-model" data-protons="6" data-neutrons="8" data-highlight="neutron">
+                      <figcaption data-edit-id="survivor-cap"><strong>Carbon-14 Survivor</strong><br>6 protons · 8 neutrons</figcaption>
+                    </figure>
+                  </div>
+                  <div class="l6hl-nuc-text">
+                    <p data-edit-id="survivor-prompt" style="font-weight:700;font-size:0.96rem;color:var(--text-heading);margin:0;">Next T<sub>½</sub> chance:</p>
+                    <p class="l6hl-nuc-chance" data-edit-id="survivor-chance">Still 50% · No memory</p>
+                    <p data-edit-id="survivor-note" style="font-size:0.86rem;color:var(--text-body);margin:0;">Identical structure means identical decay odds.</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="book-prompt-banner"><p data-edit-id="question">A carbon-14 nucleus survives two full half-lives without decaying. Does its chance of decaying during the third half-life go up, go down, or stay the same?</p></div>
@@ -256,22 +339,22 @@
           </div>
         </section>
 
-        <!-- Slide 04: Interactive Simulator -->
-        <section class="slide activity-card" data-slide-id="half-life-3" data-slide-title="Simulate Sample Size, Isotopes &amp; Activity" data-activity="sim-slot" data-activity-id="l6-sim-halflife" data-sim-src="./sims/l4-sim-halflife.html" data-sim-title="Half-life, activity and random decay simulator" data-sim-height="540px">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 04 · Interactive Simulator</span></div>
+        <!-- Slide 03: Interactive Simulator -->
+        <section class="slide activity-card" data-slide-id="half-life-3" data-slide-title="Simulate Sample Size &amp; Conservation" data-activity="sim-slot" data-activity-id="l6-sim-halflife" data-sim-src="./sims/l4-sim-halflife.html" data-sim-title="Half-life and random decay simulator" data-sim-height="540px">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Interactive Simulator</span></div>
           <div class="activity-header">
             <div>
-              <h2 class="activity-title slide-title-md" data-edit-id="title">Compare Sample Sizes, Daughters &amp; Activity (Bq)</h2>
-              <p class="activity-prompt" data-edit-id="trial">Run <strong>8 nuclei</strong> vs. <strong>256 nuclei</strong> for 3 half-lives with <strong>Overlay Expected Curve</strong> on. Then switch to <strong>Parent + Daughter</strong> and test <strong>Phosphorus-32</strong> in <strong>Activity (Bq)</strong> mode.</p>
+              <h2 class="activity-title slide-title-md" data-edit-id="title">Compare Sample Sizes &amp; Daughter Conservation</h2>
+              <p class="activity-prompt" data-edit-id="trial">Run <strong>8 nuclei</strong> vs. <strong>256 nuclei</strong> for 3 half-lives with <strong>Overlay Expected Curve</strong> on. Then switch between <strong>Parent + Daughter</strong> and <strong>Proportion (%)</strong> views.</p>
             </div>
           </div>
           <div data-sim-mount></div>
-          <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show trial predictions and explanation"><p data-edit-id="answer">We expect <strong>4 of 8</strong> after 1 T<sub>½</sub>, and <strong>128 → 64 → 32</strong> from 256. Larger samples hug the expected curve more closely, <strong>Parent + Daughter</strong> always totals 256, and <strong>Activity (Bq)</strong> halves in lockstep with parent nuclei.</p></div>
+          <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show trial predictions and explanation"><p data-edit-id="answer">We expect <strong>4 of 8</strong> after 1 T<sub>½</sub>, and <strong>128 → 64 → 32</strong> from 256. Larger samples hug the expected curve more closely, and <strong>Parent + Daughter</strong> always totals 256.</p></div>
         </section>
 
-        <!-- Slide 05: Parent Falls, Daughter Rises (Table + Dual Conservation Curve) -->
+        <!-- Slide 04: Parent Falls, Daughter Rises (Uniform Vinculums) -->
         <section class="slide" data-slide-id="half-life-table" data-slide-title="Parent Falls, Daughter Rises">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Conservation &amp; Smooth Curves</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 04 · Conservation &amp; Smooth Curves</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Parent nuclei fall while daughter nuclei rise</h2>
             <div class="l6hl-grid-2">
@@ -282,11 +365,11 @@
                     <tr><th scope="col">Half-lives (n)</th><th scope="col">Parents</th><th scope="col">Daughters</th><th scope="col">Fraction left</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td class="tabular-nums">0</td><td class="tabular-nums">256</td><td class="tabular-nums">0</td><td class="tabular-nums">1 (100%)</td></tr>
-                    <tr><td class="tabular-nums">1</td><td class="tabular-nums">128</td><td class="tabular-nums">128</td><td class="tabular-nums">½ (50%)</td></tr>
-                    <tr><td class="tabular-nums">2</td><td class="tabular-nums">64</td><td class="tabular-nums">192</td><td class="tabular-nums">¼ (25%)</td></tr>
-                    <tr><td class="tabular-nums">3</td><td class="tabular-nums">32</td><td class="tabular-nums">224</td><td class="tabular-nums">⅛ (12.5%)</td></tr>
-                    <tr><td class="tabular-nums">4</td><td class="tabular-nums">16</td><td class="tabular-nums">240</td><td class="tabular-nums">1/16 (6.25%)</td></tr>
+                    <tr><td class="tabular-nums">0</td><td class="tabular-nums">256</td><td class="tabular-nums">0</td><td class="tabular-nums l6hl-table-frac">1 (100%)</td></tr>
+                    <tr><td class="tabular-nums">1</td><td class="tabular-nums">128</td><td class="tabular-nums">128</td><td class="tabular-nums l6hl-table-frac"><span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span> (50%)</td></tr>
+                    <tr><td class="tabular-nums">2</td><td class="tabular-nums">64</td><td class="tabular-nums">192</td><td class="tabular-nums l6hl-table-frac"><span class="frac"><span class="frac-num">1</span><span class="frac-den">4</span></span> (25%)</td></tr>
+                    <tr><td class="tabular-nums">3</td><td class="tabular-nums">32</td><td class="tabular-nums">224</td><td class="tabular-nums l6hl-table-frac"><span class="frac"><span class="frac-num">1</span><span class="frac-den">8</span></span> (12.5%)</td></tr>
+                    <tr><td class="tabular-nums">4</td><td class="tabular-nums">16</td><td class="tabular-nums">240</td><td class="tabular-nums l6hl-table-frac"><span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span> (6.25%)</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -316,9 +399,9 @@
           </div>
         </section>
 
-        <!-- Slide 06: How to Read Half-Life on Any Graph -->
+        <!-- Slide 05: How to Read Half-Life on Any Graph -->
         <section class="slide" data-slide-id="half-life-graph" data-slide-title="Find the half-life on a graph">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Graph-Reading Construction Lines</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Graph-Reading Construction Lines</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">How to read half-life from a decay curve</h2>
             <svg viewBox="0 0 700 260" style="display:block;width:100%;max-height:36vh" role="img" aria-label="Expected parent nuclei remaining against elapsed days with dashed construction lines showing 256 to 128 takes 4 days and 128 to 64 takes 4 days" xmlns="http://www.w3.org/2000/svg">
@@ -335,15 +418,14 @@
                 <path d="M656 25V205" stroke="#e2e8f0"/><text x="656" y="226" text-anchor="middle">16</text>
                 <path d="M88 25V205H656" fill="none" stroke="#334155" stroke-width="2"/>
               </g>
-              <!-- Dashed construction lines -->
               <path d="M88 115 H230 V205" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 4"/>
               <path d="M88 160 H372 V205" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="5 4"/>
               <path d="M96 196 H224" stroke="#0284c7" stroke-width="2.5"/>
               <path d="M238 196 H366" stroke="#047857" stroke-width="2.5"/>
-              <text x="160" y="190" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0284c7">1st T½ = 4 d</text>
-              <text x="302" y="190" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#047857">2nd T½ = 4 d</text>
+              <text x="160" y="188" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#0284c7">1st T<tspan dy="3" font-size="9">½</tspan><tspan dy="-3"> = 4 d</tspan></text>
+              <text x="302" y="188" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="12" font-weight="700" fill="#047857">2nd T<tspan dy="3" font-size="9">½</tspan><tspan dy="-3"> = 4 d</tspan></text>
 
-              <polyline points="88.0,25.0 111.7,44.4 135.3,61.6 159.0,77.0 182.7,90.8 206.3,103.3 230.0,115.0 253.7,125.1 277.3,134.1 301.0,142.1 324.7,149.1 348.3,155.1 372.0,160.0 395.7,164.5 419.3,168.5 443.0,172.0 466.7,175.2 490.3,178.0 514.0,182.5 561.3,187.5 608.7,191.2 656.0,193.8" fill="none" stroke="#c93336" stroke-width="4"/>
+              <polyline points="88.0,25.0 105.8,39.9 123.5,53.6 141.3,66.2 159.0,77.7 176.8,88.3 194.5,98.0 230.0,115.0 265.5,129.3 301.0,141.4 336.5,151.5 372.0,160.0 407.5,167.2 443.0,173.2 478.5,178.2 514.0,182.5 549.5,186.1 585.0,189.1 620.5,191.6 656.0,193.8" fill="none" stroke="#c93336" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
               <circle cx="88" cy="25" r="5" fill="#c93336"/><text x="98" y="21" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">256</text>
               <circle cx="230" cy="115" r="5" fill="#c93336"/><text x="240" y="109" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">128</text>
               <circle cx="372" cy="160" r="5" fill="#c93336"/><text x="382" y="154" font-family="IBM Plex Mono,monospace" font-size="13" font-weight="700" fill="#0f172a">64</text>
@@ -351,108 +433,868 @@
               <text x="372" y="250" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="14" font-weight="600" fill="#334155">Elapsed time (days)</text>
               <text transform="translate(20 115) rotate(-90)" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="14" font-weight="600" fill="#334155">Parent nuclei remaining</text>
             </svg>
-            <div class="book-prompt-banner"><p data-edit-id="question">Use the blue and green ruler lines: how long does it take to halve from 256 → 128, and from 128 → 64? How long until only 32 parents remain?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Both halvings take <strong>4 days</strong>, proving half-life stays constant at <strong>4 days</strong>. Reaching 32 parents (⅛ of 256) takes 3 half-lives = <strong>12 days</strong>.</p></div>
+            <div class="book-prompt-banner"><p data-edit-id="question">(a) Use the blue and green ruler lines to find the half-life from 256 → 128 and 128 → 64. (b) How many days until only 32 parents remain?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer">
+              <div class="maths-parts-grid">
+                <div class="maths-part-card">
+                  <p class="maths-part-heading" data-edit-id="ans-a-head">(a) Half-life from the curve</p>
+                  <div class="maths-work-align">
+                    <div class="maths-work-row is-med-lhs">
+                      <span class="maths-lhs"><span class="var-hl">T<sub>½</sub></span></span>
+                      <span class="maths-rhs" data-edit-id="ans-a-1">= 4 days − 0 days (256 → 128)</span>
+                    </div>
+                    <div class="maths-work-row is-med-lhs">
+                      <span class="maths-lhs"></span>
+                      <span class="maths-rhs" data-edit-id="ans-a-2">= <strong><span class="var-hl">4 days</span></strong> (matches 8 d − 4 d)</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="maths-part-card">
+                  <p class="maths-part-heading" data-edit-id="ans-b-head">(b) Time until 32 parents remain</p>
+                  <div class="maths-work-align">
+                    <div class="maths-work-row">
+                      <span class="maths-lhs"><span class="var-t">t</span></span>
+                      <span class="maths-rhs" data-edit-id="ans-b-1">= <span class="var-n">n</span> × <span class="var-hl">T<sub>½</sub></span></span>
+                    </div>
+                    <div class="maths-work-row">
+                      <span class="maths-lhs"></span>
+                      <span class="maths-rhs" data-edit-id="ans-b-2">= <span class="var-n">3</span> × <span class="var-hl">4</span></span>
+                    </div>
+                    <div class="maths-work-row">
+                      <span class="maths-lhs"></span>
+                      <span class="maths-rhs" data-edit-id="ans-b-3">= <strong>12 days</strong></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- Slide 07: Worked Examples + Exponential Formula -->
-        <section class="slide" data-slide-id="half-life-worked" data-slide-title="Worked Examples &amp; Formula">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Halving Chains &amp; Exponential Formula</span></div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" data-edit-id="title">Calculating remaining nuclei: halving chain &amp; formula</h2>
+        <!-- Slide 06: Maths Type 1 — Remaining Proportion & Amount (Exact) -->
+        <section class="slide" data-slide-id="half-life-calc-remaining" data-slide-title="Calculating Proportion &amp; Amount Remaining">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Maths Type 1 · Remaining Proportion &amp; Amount</span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Type 1: Calculating remaining parents &amp; daughters</h2>
 
-            <div class="l6hl-formula-box">
-              <span class="l6hl-formula-math" data-edit-id="formula-main">n = t ÷ T<sub>½</sub> &nbsp;&nbsp;|&nbsp;&nbsp; N = N<sub>0</sub> × (½)<sup>n</sup> &nbsp;&nbsp;|&nbsp;&nbsp; A = A<sub>0</sub> × (½)<sup>n</sup></span>
-              <span data-edit-id="formula-note"><strong>N<sub>0</sub></strong> = start count · <strong>n</strong> = number of half-lives · works for counts, %, mass, or Bq</span>
+            <div class="stage-stepper" aria-label="Gradual release stages">
+              <span class="stage-stepper-item" data-stage-num="1">01. Worked Example</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="2">02. Fill the Blanks</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="3">03. Independent Practice</span>
             </div>
 
-            <div class="l6hl-grid-2">
-              <div class="l6hl-card">
-                <span class="l6hl-card-label" data-edit-id="forward-label">1. Forward Example (Find N)</span>
-                <p data-edit-id="forward-q">A sample starts with <strong>N<sub>0</sub> = 96</strong> parent nuclei and has <strong>T<sub>½</sub> = 3 hours</strong>. How many parents remain after <strong>9 hours</strong>?</p>
-                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal forward worked solution">
-                  <p data-edit-id="forward-a"><strong>Step 1:</strong> n = 9 ÷ 3 = <strong>3 half-lives</strong>.<br><strong>Chain:</strong> 96 → 48 → 24 → <strong>12 parents</strong>.<br><strong>Formula:</strong> N = 96 × (½)<sup>3</sup> = 96 × ⅛ = <strong>12 parents</strong>.</p>
+            <div class="staged-frames">
+              <!-- Stage 1: Fully Worked Example -->
+              <div class="staged-frame" data-stage-frame="1">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="r1-kicker">Stage 1 · I Do (Worked Example)</span>
+                  <span class="staged-frame-hint">Match variable colours from formula to substitution</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="r1-q">
+                  A sample starts with <strong>320</strong> parent nuclei and has a half-life of <strong>4 hours</strong>. After <strong>12 hours</strong>, calculate (a) the parent nuclei remaining and (b) the daughter nuclei formed.
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="r1-a-head">(a) Parent nuclei remaining</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 1: Equation">
+                        <span class="maths-lhs">N</span>
+                        <span class="maths-rhs" data-edit-id="r1-a-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 2: Substitute">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r1-a-2">= <span class="var-n0">320</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">12</span></span><span class="frac-den"><span class="var-hl">4</span></span></span></sup></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 3: Simplify exponent">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r1-a-3">= <span class="var-n0">320</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>3</sup></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 4: Evaluate fraction power">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r1-a-4">= <span class="var-n0">320</span> × <span class="frac"><span class="frac-num">1</span><span class="frac-den">8</span></span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 5: Final answer">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r1-a-5">= <strong><span class="var-out">40 parent nuclei</span></strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="r1-b-head">(b) Daughter nuclei formed</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-wide-lhs" data-reveal-step data-reveal-label="Part (b) line 1: Equation">
+                        <span class="maths-lhs">Daughters</span>
+                        <span class="maths-rhs" data-edit-id="r1-b-1">= <span class="var-n0">N<sub>0</sub></span> − <span class="var-out">N</span></span>
+                      </div>
+                      <div class="maths-work-row is-wide-lhs" data-reveal-step data-reveal-label="Part (b) line 2: Substitute">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r1-b-2">= <span class="var-n0">320</span> − <span class="var-out">40</span></span>
+                      </div>
+                      <div class="maths-work-row is-wide-lhs" data-reveal-step data-reveal-label="Part (b) line 3: Answer">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r1-b-3">= <strong>280 daughter nuclei</strong></span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div class="l6hl-card">
-                <span class="l6hl-card-label" data-edit-id="backward-label">2. Backward Example (Find t)</span>
-                <p data-edit-id="backward-q"><strong>25%</strong> of an isotope’s parent nuclei remain. Its half-life is <strong>6 hours</strong>. How much time has elapsed?</p>
-                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal backward worked solution">
-                  <p data-edit-id="backward-a"><strong>Step 1:</strong> 100% → 50% → 25% = (½)<sup>2</sup>, so <strong>n = 2 half-lives</strong>.<br><strong>Step 2:</strong> t = n × T<sub>½</sub> = 2 × 6 h = <strong>12 hours</strong>.</p>
+              <!-- Stage 2: Partially Worked Example -->
+              <div class="staged-frame" data-stage-frame="2" data-reveal-step data-reveal-label="Stage 2: Fill the Blanks">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="r2-kicker">Stage 2 · We Do (Fill the Blanks)</span>
+                  <span class="staged-frame-hint">Match time units before substituting into the exponent</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="r2-q">
+                  A sample starts with <strong>400</strong> parent nuclei and has a half-life of <strong>5 days</strong>. After <strong>20 days</strong>, calculate (a) the percentage remaining and (b) the parent nuclei remaining.
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="r2-a-head">(a) Percentage remaining</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs">
+                        <span class="maths-lhs">Left</span>
+                        <span class="maths-rhs" data-edit-id="r2-a-1">= <span class="var-n0">100%</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r2-a-2">= <span class="var-n0">100%</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t"><span class="maths-blank">?</span></span></span><span class="frac-den"><span class="var-hl"><span class="maths-blank">?</span></span></span></span></sup></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r2-a-3">= <span class="var-n0">100%</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="maths-blank">?</span></sup></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r2-a-4">= <span class="maths-blank">?</span>%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="r2-b-head">(b) Parent nuclei remaining</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row">
+                        <span class="maths-lhs">N</span>
+                        <span class="maths-rhs" data-edit-id="r2-b-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span>
+                      </div>
+                      <div class="maths-work-row">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r2-b-2">= <span class="var-n0"><span class="maths-blank">?</span></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">20</span></span><span class="frac-den"><span class="var-hl">5</span></span></span></sup></span>
+                      </div>
+                      <div class="maths-work-row">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r2-b-3">= <span class="var-n0">400</span> × <span class="frac"><span class="frac-num">1</span><span class="frac-den"><span class="maths-blank">?</span></span></span></span>
+                      </div>
+                      <div class="maths-work-row">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="r2-b-4">= <span class="maths-blank">?</span> parent nuclei</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal completed working">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">Left</span><span class="maths-rhs" data-edit-id="r2-ans-a">= <span class="var-n0">100%</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">20</span></span><span class="frac-den"><span class="var-hl">5</span></span></span></sup> = <span class="var-n0">100%</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>4</sup> = <strong>6.25%</strong></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs">N</span><span class="maths-rhs" data-edit-id="r2-ans-b">= <span class="var-n0">400</span> × <span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span> = <strong>25 parent nuclei</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 3: Independent Question -->
+              <div class="staged-frame" data-stage-frame="3" data-reveal-step data-reveal-label="Stage 3: Independent Practice">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="r3-kicker">Stage 3 · You Do (Independent Practice)</span>
+                  <span class="staged-frame-hint">Convert 2 hours to minutes so t and T<sub>½</sub> match units</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="r3-q">
+                  A <strong>480 g</strong> radioactive sample has a half-life of <strong>30 minutes</strong>. After <strong>2 hours</strong>, find (a) the mass of parent nuclei remaining and (b) the mass of daughter material formed.
+                </p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal full worked solution">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="r3-a-head">(a) Parent mass remaining</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs">N</span><span class="maths-rhs" data-edit-id="r3-a-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="r3-a-2">= <span class="var-n0">480</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">120</span></span><span class="frac-den"><span class="var-hl">30</span></span></span></sup></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="r3-a-3">= <span class="var-n0">480</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>4</sup></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="r3-a-4">= <span class="var-n0">480</span> × <span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="r3-a-5">= <strong><span class="var-out">30 g parent</span></strong></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="r3-b-head">(b) Daughter material formed</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-wide-lhs"><span class="maths-lhs">Daughters</span><span class="maths-rhs" data-edit-id="r3-b-1">= <span class="var-n0">N<sub>0</sub></span> − <span class="var-out">N</span></span></div>
+                        <div class="maths-work-row is-wide-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="r3-b-2">= <span class="var-n0">480</span> − <span class="var-out">30</span></span></div>
+                        <div class="maths-work-row is-wide-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="r3-b-3">= <strong>450 g daughter</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Slide 08: Wide-Scale Isotope Half-Life Comparison -->
+        <!-- Slide 07: Maths Type 2 — Calculating Age from Proportions & Half-Life (Exact) -->
+        <section class="slide" data-slide-id="half-life-calc-age" data-slide-title="Calculating Age from Proportions">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Maths Type 2 · Age from Proportion &amp; T<sub>½</sub></span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Type 2: Calculating age (t) from remaining proportion &amp; T<sub>½</sub></h2>
+
+            <div class="stage-stepper" aria-label="Gradual release stages">
+              <span class="stage-stepper-item" data-stage-num="1">01. Worked Example</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="2">02. Fill the Blanks</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="3">03. Independent Practice</span>
+            </div>
+
+            <div class="staged-frames">
+              <!-- Stage 1: Fully Worked Example -->
+              <div class="staged-frame" data-stage-frame="1">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="a1-kicker">Stage 1 · I Do (Worked Example)</span>
+                  <span class="staged-frame-hint">Solve for half-lives elapsed (n), then multiply by T<sub>½</sub></span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="a1-q">
+                  An ancient wooden spear retains <strong>12.5%</strong> of its original Carbon-14 (<strong>T<sub>½</sub> = 5,730 years</strong>). How old is the spear?
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="a1-a-head">Find half-lives elapsed (n)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 1: Proportion equation">
+                        <span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span>
+                        <span class="maths-rhs" data-edit-id="a1-a-1">= <span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 2: Substitute">
+                        <span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span>
+                        <span class="maths-rhs" data-edit-id="a1-a-2">= <span class="frac"><span class="frac-num"><span class="var-out">12.5%</span></span><span class="frac-den"><span class="var-n0">100%</span></span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 3: Simplify fraction">
+                        <span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span>
+                        <span class="maths-rhs" data-edit-id="a1-a-3">= <span class="frac"><span class="frac-num">1</span><span class="frac-den">8</span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 4: Half-lives elapsed">
+                        <span class="maths-lhs"><span class="var-n">n</span></span>
+                        <span class="maths-rhs" data-edit-id="a1-a-4">= <strong><span class="var-n">3</span></strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="a1-b-head">Calculate age (t)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (b) line 1: Age equation">
+                        <span class="maths-lhs">t</span>
+                        <span class="maths-rhs" data-edit-id="a1-b-1">= <span class="var-n">n</span> × <span class="var-hl">T<sub>½</sub></span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (b) line 2: Substitute">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="a1-b-2">= <span class="var-n">3</span> × <span class="var-hl">5,730</span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (b) line 3: Answer">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="a1-b-3">= <strong>17,190 years</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 2: Partially Worked Example -->
+              <div class="staged-frame" data-stage-frame="2" data-reveal-step data-reveal-label="Stage 2: Fill the Blanks">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="a2-kicker">Stage 2 · We Do (Fill the Blanks)</span>
+                  <span class="staged-frame-hint">Match colours from Stage 1</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="a2-q">
+                  A sample drops from <strong>640</strong> parent nuclei to <strong>40</strong> parent nuclei. Its half-life is <strong>6 hours</strong>. How much time has elapsed?
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="a2-a-head">Find half-lives elapsed (n)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a2-a-1">= <span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a2-a-2">= <span class="frac"><span class="frac-num"><span class="var-out">40</span></span><span class="frac-den"><span class="var-n0">640</span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a2-a-3">= <span class="frac"><span class="frac-num">1</span><span class="frac-den"><span class="maths-blank">?</span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="a2-a-4">= <span class="var-n"><span class="maths-blank">?</span></span></span></div>
+                    </div>
+                  </div>
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="a2-b-head">Calculate elapsed time (t)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row"><span class="maths-lhs">t</span><span class="maths-rhs" data-edit-id="a2-b-1">= <span class="var-n">n</span> × <span class="var-hl">T<sub>½</sub></span></span></div>
+                      <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="a2-b-2">= <span class="var-n"><span class="maths-blank">?</span></span> × <span class="var-hl">6</span></span></div>
+                      <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="a2-b-3">= <span class="maths-blank">?</span> hours</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal completed working">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a2-ans-a">= <span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span> → <span class="var-n">n = <strong>4</strong></span></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs">t</span><span class="maths-rhs" data-edit-id="a2-ans-b">= <span class="var-n">4</span> × <span class="var-hl">6</span> = <strong>24 hours</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 3: Independent Question -->
+              <div class="staged-frame" data-stage-frame="3" data-reveal-step data-reveal-label="Stage 3: Independent Practice">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="a3-kicker">Stage 3 · You Do (Independent Practice)</span>
+                  <span class="staged-frame-hint">Find % parents remaining first (100% − 75%)</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="a3-q">
+                  In a zircon crystal, <strong>75%</strong> of the original <span class="nuclide"><span class="nuclide-az"><span>235</span><span>92</span></span><span class="nuclide-sym">U</span></span> parent nuclei have decayed into daughter nuclei. Given <strong>T<sub>½</sub> = 704 million years</strong>, calculate the crystal’s age.
+                </p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal full worked solution">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="a3-a-head">Find half-lives elapsed (n)</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a3-a-1">= <span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a3-a-2">= <span class="frac"><span class="frac-num"><span class="var-out">25%</span></span><span class="frac-den"><span class="var-n0">100%</span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="a3-a-3">= <span class="frac"><span class="frac-num">1</span><span class="frac-den">4</span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="a3-a-4">= <strong><span class="var-n">2</span></strong></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="a3-b-head">Calculate age (t)</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs">t</span><span class="maths-rhs" data-edit-id="a3-b-1">= <span class="var-n">n</span> × <span class="var-hl">T<sub>½</sub></span></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="a3-b-2">= <span class="var-n">2</span> × <span class="var-hl">704</span></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="a3-b-3">= <strong>1,408 million years</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 08: Maths Type 3 — Calculating Half-Life from Proportion & Time (Exact) -->
+        <section class="slide" data-slide-id="half-life-calc-halflife" data-slide-title="Calculating Half-Life from Data">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Maths Type 3 · Half-Life (T<sub>½</sub>) from Proportion &amp; Time</span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Type 3: Calculating half-life (T<sub>½</sub>) from proportion &amp; time</h2>
+
+            <div class="stage-stepper" aria-label="Gradual release stages">
+              <span class="stage-stepper-item" data-stage-num="1">01. Worked Example</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="2">02. Fill the Blanks</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="3">03. Independent Practice</span>
+            </div>
+
+            <div class="staged-frames">
+              <!-- Stage 1: Fully Worked Example -->
+              <div class="staged-frame" data-stage-frame="1">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="h1-kicker">Stage 1 · I Do (Worked Example)</span>
+                  <span class="staged-frame-hint">Find half-lives elapsed (n), then divide elapsed time by n</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="h1-q">
+                  A sample drops from <strong>320</strong> parent nuclei to <strong>40</strong> parent nuclei after <strong>18 hours</strong>. Calculate its half-life (T<sub>½</sub>).
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="h1-a-head">Find half-lives elapsed (n)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 1: Proportion equation">
+                        <span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span>
+                        <span class="maths-rhs" data-edit-id="h1-a-1">= <span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 2: Substitute">
+                        <span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span>
+                        <span class="maths-rhs" data-edit-id="h1-a-2">= <span class="frac"><span class="frac-num"><span class="var-out">40</span></span><span class="frac-den"><span class="var-n0">320</span></span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 3: Simplify">
+                        <span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span>
+                        <span class="maths-rhs" data-edit-id="h1-a-3">= <span class="frac"><span class="frac-num">1</span><span class="frac-den">8</span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (a) line 4: Half-lives">
+                        <span class="maths-lhs"><span class="var-n">n</span></span>
+                        <span class="maths-rhs" data-edit-id="h1-a-4">= <strong><span class="var-n">3</span></strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="h1-b-head">Calculate half-life (T<sub>½</sub>)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (b) line 1: Equation">
+                        <span class="maths-lhs">T<sub>½</sub></span>
+                        <span class="maths-rhs" data-edit-id="h1-b-1">= <span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-n">n</span></span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (b) line 2: Substitute">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="h1-b-2">= <span class="frac"><span class="frac-num"><span class="var-t">18</span></span><span class="frac-den"><span class="var-n">3</span></span></span></span>
+                      </div>
+                      <div class="maths-work-row is-med-lhs" data-reveal-step data-reveal-label="Part (b) line 3: Answer">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="h1-b-3">= <strong>6 hours</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 2: Partially Worked Example -->
+              <div class="staged-frame" data-stage-frame="2" data-reveal-step data-reveal-label="Stage 2: Fill the Blanks">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="h2-kicker">Stage 2 · We Do (Fill the Blanks)</span>
+                  <span class="staged-frame-hint">Complete both boxes before revealing</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="h2-q">
+                  A radioactive sample drops to <strong>6.25%</strong> parent nuclei remaining after <strong>28 days</strong>. Calculate its half-life (T<sub>½</sub>).
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="h2-a-head">Find half-lives elapsed (n)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="h2-a-1">= <span class="frac"><span class="frac-num"><span class="var-out">6.25%</span></span><span class="frac-den"><span class="var-n0">100%</span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="h2-a-2">= <span class="frac"><span class="frac-num">1</span><span class="frac-den"><span class="maths-blank">?</span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="h2-a-3">= <span class="var-n"><span class="maths-blank">?</span></span></span></div>
+                    </div>
+                  </div>
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="h2-b-head">Calculate half-life (T<sub>½</sub>)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">T<sub>½</sub></span><span class="maths-rhs" data-edit-id="h2-b-1">= <span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-n">n</span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="h2-b-2">= <span class="frac"><span class="frac-num"><span class="var-t">28</span></span><span class="frac-den"><span class="var-n"><span class="maths-blank">?</span></span></span></span></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="h2-b-3">= <span class="maths-blank">?</span> days</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal completed working">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="h2-ans-a">= <span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span> → <span class="var-n">n = <strong>4</strong></span></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">T<sub>½</sub></span><span class="maths-rhs" data-edit-id="h2-ans-b">= <span class="frac"><span class="frac-num"><span class="var-t">28</span></span><span class="frac-den"><span class="var-n">4</span></span></span> = <strong>7 days</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 3: Independent Question -->
+              <div class="staged-frame" data-stage-frame="3" data-reveal-step data-reveal-label="Stage 3: Independent Practice">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="h3-kicker">Stage 3 · You Do (Independent Practice)</span>
+                  <span class="staged-frame-hint">Find remaining parent mass first (480 g − 420 g)</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="h3-q">
+                  Starting with <strong>480 g</strong> of an unstable parent isotope, <strong>420 g</strong> decays into daughter material over <strong>24 hours</strong>. Calculate the isotope’s half-life (T<sub>½</sub>).
+                </p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal full worked solution">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="h3-a-head">Find half-lives elapsed (n)</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="h3-a-1">= <span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="h3-a-2">= <span class="frac"><span class="frac-num"><span class="var-out">60</span></span><span class="frac-den"><span class="var-n0">480</span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span><span class="maths-rhs" data-edit-id="h3-a-3">= <span class="frac"><span class="frac-num">1</span><span class="frac-den">8</span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="h3-a-4">= <strong><span class="var-n">3</span></strong></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="h3-b-head">Calculate half-life (T<sub>½</sub>)</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">T<sub>½</sub></span><span class="maths-rhs" data-edit-id="h3-b-1">= <span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-n">n</span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="h3-b-2">= <span class="frac"><span class="frac-num"><span class="var-t">24</span></span><span class="frac-den"><span class="var-n">3</span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="h3-b-3">= <strong>8 hours</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 09: Maths Extension A — Non-Exact Half-Lives (Forward Fractional Powers) -->
+        <section class="slide" data-slide-id="half-life-calc-fractional" data-slide-title="Extension: Non-Exact Half-Lives (Powers)">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Advanced Extension · Non-Exact Half-Lives (Forward Powers)</span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Non-exact half-lives (Part A): fractional powers forward</h2>
+
+            <div class="stage-stepper" aria-label="Gradual release stages">
+              <span class="stage-stepper-item" data-stage-num="1">01. Worked Example</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="2">02. Fill the Blanks</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="3">03. Independent Practice</span>
+            </div>
+
+            <div class="staged-frames">
+              <!-- Stage 1: Fully Worked Example -->
+              <div class="staged-frame" data-stage-frame="1">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="f1-kicker">Stage 1 · I Do (Worked Example — Non-Integer Exponent)</span>
+                  <span class="staged-frame-hint">Check estimate: 2 half-lives = 200, 3 half-lives = 100</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="f1-q">
+                  A sample starts with <strong>800</strong> parent nuclei and has <strong>T<sub>½</sub> = 4 hours</strong>. Predict how many parent nuclei remain after <strong>10 hours</strong>.
+                </p>
+                <div class="maths-part-card">
+                  <div class="maths-work-align">
+                    <div class="maths-work-row" data-reveal-step data-reveal-label="Line 1: Equation">
+                      <span class="maths-lhs">N</span>
+                      <span class="maths-rhs" data-edit-id="f1-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span>
+                    </div>
+                    <div class="maths-work-row" data-reveal-step data-reveal-label="Line 2: Substitute">
+                      <span class="maths-lhs"></span>
+                      <span class="maths-rhs" data-edit-id="f1-2">= <span class="var-n0">800</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">10</span></span><span class="frac-den"><span class="var-hl">4</span></span></span></sup></span>
+                    </div>
+                    <div class="maths-work-row" data-reveal-step data-reveal-label="Line 3: Decimal exponent">
+                      <span class="maths-lhs"></span>
+                      <span class="maths-rhs" data-edit-id="f1-3">= <span class="var-n0">800</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>2.5</sup></span>
+                    </div>
+                    <div class="maths-work-row" data-reveal-step data-reveal-label="Line 4: Answer">
+                      <span class="maths-lhs"></span>
+                      <span class="maths-rhs" data-edit-id="f1-4">≈ <strong>141 parent nuclei</strong></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="l6hl-calc-strip">
+                  <strong>Calculator:</strong>
+                  <span class="l6hl-keycap">800</span> × <span class="l6hl-keycap">0.5</span> <span class="l6hl-keycap">x<sup>y</sup></span> <span class="l6hl-keycap">2.5</span> <span class="l6hl-keycap">=</span>
+                </div>
+              </div>
+
+              <!-- Stage 2: Partially Worked Example -->
+              <div class="staged-frame" data-stage-frame="2" data-reveal-step data-reveal-label="Stage 2: Fill the Blanks">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="f2-kicker">Stage 2 · We Do (Fill the Blanks)</span>
+                  <span class="staged-frame-hint">Keep exact fraction inside the exponent on your calculator</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="f2-q">
+                  An isotope with <strong>T<sub>½</sub> = 6.0 hours</strong> starts with <strong>500</strong> parent nuclei. Find remaining parents after <strong>10 hours</strong> (nearest whole nucleus).
+                </p>
+                <div class="maths-part-card">
+                  <div class="maths-work-align">
+                    <div class="maths-work-row"><span class="maths-lhs">N</span><span class="maths-rhs" data-edit-id="f2-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span></div>
+                    <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="f2-2">= <span class="var-n0"><span class="maths-blank">?</span></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t"><span class="maths-blank">?</span></span></span><span class="frac-den"><span class="var-hl"><span class="maths-blank">?</span></span></span></span></sup></span></div>
+                    <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="f2-3">= <span class="var-n0">500</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num">5</span><span class="frac-den">3</span></span></sup></span></div>
+                    <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="f2-4">≈ <span class="maths-blank">?</span> parent nuclei</span></div>
+                  </div>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal completed working">
+                  <div class="maths-part-card">
+                    <div class="maths-work-align">
+                      <div class="maths-work-row"><span class="maths-lhs">N</span><span class="maths-rhs" data-edit-id="f2-ans">= <span class="var-n0">500</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">10</span></span><span class="frac-den"><span class="var-hl">6</span></span></span></sup> ≈ <strong>158 parent nuclei</strong> (157.5)</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 3: Independent Question -->
+              <div class="staged-frame" data-stage-frame="3" data-reveal-step data-reveal-label="Stage 3: Independent Practice">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="f3-kicker">Stage 3 · You Do (Independent Practice)</span>
+                  <span class="staged-frame-hint">Compare your exponential result to the straight-line midpoint</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="f3-q">
+                  What percentage of parent nuclei remain after <strong>1.5 half-lives</strong>? Give your answer to 1 decimal place and explain why it is <em>not</em> 37.5%.
+                </p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal full worked solution">
+                  <div class="maths-part-card">
+                    <div class="maths-work-align">
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs">Left</span><span class="maths-rhs" data-edit-id="f3-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">n</span></sup></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="f3-2">= <span class="var-n0">100%</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup><span class="var-n">1.5</span></sup></span></div>
+                      <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="f3-3">= <strong>35.4%</strong> (exponential curve dips below 37.5% midpoint)</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 10: Maths Extension B — Non-Exact Half-Lives (Logarithms for Age & T_½) -->
+        <section class="slide" data-slide-id="half-life-calc-logs" data-slide-title="Extension: Non-Exact Half-Lives (Logarithms)">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Advanced Extension · Logarithms for Non-Exact Time &amp; T<sub>½</sub></span></div>
+          <div class="slide-centered-body" style="gap: 10px;">
+            <h2 class="slide-title-md" data-edit-id="title">Non-exact half-lives (Part B): logarithms for finding time &amp; T<sub>½</sub></h2>
+
+            <div class="stage-stepper" aria-label="Gradual release stages">
+              <span class="stage-stepper-item" data-stage-num="1">01. Worked Example</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="2">02. Fill the Blanks</span>
+              <span class="stage-stepper-sep" aria-hidden="true">·</span>
+              <span class="stage-stepper-item" data-stage-num="3">03. Independent Practice</span>
+            </div>
+
+            <div class="staged-frames">
+              <!-- Stage 1: Fully Worked Example -->
+              <div class="staged-frame" data-stage-frame="1">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="l1-kicker">Stage 1 · I Do (Worked Example — Logs for Unknown Exponent)</span>
+                  <span class="staged-frame-hint">Solve n with logs, then multiply by T<sub>½</sub></span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="l1-q">
+                  A Carbon-14 sample (<strong>T<sub>½</sub> = 5,730 years</strong>) has <strong>35%</strong> of its original parent nuclei remaining. Calculate the sample’s age.
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="l1-a-head">Find half-lives elapsed (n)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 1: Log formula">
+                        <span class="maths-lhs"><span class="var-n">n</span></span>
+                        <span class="maths-rhs" data-edit-id="l1-a-1">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 2: Substitute">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="l1-a-2">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out">35%</span></span><span class="frac-den"><span class="var-n0">100%</span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (a) line 3: Evaluate n">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="l1-a-3">= <strong><span class="var-n">1.5146</span></strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="l1-b-head">Calculate age (t)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (b) line 1: Equation">
+                        <span class="maths-lhs">t</span>
+                        <span class="maths-rhs" data-edit-id="l1-b-1">= <span class="var-n">n</span> × <span class="var-hl">T<sub>½</sub></span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (b) line 2: Substitute">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="l1-b-2">= <span class="var-n">1.5146</span> × <span class="var-hl">5,730</span></span>
+                      </div>
+                      <div class="maths-work-row" data-reveal-step data-reveal-label="Part (b) line 3: Answer">
+                        <span class="maths-lhs"></span>
+                        <span class="maths-rhs" data-edit-id="l1-b-3">≈ <strong>8,680 years</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="l6hl-calc-strip">
+                  <strong>Calculator:</strong>
+                  <span class="l6hl-keycap">log</span> <span class="l6hl-keycap">0.35</span> <span class="l6hl-keycap">)</span> <span class="l6hl-keycap">■⁄■</span> <span class="l6hl-keycap">log</span> <span class="l6hl-keycap">0.5</span> <span class="l6hl-keycap">)</span> <span class="l6hl-keycap">=</span>
+                </div>
+              </div>
+
+              <!-- Stage 2: Partially Worked Example -->
+              <div class="staged-frame" data-stage-frame="2" data-reveal-step data-reveal-label="Stage 2: Fill the Blanks">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="l2-kicker">Stage 2 · We Do (Fill the Blanks)</span>
+                  <span class="staged-frame-hint">Complete both boxes before revealing</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="l2-q">
+                  An isotope with <strong>T<sub>½</sub> = 12 hours</strong> drops to <strong>40%</strong> remaining parents. Use logarithms to find the elapsed time in hours (to 1 d.p.).
+                </p>
+                <div class="maths-parts-grid">
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="l2-a-head">Find half-lives elapsed (n)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="l2-a-1">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span></span></div>
+                      <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l2-a-2">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out"><span class="maths-blank">?</span></span></span><span class="frac-den"><span class="var-n0">100%</span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span></span></div>
+                      <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l2-a-3">≈ <span class="var-n"><span class="maths-blank">?</span></span></span></div>
+                    </div>
+                  </div>
+                  <div class="maths-part-card">
+                    <p class="maths-part-heading" data-edit-id="l2-b-head">Calculate elapsed time (t)</p>
+                    <div class="maths-work-align">
+                      <div class="maths-work-row"><span class="maths-lhs">t</span><span class="maths-rhs" data-edit-id="l2-b-1">= <span class="var-n">n</span> × <span class="var-hl">T<sub>½</sub></span></span></div>
+                      <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l2-b-2">= <span class="var-n"><span class="maths-blank">?</span></span> × <span class="var-hl">12</span></span></div>
+                      <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l2-b-3">≈ <span class="maths-blank">?</span> hours</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal completed working">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="l2-ans-a">= <span class="frac"><span class="frac-num">log(0.40)</span><span class="frac-den">log(0.5)</span></span> ≈ <strong><span class="var-n">1.3219</span></strong></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs">t</span><span class="maths-rhs" data-edit-id="l2-ans-b">= <span class="var-n">1.3219</span> × <span class="var-hl">12</span> ≈ <strong>15.9 hours</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 3: Independent Question -->
+              <div class="staged-frame" data-stage-frame="3" data-reveal-step data-reveal-label="Stage 3: Independent Practice">
+                <div class="staged-frame-head">
+                  <span class="staged-frame-kicker" data-edit-id="l3-kicker">Stage 3 · You Do (Independent Practice — Logs + Unknown T<sub>½</sub>)</span>
+                  <span class="staged-frame-hint">Find n with logs, then use T<sub>½</sub> = t over n</span>
+                </div>
+                <p class="maths-problem-stem" data-edit-id="l3-q">
+                  A sample falls from <strong>500</strong> parent nuclei to <strong>150</strong> parent nuclei in <strong>20 days</strong>. Use logarithms to calculate its half-life (T<sub>½</sub>) to 1 decimal place.
+                </p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal full worked solution">
+                  <div class="maths-parts-grid">
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="l3-a-head">Find half-lives elapsed (n)</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="l3-a-1">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out">N</span></span><span class="frac-den"><span class="var-n0">N<sub>0</sub></span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l3-a-2">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out">150</span></span><span class="frac-den"><span class="var-n0">500</span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span></span></div>
+                        <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l3-a-3">≈ <strong><span class="var-n">1.7370</span></strong></span></div>
+                      </div>
+                    </div>
+                    <div class="maths-part-card">
+                      <p class="maths-part-heading" data-edit-id="l3-b-head">Calculate half-life (T<sub>½</sub>)</p>
+                      <div class="maths-work-align">
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs">T<sub>½</sub></span><span class="maths-rhs" data-edit-id="l3-b-1">= <span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-n">n</span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l3-b-2">= <span class="frac"><span class="frac-num"><span class="var-t">20</span></span><span class="frac-den"><span class="var-n">1.7370</span></span></span></span></div>
+                        <div class="maths-work-row is-med-lhs"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="l3-b-3">≈ <strong>11.5 days</strong></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 11: You Do — 4-Tier Practice Self-Check Lab -->
+        <section class="slide activity-card" data-slide-id="half-life-practice" data-slide-title="You Do: Comprehensive Half-Life Practice" data-activity="problem-set" data-activity-id="l6-half-life-drill">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Maths Lab · Independent Self-Check</span></div>
+          <div class="activity-header">
+            <div>
+              <h2 class="activity-title slide-title-md" data-edit-id="title">Independent Practice: Proportions, Half-Lives &amp; Age</h2>
+              <p class="activity-prompt" data-edit-id="prompt">Show clean multi-line working out in your exercise book using horizontal vinculums, then check your final answers here.</p>
+            </div>
+          </div>
+
+          <div class="l6hl-practice-grid">
+            <div class="problem-card">
+              <span class="l6hl-tier-label" data-edit-id="t1-label">Tier 1 · Exact Parents + Daughters</span>
+              <p class="problem-prompt" data-edit-id="t1-q">N<sub>0</sub> = <strong>480</strong> parent nuclei, T<sub>½</sub> = <strong>5 years</strong>. After <strong>15 years</strong>, find remaining parents and daughters.</p>
+              <div class="l6hl-mini-grid">
+                <div class="problem-subrow">
+                  <label for="hl-t1-parents">Parents remaining</label>
+                  <input id="hl-t1-parents" class="problem-input tabular-nums" type="text" inputmode="decimal" placeholder="e.g. 60" data-prob-id="t1-parents" data-norm="number" data-answer="60" data-tolerance="0.1" />
+                </div>
+                <div class="problem-subrow">
+                  <label for="hl-t1-daughters">Daughters formed</label>
+                  <input id="hl-t1-daughters" class="problem-input tabular-nums" type="text" inputmode="decimal" placeholder="e.g. 420" data-prob-id="t1-daughters" data-norm="number" data-answer="420" data-tolerance="0.1" />
+                </div>
+              </div>
+              <p class="problem-note" data-worked-note hidden><strong>Worked:</strong> N = 480 × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num">15</span><span class="frac-den">5</span></span></sup> = <strong>60 parents</strong> · Daughters = 480 − 60 = <strong>420</strong>.</p>
+            </div>
+
+            <div class="problem-card">
+              <span class="l6hl-tier-label" data-edit-id="t2-label">Tier 2 · Calculating Half-Life</span>
+              <p class="problem-prompt" data-edit-id="t2-q">A sample falls from 640 to 40 parent nuclei in <strong>24 hours</strong>. Calculate its half-life (T<sub>½</sub>) in <strong>hours</strong>.</p>
+              <div class="problem-subrow">
+                <label for="hl-t2-halflife">Half-life (hours)</label>
+                <input id="hl-t2-halflife" class="problem-input tabular-nums" type="text" inputmode="decimal" placeholder="hours" data-prob-id="t2-halflife" data-norm="number" data-answer="6" data-tolerance="0.05" />
+              </div>
+              <p class="problem-note" data-worked-note hidden><strong>Worked:</strong> (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>n</sup> = <span class="frac"><span class="frac-num">40</span><span class="frac-den">640</span></span> = <span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span> → n = 4 · T<sub>½</sub> = <span class="frac"><span class="frac-num">24</span><span class="frac-den">4</span></span> = <strong>6 hours</strong>.</p>
+            </div>
+
+            <div class="problem-card">
+              <span class="l6hl-tier-label" data-edit-id="t3-label">Tier 3 · Fractional Power (Forward)</span>
+              <p class="problem-prompt" data-edit-id="t3-q">An isotope (T<sub>½</sub> = <strong>6.0 h</strong>) starts with <strong>500</strong> parent nuclei. Find expected parents left after <strong>10 hours</strong> (1 d.p.).</p>
+              <div class="problem-subrow">
+                <label for="hl-t3-parents">Parents remaining</label>
+                <input id="hl-t3-parents" class="problem-input tabular-nums" type="text" inputmode="decimal" placeholder="e.g. 157.5" data-prob-id="t3-parents" data-norm="number" data-answer="157.5" data-tolerance="1.5" />
+              </div>
+              <p class="problem-note" data-worked-note hidden><strong>Worked:</strong> N = 500 × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num">10</span><span class="frac-den">6</span></span></sup> ≈ <strong>157.5 parents</strong>.</p>
+            </div>
+
+            <div class="problem-card">
+              <span class="l6hl-tier-label" data-edit-id="t4-label">Tier 4 · Logarithmic Age Calculation</span>
+              <p class="problem-prompt" data-edit-id="t4-q">An ancient bone has <strong>30%</strong> of its original C-14 (T<sub>½</sub> = <strong>5,730 yr</strong>). Use logs to find its age (nearest year).</p>
+              <div class="problem-subrow">
+                <label for="hl-t4-age">Estimated age (years)</label>
+                <input id="hl-t4-age" class="problem-input tabular-nums" type="text" inputmode="decimal" placeholder="e.g. 9953" data-prob-id="t4-age" data-norm="number" data-answer="9953" data-tolerance="60" />
+              </div>
+              <p class="problem-note" data-worked-note hidden><strong>Worked:</strong> n = <span class="frac"><span class="frac-num">log(0.30)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span> ≈ 1.7370 · t = 1.7370 × 5,730 ≈ <strong>9,953 years</strong>.</p>
+            </div>
+          </div>
+
+          <div class="activity-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-prob-check>Check Answers</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-prob-reveal aria-pressed="false">Show Worked Solutions</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-prob-reset>Reset</button>
+          </div>
+          <div class="activity-feedback" aria-live="polite"></div>
+        </section>
+
+        <!-- Slide 12: Wide-Scale Isotope Half-Life Comparison -->
         <section class="slide" data-slide-id="half-life-scales" data-slide-title="Comparing Half-Lives Across Scales">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Wide-Scale Isotope Comparison</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 12 · Wide-Scale Isotope Comparison</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" data-edit-id="title">Half-lives span from fractions of a second to billions of years</h2>
+            <h2 class="slide-title-md" data-edit-id="title">Half-lives span from hours to billions of years</h2>
 
             <div class="l6hl-svg-frame">
               <svg viewBox="0 0 760 190" role="img" aria-label="Logarithmic timeline of isotope half-lives from Technetium-99m at 6 hours to Uranium-238 at 4.47 billion years" xmlns="http://www.w3.org/2000/svg">
                 <line x1="50" y1="98" x2="710" y2="98" stroke="#334155" stroke-width="3"/>
                 <polygon points="710,92 724,98 710,104" fill="#334155"/>
-                <!-- 6 nodes along scale -->
                 <g font-family="DM Sans,sans-serif" text-anchor="middle">
-                  <circle cx="80" cy="98" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
-                  <text x="80" y="42" font-size="12" font-weight="700" fill="#0f172a">Tc-99m</text>
-                  <text x="80" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#0284c7">6 hours</text>
-                  <line x1="80" y1="64" x2="80" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
-                  <text x="80" y="130" font-size="11" fill="#475569">Medical</text>
-                  <text x="80" y="145" font-size="11" fill="#475569">organ scan</text>
+                  <circle cx="90" cy="98" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
+                  <text x="90" y="42" font-size="12" font-weight="700" fill="#0f172a">Tc-99m</text>
+                  <text x="90" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#0284c7">6 hours</text>
+                  <line x1="90" y1="64" x2="90" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="90" y="130" font-size="11" fill="#475569">Medical tracer</text>
 
-                  <circle cx="200" cy="98" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
-                  <text x="200" y="42" font-size="12" font-weight="700" fill="#0f172a">P-32</text>
-                  <text x="200" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#0284c7">14 days</text>
-                  <line x1="200" y1="64" x2="200" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
-                  <text x="200" y="130" font-size="11" fill="#475569">Lab &amp; plant</text>
-                  <text x="200" y="145" font-size="11" fill="#475569">bio tracer</text>
+                  <circle cx="270" cy="98" r="8" fill="#c93336" stroke="#ffffff" stroke-width="2"/>
+                  <text x="270" y="42" font-size="12" font-weight="700" fill="#0f172a">Cs-137</text>
+                  <text x="270" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#c93336">30 years</text>
+                  <line x1="270" y1="64" x2="270" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="270" y="130" font-size="11" fill="#475569">Fission waste</text>
 
-                  <circle cx="320" cy="98" r="8" fill="#c93336" stroke="#ffffff" stroke-width="2"/>
-                  <text x="320" y="42" font-size="12" font-weight="700" fill="#0f172a">Cs-137</text>
-                  <text x="320" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#c93336">30 years</text>
-                  <line x1="320" y1="64" x2="320" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
-                  <text x="320" y="130" font-size="11" fill="#475569">Fission waste</text>
-                  <text x="320" y="145" font-size="11" fill="#475569">(centuries)</text>
+                  <circle cx="450" cy="98" r="8" fill="#047857" stroke="#ffffff" stroke-width="2"/>
+                  <text x="450" y="42" font-size="12" font-weight="700" fill="#0f172a">C-14</text>
+                  <text x="450" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#047857">5,730 yr</text>
+                  <line x1="450" y1="64" x2="450" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="450" y="130" font-size="11" fill="#475569">Archaeology</text>
 
-                  <circle cx="445" cy="98" r="8" fill="#047857" stroke="#ffffff" stroke-width="2"/>
-                  <text x="445" y="42" font-size="12" font-weight="700" fill="#0f172a">C-14</text>
-                  <text x="445" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#047857">5,730 yr</text>
-                  <line x1="445" y1="64" x2="445" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
-                  <text x="445" y="130" font-size="11" fill="#475569">Archaeology</text>
-                  <text x="445" y="145" font-size="11" fill="#475569">dating</text>
-
-                  <circle cx="570" cy="98" r="8" fill="#c93336" stroke="#ffffff" stroke-width="2"/>
-                  <text x="570" y="42" font-size="12" font-weight="700" fill="#0f172a">Pu-239</text>
-                  <text x="570" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#c93336">24,100 yr</text>
-                  <line x1="570" y1="64" x2="570" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
-                  <text x="570" y="130" font-size="11" fill="#475569">Deep-geology</text>
-                  <text x="570" y="145" font-size="11" fill="#475569">nuclear waste</text>
-
-                  <circle cx="685" cy="98" r="8" fill="#047857" stroke="#ffffff" stroke-width="2"/>
-                  <text x="685" y="42" font-size="12" font-weight="700" fill="#0f172a">U-238</text>
-                  <text x="685" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#047857">4.47 Gyr</text>
-                  <line x1="685" y1="64" x2="685" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
-                  <text x="685" y="130" font-size="11" fill="#475569">Earth &amp; rock</text>
-                  <text x="685" y="145" font-size="11" fill="#475569">dating</text>
+                  <circle cx="630" cy="98" r="8" fill="#047857" stroke="#ffffff" stroke-width="2"/>
+                  <text x="630" y="42" font-size="12" font-weight="700" fill="#0f172a">U-238</text>
+                  <text x="630" y="58" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="700" fill="#047857">4.47 Gyr</text>
+                  <line x1="630" y1="64" x2="630" y2="88" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                  <text x="630" y="130" font-size="11" fill="#475569">Earth dating</text>
                 </g>
-                <text x="380" y="176" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="600" fill="#64748b">Short half-life = high initial activity, decays quickly · Long half-life = low activity per gram, persists for ages</text>
+                <text x="380" y="176" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="600" fill="#64748b">Short half-life = rapid decay · Long half-life = persists for millennia</text>
               </svg>
             </div>
 
-            <div class="book-prompt-banner"><p data-edit-id="question">Equal masses of Tc-99m (6 hours) and U-238 (4.47 billion years) are placed on two detectors. Which has a far higher initial activity in Bq, and why?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer"><strong>Tc-99m</strong> has vastly higher initial activity. Because its half-life is only 6 hours, a much larger fraction of its nuclei decay every second—whereas U-238 decays so slowly that it stays weakly radioactive for billions of years.</p></div>
+            <div class="book-prompt-banner"><p data-edit-id="question">You have equal samples of Tc-99m (T<sub>½</sub> = 6 hours) and U-238 (T<sub>½</sub> = 4.47 billion years). After 1 day, which sample has lost a larger proportion of its parent nuclei, and why?</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer"><strong>Tc-99m</strong> loses a far larger proportion because 24 hours is already <strong>4 half-lives</strong> (leaving only <span class="frac"><span class="frac-num">1</span><span class="frac-den">16</span></span> = 6.25% parents), whereas U-238 has barely passed any fraction of one half-life.</p></div>
           </div>
         </section>
 
-        <!-- Slide 09: Application 1 — Carbon-14 Radiometric Dating -->
+        <!-- Slide 13: Application 1 — Carbon-14 Radiometric Dating -->
         <section class="slide" data-slide-id="half-life-c14-dating" data-slide-title="Application: Carbon-14 Dating">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Radiometric Dating (Carbon-14)</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 13 · Radiometric Dating (Carbon-14)</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Using half-life as a clock: Carbon-14 dating</h2>
 
@@ -491,13 +1333,13 @@
             </div>
 
             <div class="book-prompt-banner"><p data-edit-id="question">(1) An ancient wooden spear has <strong>12.5%</strong> of its original <span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> left. How old is it? (2) Why can’t Carbon-14 date a 66-million-year-old dinosaur rock?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer"><strong>(1)</strong> 100% → 50% → 25% → 12.5% = 3 half-lives = 3 × 5,730 = <strong>17,190 years</strong>. <strong>(2)</strong> Beyond ~50,000 years (about 9–10 half-lives), almost no measurable C-14 remains—and rocks contain no organic carbon, so geologists use <strong>Uranium-238 (T<sub>½</sub> = 4.47 billion yr)</strong> instead.</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer"><strong>(1)</strong> 100% → 50% → 25% → 12.5% = 3 half-lives = 3 × 5,730 = <strong>17,190 years</strong>. <strong>(2)</strong> Beyond ~50,000 years, too little C-14 remains—geologists use <strong>Uranium-238 (T<sub>½</sub> = 4.47 billion yr)</strong> instead.</p></div>
           </div>
         </section>
 
-        <!-- Slide 10: Application 2 — Medical Tracers vs. Nuclear Waste -->
+        <!-- Slide 14: Application 2 — Medical Tracers vs. Nuclear Waste -->
         <section class="slide" data-slide-id="half-life-medicine-waste" data-slide-title="Medical Tracers vs. Nuclear Waste">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Choosing &amp; Containing Isotopes</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 14 · Choosing &amp; Containing Isotopes</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Why half-life dictates medical safety and waste storage</h2>
 
@@ -507,70 +1349,34 @@
                 <p data-edit-id="med-copy">Injected into patients for bone and organ imaging. Emits low-ionising <strong>gamma (γ) rays</strong> that escape the body to reach a hospital camera.</p>
                 <ul class="force-bullet-list">
                   <li data-edit-id="med-b1"><strong>Long enough</strong> to prepare the dose and complete the scan.</li>
-                  <li data-edit-id="med-b2"><strong>Short enough</strong> that after 2 days (8 half-lives), less than <strong>0.4%</strong> remains (<span class="tabular-nums">(½)<sup>8</sup> = 1/256</span>).</li>
+                  <li data-edit-id="med-b2"><strong>Short enough</strong> that after 2 days (8 half-lives), less than <strong>0.4%</strong> remains.</li>
                 </ul>
+                <div class="maths-formula-banner" style="padding: 6px 10px; font-size: 1.02rem;">
+                  <span>(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>8</sup> = <span class="frac"><span class="frac-num">1</span><span class="frac-den">256</span></span> ≈ 0.39%</span>
+                </div>
               </div>
 
               <div class="l6hl-card">
                 <span class="l6hl-card-label" data-edit-id="waste-label">Reactor Fission Waste (Lesson 5 Link)</span>
                 <p data-edit-id="waste-copy">Splitting <span class="nuclide"><span class="nuclide-az"><span>235</span><span>92</span></span><span class="nuclide-sym">U</span></span> creates radioactive daughters like <strong>Caesium-137 (T<sub>½</sub> = 30 yr)</strong> and <strong>Plutonium-239 (T<sub>½</sub> = 24,100 yr)</strong>.</p>
                 <ul class="force-bullet-list">
-                  <li data-edit-id="waste-b1">Even after <strong>300 years</strong> (10 half-lives of Cs-137), ~0.1% remains and Pu-239 has barely dropped.</li>
-                  <li data-edit-id="waste-b2">Requires shielded, geologically stable storage for thousands of years.</li>
+                  <li data-edit-id="waste-b1">Even after <strong>300 years</strong> (10 half-lives of Cs-137), Pu-239 has barely dropped.</li>
+                  <li data-edit-id="waste-b2">Requires shielded, geologically stable storage for millennia.</li>
                 </ul>
               </div>
             </div>
 
             <div class="book-prompt-banner"><p data-edit-id="question">Why would an isotope with a 10-second half-life or a 1,000-year half-life be unsuitable as an injected hospital scan tracer?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">At <strong>10 seconds</strong>, it decays before reaching the scanner. At <strong>1,000 years</strong>, it stays radioactive inside the patient for life, giving an unacceptably large absorbed dose.</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">At <strong>10 seconds</strong>, it decays before reaching the scanner. At <strong>1,000 years</strong>, it stays radioactive inside the patient for life, causing ongoing tissue exposure.</p></div>
           </div>
         </section>
 
-        <!-- Slide 11: Phosphorus-32 Activity (Bq) vs. Particle Energy vs. Dose (Gy) -->
-        <section class="slide" data-slide-id="half-life-activity" data-slide-title="Activity (Bq) vs. Particle Energy &amp; Dose">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Phosphorus-32: Activity vs. Dose</span></div>
-          <div class="slide-centered-body" style="gap: 12px;">
-            <h2 class="slide-title-md" data-edit-id="title">Why activity (Bq) falls while particle energy stays the same</h2>
-
-            <div class="l6hl-svg-frame">
-              <svg viewBox="0 0 760 135" role="img" aria-label="Phosphorus-32 sample at day 0 with 800 Bq emitting many beta-minus particles compared with day 28 at 200 Bq emitting one-quarter as many beta-minus particles of the same energy" xmlns="http://www.w3.org/2000/svg">
-                <rect x="10" y="10" width="340" height="115" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="180" y="32" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Day 0 · 100% P-32 Parents</text>
-                <circle cx="80" cy="76" r="26" fill="#fef2f2" stroke="#c93336" stroke-width="2"/>
-                <text x="80" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="#c93336">800 Bq</text>
-                <path d="M114 62 H175 M114 72 H175 M114 82 H175 M114 92 H175" stroke="#c93336" stroke-width="2"/>
-                <text x="188" y="72" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">800 decays/sec</text>
-                <text x="188" y="90" font-family="DM Sans,sans-serif" font-size="11" fill="#475569">Many β<tspan baseline-shift="super" font-size="72%">−</tspan> emitted/sec</text>
-
-                <path d="M358 68 H398" stroke="#334155" stroke-width="2.5"/>
-                <text x="378" y="56" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="#334155">28 d (2 T½)</text>
-
-                <rect x="406" y="10" width="344" height="115" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-                <text x="578" y="32" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0f172a">Day 28 · 25% P-32 + 75% S-32</text>
-                <circle cx="476" cy="76" r="26" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
-                <text x="476" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="700" fill="#334155">200 Bq</text>
-                <path d="M510 76 H571" stroke="#c93336" stroke-width="2"/>
-                <text x="584" y="72" font-family="DM Sans,sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">200 decays/sec</text>
-                <text x="584" y="90" font-family="DM Sans,sans-serif" font-size="11" fill="#475569">Same energy per β<tspan baseline-shift="super" font-size="72%">−</tspan>!</text>
-              </svg>
-            </div>
-
-            <div class="book-prompt-banner"><p data-edit-id="question">Phosphorus-32 (<span class="nuclide"><span class="nuclide-az"><span>32</span><span>15</span></span><span class="nuclide-sym">P</span></span>, T<sub>½</sub> = 14 days, β<sup>−</sup>) starts at <strong>800 Bq</strong>. (1) Find its activity and daughter nucleus after 28 days. (2) Does each beta particle lose energy, and can 200 Bq alone give absorbed dose in grays (Gy)?</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal phosphorus-32 equation and activity answers">
-              <p data-edit-id="rate"><strong>(1)</strong> 28 ÷ 14 = 2 half-lives: 800 → 400 → <strong>200 Bq</strong>. Daughter: <span class="nuclide"><span class="nuclide-az"><span>32</span><span>16</span></span><span class="nuclide-sym">S</span></span> (Sulfur-32).</p>
-            </div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal beta energy and absorbed dose distinction">
-              <p data-edit-id="dose"><strong>(2)</strong> Fewer parents remain so decays per second drop, but each decay releases the <strong>same β<sup>−</sup> energy range</strong>. Absorbed dose (Gy) requires <strong>energy absorbed per kilogram of tissue</strong>, not Bq alone.</p>
-            </div>
-          </div>
-        </section>
-
-        <!-- Slide 12: Cropped-Start Graph Challenge -->
+        <!-- Slide 15: Cropped-Start Graph Challenge -->
         <section class="slide" data-slide-id="half-life-cropped-graph" data-slide-title="Read a graph with the start missing">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 12 · Graph Challenge Without t = 0</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 15 · Graph Challenge Without t = 0</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Read a graph when the start (t = 0) is missing</h2>
-            <svg viewBox="0 0 690 265" style="display:block;width:100%;max-height:34vh" role="img" aria-label="Activity in becquerels against elapsed time starting at 4 hours and 60 Bq, halving to 30 Bq at 9 hours and 15 Bq at 14 hours" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 690 265" style="display:block;width:100%;max-height:34vh" role="img" aria-label="Remaining parent nuclei against elapsed time starting at 4 hours and 60 nuclei, halving to 30 nuclei at 9 hours and 15 nuclei at 14 hours" xmlns="http://www.w3.org/2000/svg">
               <g font-family="IBM Plex Mono,monospace" font-size="14" fill="#334155">
                 <path d="M89 205H659" stroke="#cbd5e1"/><text x="77" y="210" text-anchor="end">0</text>
                 <path d="M89 160H659" stroke="#e2e8f0"/><text x="77" y="165" text-anchor="end">15</text>
@@ -587,63 +1393,85 @@
                 <circle cx="279.0" cy="115.0" r="5" fill="#c93336"/><text x="290" y="109" font-weight="700">30</text>
                 <circle cx="469.0" cy="160.0" r="5" fill="#c93336"/><text x="480" y="154" font-weight="700">15</text>
                 <text x="374" y="253" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600">Elapsed time (hours)</text>
-                <text transform="translate(20 115) rotate(-90)" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600">Activity (Bq)</text>
+                <text transform="translate(20 115) rotate(-90)" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="600">Remaining parent nuclei</text>
               </g>
             </svg>
-            <div class="book-prompt-banner"><p data-edit-id="question">Measurements began 4 hours after the experiment started. Find the half-life using two points on the graph, then predict the activity at <strong>19 hours</strong>.</p></div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Activity halves from <strong>60 Bq (4 h) → 30 Bq (9 h)</strong> and again <strong>30 Bq (9 h) → 15 Bq (14 h)</strong>, so <strong>T<sub>½</sub> = 5 hours</strong>. After 5 more hours (at 19 h), activity halves to <strong>7.5 Bq</strong>.</p></div>
+            <div class="book-prompt-banner"><p data-edit-id="question">Measurements began 4 hours after the experiment started. Find the half-life using two points on the graph, then predict remaining parent nuclei at <strong>19 hours</strong>.</p></div>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Show worked answer"><p data-edit-id="answer">Parent nuclei halve from <strong>60 (4 h) → 30 (9 h)</strong> and again <strong>30 (9 h) → 15 (14 h)</strong>, so <strong>T<sub>½</sub> = 5 hours</strong>. After 5 more hours (at 19 h), parents halve to <strong>7.5</strong>.</p></div>
           </div>
         </section>
 
-        <!-- Slide 13: Diagnostic Misconception Check -->
+        <!-- Slide 16: Diagnostic Misconception Check -->
         <section class="slide" data-slide-id="half-life-misconceptions" data-slide-title="Spot the Misconception">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 13 · Diagnostic Misconception Check</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 16 · Diagnostic Misconception Check</span></div>
           <div class="slide-centered-body" style="gap: 14px;">
-            <h2 class="slide-title-md" data-edit-id="title">Two classic half-life mistakes — diagnose both</h2>
-            <div class="l6hl-grid-2">
+            <h2 class="slide-title-md" data-edit-id="title">Three classic half-life mistakes — diagnose all three</h2>
+            <div class="l6hl-grid-3">
               <div class="l6hl-card">
                 <span class="l6hl-card-label" data-edit-id="claim-1-label">Student Claim A</span>
                 <p data-edit-id="claim-1">“This nucleus has already survived two half-lives without decaying, so it is overdue and almost certain to decay in the third half-life.”</p>
                 <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal diagnosis for Claim A">
-                  <p data-edit-id="fix-1"><strong>Incorrect.</strong> Decay is memoryless. A surviving parent nucleus still has an exact <strong>50% chance</strong> of decaying during the next half-life—it never becomes overdue.</p>
+                  <p data-edit-id="fix-1"><strong>Incorrect.</strong> Decay is memoryless. A surviving parent nucleus still has an exact <strong>50% chance</strong> of decaying during the next half-life.</p>
                 </div>
               </div>
 
               <div class="l6hl-card">
                 <span class="l6hl-card-label" data-edit-id="claim-2-label">Student Claim B</span>
-                <p data-edit-id="claim-2">“After 2 half-lives, 100% of the sample has only 0% left—because two halves make one whole.”</p>
+                <p data-edit-id="claim-2">“After 2 half-lives, 100% of the sample has 0% left—because two halves make one whole.”</p>
                 <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal diagnosis for Claim B">
-                  <p data-edit-id="fix-2"><strong>Incorrect.</strong> Each half-life halves the <em>remaining</em> parents, not the original amount: <strong>100% → 50% → 25%</strong> (¼ remains, never zero after 2 half-lives).</p>
+                  <p data-edit-id="fix-2"><strong>Incorrect.</strong> Each half-life halves the <em>remaining</em> parents: <strong>100% → 50% → 25%</strong> (<span class="frac"><span class="frac-num">1</span><span class="frac-den">4</span></span> remains, never zero after 2 half-lives).</p>
+                </div>
+              </div>
+
+              <div class="l6hl-card">
+                <span class="l6hl-card-label" data-edit-id="claim-3-label">Student Claim C</span>
+                <p data-edit-id="claim-3">“After 1.5 half-lives, 37.5% remains—because 1.5 is halfway between 50% (1 half-life) and 25% (2 half-lives).”</p>
+                <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal diagnosis for Claim C">
+                  <p data-edit-id="fix-3"><strong>Incorrect.</strong> Decay is exponential: 100% × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup>1.5</sup> = <strong>35.4%</strong> (the curve dips below the linear midpoint).</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Slide 14: Key Ideas Summary, Exit Ticket & Bridge to Lesson 7 -->
+        <!-- Slide 17: Key Ideas Summary, Exit Ticket & Bridge to Lesson 7 -->
         <section class="slide key-ideas-card" data-slide-id="half-life-6" data-slide-title="Key Ideas &amp; Exit Ticket">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 14 · Summary, Exit Ticket &amp; Unit Bridge</span></div>
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 17 · Summary, Exit Ticket &amp; Unit Bridge</span></div>
           <h2 class="activity-title slide-title-md" data-edit-id="title">Key Ideas Summary &amp; Exit Ticket</h2>
 
           <ul class="key-ideas-list">
-            <li data-reveal-step data-reveal-label="Key Idea 1: Randomness &amp; Sample Size — press → or ↓ to reveal">
-              <span data-edit-id="idea-1"><strong>Random Yet Predictable:</strong> Individual decays are random and memoryless (50% per T<sub>½</sub>), while large samples reliably follow N = N<sub>0</sub>(½)<sup>n</sup>.</span>
+            <li data-reveal-step data-reveal-label="Key Idea 1: Randomness &amp; Sample Size">
+              <span data-edit-id="idea-1"><strong>Random Yet Predictable:</strong> Individual decays are random and memoryless (50% per T<sub>½</sub>), while large samples reliably conserve Parent + Daughter and follow N = N<sub>0</sub> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num">t</span><span class="frac-den">T<sub>½</sub></span></span></sup>.</span>
             </li>
-            <li data-reveal-step data-reveal-label="Key Idea 2: Parent Conservation &amp; Graphs — press → or ↓ to reveal">
-              <span data-edit-id="idea-2"><strong>Conservation &amp; Graphs:</strong> Parents transmute into daughters (total nuclei stay constant), and any halving on a curve gives the same T<sub>½</sub>.</span>
+            <li data-reveal-step data-reveal-label="Key Idea 2: Exact &amp; Non-Exact Maths">
+              <span data-edit-id="idea-2"><strong>Exact &amp; Non-Exact Calculations:</strong> Solve exact proportion, age, and half-life problems first; use fractional powers forward and logarithmic ratios backward for non-exact half-lives.</span>
             </li>
-            <li data-reveal-step data-reveal-label="Key Idea 3: Activity vs. Energy &amp; Dose — press → or ↓ to reveal">
-              <span data-edit-id="idea-3"><strong>Activity (Bq) vs. Dose (Gy):</strong> Activity falls as parents run out, yet each decay emits radiation of the same characteristic energy.</span>
-            </li>
-            <li data-reveal-step data-reveal-label="Key Idea 4: Real-World Half-Life Scales — press → or ↓ to reveal">
-              <span data-edit-id="idea-4"><strong>Right Isotope for the Job:</strong> Short T<sub>½</sub> suits medical tracers (Tc-99m, 6 h); medium/long T<sub>½</sub> enables dating (C-14, U-238) and drives nuclear waste storage rules.</span>
+            <li data-reveal-step data-reveal-label="Key Idea 3: Real-World Half-Life Scales">
+              <span data-edit-id="idea-3"><strong>Right Isotope for the Job:</strong> Short T<sub>½</sub> suits medical tracers (Tc-99m, 6 h); long T<sub>½</sub> enables dating (C-14, U-238) and waste containment.</span>
             </li>
           </ul>
 
           <div class="exit-ticket-card">
-            <div class="book-prompt-banner"><p data-edit-id="exit-prompt"><strong>Exit Ticket (exercise book):</strong> (1) An isotope starts at <strong>640 Bq</strong> with T<sub>½</sub> = <strong>6 hours</strong>. Use N = N<sub>0</sub>(½)<sup>n</sup> (or A = A<sub>0</sub>(½)<sup>n</sup>) to find its activity after <strong>18 hours</strong>. (2) Would you choose Tc-99m (6 h) or Cs-137 (30 yr) for a patient hospital scan? Explain why.</p></div>
+            <div class="book-prompt-banner"><p data-edit-id="exit-prompt"><strong>Exit Ticket (exercise book):</strong> (1) A sample starts with <strong>640</strong> parent nuclei and has T<sub>½</sub> = <strong>6 hours</strong>. Find (a) remaining parents after <strong>15 hours</strong>, and (b) hours until <strong>100</strong> parent nuclei remain. (2) Would you choose Tc-99m (6 h) or Cs-137 (30 yr) for a medical scan? Explain why.</p></div>
             <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal exit ticket model answer">
-              <p data-edit-id="exit-answer"><strong>(1)</strong> n = 18 ÷ 6 = 3 half-lives; A = 640 × (½)<sup>3</sup> = 640 × ⅛ = <strong>80 Bq</strong> (or 640 → 320 → 160 → 80 Bq). <strong>(2)</strong> Choose <strong>Tc-99m (6 h)</strong> so it stays active long enough for scanning, then decays away quickly rather than irradiating tissue for decades.</p>
+              <div class="maths-parts-grid">
+                <div class="maths-part-card">
+                  <p class="maths-part-heading" data-edit-id="exit-a-head">(1a) Remaining parents after 15 hours</p>
+                  <div class="maths-work-align">
+                    <div class="maths-work-row"><span class="maths-lhs">N</span><span class="maths-rhs" data-edit-id="exit-a-1">= <span class="var-n0">N<sub>0</sub></span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">t</span></span><span class="frac-den"><span class="var-hl">T<sub>½</sub></span></span></span></sup></span></div>
+                    <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="exit-a-2">= <span class="var-n0">640</span> × (<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)<sup class="maths-sup-frac"><span class="frac"><span class="frac-num"><span class="var-t">15</span></span><span class="frac-den"><span class="var-hl">6</span></span></span></sup></span></div>
+                    <div class="maths-work-row"><span class="maths-lhs"></span><span class="maths-rhs" data-edit-id="exit-a-3">≈ <strong>113 parent nuclei</strong></span></div>
+                  </div>
+                </div>
+                <div class="maths-part-card">
+                  <p class="maths-part-heading" data-edit-id="exit-b-head">(1b) Hours until 100 remain &amp; (2) Tracer choice</p>
+                  <div class="maths-work-align">
+                    <div class="maths-work-row"><span class="maths-lhs"><span class="var-n">n</span></span><span class="maths-rhs" data-edit-id="exit-b-1">= <span class="frac"><span class="frac-num">log(<span class="frac"><span class="frac-num"><span class="var-out">100</span></span><span class="frac-den"><span class="var-n0">640</span></span></span>)</span><span class="frac-den">log(<span class="frac"><span class="frac-num">1</span><span class="frac-den">2</span></span>)</span></span> ≈ <span class="var-n">2.678</span></span></div>
+                    <div class="maths-work-row"><span class="maths-lhs">t</span><span class="maths-rhs" data-edit-id="exit-b-2">= <span class="var-n">2.678</span> × <span class="var-hl">6</span> ≈ <strong>16.1 hours</strong></span></div>
+                  </div>
+                  <p data-edit-id="exit-c" style="margin:4px 0 0;font-size:0.94rem;"><strong>(2) Tc-99m (6 h):</strong> Decays away rapidly after imaging rather than irradiating tissue for decades.</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -662,5 +1490,6 @@
       </div>
     </main>
     <script type="module" src="./assets/app.js"></script>
+    <script type="module" src="./assets/nucleus-diagrams.js"></script>
   </body>
 </html>

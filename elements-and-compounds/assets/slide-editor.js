@@ -8,7 +8,23 @@ const MAX_SVG_CAPTION_LENGTH = 300;
 
 const ALLOWED_INLINE_TAGS = new Set(['STRONG', 'B', 'EM', 'I', 'U', 'SUB', 'SUP', 'BR', 'CODE']);
 const DROP_ENTIRELY_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'LINK', 'META', 'IMG']);
-const SAFE_SPAN_CLASSES = new Set(['nuclide', 'nuclide-az', 'nuclide-sym', 'nuclide-group', 'tabular-nums', 'l6-big-num']);
+const SAFE_SPAN_CLASSES = new Set([
+  'nuclide',
+  'nuclide-az',
+  'nuclide-sym',
+  'nuclide-group',
+  'tabular-nums',
+  'l6-big-num',
+  'frac',
+  'frac-num',
+  'frac-den',
+  'var-n0',
+  'var-t',
+  'var-hl',
+  'var-n',
+  'var-out',
+  'maths-blank',
+]);
 const BLOCK_BREAK_TAGS = new Set(['DIV', 'P']);
 const NON_LEAF_EDIT_CONTAINER_TAGS = new Set(['UL', 'OL', 'TABLE', 'TBODY', 'THEAD', 'TR', 'SVG', 'IFRAME', 'SECTION']);
 const NON_LEAF_EDIT_DESCENDANT_SELECTOR = 'svg, iframe, ul, ol, table, p, div, button, input, select, textarea';
@@ -127,6 +143,15 @@ const NON_EDITABLE_SPAN_OR_DECORATION_SELECTOR = [
   '.nuclide',
   '.nuclide-az',
   '.nuclide-sym',
+  '.frac',
+  '.frac-num',
+  '.frac-den',
+  '.var-n0',
+  '.var-t',
+  '.var-hl',
+  '.var-n',
+  '.var-out',
+  '.maths-blank',
   '.criteria-bullet',
 ].join(', ');
 

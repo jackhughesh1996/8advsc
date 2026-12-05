@@ -1334,6 +1334,7 @@ export function createOptionalActivityHandlers(context) {
     const activityId = container.dataset.activityId;
     const inputs = Array.from(container.querySelectorAll('[data-prob-id]'));
     const checkBtn = container.querySelector('[data-prob-check]');
+    const revealBtn = container.querySelector('[data-prob-reveal]');
     const resetBtn = container.querySelector('[data-prob-reset]');
     const feedbackEl = container.querySelector('.activity-feedback');
     const workedNotes = Array.from(container.querySelectorAll('[data-worked-note]'));
@@ -1342,6 +1343,7 @@ export function createOptionalActivityHandlers(context) {
 
     const saved = getLessonState(lessonId).activities?.[activityId] || {};
     const values = { ...(saved.values || {}) };
+    let solutionsRevealed = false;
 
     function normalize(str, mode) {
       const raw = String(str || '').trim().toLowerCase();
@@ -1354,32 +1356,63 @@ export function createOptionalActivityHandlers(context) {
       return raw.replace(/\s+/g, ' ');
     }
 
+    function parseNumericAnswer(str) {
+      const cleaned = String(str || '')
+        .replace(/,/g, '')
+        .replace(/\s*(?:mbq|kbq|bq|years?|yrs?|days?|d|hours?|hrs?|h|mins?|minutes?|secs?|s|nuclei|parents|daughters|g|mg|kg|%)\s*$/i, '')
+        .trim();
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(cleaned)) return Number.NaN;
+      return Number.parseFloat(cleaned);
+    }
+
+    function isInputCorrect(input) {
+      const mode = input.dataset.norm || 'text';
+      const val = input.value;
+      if (!val.trim()) return false;
+
+      if (mode === 'number') {
+        const parsed = parseNumericAnswer(val);
+        const target = Number.parseFloat(input.dataset.answer || '');
+        const tol = Number.parseFloat(input.dataset.tolerance || '0.01');
+        return Number.isFinite(parsed) && Number.isFinite(target) && Math.abs(parsed - target) <= tol;
+      }
+
+      const accepted = (input.dataset.answer || '')
+        .split('|')
+        .map((a) => normalize(a, mode));
+      return accepted.includes(normalize(val, mode));
+    }
+
+    function syncRevealButton() {
+      if (!revealBtn) return;
+      revealBtn.textContent = solutionsRevealed ? 'Hide Worked Solutions' : 'Show Worked Solutions';
+      revealBtn.setAttribute('aria-pressed', solutionsRevealed ? 'true' : 'false');
+    }
+
     function evaluate(save) {
       let correct = 0;
       let filled = 0;
 
       inputs.forEach((input) => {
         const id = input.dataset.probId;
-        const mode = input.dataset.norm || 'text';
-        const accepted = (input.dataset.answer || '')
-          .split('|')
-          .map((a) => normalize(a, mode));
         const val = input.value;
         values[id] = val;
 
         input.classList.remove('is-correct', 'is-incorrect');
         if (val.trim()) {
           filled += 1;
-          const ok = accepted.includes(normalize(val, mode));
+          const ok = isInputCorrect(input);
           input.classList.add(ok ? 'is-correct' : 'is-incorrect');
           if (ok) correct += 1;
         }
       });
 
       const allCorrect = filled === inputs.length && correct === inputs.length;
-      workedNotes.forEach((note) => {
-        if (filled > 0) note.removeAttribute('hidden');
-      });
+      if (filled > 0) {
+        solutionsRevealed = true;
+        workedNotes.forEach((note) => note.removeAttribute('hidden'));
+        syncRevealButton();
+      }
 
       if (feedbackEl) {
         feedbackEl.classList.add('is-visible');
@@ -1418,16 +1451,34 @@ export function createOptionalActivityHandlers(context) {
         input.classList.remove('is-correct', 'is-incorrect');
         values[id] = input.value;
       });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          evaluate(true);
+        }
+      });
     });
 
     checkBtn?.addEventListener('click', () => evaluate(true));
+
+    revealBtn?.addEventListener('click', () => {
+      solutionsRevealed = !solutionsRevealed;
+      workedNotes.forEach((note) => {
+        if (solutionsRevealed) note.removeAttribute('hidden');
+        else note.setAttribute('hidden', '');
+      });
+      syncRevealButton();
+    });
+
     resetBtn?.addEventListener('click', () => {
       inputs.forEach((input) => {
         input.value = '';
         input.classList.remove('is-correct', 'is-incorrect');
         values[input.dataset.probId] = '';
       });
+      solutionsRevealed = false;
       workedNotes.forEach((note) => note.setAttribute('hidden', ''));
+      syncRevealButton();
       if (feedbackEl) {
         feedbackEl.classList.remove('is-visible', 'is-success', 'is-error');
         feedbackEl.textContent = '';
@@ -1446,6 +1497,7 @@ export function createOptionalActivityHandlers(context) {
       );
     });
 
+    syncRevealButton();
     if (saved.completed) evaluate(false);
   }
 

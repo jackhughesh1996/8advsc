@@ -75,7 +75,7 @@ export const LESSONS = [
   },
   {
     id: 'lesson-5',
-    status: 'draft',
+    status: 'published',
     projectionDeck: true,
     number: 5,
     title: 'Nuclear Fission, Fusion & the Curve of Binding Energy',
@@ -93,7 +93,7 @@ export const LESSONS = [
   },
   {
     id: 'lesson-6',
-    status: 'draft',
+    status: 'published',
     projectionDeck: true,
     number: 6,
     title: 'Half-life and random decay',
@@ -101,11 +101,10 @@ export const LESSONS = [
     planHref: './lesson-6-plan.html',
     worksheetHref: './lesson-6-worksheet.html',
     summary:
-      'Model how random individual decays produce a predictable half-life curve, calculate remaining nuclei and activity (Bq) using N = N<sub>0</sub>(½)<sup>n</sup>, and apply half-life to Carbon-14 dating, medical tracers, and nuclear waste storage.',
+      'Model how random individual decays produce a predictable half-life curve, derive and apply N = N<sub>0</sub>(½)<sup>n</sup> for exact and non-exact half-lives (fractional powers and logarithms) across proportions, age, and half-life, and connect isotope scales to dating, tracers, and waste.',
     successCriteria: [
-      'I can explain how random nuclear decays produce a predictable half-life pattern in a large sample.',
-      'I can read a decay table or graph and use N = N<sub>0</sub>(½)<sup>n</sup> to calculate remaining parent nuclei, daughter nuclei, or elapsed time.',
-      'I can explain why sample activity (Bq) falls as parent nuclei decay, without changing particle energy or absorbed dose rules.',
+      'I can explain how random nuclear decays produce a predictable half-life pattern and conserve total parent + daughter nuclei.',
+      'I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T<sub>½</sub>) for both exact and non-exact half-lives.',
       'I can connect an isotope’s half-life to its use or risk in radiometric dating, medical tracers, and nuclear waste storage.',
     ],
   },

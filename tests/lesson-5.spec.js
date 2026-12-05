@@ -6,15 +6,18 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
 });
 
-test('Lesson 5 draft preview renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and worksheet key toggle', { tag: '@core' }, async ({ page }) => {
+test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and worksheet key toggle', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto(unit + 'index.html');
   const card = page.locator('.lesson-card').filter({ hasText: 'Nuclear Fission, Fusion & the Curve of Binding Energy' });
-  await expect(card.getByRole('link', { name: 'Preview Lesson 5' })).toHaveAttribute('href', './fission-fusion-binding.html');
+  await expect(card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-5-plan.html');
+  await expect(card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-5-worksheet.html');
+  await expect(card.getByRole('button', { name: 'Compass HTML' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Open Lesson 5' })).toHaveAttribute('href', './fission-fusion-binding.html');
 
-  await card.getByRole('link', { name: 'Preview Lesson 5' }).click();
+  await card.getByRole('link', { name: 'Open Lesson 5' }).click();
   await expect(page.locator('.slide')).toHaveCount(11);
   await expect(page.locator('[data-activity-id="l5-sim-binding-curve"]')).toHaveCount(0);
   await expect(page.locator('.slide.is-active')).toContainText('Lesson 05 of 10');

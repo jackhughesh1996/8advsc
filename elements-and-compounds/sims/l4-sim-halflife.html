@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Half-Life, Activity &amp; Random Decay Simulator</title>
+<title>Half-Life &amp; Random Decay Simulator</title>
 <style>
 :root {
 --bg-canvas: #f8fafc;
@@ -760,8 +760,8 @@ sub { bottom: -0.22em; }
 <body>
 <div class="app">
 <header class="sim-header">
-  <h1 class="sim-title">Half-Life, Activity &amp; Random Decay Simulator</h1>
-  <p class="sim-subtitle">Compare individual random decays, parent-daughter conservation, and activity (Bq) across isotopes.</p>
+  <h1 class="sim-title">Half-Life &amp; Random Decay Simulator</h1>
+  <p class="sim-subtitle">Compare individual random decays, parent-daughter conservation, and remaining parent proportions across isotopes.</p>
 </header>
 <main class="sim-grid">
   <!-- Left Stage: Nuclei Grid & Live Graph -->
@@ -797,7 +797,7 @@ sub { bottom: -0.22em; }
       <div class="chart-mode-bar" role="group" aria-label="Graph display mode">
         <button type="button" class="chart-mode-btn" data-chart-mode="parent" aria-pressed="true">Parent</button>
         <button type="button" class="chart-mode-btn" data-chart-mode="both" aria-pressed="false">Parent + Daughter</button>
-        <button type="button" class="chart-mode-btn" data-chart-mode="activity" aria-pressed="false">Activity (Bq)</button>
+        <button type="button" class="chart-mode-btn" data-chart-mode="percent" aria-pressed="false">Proportion (%)</button>
       </div>
 
       <div class="chart-wrap">
@@ -822,10 +822,10 @@ sub { bottom: -0.22em; }
         </div>
       </div>
       <div class="readout-tile">
-        <div class="readout-label">Activity</div>
+        <div class="readout-label">Expected Fraction</div>
         <div class="readout-value-row">
-          <span class="readout-value readout-value--parent" id="readoutActivity">1000 Bq</span>
-          <span class="readout-sub" id="readoutActivityPct">100% A<sub>0</sub></span>
+          <span class="readout-value readout-value--parent" id="readoutExpectedPct">100%</span>
+          <span class="readout-sub" id="readoutExpectedRatio">100% N<sub>0</sub></span>
         </div>
       </div>
       <div class="readout-tile">
@@ -932,7 +932,6 @@ const ISOTOPES = {
     halfLifeValue: 1,
     unitShort: 'T½',
     axisLabel: 'Elapsed Half-Lives',
-    baseBq: null,
     note: '<strong>Random rule:</strong> Each surviving parent has a 50% chance of decaying during the next half-life.',
   },
   tc99m: {
@@ -941,7 +940,6 @@ const ISOTOPES = {
     halfLifeValue: 6,
     unitShort: 'h',
     axisLabel: 'Elapsed Time (hours)',
-    baseBq: 1200,
     note: '<strong>Technetium-99m (T½ = 6 h):</strong> Medical gamma tracer—decays fast enough to clear quickly after a hospital scan.',
   },
   p32: {
@@ -950,8 +948,7 @@ const ISOTOPES = {
     halfLifeValue: 14,
     unitShort: 'd',
     axisLabel: 'Elapsed Time (days)',
-    baseBq: 800,
-    note: '<strong>Phosphorus-32 (T½ = 14 d):</strong> Emits β<sup>−</sup> to form stable <sup>32</sup>S. Activity halves 800 → 400 → 200 Bq over 28 days.',
+    note: '<strong>Phosphorus-32 (T½ = 14 d):</strong> Emits β<sup>−</sup> to form stable <sup>32</sup>S. Parent nuclei halve 100% → 50% → 25% over 28 days.',
   },
   cs137: {
     name: 'Caesium-137',
@@ -959,7 +956,6 @@ const ISOTOPES = {
     halfLifeValue: 30,
     unitShort: 'yr',
     axisLabel: 'Elapsed Time (years)',
-    baseBq: 400,
     note: '<strong>Caesium-137 (T½ = 30 yr):</strong> Reactor fission product—takes ~300 years (10 half-lives) to fall below 0.1%.',
   },
   c14: {
@@ -968,7 +964,6 @@ const ISOTOPES = {
     halfLifeValue: 5730,
     unitShort: 'yr',
     axisLabel: 'Elapsed Time (years)',
-    baseBq: 160,
     note: '<strong>Carbon-14 (T½ = 5,730 yr):</strong> Used to date once-living wood, bone, and shells up to ~50,000 years old.',
   },
 };
@@ -982,8 +977,8 @@ const chartWrap = canvas.parentElement;
 
 const readoutHalfLives = document.getElementById('readoutHalfLives');
 const readoutSeconds = document.getElementById('readoutSeconds');
-const readoutActivity = document.getElementById('readoutActivity');
-const readoutActivityPct = document.getElementById('readoutActivityPct');
+const readoutExpectedPct = document.getElementById('readoutExpectedPct');
+const readoutExpectedRatio = document.getElementById('readoutExpectedRatio');
 const readoutParent = document.getElementById('readoutParent');
 const readoutParentPct = document.getElementById('readoutParentPct');
 const readoutDaughter = document.getElementById('readoutDaughter');
@@ -1016,7 +1011,7 @@ const checkpointFeedback = document.getElementById('checkpointFeedback');
 
 // Simulation State
 let isotopeKey = 'generic';
-let chartMode = 'parent'; // 'parent' | 'both' | 'activity'
+let chartMode = 'parent'; // 'parent' | 'both' | 'percent'
 let halfLifeSec = 5;
 let isPlaying = false;
 let showIdealCurve = false;
@@ -1036,13 +1031,8 @@ let milestones = [];
 let svgNodes = [];
 let flashLayer = null;
 
-function getInitialBq() {
-  const iso = ISOTOPES[isotopeKey];
-  return iso.baseBq !== null ? iso.baseBq : sampleSize * 10;
-}
-
-function getCurrentBq(pCount = parentCount) {
-  return Math.round((pCount / sampleSize) * getInitialBq());
+function getParentPercent(pCount = parentCount) {
+  return (100 * pCount) / sampleSize;
 }
 
 function formatRealElapsed(hl) {
@@ -1273,13 +1263,13 @@ function formatPercentage(count) {
 
 function updateReadouts() {
   const daughterCount = sampleSize - parentCount;
-  const currentBq = getCurrentBq(parentCount);
   const pct = formatPercentage(parentCount);
+  const expectedPct = (100 * Math.pow(0.5, elapsedHalfLives)).toFixed(1);
 
   readoutHalfLives.textContent = elapsedHalfLives.toFixed(2);
   readoutSeconds.textContent = formatRealElapsed(elapsedHalfLives);
-  readoutActivity.textContent = `${currentBq} Bq`;
-  readoutActivityPct.innerHTML = `${pct} A<sub>0</sub>`;
+  readoutExpectedPct.textContent = `${Number(expectedPct)}%`;
+  readoutExpectedRatio.innerHTML = `${pct} N<sub>0</sub>`;
   readoutParent.textContent = String(parentCount);
   readoutParentPct.textContent = pct;
   readoutDaughter.textContent = String(daughterCount);
@@ -1288,13 +1278,11 @@ function updateReadouts() {
   if (milestones.length > 1) {
     const summary = milestones
       .slice(0, 5)
-      .map((m) => chartMode === 'activity' ? `${m.t}T½:${getCurrentBq(m.n)}Bq` : `${m.t}T½:${m.n}`)
+      .map((m) => chartMode === 'percent' ? `${m.t}T½:${Math.round(getParentPercent(m.n))}%` : `${m.t}T½:${m.n}`)
       .join(' · ');
     milestoneTicker.textContent = `Observed: ${summary}`;
   } else {
-    milestoneTicker.textContent = chartMode === 'activity'
-      ? `Initial activity: ${getInitialBq()} Bq → ${Math.round(getInitialBq() / 2)} Bq → ${Math.round(getInitialBq() / 4)} Bq`
-      : 'Target pattern: 100% → 50% → 25% → 12.5%';
+    milestoneTicker.textContent = 'Target pattern: 100% → 50% → 25% → 12.5%';
   }
 
   if (selectedNucleusIdx !== null) {
@@ -1306,16 +1294,16 @@ function updateReadouts() {
     }
   } else if (parentCount === 0) {
     updatePedagogicalNote(
-      '<strong>All parents decayed:</strong> Activity is now <strong>0 Bq</strong>. Click <strong>Reset trial</strong> to test a fresh random trial.'
+      '<strong>All parents decayed:</strong> 100% have transmuted into daughter nuclei. Click <strong>Reset trial</strong> to test a fresh random trial.'
     );
   }
 }
 
 function updateChartHeader() {
   const iso = ISOTOPES[isotopeKey];
-  if (chartMode === 'activity') {
-    chartTitle.textContent = `Activity (Bq) vs. ${isotopeKey === 'generic' ? 'Half-Lives' : iso.axisLabel}`;
-    sampleLegendLabel.textContent = 'Sample activity';
+  if (chartMode === 'percent') {
+    chartTitle.textContent = `Parent Proportion (%) vs. ${isotopeKey === 'generic' ? 'Half-Lives' : iso.axisLabel}`;
+    sampleLegendLabel.textContent = 'Sample parent %';
     daughterLegendItem.hidden = true;
   } else if (chartMode === 'both') {
     chartTitle.textContent = `Parent + Daughter vs. ${isotopeKey === 'generic' ? 'Half-Lives' : iso.axisLabel}`;
@@ -1418,7 +1406,7 @@ function drawChart() {
   ctx.clearRect(0, 0, width, height);
 
   const iso = ISOTOPES[isotopeKey];
-  const yMax = chartMode === 'activity' ? getInitialBq() : sampleSize;
+  const yMax = chartMode === 'percent' ? 100 : sampleSize;
   const padLeft = width < 360 ? 42 : 48;
   const padRight = 16;
   const padTop = 16;
@@ -1429,7 +1417,7 @@ function drawChart() {
 
   const xMax = Math.max(5, Math.ceil(elapsedHalfLives + 0.15));
   const xToPx = (t) => padLeft + (t / xMax) * plotW;
-  const valForParentCount = (n) => chartMode === 'activity' ? (n / sampleSize) * yMax : n;
+  const valForParentCount = (n) => chartMode === 'percent' ? getParentPercent(n) : n;
   const yToPx = (v) => padTop + (1 - v / yMax) * plotH;
 
   ctx.fillStyle = '#ffffff';
@@ -1499,7 +1487,7 @@ function drawChart() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillText(
-    chartMode === 'activity' ? 'Activity (Bq)' : (chartMode === 'both' ? 'Nuclei Count' : 'Parent Nuclei'),
+    chartMode === 'percent' ? 'Parent Remaining (%)' : (chartMode === 'both' ? 'Nuclei Count' : 'Parent Nuclei'),
     0,
     -2
   );
@@ -1598,7 +1586,7 @@ function drawChart() {
   for (const m of milestones) {
     if (m.t > xMax) continue;
     const mx = xToPx(m.t);
-    const mVal = chartMode === 'activity' ? getCurrentBq(m.n) : m.n;
+    const mVal = chartMode === 'percent' ? Math.round(getParentPercent(m.n)) : m.n;
     const my = yToPx(mVal);
 
     ctx.beginPath();

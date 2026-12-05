@@ -20,6 +20,14 @@ export default {
     "l4-sim-decay-explorer",
     "l4-sim-penetration"
   ],
+  "lesson-5": [
+    "l5-sim-fusion-barrier",
+    "l5-sim-fission-chain"
+  ],
+  "lesson-6": [
+    "l6-sim-halflife",
+    "l6-half-life-drill"
+  ],
   "lesson-7": [
     "l5-sim-shells"
   ],

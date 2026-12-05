@@ -1135,9 +1135,10 @@ Lesson Details:
 
 Required Deliverables:
 1. Interactive Slideshow (elements-and-compounds/topic-slug.html):
-   - Follow the slideshow structure with Slide 01 Title & Success Criteria (data-reveal-step), concept slides, sim-slot slides for heavy simulations, lightweight native activities with unique data-activity-id values, and a Key Ideas Summary slide.
+   - Follow the slideshow structure with Slide 01 Title, compact Do Now (if needed — NEVER place a Do Now on its own separate slide), & Success Criteria (data-reveal-step), concept slides, sim-slot slides for heavy simulations, lightweight native activities with unique data-activity-id values, and a Key Ideas Summary slide.
    - Include Lesson Plan (and Worksheet, if built) buttons in .topbar-actions.
    - Whenever using nuclide notation (A over Z beside X) in slides or worksheets, use <span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span> instead of <sup>A</sup><sub>Z</sub>X so A sits directly above Z.
+   - For mathematical components: introduce each formula only on the calculation slide where it is solved (never on a standalone formula-dump slide); place each question type on its own nominal slide using arrow-key .staged-frame gradual release (Worked Example -> Partially Worked with Blanks -> Independent Question). Model concise test-ready working with aligned "=" rows (.maths-work-row > .maths-lhs + .maths-rhs): Line 1 shows the equation, Line 2 substitutes colour-coded values directly (.var-n0, .var-t, .var-hl, .var-n, .var-out), and following lines evaluate and answer without Step 1-5 labels or redundant variable-list lines. Place multi-part solutions in side-by-side .maths-parts-grid boxes, NEVER use / or ÷ (always use .frac vinculums), and use SVG <tspan> (never HTML <sub>/<sup>) inside <svg><text>.
 2. South Oakleigh College LEARN Lesson Plan (elements-and-compounds/lesson-N-plan.html):
    - Use the printable A4 .lp-sheet layout with the South Oakleigh College logo (./assets/images/south-oakleigh-logo.png).
    - Build the exact 3-column LEARN table (L: Learning Clarity, E: Explain, A: Activities, R: Reflect, N: Next Steps).
