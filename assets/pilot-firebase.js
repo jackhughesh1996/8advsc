@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   getAuth,
+  connectAuthEmulator,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
@@ -12,12 +13,14 @@ import {
   onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
+  connectFirestoreEmulator,
   getFirestore,
   collection,
   doc,
   getDoc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -30,9 +33,17 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// The emulator runs on a dedicated loopback preview port with a demo-only project.
+const localPilot = location.hostname === '127.0.0.1' && location.port === '4175';
+const app = localPilot
+  ? initializeApp({ projectId: 'demo-elements-compounds', apiKey: 'local-pilot' }, 'local-class-pilot')
+  : (getApps().length ? getApp() : initializeApp(firebaseConfig));
+const db = localPilot ? getFirestore(app) : getFirestore(app, firebaseConfig.firestoreDatabaseId);
 const auth = getAuth(app);
+if (localPilot) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 let connectionPromise = null;
 
@@ -101,6 +112,7 @@ export default {
   getDoc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   setDoc,
   updateDoc,
   deleteDoc,

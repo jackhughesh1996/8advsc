@@ -441,7 +441,14 @@ try {
   await assertSucceeds(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId)));
   await assertSucceeds(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId, 'payload', 'content')));
 
-  // Enrolled Student A DENIED on future-scheduled lesson + payload, and client future timestamp query blocked!
+  const clockRef = doc(studentA, 'clockSync', 'student-a');
+  await assertSucceeds(setDoc(clockRef, { uid: 'student-a', syncedAt: serverTimestamp() }));
+  const clock = (await getDoc(clockRef)).data().syncedAt;
+  const assigned = collection(studentA, 'classes', 'class-8a', 'assignments');
+  await assertSucceeds(getDocs(query(assigned, where('status', '==', 'active'), where('releaseAt', '==', null))));
+  await assertSucceeds(getDocs(query(assigned, where('status', '==', 'active'), where('releaseAt', '<=', clock))));
+
+  // A client-provided future bound must never expand the released list.
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', futureAssignId)));
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', futureAssignId, 'payload', 'content')));
   await assertFails(
@@ -548,6 +555,16 @@ try {
   );
 
   console.log('Firestore emulator: all Phase 1, Phase 2, and Phase 3 pilot security rules checks passed.');
+  await assertSucceeds(getDoc(doc(teacher1, 'classes', 'class-8a')));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await deleteDoc(doc(ctx.firestore(), 'teachers', 'teacher-1'));
+  });
+  await assertFails(getDoc(doc(teacher1, 'classes', 'class-8a')));
+  for (const collectionName of ['classInvites', 'classMemberships']) {
+    await assertFails(getDocs(query(collection(teacher1, collectionName),
+      where('teacherUid', '==', 'teacher-1'), where('classId', '==', 'class-8a'))));
+  }
 } finally {
+  await env.clearFirestore();
   await env.cleanup();
 }

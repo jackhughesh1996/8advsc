@@ -464,6 +464,10 @@ async function mountVirtualFirebase(page, harness, initialUser = null) {
 
 test('redesigned homepage exposes discreet My classes link while keeping public site signed-out usable', { tag: '@core' }, async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
+  await page.route(/\/pilot-firebase[^/]*\.js(?:\?.*)?$/, (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: 'export default { auth: {}, testConnection() {}, onAuthStateChanged(_, callback) { callback(null); } };',
+  }));
   await page.goto('/');
   const myClassesLink = page.locator('.course-header .course-nav-classes');
   await expect(myClassesLink).toBeVisible();

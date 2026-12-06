@@ -32,3 +32,28 @@
   ```bash
   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/check-firestore-rules.mjs
   ```
+
+## 5. Run the real local pilot
+
+After the frozen install and build, install the Firebase CLI and Admin SDK in a temporary tooling folder. Copy the seeder there so its SDK dependency stays out of the site build.
+
+```bash
+pilot_tools="$(mktemp -d)"
+npm install --prefix "$pilot_tools" --no-package-lock firebase-tools@15.38.1 firebase-admin
+cp scripts/seed-pilot.mjs scripts/pilot-seed-data.mjs "$pilot_tools/"
+printf '%s\n' "$pilot_tools"
+"$pilot_tools/node_modules/.bin/firebase" emulators:start --project demo-elements-compounds --config firebase.pilot.json --only auth,firestore
+```
+
+In a separate terminal, substitute the printed temporary folder path and seed the running emulators.
+
+```bash
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node /path/to/tooling/seed-pilot.mjs
+python3 -m http.server 4175 --bind 127.0.0.1 --directory dist
+```
+
+Open `http://127.0.0.1:4175/my-classes.html`. Sign in by email with `admin@pilot.test`, `teacher1@pilot.test`, `teacher2@pilot.test`, `student-a@pilot.test` or `student-b@pilot.test`. The emulator-only password is `Pilot-only-2026`. 8A starts with a released private assignment, and 8B starts with the same lesson scheduled for next week. This exact loopback origin selects the demo-only Auth and Firestore emulators.
+
+To run the real browser smoke test with the emulators seeded and the preview running, run `RUN_PILOT_EMULATOR=1 npm test -- tests/pilot-emulator.spec.js`. The test enrols Student B in 8A. Reseed against a fresh emulator for a repeat run. The normal browser suite also exercises the longer workflow using a test adapter.
+
+For a live pilot, deploy the updated rules and scheduled-assignment index to the named database using `firebase deploy --project soscarcade --config firebase.phase2.json --only firestore:rules,firestore:indexes`. Wait for the index to finish building and verify the scheduled assignment query on the deployed database with test accounts. Private diagrams in the pilot are stored inside the same protected lesson document.

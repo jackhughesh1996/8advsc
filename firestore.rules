@@ -440,10 +440,10 @@ service cloud.firestore {
         && isVerifiedUser()
         && (
           isEditorAdmin() ||
-          resource.data.teacherUid == request.auth.uid ||
+          (isClassTeacherRole() && resource.data.teacherUid == request.auth.uid) ||
           isActiveClassMember(classId, request.auth.uid)
         );
-      allow list: if isVerifiedUser() && (isEditorAdmin() || resource.data.teacherUid == request.auth.uid);
+      allow list: if isVerifiedUser() && (isEditorAdmin() || (isClassTeacherRole() && resource.data.teacherUid == request.auth.uid));
       allow create: if isValidId(classId)
         && isVerifiedUser()
         && isValidClass(incoming(), classId)
@@ -488,7 +488,8 @@ service cloud.firestore {
             (
               isActiveClassMember(classId, request.auth.uid)
               && resource.data.status == 'active'
-              && (resource.data.releaseAt == null || resource.data.releaseAt <= request.time)
+              && (resource.data.releaseAt == null ||
+                resource.data.releaseAt <= get(/databases/$(database)/documents/clockSync/$(request.auth.uid)).data.syncedAt)
             )
           );
         allow create: if isValidId(classId)
@@ -555,13 +556,14 @@ service cloud.firestore {
         && isVerifiedUser()
         && (
           isEditorAdmin() ||
-          resource.data.teacherUid == request.auth.uid ||
+          (resource == null && isClassTeacherRole() && isClassOwner(inviteId.split('__')[0])) ||
+          (isClassTeacherRole() && resource.data.teacherUid == request.auth.uid) ||
           (resource.data.emailLower == callerEmailLower() && resource.data.status == 'pending')
         );
       allow list: if isVerifiedUser()
         && (
           isEditorAdmin() ||
-          resource.data.teacherUid == request.auth.uid ||
+          (isClassTeacherRole() && resource.data.teacherUid == request.auth.uid) ||
           (resource.data.emailLower == callerEmailLower() && resource.data.status == 'pending')
         );
       allow create: if isValidCompositeId(inviteId)
@@ -607,13 +609,13 @@ service cloud.firestore {
         && isVerifiedUser()
         && (
           isEditorAdmin() ||
-          resource.data.teacherUid == request.auth.uid ||
+          (isClassTeacherRole() && resource.data.teacherUid == request.auth.uid) ||
           (resource.data.studentUid == request.auth.uid && resource.data.status == 'active')
         );
       allow list: if isVerifiedUser()
         && (
           isEditorAdmin() ||
-          resource.data.teacherUid == request.auth.uid ||
+          (isClassTeacherRole() && resource.data.teacherUid == request.auth.uid) ||
           (resource.data.studentUid == request.auth.uid && resource.data.status == 'active')
         );
       allow create: if isValidCompositeId(membershipId)
