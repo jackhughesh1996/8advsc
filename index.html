@@ -3,35 +3,80 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Elements and Compounds — Interactive Science Unit</title>
+    <title>Year 8 Advanced Science</title>
     <meta
       name="description"
-      content="A 10-lesson interactive middle and high school chemistry unit on Elements and Compounds with teacher-led slides and an interactive Periodic Table."
+      content="Whole-year course hub for Year 8 Advanced Science interactive classroom slideshows, worksheets and lesson plans."
     />
-    <meta property="og:title" content="Elements and Compounds — Interactive Science Unit" />
+    <meta property="og:title" content="Year 8 Advanced Science" />
     <meta
       property="og:description"
-      content="A 10-lesson interactive middle and high school chemistry unit on Elements and Compounds with teacher-led slides and an interactive Periodic Table."
+      content="Whole-year course hub for Year 8 Advanced Science interactive classroom slideshows, worksheets and lesson plans."
     />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta http-equiv="refresh" content="0; url=./elements-and-compounds/index.html" />
     <link rel="stylesheet" href="./elements-and-compounds/assets/styles.css" />
-    <script>
-      window.location.replace('./elements-and-compounds/index.html');
-    </script>
   </head>
-  <body class="redirect-body">
-    <main class="redirect-card" role="main">
-      <p class="eyebrow-text">Science Unit · Chemistry</p>
-      <h1>Elements and Compounds</h1>
-      <p class="lead-text">
-        Redirecting you to the 10-lesson unit hub. If your browser does not redirect automatically,
-        open the unit below.
-      </p>
-      <a class="btn btn-primary" href="./elements-and-compounds/index.html">
-        Open Unit Hub
-      </a>
+  <body class="course-home-page">
+    <header class="site-header">
+      <div class="site-header-accent"></div>
+      <div class="topbar-inner">
+        <a class="brand-wordmark" href="./index.html">Year 8 Advanced Science</a>
+        <nav class="hub-nav-links" aria-label="Course sections">
+          <a class="hub-nav-link" href="#course-overview">Overview</a>
+          <a class="hub-nav-link" href="#units-section">Course Units</a>
+        </nav>
+        <a class="btn btn-primary btn-sm" href="./elements-and-compounds/index.html">Open Elements &amp; Compounds</a>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section id="course-overview" class="course-hero" aria-labelledby="course-title">
+        <div class="course-hero-copy">
+          <p class="eyebrow-text">South Oakleigh College · Year 8 Curriculum</p>
+          <h1 id="course-title">Year 8 Advanced Science</h1>
+          <p class="lead-text">
+            Interactive classroom slideshows, printable worksheets, LEARN lesson plans and science simulations organised by unit for whole-class projection and student study.
+          </p>
+          <div class="hub-hero-actions">
+            <a class="btn btn-primary" href="./elements-and-compounds/index.html">Open Elements &amp; Compounds</a>
+            <a class="btn btn-secondary" href="./elements-and-compounds/what-is-an-element.html">Start Lesson 1</a>
+          </div>
+        </div>
+        <aside class="course-hero-meta" aria-label="How this site is organised">
+          <img
+            src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
+            alt="South Oakleigh College logo"
+            class="course-school-logo"
+            referrerpolicy="no-referrer"
+          />
+          <p class="course-meta-note">
+            Select a unit below to open its full lesson list, Compass student links, printable A4 worksheets and projector decks.
+          </p>
+        </aside>
+      </section>
+
+      <section id="units-section" aria-labelledby="units-heading">
+        <div class="section-header-row">
+          <div>
+            <h2 id="units-heading">Course Units</h2>
+            <p class="meta-line">Published curriculum units in teaching order. Open a unit hub or jump directly to a lesson.</p>
+          </div>
+        </div>
+        <div id="course-units-container">
+          <noscript>
+            <div class="course-unit-grid">
+              <article class="course-unit-card">
+                <h3 class="course-unit-title">Elements and Compounds</h3>
+                <p class="lead-text course-unit-summary">Trace matter from atoms, stars and nuclear decay to the Periodic Table, chemical bonding, properties and reactions.</p>
+                <div class="course-unit-actions">
+                  <a class="btn btn-primary" href="./elements-and-compounds/index.html">Open Unit Hub</a>
+                </div>
+              </article>
+            </div>
+          </noscript>
+        </div>
+      </section>
     </main>
+
+    <script type="module" src="./assets/course-hub.js"></script>
   </body>
 </html>

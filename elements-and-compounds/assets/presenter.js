@@ -1,7 +1,7 @@
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from './modal.js';
-import { LESSONS, resolveSlideSection } from './lessons.js';
+import { resolveUnitForDocument, getLessonCriteria, resolveSlideSection } from '../../assets/course.js';
 
-export function startPresenter(lessonId, { loadProgress, saveProgress, getLessonState, ensurePeriodicTableModal, slideAdvanceHandlers, slideRetreatHandlers }) {
+export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: explicitLesson, loadProgress, saveProgress, getLessonState, ensurePeriodicTableModal, slideAdvanceHandlers, slideRetreatHandlers }) {
   const workspace = document.querySelector('.slideshow-workspace');
   const stage = workspace?.querySelector('.slideshow-stage');
   const slides = Array.from(document.querySelectorAll('.slide'));
@@ -40,9 +40,12 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
     return set;
   });
 
-  // Resolve lesson metadata for SC sections and slim top presenter bar
-  const lessonMeta = LESSONS.find((l) => l.id === lessonId);
-  const slideSections = slides.map((slide) => resolveSlideSection(lessonMeta, slide.dataset.scIds));
+  // Resolve unit and lesson metadata for SC sections and slim top presenter bar
+  const unitMeta = explicitUnit || resolveUnitForDocument(document, window.location);
+  const lessonMeta = explicitLesson || (unitMeta?.lessons || []).find((l) => l.id === lessonId);
+  const slideSections = slides.map((slide) =>
+    resolveSlideSection(lessonMeta, slide.dataset.scIds, slide.dataset.scMode)
+  );
 
   // Add top-right SC section badge (when mapped) and "X / N" counter inside each slide's header metadata
   slides.forEach((slide, idx) => {
@@ -88,6 +91,10 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
 
   const isProjectionDeck = document.body?.dataset?.projectionDeck === 'true';
 
+  const unitDepth = (unitMeta?.dir || 'elements-and-compounds').split('/').filter(Boolean).length;
+  const courseHref = `${'../'.repeat(unitDepth)}index.html`;
+  const showPeriodicTableBtn = Boolean(unitMeta?.tools?.periodicTable && typeof ensurePeriodicTableModal === 'function');
+
   // Build Slim Dark Projector Top Bar (inside .slideshow-workspace so it persists in Fullscreen)
   const topBar = document.createElement('div');
   topBar.className = 'projector-topbar';
@@ -95,10 +102,14 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
   topBar.setAttribute('aria-label', 'Projector presenter toolbar');
   topBar.innerHTML = `
     <div class="projector-topbar-left">
-      <a class="proj-hub-link" href="./index.html" title="Back to Unit Hub">
+      <a class="proj-hub-link proj-course-link" href="${courseHref}" title="Back to Year 8 Advanced Science">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />
         </svg>
+        <span>Year 8 Science</span>
+      </a>
+      <span class="proj-slash" aria-hidden="true">/</span>
+      <a class="proj-hub-link" href="./index.html" title="Back to ${escapeHtml(unitMeta?.title || 'Unit Hub')}">
         <span>Unit Hub</span>
       </a>
       <span class="proj-slash" aria-hidden="true">/</span>
@@ -122,13 +133,17 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
     <div class="projector-topbar-right">
       ${lessonMeta?.planHref ? `<a class="proj-btn" href="${lessonMeta.planHref}" title="Open Printable LEARN Lesson Plan">Lesson Plan</a>` : ''}
       ${lessonMeta?.worksheetHref ? `<a class="proj-btn" href="${lessonMeta.worksheetHref}" title="Open Printable Worksheet & Answer Key">Worksheet</a>` : ''}
-      <button type="button" class="proj-btn" id="proj-pt-btn" title="Open Periodic Table">
+      ${
+        showPeriodicTableBtn
+          ? `<button type="button" class="proj-btn" id="proj-pt-btn" title="Open Periodic Table">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="2" />
           <path d="M3 10h18M9 4v16M15 4v16" />
         </svg>
         <span class="proj-btn-label-desktop">Periodic Table</span>
-      </button>
+      </button>`
+          : ''
+      }
       <button type="button" class="proj-btn" id="proj-timer-toggle" aria-expanded="false" title="Classroom Timer (T)">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="12" cy="13" r="8" />
@@ -520,9 +535,11 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
       const lessonState = lessonId ? getLessonState(lessonId) : { activities: {} };
       grid.innerHTML = '';
 
-      // Group slides: Opening -> Single SC sections in criterion order -> Multi-SC Review & Synthesis at the end
+      // Group slides: Opening -> SC sections in criterion order (including multi-SC teaching slides under each matched SC) -> Review & Synthesis at the end
       const openingSlides = [];
-      const singleGroupsMap = new Map();
+      const criteria = getLessonCriteria(lessonMeta);
+      const criteriaById = new Map(criteria.map((item) => [item.id, item]));
+      const scGroupsMap = new Map();
       const reviewSlides = [];
 
       slides.forEach((slide, idx) => {
@@ -530,19 +547,25 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
         const entry = { slide, idx, sectionInfo };
         if (!sectionInfo) {
           openingSlides.push(entry);
-        } else if (sectionInfo.kind === 'multi') {
+        } else if (sectionInfo.kind === 'review') {
           reviewSlides.push(entry);
         } else {
-          if (!singleGroupsMap.has(sectionInfo.groupKey)) {
-            singleGroupsMap.set(sectionInfo.groupKey, {
-              key: sectionInfo.groupKey,
-              order: sectionInfo.primaryIndex,
-              title: sectionInfo.groupTitle,
-              tone: sectionInfo.tone,
-              entries: [],
-            });
-          }
-          singleGroupsMap.get(sectionInfo.groupKey).entries.push(entry);
+          const targetGroupIds = sectionInfo.groupIds || [sectionInfo.groupKey];
+          targetGroupIds.forEach((scId) => {
+            const criterion = criteriaById.get(scId);
+            if (!scGroupsMap.has(scId)) {
+              scGroupsMap.set(scId, {
+                key: scId,
+                order: criterion ? criterion.index : sectionInfo.primaryIndex,
+                title: criterion
+                  ? `SC ${criterion.index} of ${criteria.length} · ${criterion.label}`
+                  : sectionInfo.groupTitle,
+                tone: criterion ? `sc-${((criterion.index - 1) % 4) + 1}` : sectionInfo.tone,
+                entries: [],
+              });
+            }
+            scGroupsMap.get(scId).entries.push(entry);
+          });
         }
       });
 
@@ -555,13 +578,13 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
           entries: openingSlides,
         });
       }
-      const orderedSingleGroups = Array.from(singleGroupsMap.values()).sort((a, b) => a.order - b.order);
-      orderedSingleGroups.forEach((grp) => sections.push(grp));
+      const orderedScGroups = Array.from(scGroupsMap.values()).sort((a, b) => a.order - b.order);
+      orderedScGroups.forEach((grp) => sections.push(grp));
       if (reviewSlides.length > 0) {
-        const allMultiLabels = new Set(reviewSlides.map((e) => e.sectionInfo.shortLabel));
+        const allReviewLabels = new Set(reviewSlides.map((e) => e.sectionInfo.shortLabel));
         const reviewTitle =
-          allMultiLabels.size === 1
-            ? `Review & Synthesis · ${Array.from(allMultiLabels)[0].replace(/^Review · /, '')}`
+          allReviewLabels.size === 1
+            ? `Review & Synthesis · ${Array.from(allReviewLabels)[0].replace(/^Review · /, '')}`
             : 'Review & Synthesis';
         sections.push({
           key: 'review',
@@ -606,7 +629,7 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
                 ? '<span class="overview-card-status is-done">✓ Activity Done</span>'
                 : '<span class="overview-card-status">○ Interactive Activity</span>';
             }
-          } else if (sectionInfo?.kind === 'multi') {
+          } else if (sectionInfo?.kind === 'multi-teaching' || sectionInfo?.kind === 'review') {
             statusHtml = `<span class="overview-card-status">${formatChemHtml(sectionInfo.shortLabel)}</span>`;
           }
 
@@ -815,6 +838,7 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
       startTop: rect.top,
     };
     timerPopover.classList.add('is-dragging');
+    document.body.classList.add('is-timer-dragging');
     try {
       dragHandle.setPointerCapture(e.pointerId);
     } catch {
@@ -834,6 +858,7 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
     const rect = timerPopover.getBoundingClientRect();
     applyTimerPosition({ left: rect.left, top: rect.top }, true);
     timerPopover.classList.remove('is-dragging');
+    document.body.classList.remove('is-timer-dragging');
     try {
       dragHandle?.releasePointerCapture(e.pointerId);
     } catch {
@@ -1046,6 +1071,13 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
       return;
     }
 
+    const activeEl = document.activeElement;
+    const isFocusInTimer =
+      timerPopover.classList.contains('is-open') &&
+      ((target instanceof Node && timerPopover.contains(target)) ||
+        (activeEl instanceof Node && timerPopover.contains(activeEl)));
+    if (isFocusInTimer) return;
+
     if (document.querySelector('.modal-backdrop.is-open')) return;
 
     if (e.key === 'g' || e.key === 'G') {
@@ -1090,9 +1122,12 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
 
   import('./slide-editor.js').then(({ initSlideEditor }) => {
     slideEditorController = initSlideEditor({
+      unitId: unitMeta?.id || 'elements-and-compounds',
+      cachePrefix: unitMeta?.overrideCachePrefix,
+      mediaCachePrefix: unitMeta?.mediaCachePrefix,
       lessonId,
       contentId: document.body.dataset.contentId,
-      legacyContentId: document.body.dataset.legacyContentId,
+      legacyContentId: unitMeta?.id === 'elements-and-compounds' ? document.body.dataset.legacyContentId : undefined,
       workspace,
       topBar,
       bottomBar,

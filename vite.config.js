@@ -1,4 +1,4 @@
-import { LESSONS } from './elements-and-compounds/assets/lessons.js';
+import { UNITS } from './assets/course.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,13 @@ import { defineConfig } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const firebaseVersion = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url))).dependencies.firebase;
-const sdkModules = { app: 'app', auth: 'auth', firestore: 'firestore', 'firestore-lite': 'firestore/lite' };
+const sdkModules = {
+  app: 'app',
+  auth: 'auth',
+  firestore: 'firestore',
+  'firestore-lite': 'firestore/lite',
+  storage: 'storage',
+};
 const installedVersion = JSON.parse(fs.readFileSync(new URL('./node_modules/firebase/package.json', import.meta.url))).version;
 if (installedVersion !== firebaseVersion) throw new Error('Firebase must be pinned to its installed version in package.json.');
 for (const name of ['firebase-store.js', 'published-overrides.js']) {
@@ -18,18 +24,56 @@ for (const name of ['firebase-store.js', 'published-overrides.js']) {
   }
 }
 
-const simsDir = path.resolve(__dirname, 'elements-and-compounds/sims');
-const simInputs = fs.existsSync(simsDir)
-  ? Object.fromEntries(
-      fs
-        .readdirSync(simsDir)
-        .filter((file) => file.endsWith('.html'))
-        .map((file) => [
-          `sim_${file.replace(/\.html$/, '').replace(/[^a-zA-Z0-9_-]/g, '_')}`,
-          path.resolve(simsDir, file),
-        ])
-    )
-  : {};
+function collectUnitInputs(unit) {
+  const unitDir = path.resolve(__dirname, unit.dir);
+  const entries = [];
+
+  if (unit.hubPage) {
+    const hubPath = path.resolve(__dirname, unit.hubPage);
+    if (fs.existsSync(hubPath)) {
+      entries.push([`${unit.id}__hub`, hubPath]);
+    }
+  }
+
+  for (const lesson of unit.lessons || []) {
+    for (const key of ['href', 'planHref', 'worksheetHref']) {
+      if (!lesson[key]) continue;
+      entries.push([`${unit.id}__${lesson.id}-${key}`, path.resolve(unitDir, lesson[key])]);
+    }
+  }
+
+  if (unit.legacyDeckPattern && fs.existsSync(unitDir)) {
+    const legacyRegex = new RegExp(unit.legacyDeckPattern);
+    for (const name of fs.readdirSync(unitDir)) {
+      if (legacyRegex.test(name)) {
+        entries.push([`${unit.id}__legacy-${name}`, path.resolve(unitDir, name)]);
+      }
+    }
+  }
+
+  for (const extraRel of unit.extraPages || []) {
+    const extraPath = path.resolve(__dirname, extraRel);
+    if (fs.existsSync(extraPath)) {
+      entries.push([`${unit.id}__extra-${path.basename(extraRel, '.html')}`, extraPath]);
+    }
+  }
+
+  if (unit.simsDir) {
+    const simsDir = path.resolve(__dirname, unit.simsDir);
+    if (fs.existsSync(simsDir)) {
+      for (const file of fs.readdirSync(simsDir)) {
+        if (file.endsWith('.html')) {
+          const safeName = file.replace(/\.html$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+          entries.push([`${unit.id}__sim_${safeName}`, path.resolve(simsDir, file)]);
+        }
+      }
+    }
+  }
+
+  return entries;
+}
+
+const unitInputs = Object.fromEntries(UNITS.flatMap((unit) => collectUnitInputs(unit)));
 
 export default defineConfig({
   base: './',
@@ -44,18 +88,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
-        unitHub: path.resolve(__dirname, 'elements-and-compounds/index.html'),
-        ...Object.fromEntries(LESSONS.flatMap((lesson) =>
-          ['href', 'planHref', 'worksheetHref'].filter((key) => lesson[key]).map((key) =>
-            [lesson.id + '-' + key, path.resolve(simsDir, '..', lesson[key])]
-          )
-        )),
-        ...Object.fromEntries(fs.readdirSync(path.dirname(simsDir))
-          .filter((name) => /^lesson-\d+b?\.html$/.test(name))
-          .map((name) => ['legacy-' + name, path.resolve(simsDir, '..', name)])),
-        lessonTemplate: path.resolve(__dirname, 'elements-and-compounds/lesson-template.html'),
-        lessonTemplatePlan: path.resolve(__dirname, 'elements-and-compounds/lesson-template-plan.html'),
-        ...simInputs,
+        ...unitInputs,
       },
     },
   },

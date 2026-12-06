@@ -1,7 +1,16 @@
-import { PUBLISHED_LESSONS } from './lessons.js';
+import { resolveUnitForDocument } from '../../assets/course.js';
 import { wireModalClose, escapeHtml, formatChemHtml } from './modal.js';
-const COMPASS_BASE_URL_KEY = 'elements_compounds_compass_base_url_v1';
-const GITHUB_PAGES_UNIT_URL = 'https://jackhughesh1996.github.io/8advsc/elements-and-compounds/';
+
+function getActiveUnit() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return resolveUnitForDocument(undefined, undefined);
+  }
+  return resolveUnitForDocument(document, window.location);
+}
+
+function getPublishedLessons(unit = getActiveUnit()) {
+  return (unit.lessons || []).filter((lesson) => lesson.status === 'published');
+}
 
 function isAiStudioHostUrl(rawUrl) {
   try {
@@ -18,8 +27,8 @@ function isAiStudioHostUrl(rawUrl) {
   }
 }
 
-function getDefaultCompassBaseUrl() {
-  return GITHUB_PAGES_UNIT_URL;
+function getDefaultCompassBaseUrl(unit = getActiveUnit()) {
+  return unit.githubPagesBaseUrl || 'https://jackhughesh1996.github.io/8advsc/elements-and-compounds/';
 }
 
 function normalizeCompassBaseUrl(raw) {
@@ -41,42 +50,46 @@ function normalizeCompassBaseUrl(raw) {
   }
 }
 
-function getCompassBaseUrl() {
+function getCompassBaseUrl(unit = getActiveUnit()) {
+  const storageKey = unit.compassUrlKey || 'elements_compounds_compass_base_url_v1';
+  const defaultUrl = getDefaultCompassBaseUrl(unit);
   try {
-    const saved = window.localStorage.getItem(COMPASS_BASE_URL_KEY);
+    const saved = window.localStorage.getItem(storageKey);
     const normalized = normalizeCompassBaseUrl(saved);
     if (normalized) {
       if (isAiStudioHostUrl(normalized)) {
-        saveCompassBaseUrl(GITHUB_PAGES_UNIT_URL);
-        return GITHUB_PAGES_UNIT_URL;
+        saveCompassBaseUrl(defaultUrl, unit);
+        return defaultUrl;
       }
       return normalized;
     }
   } catch {
     // Ignore storage access errors
   }
-  return getDefaultCompassBaseUrl();
+  return defaultUrl;
 }
 
-function saveCompassBaseUrl(url) {
+function saveCompassBaseUrl(url, unit = getActiveUnit()) {
+  const storageKey = unit.compassUrlKey || 'elements_compounds_compass_base_url_v1';
   const normalized = normalizeCompassBaseUrl(url);
   if (!normalized) return null;
   try {
-    window.localStorage.setItem(COMPASS_BASE_URL_KEY, normalized);
+    window.localStorage.setItem(storageKey, normalized);
   } catch {
     // Ignore storage access errors
   }
   return normalized;
 }
 
-function resolveLessonSlidesUrl(lesson, baseUrl) {
-  const safeBase = normalizeCompassBaseUrl(baseUrl) || getDefaultCompassBaseUrl();
+function resolveLessonSlidesUrl(lesson, baseUrl, unit = getActiveUnit()) {
+  const safeBase = normalizeCompassBaseUrl(baseUrl) || getDefaultCompassBaseUrl(unit);
   const relativeHref = lesson.href;
   return new URL(relativeHref, safeBase).href;
 }
 
-function buildCompassHtml(lesson, baseUrl) {
-  const targetUrl = resolveLessonSlidesUrl(lesson, baseUrl);
+function buildCompassHtml(lesson, baseUrl, unit = getActiveUnit()) {
+  const targetUrl = resolveLessonSlidesUrl(lesson, baseUrl, unit);
+  const unitTitle = unit.title || 'Elements and Compounds';
   const safeTitle = escapeHtml(`Lesson ${lesson.number}: ${lesson.title}`);
   const safeSummary = formatChemHtml(lesson.summary || 'Open the interactive classroom lesson slides.');
   const safeUrlAttr = escapeHtml(targetUrl);
@@ -87,7 +100,7 @@ function buildCompassHtml(lesson, baseUrl) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${safeTitle} — Elements and Compounds</title>
+    <title>${safeTitle} — ${escapeHtml(unitTitle)}</title>
     <style>
       * { box-sizing: border-box; }
       body {
@@ -162,7 +175,7 @@ function buildCompassHtml(lesson, baseUrl) {
   </head>
   <body>
     <main class="card">
-      <p class="kicker">Elements &amp; Compounds · Lesson ${String(lesson.number).padStart(2, '0')}</p>
+      <p class="kicker">${escapeHtml(unitTitle)} · Lesson ${String(lesson.number).padStart(2, '0')}</p>
       <h1>${safeTitle}</h1>
       <p class="summary">${safeSummary}</p>
       <a class="btn" href="${safeUrlAttr}" target="_blank" rel="noopener noreferrer">Open Lesson Slides</a>
@@ -188,9 +201,9 @@ function triggerFileDownload(filename, data, mimeType) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function downloadLessonCompassHtml(lesson, customBaseUrl) {
-  const baseUrl = customBaseUrl || getCompassBaseUrl();
-  const html = buildCompassHtml(lesson, baseUrl);
+export function downloadLessonCompassHtml(lesson, customBaseUrl, unit = getActiveUnit()) {
+  const baseUrl = customBaseUrl || getCompassBaseUrl(unit);
+  const html = buildCompassHtml(lesson, baseUrl, unit);
   triggerFileDownload(`lesson-${lesson.number}-compass.html`, html, 'text/html;charset=utf-8');
 }
 
@@ -290,7 +303,8 @@ function buildStoreZip(entries) {
   return output;
 }
 
-export function ensureCompassExportModal() {
+export function ensureCompassExportModal(unit = getActiveUnit()) {
+  const publishedLessons = getPublishedLessons(unit);
   let modal = document.getElementById('compass-export-modal');
   if (modal) return modal;
 
@@ -300,6 +314,8 @@ export function ensureCompassExportModal() {
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
   modal.setAttribute('aria-labelledby', 'compass-modal-title');
+
+  const defaultUrl = getDefaultCompassBaseUrl(unit);
 
   modal.innerHTML = `
     <div class="modal-dialog modal-dialog-wide">
@@ -322,7 +338,7 @@ export function ensureCompassExportModal() {
               type="url"
               spellcheck="false"
               autocomplete="off"
-              placeholder="https://jackhughesh1996.github.io/8advsc/elements-and-compounds/"
+              placeholder="${escapeHtml(defaultUrl)}"
             />
             <button type="button" class="btn btn-secondary btn-sm" id="compass-reset-url-btn">Use GitHub Pages URL</button>
           </div>
@@ -340,7 +356,7 @@ export function ensureCompassExportModal() {
       <div class="modal-footer">
         <span class="ai-copy-status" id="compass-export-status" aria-live="polite" style="margin-right: auto;"></span>
         <button type="button" class="btn btn-primary" id="compass-download-all-btn">
-          Download All (${PUBLISHED_LESSONS.length} Files as ZIP)
+          Download All (${publishedLessons.length} Files as ZIP)
         </button>
       </div>
     </div>
@@ -362,15 +378,15 @@ export function ensureCompassExportModal() {
     const valid = Boolean(normalized);
 
     if (errorEl) errorEl.hidden = valid;
-    if (downloadAllBtn) downloadAllBtn.disabled = !valid || !PUBLISHED_LESSONS.length;
+    if (downloadAllBtn) downloadAllBtn.disabled = !valid || !publishedLessons.length;
 
     if (valid && normalized) {
       const aiStudioHost = isAiStudioHostUrl(normalized);
       if (!aiStudioHost) {
-        saveCompassBaseUrl(normalized);
+        saveCompassBaseUrl(normalized, unit);
       }
-      if (previewEl && PUBLISHED_LESSONS.length) {
-        previewEl.innerHTML = `Lesson ${PUBLISHED_LESSONS[0].number} link: <code class="tabular-nums">${escapeHtml(resolveLessonSlidesUrl(PUBLISHED_LESSONS[0], normalized))}</code>`;
+      if (previewEl && publishedLessons.length) {
+        previewEl.innerHTML = `Lesson ${publishedLessons[0].number} link: <code class="tabular-nums">${escapeHtml(resolveLessonSlidesUrl(publishedLessons[0], normalized, unit))}</code>`;
       }
       if (warningEl) {
         warningEl.hidden = !aiStudioHost;
@@ -386,7 +402,7 @@ export function ensureCompassExportModal() {
   }
 
   if (listEl) {
-    listEl.innerHTML = PUBLISHED_LESSONS.map(
+    listEl.innerHTML = publishedLessons.map(
       (lesson) => `
       <div class="compass-lesson-row">
         <div class="compass-lesson-info">
@@ -407,9 +423,9 @@ export function ensureCompassExportModal() {
           syncUrlState();
           return;
         }
-        const lesson = PUBLISHED_LESSONS.find((l) => l.id === btn.dataset.compassModalDownload);
+        const lesson = publishedLessons.find((l) => l.id === btn.dataset.compassModalDownload);
         if (!lesson) return;
-        downloadLessonCompassHtml(lesson, normalized);
+        downloadLessonCompassHtml(lesson, normalized, unit);
         if (statusEl) {
           statusEl.textContent = `Downloaded lesson-${lesson.number}-compass.html`;
         }
@@ -418,13 +434,13 @@ export function ensureCompassExportModal() {
   }
 
   if (urlInput) {
-    urlInput.value = getCompassBaseUrl();
+    urlInput.value = getCompassBaseUrl(unit);
     urlInput.addEventListener('input', syncUrlState);
   }
 
   resetBtn?.addEventListener('click', () => {
     if (!urlInput) return;
-    urlInput.value = getDefaultCompassBaseUrl();
+    urlInput.value = getDefaultCompassBaseUrl(unit);
     syncUrlState();
     if (statusEl) statusEl.textContent = 'Reset to GitHub Pages URL.';
   });
@@ -435,14 +451,14 @@ export function ensureCompassExportModal() {
       syncUrlState();
       return;
     }
-    const entries = PUBLISHED_LESSONS.map((lesson) => ({
+    const entries = publishedLessons.map((lesson) => ({
       name: `lesson-${lesson.number}-compass.html`,
-      content: buildCompassHtml(lesson, normalized),
+      content: buildCompassHtml(lesson, normalized, unit),
     }));
     const zipBytes = buildStoreZip(entries);
-    triggerFileDownload('elements-and-compounds-compass-html.zip', zipBytes, 'application/zip');
+    triggerFileDownload(`${unit.id}-compass-html.zip`, zipBytes, 'application/zip');
     if (statusEl) {
-      statusEl.textContent = `Downloaded ZIP with all ${PUBLISHED_LESSONS.length} student Compass HTML files.`;
+      statusEl.textContent = `Downloaded ZIP with all ${publishedLessons.length} student Compass HTML files.`;
     }
   });
 

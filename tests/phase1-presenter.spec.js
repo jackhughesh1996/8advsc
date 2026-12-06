@@ -72,6 +72,7 @@ test(
           idx,
           slideId: slide.getAttribute('data-slide-id') || '',
           scIds: slide.getAttribute('data-sc-ids') || '',
+          scMode: slide.getAttribute('data-sc-mode') || '',
           hasBadge: Boolean(slide.querySelector('.slide-section-badge')),
           badgeText: slide.querySelector('.slide-section-badge')?.textContent?.trim() || '',
         }))
@@ -82,7 +83,7 @@ test(
       expect(sectionMeta[1].hasBadge).toBe(false);
 
       for (const entry of sectionMeta.slice(2)) {
-        const resolved = resolveSlideSection(lesson, entry.scIds);
+        const resolved = resolveSlideSection(lesson, entry.scIds, entry.scMode);
         expect(resolved, `${lesson.id} slide ${entry.idx + 1}`).not.toBeNull();
         expect(entry.hasBadge, `${lesson.id} slide ${entry.idx + 1} badge`).toBe(true);
         expect(entry.badgeText).toBe(resolved.shortLabel.replace(/<\/?(?:sup|sub)>/g, ''));
@@ -132,6 +133,38 @@ test(
     await expect(page.locator('.slide.is-active .slide-section-badge')).toHaveText('SC 3 of 3 · Half-life scales & uses');
     await page.locator('.slide-num-btn[data-slide-idx="17"]').click();
     await expect(page.locator('.slide.is-active .slide-section-badge')).toHaveText('Review · SC 1–3');
+
+    // 4. Verify Lesson 1 worked comparison (SC 1 + 2), dividers around it, Navigator membership in both SC 1 & SC 2, and explicit Review exit slide
+    await page.goto(unit + 'what-is-an-element.html#slide-4');
+    await page.locator('.projector-bottombar').waitFor();
+    await expect(page.locator('.slide.is-active')).toHaveAttribute('data-slide-id', 'worked-comparison-o2-h2o-mixture');
+    await expect(page.locator('.slide.is-active .slide-section-badge')).toHaveText('SC 1 + 2');
+
+    const hasSurroundingDividers = await page.evaluate(() => {
+      const btn = document.querySelector('.slide-num-btn[data-slide-idx="3"]');
+      if (!btn) return false;
+      const before = btn.previousElementSibling?.classList.contains('slide-nav-sep');
+      const after = btn.nextElementSibling?.classList.contains('slide-nav-sep');
+      return Boolean(before && after);
+    });
+    expect(hasSurroundingDividers).toBe(true);
+
+    await page.locator('#proj-overview-btn').click();
+    const l1Overview = page.locator('#slide-overview-modal');
+    await expect(l1Overview).toBeVisible();
+    await expect(l1Overview.locator('[data-overview-group="sc-1"] .overview-card[data-slide-idx="3"]')).toHaveCount(1);
+    await expect(l1Overview.locator('[data-overview-group="sc-2"] .overview-card[data-slide-idx="3"]')).toHaveCount(1);
+    await expect(l1Overview.locator('[data-overview-group="sc-2"] .overview-card[data-slide-idx="3"] .overview-card-status')).toHaveText('SC 1 + 2');
+    await expect(l1Overview.locator('[data-overview-group="review"] .overview-card[data-slide-idx="3"]')).toHaveCount(0);
+    await expect(l1Overview.locator('[data-overview-group="review"] .overview-card[data-slide-idx="9"]')).toHaveCount(1);
+    await expect(l1Overview.locator('[data-overview-group="review"] .overview-card[data-slide-idx="9"] .overview-card-status')).toHaveText('Review · SC 1–4');
+
+    // Jump from SC 2 card back to Slide 04, then inspect Slide 10 genuine Review badge
+    await l1Overview.locator('[data-overview-group="sc-2"] .overview-card[data-slide-idx="3"]').click();
+    await expect(l1Overview).toBeHidden();
+    await expect(page.locator('.slide.is-active')).toHaveAttribute('data-slide-id', 'worked-comparison-o2-h2o-mixture');
+    await page.locator('.slide-num-btn[data-slide-idx="9"]').click();
+    await expect(page.locator('.slide.is-active .slide-section-badge')).toHaveText('Review · SC 1–4');
   }
 );
 
@@ -266,6 +299,12 @@ test(
 
     // Resize back to 1366x768 Chromebook and verify clamping keeps timer completely in bounds
     await page.setViewportSize({ width: 1366, height: 768 });
+    await expect
+      .poll(async () => {
+        const box = await timer.boundingBox();
+        return Boolean(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1366 && box.y + box.height <= 768);
+      })
+      .toBe(true);
     const clampedBox = await timer.boundingBox();
     expect(clampedBox.x).toBeGreaterThanOrEqual(0);
     expect(clampedBox.y).toBeGreaterThanOrEqual(0);
@@ -334,6 +373,57 @@ test(
       expect(fit.counterOk).toBe(true);
       expect(fit.topbarOk).toBe(true);
     }
+
+    expect(errors).toEqual([]);
+  }
+);
+
+test(
+  'timer focus ignores slide navigation and reveal shortcuts and resumes normal shortcuts when focus returns to the deck',
+  { tag: '@core' },
+  async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto(unit + 'what-is-an-element.html');
+    const slide1 = page.locator('.slide.is-active');
+    const revealBox = slide1.locator('[data-reveal-step]').first();
+    await expect(slide1).toHaveAttribute('data-slide-id', 'do-now');
+    await expect(revealBox).toHaveClass(/is-reveal-hidden/);
+
+    // Open timer with Periodic Table closed and focus +30s
+    await page.locator('#proj-timer-toggle').click();
+    const timer = page.locator('#timer-popover');
+    await expect(timer).toBeVisible();
+    await expect(page.locator('.modal-backdrop.is-open')).toHaveCount(0);
+
+    const add30 = page.locator('#timer-add-30');
+    await add30.focus();
+    await expect(add30).toBeFocused();
+
+    // ArrowRight inside focused timer button must not reveal Do Now answers or advance slide
+    await page.keyboard.press('ArrowRight');
+    await expect(slide1).toHaveAttribute('data-slide-id', 'do-now');
+    await expect(revealBox).toHaveClass(/is-reveal-hidden/);
+
+    // Space still activates the focused +30s button natively
+    await page.keyboard.press('Space');
+    await expect(page.locator('#timer-readout')).toHaveText('02:30');
+    await expect(slide1).toHaveAttribute('data-slide-id', 'do-now');
+    await expect(revealBox).toHaveClass(/is-reveal-hidden/);
+
+    // Return focus to the deck and verify ArrowRight resumes normal reveal -> slide advance
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+    await page.keyboard.press('ArrowRight');
+    await expect(slide1).toHaveAttribute('data-slide-id', 'do-now');
+    await expect(revealBox).not.toHaveClass(/is-reveal-hidden/);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.slide.is-active')).toHaveAttribute('data-slide-id', 'title-success-criteria');
 
     expect(errors).toEqual([]);
   }

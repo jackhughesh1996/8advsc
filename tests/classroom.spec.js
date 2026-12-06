@@ -614,6 +614,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await page.clock.runFor(61000);
   await expect(page.locator('#timer-readout')).toHaveText('00:00');
   await expect(halfLifeAnswer).toHaveClass(/is-reveal-hidden/);
+  await page.locator('#timer-close-btn').click();
   await page.keyboard.press('ArrowRight');
   await expect(halfLifeAnswer).not.toHaveClass(/is-reveal-hidden/);
 

@@ -3,7 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
 import { LESSONS } from '../elements-and-compounds/assets/lessons.js';
+import { UNITS } from '../assets/course.js';
 
+const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const unitDir = fileURLToPath(new URL('../elements-and-compounds/', import.meta.url));
 const simsDir = path.join(unitDir, 'sims');
 const output = path.join(unitDir, 'assets/lesson-activity-ids.js');
@@ -43,7 +45,13 @@ function publishedActivityIds() {
   }).filter(([lessonId]) => publishedIds.has(lessonId)));
 }
 
-const ALL_LESSON_DECKS = [...deckPaths.values()];
+const ALL_LESSON_DECKS = UNITS.flatMap((unit) => {
+  const dir = path.resolve(rootDir, unit.dir);
+  return (unit.lessons || [])
+    .filter((lesson) => lesson.href)
+    .map((lesson) => path.resolve(dir, lesson.href))
+    .filter((deckPath) => fs.existsSync(deckPath));
+});
 
 const NON_LEAF_EDIT_TAGS = new Set(['ul', 'ol', 'table', 'tbody', 'thead', 'tr', 'svg', 'iframe', 'section']);
 const NON_LEAF_DESCENDANT_TAGS = new Set(['svg', 'iframe', 'ul', 'ol', 'table', 'p', 'div', 'button', 'input', 'select', 'textarea']);
@@ -83,7 +91,7 @@ function validateLessonDomContracts() {
   const errors = [];
 
   for (const filePath of ALL_LESSON_DECKS) {
-    const fileName = path.basename(filePath);
+    const fileName = path.relative(rootDir, filePath);
     const doc = parse(fs.readFileSync(filePath, 'utf8'));
 
     function walk(node, insideSvg = false) {

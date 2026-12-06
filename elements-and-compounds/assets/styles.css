@@ -2628,6 +2628,12 @@ body.is-slideshow-mode .slide.is-active {
   color: #5b21b6;
 }
 
+.slide-section-badge[data-sc-tone='multi'] {
+  background-color: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
 .slide-section-badge[data-sc-tone='review'] {
   background-color: #f1f5f9;
   border-color: #94a3b8;
@@ -3378,6 +3384,10 @@ body.is-slideshow-mode .projector-bottombar {
   background-color: #7c3aed;
 }
 
+.overview-section-swatch[data-sc-tone='multi'] {
+  background-color: #4f46e5;
+}
+
 .overview-section-swatch[data-sc-tone='review'] {
   background-color: #334155;
 }
@@ -3425,6 +3435,10 @@ body.is-slideshow-mode .projector-bottombar {
 
 .overview-card[data-sc-tone='sc-4'] {
   border-top-color: #7c3aed;
+}
+
+.overview-card[data-sc-tone='multi'] {
+  border-top-color: #4f46e5;
 }
 
 .overview-card[data-sc-tone='review'] {
