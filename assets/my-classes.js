@@ -25,6 +25,7 @@ import {
   revokeClassInvite,
   listTeacherResourceCatalog,
   listClassAssignments,
+  publicLessonHref,
   assignResourceToClass,
   updateAssignmentSettings,
   withdrawAssignment,
@@ -94,7 +95,10 @@ async function refreshWorkspaceData() {
         ui.studentAssignments = res.assignments || [];
       })
       .catch((err) => {
-        console.warn('Could not load student assignments', err);
+        ui.studentClasses = [];
+        ui.studentAssignments = [];
+        setStatus('Could not load class assignments. Refresh to try again.', 'error');
+        console.warn('Could not load student assignments', err.code || 'unknown');
       })
   );
 
@@ -344,7 +348,7 @@ function renderStudentWorkspace() {
               const isPrivate = a.resourceVisibility === 'private';
               const href = isPrivate
                 ? `./class-lesson.html?classId=${encodeURIComponent(a.classId)}&assignmentId=${encodeURIComponent(a.assignmentId)}`
-                : a.publicHref || './index.html';
+                : publicLessonHref(a.unitId, a.resourceId);
               const scheduleNote = a.releaseAt
                 ? `Released ${escapeHtml(formatMelbourneDateTime(a.releaseAt))}`
                 : 'Available now';
@@ -362,7 +366,7 @@ function renderStudentWorkspace() {
                     <span class="pilot-row-title">${escapeHtml(a.classTitle)}</span>
                     <span class="pilot-muted">${scheduleNote}${renamedNote}</span>
                   </div>
-                  <a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(href)}">Open lesson →</a>
+                  ${href ? `<a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(href)}">Open lesson →</a>` : '<span class="pilot-muted">Lesson unavailable</span>'}
                 </li>
               `;
             })
@@ -582,7 +586,7 @@ function renderTeacherWorkspace() {
                             : 'Available immediately';
                         const previewHref = isPrivate
                           ? `./class-lesson.html?classId=${encodeURIComponent(a.classId)}&assignmentId=${encodeURIComponent(a.assignmentId)}`
-                          : a.publicHref || './index.html';
+                          : publicLessonHref(a.unitId, a.resourceId);
                         const isEditing = ui.editingAssignmentId === a.assignmentId;
                         return `
                           <li class="pilot-row" data-teacher-assignment="${escapeHtml(a.assignmentId)}">
@@ -611,7 +615,7 @@ function renderTeacherWorkspace() {
                                     </div>
                                   </form>`
                                 : `<div class="pilot-btn-row">
-                                    <a class="pilot-btn pilot-btn-sm" href="${escapeHtml(previewHref)}">Open</a>
+                                    <a class="pilot-btn pilot-btn-sm" href="${escapeHtml(previewHref || './my-classes.html')}">Open</a>
                                     <button type="button" class="pilot-btn pilot-btn-sm" data-edit-assign="${escapeHtml(a.assignmentId)}">Edit</button>
                                     ${
                                       isWithdrawn

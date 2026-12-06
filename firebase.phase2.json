@@ -1,4 +1,4 @@
 {
-  "firestore": [{"database": "ai-studio-elementsandcompo-2127b7e1-3959-4d9a-8010-1a4a876e5e8c", "rules": "firestore.rules"}],
+  "firestore": [{"database": "ai-studio-elementsandcompo-2127b7e1-3959-4d9a-8010-1a4a876e5e8c", "rules": "firestore.rules", "indexes": "firestore.indexes.json"}],
   "storage": {"rules": "storage.rules"}
 }

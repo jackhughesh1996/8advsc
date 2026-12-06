@@ -237,11 +237,9 @@ export async function syncServerClock(uid) {
     const syncedAt = snap.data()?.syncedAt;
     if (syncedAt) return syncedAt;
   } catch (err) {
-    if (isPermissionDenied(err)) {
-      store.handleFirestoreError(err, store.OperationType.WRITE, `clockSync/${uid}`);
-    }
+    store.handleFirestoreError(err, store.OperationType.WRITE, `clockSync/${uid}`);
   }
-  return store.Timestamp.now();
+  throw new Error('Could not verify the server time.');
 }
 
 /* ==========================================================================
@@ -627,14 +625,20 @@ export async function revokeClassInvite(inviteId) {
   }
 }
 
+export function publicLessonHref(unitId, resourceId) {
+  const unit = LIVE_UNITS.find((entry) => entry.id === unitId);
+  const lesson = unit?.lessons.find((entry) => entry.id === resourceId && entry.status === 'published');
+  if (!lesson) return null;
+  const base = unit.href.endsWith('/') ? unit.href : unit.href + '/';
+  return base + lesson.href.replace(/^\.\//, '');
+}
+
 export async function listTeacherResourceCatalog() {
   const store = await getStore();
   const publicLessons = [];
   for (const unit of LIVE_UNITS) {
     for (const lesson of unit.lessons || []) {
       if (lesson.status !== 'published') continue;
-      const base = String(unit.href || './').endsWith('/') ? unit.href : `${unit.href}/`;
-      const rel = String(lesson.href || '').replace(/^\.\//, '');
       publicLessons.push({
         resourceType: 'lesson',
         visibility: 'public',
@@ -644,7 +648,7 @@ export async function listTeacherResourceCatalog() {
         lessonNumber: String(lesson.number),
         canonicalTitle: lesson.title,
         summary: lesson.summary || '',
-        publicHref: `${base}${rel}`,
+        publicHref: publicLessonHref(unit.id, lesson.id),
       });
     }
   }
@@ -693,6 +697,8 @@ export async function assignResourceToClass({ classObj, resource, classTitle, re
   const user = store.auth.currentUser;
   if (!user || !user.emailVerified) throw new Error('Verified teacher sign-in required.');
 
+  const publicHref = resource.visibility === 'public' ? publicLessonHref(resource.unitId, resource.resourceId) : null;
+  if (resource.visibility === 'public' && !publicHref) throw new Error('Choose a published course lesson.');
   const assignmentId = makeAssignmentId(resource.unitId, resource.resourceId);
   const assignRef = store.doc(store.db, 'classes', classObj.id, 'assignments', assignmentId);
   const cleanTitle = String(classTitle || resource.canonicalTitle).trim().slice(0, 160);
@@ -721,7 +727,7 @@ export async function assignResourceToClass({ classObj, resource, classTitle, re
         classTitle: cleanTitle,
         status,
         releaseAt: releaseTs,
-        publicHref: resource.visibility === 'public' ? resource.publicHref : null,
+        publicHref,
         updatedAt: store.serverTimestamp(),
       });
     } else {
@@ -736,7 +742,7 @@ export async function assignResourceToClass({ classObj, resource, classTitle, re
         resourceId: resource.resourceId,
         canonicalTitle: resource.canonicalTitle,
         classTitle: cleanTitle,
-        publicHref: resource.visibility === 'public' ? resource.publicHref : null,
+        publicHref,
         status,
         releaseAt: releaseTs,
         createdAt: store.serverTimestamp(),
@@ -851,7 +857,7 @@ export async function loadStudentWork(uid) {
 
   let memberships = [];
   try {
-    const mSnap = await store.getDocs(
+    const mSnap = await (store.getDocsFromServer || store.getDocs)(
       store.query(
         store.collection(store.db, 'classMemberships'),
         store.where('studentUid', '==', uid),
@@ -877,7 +883,7 @@ export async function loadStudentWork(uid) {
       displayName: membership.displayName,
     };
     try {
-      const cSnap = await store.getDoc(store.doc(store.db, 'classes', membership.classId));
+      const cSnap = await (store.getDocFromServer || store.getDoc)(store.doc(store.db, 'classes', membership.classId));
       if (cSnap.exists()) {
         classData = { ...classData, ...cSnap.data(), displayName: membership.displayName };
       }
@@ -890,7 +896,7 @@ export async function loadStudentWork(uid) {
     // Fetch only active + currently released assignments (never prefetch private lesson payloads)
     const assignCol = store.collection(store.db, 'classes', membership.classId, 'assignments');
     const [immSnap, schedSnap] = await Promise.all([
-      store.getDocs(
+      (store.getDocsFromServer || store.getDocs)(
         store.query(
           assignCol,
           store.where('status', '==', 'active'),
@@ -898,7 +904,7 @@ export async function loadStudentWork(uid) {
           store.limit(50)
         )
       ),
-      store.getDocs(
+      (store.getDocsFromServer || store.getDocs)(
         store.query(
           assignCol,
           store.where('status', '==', 'active'),
@@ -951,12 +957,12 @@ export async function loadProtectedAssignmentLesson(classId, assignmentId) {
 
   let assignmentSnap;
   try {
-    assignmentSnap = await store.getDoc(store.doc(store.db, 'classes', classId, 'assignments', assignmentId));
+    assignmentSnap = await (store.getDocFromServer || store.getDoc)(store.doc(store.db, 'classes', classId, 'assignments', assignmentId));
   } catch (err) {
     if (isPermissionDenied(err)) {
       let enrolled = false;
       try {
-        const mSnap = await store.getDoc(store.doc(store.db, 'classMemberships', makeMembershipId(classId, user.uid)));
+        const mSnap = await (store.getDocFromServer || store.getDoc)(store.doc(store.db, 'classMemberships', makeMembershipId(classId, user.uid)));
         enrolled = mSnap.exists() && mSnap.data()?.status === 'active';
       } catch {
         enrolled = false;
@@ -995,13 +1001,16 @@ export async function loadProtectedAssignmentLesson(classId, assignmentId) {
     }
   }
 
-  if (assignment.resourceVisibility === 'public' && assignment.publicHref) {
-    return { status: 'public-redirect', assignment, publicHref: assignment.publicHref };
+  if (assignment.resourceVisibility === 'public') {
+    const publicHref = publicLessonHref(assignment.unitId, assignment.resourceId);
+    return publicHref
+      ? { status: 'public-redirect', assignment, publicHref }
+      : { status: 'unavailable', message: 'This published course lesson could not be found.' };
   }
 
   let payloadSnap;
   try {
-    payloadSnap = await store.getDoc(
+    payloadSnap = await (store.getDocFromServer || store.getDoc)(
       store.doc(store.db, 'classes', classId, 'assignments', assignmentId, 'payload', 'content')
     );
   } catch (err) {

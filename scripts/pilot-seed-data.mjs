@@ -139,9 +139,9 @@ export const PILOT_PRIVATE_LESSON_FIXTURE = {
           type: 'table',
           headers: ['Species', 'Protons', 'Neutrons', 'Electrons', 'Net Charge'],
           rows: [
-            ['Sodium atom (Na)', '11', '12', '11', '0'],
-            ['Sodium ion (Na<sup>+</sup>)', '11', '12', '10', '+1'],
-            ['Oxide ion (O<sup>2-</sup>)', '8', '8', '10', '-2'],
+            { cells: ['Sodium atom (Na)', '11', '12', '11', '0'] },
+            { cells: ['Sodium ion (Na<sup>+</sup>)', '11', '12', '10', '+1'] },
+            { cells: ['Oxide ion (O<sup>2-</sup>)', '8', '8', '10', '-2'] },
           ],
           revealLabel: 'Reveal completed ion charge table',
         },

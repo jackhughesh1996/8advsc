@@ -154,7 +154,19 @@ export function validatePrivateLessonPayload(data) {
     return { ok: false, error: 'Slide 02 must be the Title, Learning Intention, and Success Criteria slide.' };
   }
 
-  return { ok: true, lesson: d };
+  // Firestore cannot store an array as a direct element of another array.
+  // Accept older authoring JSON and normalise table rows before publishing.
+  const slides = d.slides.map((slide) => ({
+    ...slide,
+    blocks: slide.blocks.map((block) => {
+      if (block?.type !== 'table' || !Array.isArray(block.rows)) return block;
+      return {
+        ...block,
+        rows: block.rows.map((row) => Array.isArray(row) ? { cells: row } : row),
+      };
+    }),
+  }));
+  return { ok: true, lesson: { ...d, slides } };
 }
 
 function createInlineNode(tagName, className, htmlText) {
@@ -387,9 +399,9 @@ export function renderPrivateLessonToStage(stageEl, validatedLesson, assignmentM
 
         const tbody = document.createElement('tbody');
         block.rows.forEach((row) => {
-          if (!Array.isArray(row)) return;
+          if (!Array.isArray(row?.cells)) return;
           const tr = document.createElement('tr');
-          row.forEach((cell) => tr.appendChild(createInlineNode('td', '', cell)));
+          row.cells.forEach((cell) => tr.appendChild(createInlineNode('td', '', cell)));
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);

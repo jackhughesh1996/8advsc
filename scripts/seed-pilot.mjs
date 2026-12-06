@@ -3,28 +3,41 @@
  * Usage:
  *   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/seed-pilot.mjs
  */
-import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { initializeApp } from 'firebase/app';
-import {
-  getFirestore,
-  connectFirestoreEmulator,
-  doc,
-  setDoc,
-  Timestamp,
-} from 'firebase/firestore';
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { PILOT_PRIVATE_LESSON_FIXTURE } from './pilot-seed-data.mjs';
 
-const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST || '';
-if (!/^(?:127\.0\.0\.1|localhost):\d+$/.test(emulatorHost)) {
-  throw new Error('Refusing to seed without FIRESTORE_EMULATOR_HOST=127.0.0.1:<port> set.');
+const loopback = /^(?:127\.0\.0\.1|localhost):\d+$/;
+if (![process.env.FIRESTORE_EMULATOR_HOST, process.env.FIREBASE_AUTH_EMULATOR_HOST]
+  .every((host) => loopback.test(host || ''))) {
+  throw new Error('Both Firebase emulators must be on loopback.');
 }
-
-const config = JSON.parse(readFileSync(new URL('../firebase-applet-config.json', import.meta.url), 'utf8'));
-const [host, portStr] = emulatorHost.split(':');
-const app = initializeApp({ projectId: config.projectId || 'demo-elements-compounds' });
+const app = initializeApp({ projectId: 'demo-elements-compounds' });
 const db = getFirestore(app);
-connectFirestoreEmulator(db, host, Number.parseInt(portStr, 10));
+const auth = getAuth(app);
+const doc = (database, ...path) => database.doc(path.join('/'));
+const setDoc = (ref, data) => ref.set(data);
+
+async function seedUsers() {
+  const accounts = {
+    'pilot-admin': 'admin',
+    'pilot-teacher-1': 'teacher1',
+    'pilot-teacher-2': 'teacher2',
+    'pilot-student-a': 'student-a',
+    'pilot-student-b': 'student-b',
+  };
+  for (const [uid, name] of Object.entries(accounts)) {
+    const account = { email: name + '@pilot.test', password: 'Pilot-only-2026', emailVerified: true };
+    try {
+      await auth.createUser({ uid, ...account });
+    } catch (error) {
+      if (error.code !== 'auth/uid-already-exists') throw error;
+      await auth.updateUser(uid, account);
+    }
+  }
+}
 
 function hashPrefix(text, len) {
   return createHash('sha256').update(text.trim().toLowerCase()).digest('hex').slice(0, len);
@@ -34,6 +47,7 @@ const now = Timestamp.now();
 const future = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
 async function main() {
+  await seedUsers();
   // 1. Seed Admin, Teachers, Classes
   await setDoc(doc(db, 'admins', 'pilot-admin'), { email: 'admin@pilot.test' });
   await setDoc(doc(db, 'teachers', 'pilot-teacher-1'), {
