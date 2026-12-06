@@ -4,7 +4,7 @@ const MAX_SVG_CAPTION_LENGTH = 300;
 const MAX_OVERRIDE_BLOCKS = 150;
 
 export function initTeacherEditor({
-  storageId, legacyContentId, workspace, topBar, blocks, svgCaptions, savedOverrides,
+  media, storageId, legacyContentId, workspace, topBar, blocks, svgCaptions, savedOverrides,
   editToggleBtn, editToggleLabel, applyOverridesMap, syncSlideTitleFromDom,
   sanitizeEditableHtml, sanitizeSvgCaptionText, writeLocalOverrideCache,
   getCurrentSlideIndex, setRevealEditOverride, getViewMode, switchToSlideshowView,
@@ -41,6 +41,7 @@ export function initTeacherEditor({
     </div>
 
     <div class="edit-toolbar-actions">
+      <button type="button" class="proj-btn" id="edit-media">Add / edit media</button>
       <button type="button" class="proj-btn" id="edit-revert-block-btn" disabled title="Restore selected text block to original lesson copy">Revert Block</button>
       <button type="button" class="proj-btn" id="edit-reset-slide-btn" title="Restore all text on this slide to original lesson copy">Reset Slide</button>
       <button type="button" class="proj-btn proj-btn-accent" id="edit-save-btn" disabled title="Publish edits to live website">Save to Site</button>
@@ -49,6 +50,16 @@ export function initTeacherEditor({
     </div>
   `;
 
+  editToolbar.querySelector('#edit-media').onclick = async () => {
+    if (!isVerifiedTeacher || !isEditMode) return;
+    const slide = workspace.querySelector('.slide.is-active');
+    if (!slide || !await media.ready) {
+      window.alert('Published media could not be loaded. Check the connection and media rules, then reload.');
+      return;
+    }
+    const { editMedia } = await import('../../assets/media-editor.js');
+    editMedia(workspace, slide, media, teacherStore);
+  };
   const fmtButtons = Array.from(editToolbar.querySelectorAll('[data-fmt]'));
   const statusTextEl = editToolbar.querySelector('#edit-status-text');
   const revertBlockBtn = editToolbar.querySelector('#edit-revert-block-btn');

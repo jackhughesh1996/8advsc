@@ -478,7 +478,9 @@ function writeLocalOverrideCache(lessonId, overrideBlocks, keepEmpty) {
 export function initSlideEditor(options) {
   const { lessonId, contentId, legacyContentId, workspace, topBar, bottomBar, slides } = options;
   if (!lessonId || !workspace || !topBar || !slides || slides.length === 0) return null;
-  const storageId = contentId || lessonId;
+  const storageId = options.unitId && options.unitId !== 'elements-and-compounds'
+    ? options.unitId + '_' + (contentId || lessonId)
+    : contentId || lessonId;
   const { blocks, svgCaptions, legacyKeys } = contentId
     ? indexStableOverrides(slides)
     : { blocks: indexEditableBlocks(slides), svgCaptions: indexEditableSvgCaptions(slides) };

@@ -1,3 +1,4 @@
+import { initMedia } from '../../assets/slide-media.js';
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from './modal.js';
 import { resolveUnitForDocument, getLessonCriteria, resolveSlideSection } from '../../assets/course.js';
 
@@ -1120,11 +1121,12 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
     }
   });
 
+  const media = initMedia(slides, unitMeta.id, document.body.dataset.contentId || lessonId);
   import('./slide-editor.js').then(({ initSlideEditor }) => {
     slideEditorController = initSlideEditor({
       unitId: unitMeta?.id || 'elements-and-compounds',
       cachePrefix: unitMeta?.overrideCachePrefix,
-      mediaCachePrefix: unitMeta?.mediaCachePrefix,
+      media,
       lessonId,
       contentId: document.body.dataset.contentId,
       legacyContentId: unitMeta?.id === 'elements-and-compounds' ? document.body.dataset.legacyContentId : undefined,
