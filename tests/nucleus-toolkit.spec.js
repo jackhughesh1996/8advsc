@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './resource-test.js';
 import {
   createNucleus, prepareDecay, projectNucleus, nucleusSvg, paintNucleon,
 } from '../elements-and-compounds/assets/nucleus-toolkit.js';

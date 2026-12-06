@@ -3,76 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Year 8 Advanced Science</title>
+    <title>Sign in · Year 8 Advanced Science</title>
     <meta
       name="description"
-      content="Classroom slideshows, worksheets, LEARN lesson plans and simulations for Year 8 Advanced Science."
-    />
-    <meta property="og:title" content="Year 8 Advanced Science" />
-    <meta
-      property="og:description"
-      content="Classroom slideshows, worksheets, LEARN lesson plans and simulations for Year 8 Advanced Science."
+      content="Sign in to view your Year 8 Advanced Science classes, invitations, and assigned lessons."
     />
     <link rel="stylesheet" href="./elements-and-compounds/assets/styles.css" />
   </head>
-  <body class="course-home-page">
+  <body class="course-home-page my-classes-page" data-login-entry>
     <header class="course-header">
       <div class="course-wrap">
-        <img
-          class="course-school-logo"
-          alt="South Oakleigh College"
-          src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
-          referrerpolicy="no-referrer"
-        />
-        <nav class="course-nav-group" aria-label="Course navigation">
-          <a class="course-nav" href="#units">Course units</a>
-          <a class="course-nav course-nav-classes" href="./my-classes.html">My classes</a>
-        </nav>
+        <a href="./index.html" aria-label="Year 8 Advanced Science sign-in">
+          <img
+            class="course-school-logo"
+            alt="South Oakleigh College"
+            src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
+            referrerpolicy="no-referrer"
+          />
+        </a>
       </div>
     </header>
 
-    <main class="course-wrap course-main">
-      <section class="course-intro" aria-labelledby="course-title">
-        <h1 id="course-title">Year 8 Advanced Science</h1>
-        <p>Classroom slideshows, worksheets, LEARN lesson plans and simulations.</p>
-      </section>
-
-      <section class="course-units" id="units" aria-labelledby="units-title">
-        <h2 id="units-title">Course units</h2>
-        <div id="course-units-container">
-          <noscript>
-            <div class="course-term-group">
-              <div class="course-unit-grid">
-                <article class="course-unit-card" data-unit-id="elements-and-compounds" aria-labelledby="unit-title-elements-and-compounds">
-                  <div class="course-unit-header">
-                    <div>
-                      <p class="course-eyebrow">Chemical Sciences</p>
-                      <h3 id="unit-title-elements-and-compounds" class="course-unit-title">Elements and Compounds</h3>
-                      <p class="course-description">Trace matter from atoms, stars and nuclear decay to the Periodic Table, chemical bonding, properties and reactions.</p>
-                    </div>
-                    <a class="course-primary" href="./elements-and-compounds/">Open unit hub <span aria-hidden="true">→</span></a>
-                  </div>
-                  <div class="course-unit-index">
-                    <div class="course-index-header"><strong>Open a slideshow</strong><span class="tabular-nums">8 published lessons</span></div>
-                    <ol class="course-lesson-list" aria-label="Elements and Compounds slideshows">
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/what-is-an-element.html"><span class="course-lesson-num" aria-hidden="true">01</span><span class="course-lesson-name">What is an Element?</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/inside-the-atom.html"><span class="course-lesson-num" aria-hidden="true">02</span><span class="course-lesson-name">Inside the Atom &amp; Fundamental Forces</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/origins-of-elements.html"><span class="course-lesson-num" aria-hidden="true">03</span><span class="course-lesson-name">Where Elements Come From &amp; Why Abundances Vary</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/decay-radiation-health.html"><span class="course-lesson-num" aria-hidden="true">04</span><span class="course-lesson-name">Radiation: Alpha, Beta &amp; Gamma Decay</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/fission-fusion-binding.html"><span class="course-lesson-num" aria-hidden="true">05</span><span class="course-lesson-name">Nuclear Fission, Fusion &amp; the Curve of Binding Energy</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/half-life-random-decay.html"><span class="course-lesson-num" aria-hidden="true">06</span><span class="course-lesson-name">Half-life and random decay</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/periodic-trends.html"><span class="course-lesson-num" aria-hidden="true">07</span><span class="course-lesson-name">Trends in the Periodic Table</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                      <li><a class="course-lesson-link" href="./elements-and-compounds/chemical-bonding.html"><span class="course-lesson-num" aria-hidden="true">08</span><span class="course-lesson-name">Chemical Bonding &amp; Basic Formulas</span><span class="course-lesson-arrow" aria-hidden="true">→</span></a></li>
-                    </ol>
-                  </div>
-                </article>
-              </div>
-            </div>
-          </noscript>
-        </div>
+    <main class="course-wrap pilot-main" id="pilot-app">
+      <section class="pilot-card pilot-card-accent">
+        <h1>My classes</h1>
+        <p class="pilot-muted">Loading account and class access…</p>
       </section>
     </main>
 
-    <script type="module" src="./assets/course-hub.js"></script>
+    <script type="module" src="./assets/my-classes.js"></script>
   </body>
 </html>

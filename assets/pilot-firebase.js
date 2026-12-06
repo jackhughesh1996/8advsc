@@ -69,26 +69,9 @@ export const OperationType = {
 };
 
 export function handleFirestoreError(error, operationType, path) {
-  const user = auth.currentUser;
-  const errInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: user?.uid ?? null,
-      email: user?.email ?? null,
-      emailVerified: user?.emailVerified ?? null,
-      isAnonymous: user?.isAnonymous ?? null,
-      tenantId: user?.tenantId ?? null,
-      providerInfo:
-        user?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
-    operationType,
-    path,
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  const wrapped = new Error(JSON.stringify(errInfo));
+  const message = error instanceof Error ? error.message : String(error);
+  console.error('Firestore request failed', { code: error?.code, operationType, collection: path.split('/')[0] });
+  const wrapped = new Error(message);
   wrapped.code = error?.code;
   wrapped.cause = error;
   throw wrapped;

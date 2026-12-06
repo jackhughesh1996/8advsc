@@ -1,7 +1,6 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import { formatMelbourneDateTime, parseMelbourneInputValue, toMelbourneInputValue, toDateValue } from './pilot-time.js';
 import {
-  initPilotConnection,
   onPilotAuthChanged,
   signInWithGoogle,
   signInWithEmail,
@@ -34,6 +33,7 @@ import {
 } from './pilot-service.js';
 
 const rootEl = document.getElementById('pilot-app');
+const loginEntry = document.body.hasAttribute('data-login-entry');
 
 const ui = {
   ctx: null,
@@ -165,8 +165,8 @@ function renderSignedOutView() {
   rootEl.innerHTML = `
     <section class="pilot-card pilot-card-accent">
       <p class="course-eyebrow">Private Class Pilot</p>
-      <h1>My classes</h1>
-      <p class="pilot-muted">Sign in to view your classes, claim invitations, or manage assignments. Public Year 8 units remain open without signing in.</p>
+      <h1>Sign in to Year 8 Advanced Science</h1>
+      <p class="pilot-muted">Sign in to view your classes, claim invitations and open assigned resources.</p>
       ${renderStatusBanner()}
       <div class="pilot-auth-grid">
         <div class="pilot-subpanel">
@@ -259,13 +259,12 @@ function renderUnverifiedView(user) {
   `;
 
   rootEl.querySelector('#pilot-refresh-verify')?.addEventListener('click', async () => {
-    const refreshed = await refreshAuthUser();
-    ui.ctx = await resolveUserContext(refreshed);
-    if (ui.ctx.verified) {
-      setStatus('Email verified.', 'ok');
-      await refreshWorkspaceData();
-    } else {
-      setStatus('Email is still marked unverified. Please click the verification link in your email.', 'error');
+    try {
+      const refreshed = await refreshAuthUser();
+      await openWorkspace(refreshed);
+      if (!ui.ctx?.verified) setStatus('Email is still unverified. Open the link in your email first.', 'error');
+    } catch (error) {
+      setStatus(error.message || 'Could not refresh verification.', 'error');
     }
     render();
   });
@@ -286,6 +285,9 @@ function renderUnverifiedView(user) {
 function renderPendingInvitesSection(ctx) {
   const teacherInvites = ctx.pendingTeacherInvites || [];
   const classInvites = ctx.pendingClassInvites || [];
+  if (ctx.invitationLoadFailed && teacherInvites.length + classInvites.length === 0) {
+    return '<section class="pilot-card"><h2>Invitations</h2><p>Invitations could not be checked. Select Refresh classes to try again.</p></section>';
+  }
   if (teacherInvites.length === 0 && classInvites.length === 0) return '';
 
   return `
@@ -346,9 +348,9 @@ function renderStudentWorkspace() {
           ${ui.studentAssignments
             .map((a) => {
               const isPrivate = a.resourceVisibility === 'private';
-              const href = isPrivate
-                ? `./class-lesson.html?classId=${encodeURIComponent(a.classId)}&assignmentId=${encodeURIComponent(a.assignmentId)}`
-                : publicLessonHref(a.unitId, a.resourceId);
+              const query = new URLSearchParams({ classId: a.classId, assignmentId: a.assignmentId });
+              const href = './class-lesson.html?' + query;
+              const worksheet = !isPrivate && publicLessonHref(a.unitId, a.resourceId, 'worksheetHref');
               const scheduleNote = a.releaseAt
                 ? `Released ${escapeHtml(formatMelbourneDateTime(a.releaseAt))}`
                 : 'Available now';
@@ -360,13 +362,16 @@ function renderStudentWorkspace() {
                     <div class="pilot-role-row">
                       <span class="pilot-badge">${escapeHtml(a.className)}</span>
                       <span class="pilot-badge ${isPrivate ? 'pilot-badge-private' : 'pilot-badge-public'}">
-                        ${isPrivate ? 'Private class lesson' : 'Public course lesson'}
+                        ${isPrivate ? 'Private class lesson' : 'Course lesson'}
                       </span>
                     </div>
                     <span class="pilot-row-title">${escapeHtml(a.classTitle)}</span>
                     <span class="pilot-muted">${scheduleNote}${renamedNote}</span>
                   </div>
-                  ${href ? `<a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(href)}">Open lesson →</a>` : '<span class="pilot-muted">Lesson unavailable</span>'}
+                  <div class="pilot-btn-row">
+                    <a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(href)}">Open lesson →</a>
+                    ${worksheet ? `<a class="pilot-btn pilot-btn-sm" href="${escapeHtml(href + '&resource=worksheet')}">Worksheet</a>` : ''}
+                  </div>
                 </li>
               `;
             })
@@ -531,7 +536,7 @@ function renderTeacherWorkspace() {
             <h3>Assign Resource from Course Catalogue</h3>
             <form class="pilot-form" id="assign-resource-form" style="margin-block: 10px 18px;">
               <div class="pilot-field">
-                <label for="catalog-resource-select">Resource (Public vs Private)</label>
+                <label for="catalog-resource-select">Resource</label>
                 <select id="catalog-resource-select" name="resourceKey" required>
                   <optgroup label="Public Course Lessons (public URL stays open if withdrawn)">
                     ${publicOpts}
@@ -580,7 +585,7 @@ function renderTeacherWorkspace() {
                         const availText = isWithdrawn
                           ? isPrivate
                             ? 'Withdrawn (future access blocked)'
-                            : 'Withdrawn from class (public URL stays public)'
+                            : 'Withdrawn from class'
                           : releaseDate
                             ? `${isScheduledFuture ? 'Scheduled' : 'Released'}: ${formatMelbourneDateTime(releaseDate)}`
                             : 'Available immediately';
@@ -741,6 +746,8 @@ function renderAdminWorkspace() {
 }
 
 function wireWorkspaceEvents(ctx) {
+  rootEl.querySelector('#pilot-refresh-classes')?.addEventListener('click', () => loadWorkspace(ctx.user));
+
   rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => signOutPilot());
 
   rootEl.querySelectorAll('[data-pilot-tab]').forEach((btn) => {
@@ -1116,6 +1123,8 @@ function render() {
         </div>
         <div class="pilot-role-row">
           <span class="pilot-badge">${escapeHtml(ctx.roleLabel)}</span>
+          ${ctx.isTeacher ? '<a class="pilot-btn pilot-btn-sm" href="./course.html">Course catalogue</a>' : ''}
+          <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-refresh-classes">Refresh classes</button>
           <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
         </div>
       </div>
@@ -1129,10 +1138,41 @@ function render() {
   wireWorkspaceEvents(ctx);
 }
 
-initPilotConnection();
-onPilotAuthChanged(async (user) => {
+async function openWorkspace(user) {
+  if (ui.ctx?.user?.uid !== user?.uid) {
+    ui.ctx = null;
+    ui.selectedClassId = null;
+    ui.teacherClasses = [];
+    ui.rosterMemberships = [];
+    ui.rosterInvites = [];
+    ui.classAssignments = [];
+    ui.adminTeachers = [];
+    ui.adminInvites = [];
+    ui.catalog = { publicLessons: [], privateLessons: [] };
+    ui.studentClasses = [];
+    ui.studentAssignments = [];
+  }
   ui.ctx = await resolveUserContext(user);
+  if (loginEntry && ui.ctx.verified) {
+    window.location.replace('./my-classes.html');
+    return true;
+  }
   ui.activeTab = ui.ctx.isTeacher ? 'teacher' : 'student';
+  render();
   await refreshWorkspaceData();
+}
+
+async function loadWorkspace(user) {
+  setStatus('');
+  try {
+    if (await openWorkspace(user)) return;
+  } catch (error) {
+    setStatus(error.message || 'Could not load class access. Refresh to try again.', 'error');
+  }
+  render();
+}
+
+onPilotAuthChanged(loadWorkspace, () => {
+  setStatus('Sign-in is unavailable. Check your connection and reload.', 'error');
   render();
 });

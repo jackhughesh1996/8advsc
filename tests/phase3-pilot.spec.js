@@ -360,7 +360,21 @@ async function mountVirtualFirebase(page, harness, initialUser = null) {
   await page.exposeFunction('__vf_commitOps', (ops) => harness.applyOps(ops));
 
   const mockModuleBody = `
-    let current = await window.__vf_getUser();
+    let tokenVerified = false;
+    function attachToken(user) {
+      tokenVerified = Boolean(user?.emailVerified && user.email !== 'student-a@pilot.test');
+      if (user) user.getIdTokenResult = async (forceRefresh) => {
+        if (forceRefresh) tokenVerified = user.emailVerified;
+        return { claims: { email_verified: tokenVerified } };
+      };
+      return user;
+    }
+    function requireFreshToken(path) {
+      if (current?.emailVerified && !tokenVerified && path !== 'admins/' + current.uid) {
+        throw Object.assign(new Error('Stale verification token'), { code: 'permission-denied' });
+      }
+    }
+    let current = attachToken(await window.__vf_getUser());
     const listeners = new Set();
     const auth = {
       get currentUser() { return current; },
@@ -376,7 +390,7 @@ async function mountVirtualFirebase(page, harness, initialUser = null) {
       return () => listeners.delete(cb);
     }
     async function signInWithEmailAndPassword(_auth, email) {
-      current = await window.__vf_signInEmail(email);
+      current = attachToken(await window.__vf_signInEmail(email));
       await notify();
       return { user: current };
     }
@@ -404,6 +418,7 @@ async function mountVirtualFirebase(page, harness, initialUser = null) {
       fromDate: (d) => ({ seconds: Math.floor(d.getTime() / 1000), nanoseconds: 0, __ts: d.getTime() }),
     };
     async function getDoc(ref) {
+      requireFreshToken(ref.path);
       const data = await window.__vf_getDoc(ref.path);
       return {
         id: ref.path.split('/').pop(),
@@ -413,7 +428,8 @@ async function mountVirtualFirebase(page, harness, initialUser = null) {
     }
     const getDocFromServer = getDoc;
     async function getDocs(q) {
-      const pathStr = q.__kind === 'query' ? q.path : q.path;
+      const pathStr = q.path;
+      requireFreshToken(pathStr);
       const filters = q.__kind === 'query' ? q.filters : [];
       const rows = await window.__vf_listDocs(pathStr, filters);
       return {
@@ -462,25 +478,21 @@ async function mountVirtualFirebase(page, harness, initialUser = null) {
   );
 }
 
-test('redesigned homepage exposes discreet My classes link while keeping public site signed-out usable', { tag: '@core' }, async ({ page }) => {
+test('signed-out visitors start at sign-in and direct resource links return there', { tag: '@core' }, async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
   await page.route(/\/pilot-firebase[^/]*\.js(?:\?.*)?$/, (route) => route.fulfill({
     contentType: 'text/javascript',
-    body: 'export default { auth: {}, testConnection() {}, onAuthStateChanged(_, callback) { callback(null); } };',
+    body: 'export default { auth: { currentUser: null }, testConnection() {}, onAuthStateChanged(_, callback) { callback(null); } };',
   }));
   await page.goto('/');
-  const myClassesLink = page.locator('.course-header .course-nav-classes');
-  await expect(myClassesLink).toBeVisible();
-  await expect(myClassesLink).toHaveText('My classes');
-  await expect(myClassesLink).toHaveAttribute('href', './my-classes.html');
-  await expect(page.locator('.course-unit-card')).toHaveCount(1);
-
-  await myClassesLink.click();
-  await expect(page).toHaveURL(/my-classes\.html$/);
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await expect(page.locator('.course-unit-card')).toHaveCount(0);
 
-  await page.goto('/elements-and-compounds/what-is-an-element.html');
-  await expect(page.locator('.slide.is-active')).toContainText('Do Now');
+  for (const url of ['/course.html', '/elements-and-compounds/what-is-an-element.html', '/elements-and-compounds/lesson-2-worksheet.html']) {
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  }
 });
 
 test('public build dist and registries exclude private pilot lessons and answers', async ({ baseURL }) => {
@@ -511,11 +523,12 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
 
   // 1. Admin signs in, provisions Teacher 1 (email invite) & Teacher 2 (direct UID), and seeds private lesson
   await mountVirtualFirebase(page, harness);
-  await page.goto('/my-classes.html');
+  await page.goto('/');
   await page.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
   await page.locator('#pilot-auth-password').fill('pilot-pass');
   await page.locator('#pilot-email-submit').click();
 
+  await expect(page).toHaveURL(/my-classes\.html$/);
   await expect(page.getByText('Admin', { exact: true }).first()).toBeVisible();
   await page.getByRole('tab', { name: /Admin Access/ }).click();
 
@@ -600,6 +613,12 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.getByRole('status')).toContainText('Joined 8A Advanced Science');
 
   await expect(page.locator('[data-student-assignment]')).toHaveCount(2);
+  await page.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').click();
+  await expect(page).toHaveURL(/what-is-an-element\.html\?classId=/);
+  await expect(page.locator('.slide.is-active')).toBeVisible();
+  await page.goto('/elements-and-compounds/inside-the-atom.html');
+  await expect(page).toHaveURL(/my-classes\.html$/);
+
   await page.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').click();
   await expect(page).toHaveURL(/class-lesson\.html\?/);
 

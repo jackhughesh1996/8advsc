@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './resource-test.js';
 import { parseScriptRuns } from '../elements-and-compounds/assets/script-runs.js';
 
 test('shared notation parser preserves stacked nuclides and standalone scripts', () => {

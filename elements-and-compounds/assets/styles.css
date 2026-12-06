@@ -8816,3 +8816,14 @@ body.private-lesson-page .private-gate-card {
 }
 
 
+
+/* Student resource navigation stays inside the assigned lesson. */
+.student-resource .ws-mode-switch,
+.student-resource a[href$="-plan.html"],
+.student-resource a[href="./index.html"],
+.student-resource .proj-course-link,
+.student-resource .proj-hub-link,
+.student-resource .lesson-footer-nav,
+.student-resource #proj-edit-toggle {
+  display: none !important;
+}

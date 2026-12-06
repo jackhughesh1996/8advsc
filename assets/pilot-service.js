@@ -65,7 +65,7 @@ export async function initPilotConnection() {
   return store.testConnection();
 }
 
-export function onPilotAuthChanged(cb) {
+export function onPilotAuthChanged(cb, onError) {
   let active = true;
   let unsub = null;
   getStore()
@@ -75,6 +75,7 @@ export function onPilotAuthChanged(cb) {
     })
     .catch((err) => {
       console.error('Failed to initialize auth listener', err);
+      if (active) onError?.(err);
     });
   return () => {
     active = false;
@@ -120,12 +121,42 @@ export async function refreshAuthUser() {
   const user = store.auth.currentUser;
   if (!user) return null;
   if (store.reload) await store.reload(user);
-  return store.auth.currentUser;
+  const currentUser = store.auth.currentUser;
+  if (currentUser?.emailVerified) await currentUser.getIdToken?.(true);
+  return currentUser;
 }
 
 export async function signOutPilot() {
   const store = await getStore();
   await store.signOut(store.auth);
+}
+
+export async function ensureVerifiedToken(user) {
+  if (!user?.emailVerified || !user.getIdTokenResult) return;
+  const token = await user.getIdTokenResult();
+  if (token.claims.email_verified !== true) {
+    const refreshed = await user.getIdTokenResult(true);
+    if (refreshed.claims.email_verified !== true) {
+      throw new Error('Your verification has not reached the sign-in session. Sign out and sign in again.');
+    }
+  }
+}
+
+export async function getPilotUser() {
+  const store = await getStore();
+  await store.auth.authStateReady?.();
+  return store.auth.currentUser;
+}
+
+export async function getStaffRole(user) {
+  if (!user?.emailVerified) return { isAdmin: false, hasTeacherRecord: false, isTeacher: false };
+  await ensureVerifiedToken(user);
+  const store = await getStore();
+  const read = store.getDocFromServer || store.getDoc;
+  const isAdmin = normalizeEmail(user.email) === OWNER_ADMIN_EMAIL ||
+    (await read(store.doc(store.db, 'admins', user.uid))).exists();
+  const hasTeacherRecord = (await read(store.doc(store.db, 'teachers', user.uid))).exists();
+  return { isAdmin, hasTeacherRecord, isTeacher: isAdmin || hasTeacherRecord };
 }
 
 /**
@@ -161,26 +192,8 @@ export async function resolveUserContext(user) {
   }
 
   const store = await getStore();
-  let isAdmin = emailLower === OWNER_ADMIN_EMAIL;
-  if (!isAdmin) {
-    try {
-      const adminSnap = await store.getDoc(store.doc(store.db, 'admins', user.uid));
-      isAdmin = adminSnap.exists();
-    } catch {
-      isAdmin = false;
-    }
-  }
-
-  let hasTeacherRecord = false;
-  try {
-    const teacherSnap = await store.getDoc(store.doc(store.db, 'teachers', user.uid));
-    hasTeacherRecord = teacherSnap.exists();
-  } catch {
-    hasTeacherRecord = false;
-  }
-
-  const isTeacher = isAdmin || hasTeacherRecord;
-
+  const { isAdmin, hasTeacherRecord, isTeacher } = await getStaffRole(user);
+  let invitationLoadFailed = false;
   let pendingTeacherInvites = [];
   if (!isTeacher) {
     try {
@@ -190,10 +203,10 @@ export async function resolveUserContext(user) {
         store.where('status', '==', 'pending'),
         store.limit(10)
       );
-      const snap = await store.getDocs(tq);
+      const snap = await (store.getDocsFromServer || store.getDocs)(tq);
       pendingTeacherInvites = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     } catch {
-      pendingTeacherInvites = [];
+      invitationLoadFailed = true;
     }
   }
 
@@ -205,10 +218,10 @@ export async function resolveUserContext(user) {
       store.where('status', '==', 'pending'),
       store.limit(25)
     );
-    const snap = await store.getDocs(cq);
+    const snap = await (store.getDocsFromServer || store.getDocs)(cq);
     pendingClassInvites = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch {
-    pendingClassInvites = [];
+    invitationLoadFailed = true;
   }
 
   const roleLabel = isAdmin ? 'Admin' : isTeacher ? 'Teacher' : 'Student';
@@ -220,6 +233,7 @@ export async function resolveUserContext(user) {
     isTeacher,
     hasTeacherRecord,
     roleLabel,
+    invitationLoadFailed,
     pendingTeacherInvites,
     pendingClassInvites,
   };
@@ -625,12 +639,12 @@ export async function revokeClassInvite(inviteId) {
   }
 }
 
-export function publicLessonHref(unitId, resourceId) {
+export function publicLessonHref(unitId, resourceId, kind = 'href') {
   const unit = LIVE_UNITS.find((entry) => entry.id === unitId);
   const lesson = unit?.lessons.find((entry) => entry.id === resourceId && entry.status === 'published');
-  if (!lesson) return null;
+  if (!lesson?.[kind]) return null;
   const base = unit.href.endsWith('/') ? unit.href : unit.href + '/';
-  return base + lesson.href.replace(/^\.\//, '');
+  return base + lesson[kind].replace(/^\.\//, '');
 }
 
 export async function listTeacherResourceCatalog() {
@@ -853,8 +867,6 @@ export async function claimStudentInvite(invite) {
 export async function loadStudentWork(uid) {
   if (!uid) return { serverNow: null, classes: [], assignments: [] };
   const store = await getStore();
-  const serverNow = await syncServerClock(uid);
-
   let memberships = [];
   try {
     const mSnap = await (store.getDocsFromServer || store.getDocs)(
@@ -870,6 +882,8 @@ export async function loadStudentWork(uid) {
     store.handleFirestoreError(err, store.OperationType.LIST, 'classMemberships');
   }
 
+  if (!memberships.length) return { serverNow: null, classes: [], assignments: [] };
+  const serverNow = await syncServerClock(uid);
   const classes = [];
   const assignments = [];
 
@@ -951,9 +965,7 @@ export async function loadProtectedAssignmentLesson(classId, assignmentId) {
     };
   }
 
-  const serverNowTs = await syncServerClock(user.uid);
-  const serverNowMs = toDateValue(serverNowTs)?.getTime() ?? Date.now();
-  const ctx = await resolveUserContext(user);
+  const ctx = await getStaffRole(user);
 
   let assignmentSnap;
   try {
@@ -991,14 +1003,7 @@ export async function loadProtectedAssignmentLesson(classId, assignmentId) {
         message: 'This assignment has been withdrawn from your class.',
       };
     }
-    const releaseMs = toDateValue(assignment.releaseAt)?.getTime() ?? null;
-    if (releaseMs !== null && releaseMs > serverNowMs) {
-      return {
-        status: 'scheduled',
-        releaseAt: assignment.releaseAt,
-        message: 'This assignment has not reached its scheduled release time yet.',
-      };
-    }
+
   }
 
   if (assignment.resourceVisibility === 'public') {
@@ -1036,6 +1041,6 @@ export async function loadProtectedAssignmentLesson(classId, assignmentId) {
     status: 'ok',
     assignment,
     lesson: validated.lesson,
-    isTeacherPreview: isClassOwnerOrAdmin && (assignment.status !== 'active' || ((toDateValue(assignment.releaseAt)?.getTime() ?? 0) > serverNowMs)),
+    isTeacherPreview: isClassOwnerOrAdmin && (assignment.status !== 'active' || ((toDateValue(assignment.releaseAt)?.getTime() ?? 0) > Date.now())),
   };
 }
