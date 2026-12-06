@@ -1,0 +1,49 @@
+import { getPilotUser, getStaffRole, loadProtectedAssignmentLesson, publicLessonHref } from './pilot-service.js';
+
+async function showResource() {
+  const root = new URL(document.documentElement.dataset.courseRoot, location.href);
+  const classes = new URL('my-classes.html', root);
+  const user = await getPilotUser();
+  if (!user?.emailVerified) {
+    location.replace(root);
+    return;
+  }
+  const { isTeacher } = await getStaffRole(user);
+  if (!isTeacher) {
+    const params = new URLSearchParams(location.search);
+    const result = await loadProtectedAssignmentLesson(params.get('classId'), params.get('assignmentId'));
+    if (result.status !== 'public-redirect') {
+      location.replace(classes);
+      return;
+    }
+    const { unitId, resourceId } = result.assignment;
+    const allowed = [result.publicHref, publicLessonHref(unitId, resourceId, 'worksheetHref')]
+      .filter(Boolean)
+      .map((href) => new URL(href, root).pathname);
+    if (!allowed.includes(location.pathname)) {
+      location.replace(classes);
+      return;
+    }
+    document.documentElement.classList.add('student-resource');
+    document.addEventListener('click', (event) => {
+      const anchor = event.target.closest?.('a[href]');
+      if (!anchor) return;
+      const url = new URL(anchor.href);
+      if (url.origin !== location.origin || !url.pathname.endsWith('.html')) return;
+      if (allowed.includes(url.pathname)) {
+        url.searchParams.set('classId', params.get('classId'));
+        url.searchParams.set('assignmentId', params.get('assignmentId'));
+        anchor.href = url.href;
+      } else {
+        event.preventDefault();
+        location.assign(classes);
+      }
+    });
+  }
+  document.documentElement.classList.remove('checking-class-access');
+}
+
+showResource().catch(() => {
+  const root = new URL(document.documentElement.dataset.courseRoot, location.href);
+  location.replace(new URL('my-classes.html', root));
+});

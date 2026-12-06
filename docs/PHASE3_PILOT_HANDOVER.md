@@ -20,7 +20,7 @@
 - **Zero Public Build Exposure**: Private lesson source definitions are never listed in `assets/course.js`, `elements-and-compounds/assets/lessons.js`, or Vite's `dist/` build output. Admins publish structured JSON payloads directly to `/privateLessonCatalog` and `/privateLessons` (or seed the local emulator via `scripts/seed-pilot.mjs`).
 - **Time-Gated Delivery (`Australia/Melbourne`)**: Teachers choose release schedules in `Australia/Melbourne` (`AEST`/`AEDT`), persisted as UTC Firestore timestamps. Availability is enforced at read time in `firestore.rules` via `request.time`.
 - **Withdrawing Resources**:
-  - **Withdrawing a Public Course Lesson**: Removes it from that class's student assignment list. Its public course/Compass URL remains publicly accessible.
+  - **Withdrawing a course lesson**: Removes it from the student's dashboard and blocks future openings through the assignment link. The browser checks sign-in and assignment access on the existing static deck and worksheet pages. GitHub Pages still serves the underlying static files, so keep confidential materials and assessments in the protected Firestore delivery path.
   - **Withdrawing a Private Class Lesson**: Sets `status = 'withdrawn'`, causing Firestore rules to reject all subsequent reads of both the assignment record and `/payload/content` for students in that class (including direct bookmarks to `class-lesson.html`). No permanent public download URLs or localStorage lesson-body caches are created.
 
 ## 4. Verification Commands
@@ -54,6 +54,11 @@ python3 -m http.server 4175 --bind 127.0.0.1 --directory dist
 
 Open `http://127.0.0.1:4175/my-classes.html`. Sign in by email with `admin@pilot.test`, `teacher1@pilot.test`, `teacher2@pilot.test`, `student-a@pilot.test` or `student-b@pilot.test`. The emulator-only password is `Pilot-only-2026`. 8A starts with a released private assignment, and 8B starts with the same lesson scheduled for next week. This exact loopback origin selects the demo-only Auth and Firestore emulators.
 
-To run the real browser smoke test with the emulators seeded and the preview running, run `RUN_PILOT_EMULATOR=1 npm test -- tests/pilot-emulator.spec.js`. The test enrols Student B in 8A. Reseed against a fresh emulator for a repeat run. The normal browser suite also exercises the longer workflow using a test adapter.
+To run the real browser smoke test with the emulators seeded and the preview running, run `RUN_PILOT_EMULATOR=1 npm test -- tests/pilot-emulator.spec.js`. The test enrols Student B in 8A. Reseed against a fresh emulator for a repeat run. The emulator smoke test also registers a new email/password student, verifies their address using the local Auth emulator, and accepts a teacher invitation. It uses a fictitious address and does not send email. The normal browser suite also exercises the longer workflow using a test adapter.
 
 For a live pilot, deploy the updated rules and scheduled-assignment index to the named database using `firebase deploy --project soscarcade --config firebase.phase2.json --only firestore:rules,firestore:indexes`. Wait for the index to finish building and verify the scheduled assignment query on the deployed database with test accounts. Private diagrams in the pilot are stored inside the same protected lesson document.
+
+
+## Classroom entry
+
+The site root opens sign-in and account creation. Verified users land on My classes. Teachers can open the course catalogue from that page. Students should accept a pending invitation under My classes, then open a slideshow or its available worksheet from their assigned work. Use Refresh classes to pick up a new invitation without signing out. If an account is already marked verified but invitations fail, sign out and back in to mint a fresh Firebase token.

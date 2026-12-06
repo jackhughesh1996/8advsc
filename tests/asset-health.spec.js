@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './resource-test.js';
 import { LESSONS } from '../elements-and-compounds/assets/lessons.js';
 
 const unit = '/elements-and-compounds/';

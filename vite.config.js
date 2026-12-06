@@ -88,6 +88,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        course: path.resolve(__dirname, 'course.html'),
         myClasses: path.resolve(__dirname, 'my-classes.html'),
         classLesson: path.resolve(__dirname, 'class-lesson.html'),
         ...unitInputs,

@@ -9,6 +9,7 @@ import {
   signInWithGoogle,
   signInWithEmail,
   loadProtectedAssignmentLesson,
+  publicLessonHref,
 } from './pilot-service.js';
 
 const gateEl = document.getElementById('private-lesson-gate');
@@ -140,7 +141,18 @@ async function resolveAndLaunch() {
   }
 
   if (result.status === 'public-redirect' && result.publicHref) {
-    window.location.replace(result.publicHref);
+    const { unitId, resourceId } = result.assignment;
+    const path = params.get('resource') === 'worksheet'
+      ? publicLessonHref(unitId, resourceId, 'worksheetHref')
+      : result.publicHref;
+    if (!path) {
+      renderGateMessage({ title: 'Worksheet unavailable', message: 'This assigned lesson has no worksheet.' });
+      return;
+    }
+    const url = new URL(path, location.href);
+    url.searchParams.set('classId', classId);
+    url.searchParams.set('assignmentId', assignmentId);
+    location.replace(url);
     return;
   }
 

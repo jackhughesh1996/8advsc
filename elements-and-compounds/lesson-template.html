@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="checking-class-access" data-course-root="../">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +9,8 @@
       content="Reusable classroom lesson template demonstrating mounted external iframe simulations and pending zero-context AI prompt simulation slots."
     />
     <link rel="stylesheet" href="./assets/styles.css" />
+    <style>.checking-class-access body { display: none; }</style>
+    <script type="module" src="../assets/course-access.js"></script>
   </head>
   <body data-lesson-id="lesson-template" class="is-slideshow-mode">
     <header class="site-header">

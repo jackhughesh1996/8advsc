@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './resource-test.js';
 import { LESSONS, PUBLISHED_LESSONS } from '../elements-and-compounds/assets/lessons.js';
 
 const unit = '/elements-and-compounds/';

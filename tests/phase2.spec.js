@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect, allowStaffResources} from './resource-test.js';
 import {youtubeId} from '../assets/slide-media.js';
 
 test('YouTube links use recognised providers and video identifiers', () => {
@@ -9,7 +9,7 @@ test('YouTube links use recognised providers and video identifiers', () => {
 
 test('course registry links to published lessons and isolates the second unit', {tag:'@core'}, async ({page}) => {
   await page.route('https://**', route => route.abort());
-  await page.goto('/');
+  await page.goto('/course.html');
   await expect(page.locator('.course-unit-card')).toHaveCount(1);
   await expect(page.locator('.storyline-strip')).toHaveCount(0);
   await expect(page.locator('.course-unit-card .course-primary')).toHaveCount(1);
@@ -31,7 +31,7 @@ test('course registry links to published lessons and isolates the second unit', 
 test('course homepage fits above the fold at 1366x768, wraps at 390px, resolves all links, and supports a second live unit', {tag:'@core'}, async ({page}) => {
   await page.route('https://**', route => route.abort());
   await page.setViewportSize({width:1366,height:768});
-  await page.goto('/');
+  await page.goto('/course.html');
 
   await expect(page.getByRole('heading', {name:'Year 8 Advanced Science'})).toBeVisible();
   const unitHubBtn = page.getByRole('link', {name:/^Open unit hub/});
@@ -133,6 +133,7 @@ test('teacher previews, publishes, replaces and removes slide media across brows
   const path = '/elements-and-compounds/what-is-an-element.html#slide-3';
   const picture = 'https://example.org/atom.png';
   async function adapters(p) {
+    await allowStaffResources(p);
     await p.route('https://**', route => route.abort());
     await p.route(picture, route => route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><text x="30" y="40">Nucleus</text></svg>'}));
     const module = (re, body) => p.route(re, route => route.fulfill({contentType:'text/javascript',body}));
