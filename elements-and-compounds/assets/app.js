@@ -8,7 +8,7 @@ import { ensureCompassExportModal, downloadLessonCompassHtml } from './compass-e
 
 import { createNucleus, nucleusSvg, sceneRadius } from './nucleus-toolkit.js';
 import { initSimSlot } from './sim-slot.js';
-import { LESSONS, PUBLISHED_LESSONS } from './lessons.js';
+import { LESSONS, PUBLISHED_LESSONS, getCriterionText } from './lessons.js';
 import LESSON_ACTIVITY_IDS from './lesson-activity-ids.js';
 
 export { LESSONS };
@@ -426,7 +426,7 @@ export function renderUnitHubCards() {
     const criteriaItems = lesson.successCriteria
       .map(
         (criterion) =>
-          `<li><span class="criteria-bullet" aria-hidden="true">${statusClass === 'is-complete' ? '✓' : '·'}</span><span>${formatChemHtml(criterion)}</span></li>`
+          `<li><span class="criteria-bullet" aria-hidden="true">${statusClass === 'is-complete' ? '✓' : '·'}</span><span>${formatChemHtml(getCriterionText(criterion))}</span></li>`
       )
       .join('');
 
@@ -666,9 +666,14 @@ function ensurePeriodicTableModal() {
           <h2 id="pt-modal-title">Interactive Periodic Table</h2>
           <p class="meta-line" id="pt-modal-subtitle">All 118 elements · Detailed view with families, atomic mass, state, and uses</p>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="periodic-table-modal" aria-label="Close Periodic Table">
-          Close
-        </button>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm pt-timer-trigger" id="pt-timer-toggle" data-pt-timer-toggle title="Toggle Classroom Timer (T)">
+            Timer
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-close-modal="periodic-table-modal" aria-label="Close Periodic Table">
+            Close
+          </button>
+        </div>
       </div>
       <div class="modal-body">
         <div class="pt-toolbar">
@@ -695,6 +700,11 @@ function ensurePeriodicTableModal() {
   `;
 
   document.body.appendChild(modal);
+
+  const ptTimerBtn = modal.querySelector('#pt-timer-toggle');
+  ptTimerBtn?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('presenter:toggle-timer'));
+  });
 
   const gridEl = modal.querySelector('#pt-grid-cells');
   const inspectorEl = modal.querySelector('#pt-inspector');
@@ -1135,7 +1145,9 @@ Lesson Details:
 
 Required Deliverables:
 1. Interactive Slideshow (elements-and-compounds/topic-slug.html):
-   - Follow the slideshow structure with Slide 01 Title, compact Do Now (if needed — NEVER place a Do Now on its own separate slide), & Success Criteria (data-reveal-step), concept slides, sim-slot slides for heavy simulations, lightweight native activities with unique data-activity-id values, and a Key Ideas Summary slide.
+   - Use Slide 01 as a dedicated opening Do Now (heading "Do Now", 1–3 short prerequisite questions taking 2–4 minutes in exercise books, and teacher-revealed answers with data-reveal-step — no lesson title, learning intention, success criteria, or SC section label).
+   - Use Slide 02 for the familiar Lesson Title, Learning Intention, and Success Criteria (data-reveal-step), preserving existing styling and reveals.
+   - Follow with concept slides, sim-slot slides for heavy simulations, lightweight native activities with unique data-activity-id values, and a Key Ideas Summary / Exit slide, each mapped with data-sc-ids="sc-1" (or comma-separated multi-SC tags like "sc-1,sc-2,sc-3" for review/synthesis slides) matching successCriteria IDs in elements-and-compounds/assets/lessons.js.
    - Include Lesson Plan (and Worksheet, if built) buttons in .topbar-actions.
    - Whenever using nuclide notation (A over Z beside X) in slides or worksheets, use <span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span> instead of <sup>A</sup><sub>Z</sub>X so A sits directly above Z.
    - For mathematical components: introduce each formula only on the calculation slide where it is solved (never on a standalone formula-dump slide); place each question type on its own nominal slide using arrow-key .staged-frame gradual release (Worked Example -> Partially Worked with Blanks -> Independent Question). Model concise test-ready working with aligned "=" rows (.maths-work-row > .maths-lhs + .maths-rhs): Line 1 shows the equation, Line 2 substitutes colour-coded values directly (.var-n0, .var-t, .var-hl, .var-n, .var-out), and following lines evaluate and answer without Step 1-5 labels or redundant variable-list lines. Place multi-part solutions in side-by-side .maths-parts-grid boxes, NEVER use / or ÷ (always use .frac vinculums), and use SVG <tspan> (never HTML <sub>/<sup>) inside <svg><text>.

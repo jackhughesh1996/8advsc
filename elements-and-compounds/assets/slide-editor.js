@@ -437,7 +437,13 @@ function indexStableOverrides(slides) {
         el.dataset.editKey = key;
         blocks.set(key, editableBlock(el, key, slideIdx));
       }
-      if (el.dataset.legacyEditKey) legacyKeys.set(el.dataset.legacyEditKey, key);
+      if (el.dataset.legacyEditKey) {
+        el.dataset.legacyEditKey
+          .split(/\s+/)
+          .map((legacyKey) => legacyKey.trim())
+          .filter(Boolean)
+          .forEach((legacyKey) => legacyKeys.set(legacyKey, key));
+      }
     });
   });
 
@@ -477,11 +483,23 @@ export function initSlideEditor(options) {
     ? indexStableOverrides(slides)
     : { blocks: indexEditableBlocks(slides), svgCaptions: indexEditableSvgCaptions(slides) };
 
-  function mapLegacyOverrides(legacy) {
-    return Object.fromEntries(
-      [...legacyKeys].filter(([key]) => typeof legacy?.[key] === 'string')
-        .map(([key, stableKey]) => [stableKey, legacy[key]])
-    );
+  function resolveOverridesMap(raw) {
+    if (!raw || typeof raw !== 'object') return {};
+    const resolved = {};
+    for (const [key, val] of Object.entries(raw)) {
+      if (typeof val !== 'string') continue;
+      if (blocks.has(key) || svgCaptions.has(key)) {
+        resolved[key] = val;
+      }
+    }
+    if (legacyKeys) {
+      for (const [legacyKey, stableKey] of legacyKeys.entries()) {
+        if (typeof raw[legacyKey] === 'string' && !(stableKey in resolved)) {
+          resolved[stableKey] = raw[legacyKey];
+        }
+      }
+    }
+    return resolved;
   }
   const topBarRight = topBar.querySelector('.projector-topbar-right');
   if (!topBarRight) return null;
@@ -559,8 +577,10 @@ export function initSlideEditor(options) {
     return clean;
   }
 
-  const cached = readLocalOverrideCache(storageId)
-    ?? (legacyContentId ? mapLegacyOverrides(readLocalOverrideCache(legacyContentId)) : null);
+  const rawCached = readLocalOverrideCache(storageId);
+  const cached = rawCached
+    ? resolveOverridesMap(rawCached)
+    : (legacyContentId ? resolveOverridesMap(readLocalOverrideCache(legacyContentId)) : null);
   let savedOverrides = cleanOverrides(cached);
   if (cached) applyOverridesMap(savedOverrides);
 
@@ -569,9 +589,9 @@ export function initSlideEditor(options) {
       const { readPublishedOverrides } = await import('./published-overrides.js');
       let remote = await readPublishedOverrides(storageId);
       if (remote === null && legacyContentId) {
-        remote = mapLegacyOverrides(await readPublishedOverrides(legacyContentId));
+        remote = await readPublishedOverrides(legacyContentId);
       }
-      savedOverrides = cleanOverrides(remote);
+      savedOverrides = cleanOverrides(resolveOverridesMap(remote));
       writeLocalOverrideCache(storageId, savedOverrides, Boolean(legacyContentId));
       applyOverridesMap(savedOverrides);
     } catch (error) {

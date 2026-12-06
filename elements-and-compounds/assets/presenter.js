@@ -1,5 +1,5 @@
-import { openModal, closeModal, wireModalClose, escapeHtml } from './modal.js';
-import { LESSONS } from './lessons.js';
+import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from './modal.js';
+import { LESSONS, resolveSlideSection } from './lessons.js';
 
 export function startPresenter(lessonId, { loadProgress, saveProgress, getLessonState, ensurePeriodicTableModal, slideAdvanceHandlers, slideRetreatHandlers }) {
   const workspace = document.querySelector('.slideshow-workspace');
@@ -40,19 +40,48 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
     return set;
   });
 
-  // Add subtle top-right "X / N" counter inside each slide's header metadata
+  // Resolve lesson metadata for SC sections and slim top presenter bar
+  const lessonMeta = LESSONS.find((l) => l.id === lessonId);
+  const slideSections = slides.map((slide) => resolveSlideSection(lessonMeta, slide.dataset.scIds));
+
+  // Add top-right SC section badge (when mapped) and "X / N" counter inside each slide's header metadata
   slides.forEach((slide, idx) => {
     const meta = slide.querySelector('.slide-header-meta');
-    if (meta && !meta.querySelector('.slide-counter-top')) {
+    if (!meta) return;
+    let rightWrap = meta.querySelector('.slide-header-right');
+    if (!rightWrap) {
+      rightWrap = document.createElement('div');
+      rightWrap.className = 'slide-header-right';
+      const existingCounter = meta.querySelector('.slide-counter-top');
+      if (existingCounter) {
+        rightWrap.appendChild(existingCounter);
+      }
+      meta.appendChild(rightWrap);
+    }
+
+    const sectionInfo = slideSections[idx];
+    if (sectionInfo && !rightWrap.querySelector('.slide-section-badge')) {
+      const badge = document.createElement('span');
+      badge.className = 'slide-section-badge';
+      badge.dataset.scTone = sectionInfo.tone;
+      badge.title = sectionInfo.fullText;
+      badge.innerHTML = formatChemHtml(sectionInfo.shortLabel);
+      const counterEl = rightWrap.querySelector('.slide-counter-top');
+      if (counterEl) {
+        rightWrap.insertBefore(badge, counterEl);
+      } else {
+        rightWrap.appendChild(badge);
+      }
+    }
+
+    if (!rightWrap.querySelector('.slide-counter-top')) {
       const counter = document.createElement('span');
       counter.className = 'slide-counter-top';
       counter.textContent = `${idx + 1} / ${slides.length}`;
-      meta.appendChild(counter);
+      rightWrap.appendChild(counter);
     }
   });
 
-  // Resolve lesson title for slim top presenter bar
-  const lessonMeta = LESSONS.find((l) => l.id === lessonId);
   const lessonTitleText = lessonMeta
     ? `Lesson ${lessonMeta.number}: ${lessonMeta.title}`
     : document.querySelector('.topbar-lesson-title')?.textContent?.trim() || 'Interactive Lesson';
@@ -127,28 +156,11 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
         <span id="proj-fullscreen-label">Fullscreen</span>
       </button>
     </div>
-
-    <div class="timer-popover" id="timer-popover" role="dialog" aria-label="Classroom countdown timer">
-      <div class="timer-display-row">
-        <span class="timer-readout" id="timer-readout">02:00</span>
-        <button type="button" class="btn btn-ghost btn-sm" id="timer-close-btn" aria-label="Close timer">Close</button>
-      </div>
-      <div class="timer-presets">
-        <button type="button" class="pt-filter-btn" data-timer-preset="60">1 min</button>
-        <button type="button" class="pt-filter-btn" data-timer-preset="120">2 min</button>
-        <button type="button" class="pt-filter-btn" data-timer-preset="300">5 min</button>
-        <button type="button" class="pt-filter-btn" id="timer-add-30">+30s</button>
-      </div>
-      <div class="timer-actions-row">
-        <button type="button" class="btn btn-primary btn-sm" id="timer-start-pause">Start</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="timer-reset-btn">Reset</button>
-      </div>
-    </div>
   `;
 
   workspace.insertBefore(topBar, stage);
 
-  // Build Slim Dark Projector Bottom Strip (Numbered slide buttons + Previous / Next)
+  // Build Slim Dark Projector Bottom Strip (Numbered slide buttons with SC dividers + Previous / Next)
   const bottomBar = document.createElement('div');
   bottomBar.className = 'projector-bottombar';
   bottomBar.setAttribute('role', 'region');
@@ -160,7 +172,14 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
         slide.dataset.slideTitle ||
         slide.querySelector('h1, h2, h3')?.textContent?.trim() ||
         `Slide ${idx + 1}`;
-      return `<button type="button" class="slide-num-btn" data-slide-idx="${idx}" title="${escapeHtml(title)}" aria-label="Go to slide ${idx + 1}">${idx + 1}</button>`;
+      const sectionInfo = slideSections[idx];
+      const prevGroup = idx > 0 ? slideSections[idx - 1]?.groupKey || 'opening' : null;
+      const currGroup = sectionInfo?.groupKey || 'opening';
+      const sep = prevGroup !== null && prevGroup !== currGroup ? '<span class="slide-nav-sep" aria-hidden="true"></span>' : '';
+      const plainSection = sectionInfo ? sectionInfo.shortLabel.replace(/<\/?(?:sup|sub)>/g, '') : '';
+      const fullTooltip = plainSection ? `${title} · ${plainSection}` : title;
+      const toneAttr = sectionInfo ? ` data-sc-tone="${sectionInfo.tone}"` : '';
+      return `${sep}<button type="button" class="slide-num-btn"${toneAttr} data-slide-idx="${idx}" title="${escapeHtml(fullTooltip)}" aria-label="Go to slide ${idx + 1}">${idx + 1}</button>`;
     })
     .join('');
 
@@ -488,7 +507,7 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
             </button>
           </div>
           <div class="modal-body">
-            <div class="overview-grid" id="slide-overview-grid"></div>
+            <div class="overview-sections" id="slide-overview-grid"></div>
           </div>
         </div>
       `;
@@ -501,44 +520,122 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
       const lessonState = lessonId ? getLessonState(lessonId) : { activities: {} };
       grid.innerHTML = '';
 
-      slides.forEach((slide, idx) => {
-        const title =
-          slide.dataset.slideTitle ||
-          slide.querySelector('h1, h2, h3')?.textContent?.trim() ||
-          `Slide ${idx + 1}`;
-        const actId = slide.dataset.activityId || slide.querySelector('[data-activity]')?.dataset?.activityId;
-        let statusHtml = '<span class="overview-card-status">Concept Slide</span>';
-        if (actId) {
-          if (isProjectionDeck) {
-            statusHtml = '<span class="overview-card-status">Teacher Simulation</span>';
-          } else {
-            const isDone = Boolean(lessonState.activities?.[actId]?.completed);
-            statusHtml = isDone
-              ? '<span class="overview-card-status is-done">✓ Activity Done</span>'
-              : '<span class="overview-card-status">○ Interactive Activity</span>';
-          }
-        }
+      // Group slides: Opening -> Single SC sections in criterion order -> Multi-SC Review & Synthesis at the end
+      const openingSlides = [];
+      const singleGroupsMap = new Map();
+      const reviewSlides = [];
 
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `overview-card ${idx === currentIndex ? 'is-current' : ''}`;
-        card.innerHTML = `
-          <div class="overview-card-top">
-            <span>Slide ${String(idx + 1).padStart(2, '0')}</span>
-            <span>${idx === currentIndex ? 'Current' : ''}</span>
-          </div>
-          <div class="overview-card-title">${escapeHtml(title)}</div>
-          ${statusHtml}
-        `;
-        card.addEventListener('click', () => {
-          closeModal(modal);
-          if (viewMode !== 'slideshow') {
-            viewMode = 'slideshow';
-            applyViewMode();
+      slides.forEach((slide, idx) => {
+        const sectionInfo = slideSections[idx];
+        const entry = { slide, idx, sectionInfo };
+        if (!sectionInfo) {
+          openingSlides.push(entry);
+        } else if (sectionInfo.kind === 'multi') {
+          reviewSlides.push(entry);
+        } else {
+          if (!singleGroupsMap.has(sectionInfo.groupKey)) {
+            singleGroupsMap.set(sectionInfo.groupKey, {
+              key: sectionInfo.groupKey,
+              order: sectionInfo.primaryIndex,
+              title: sectionInfo.groupTitle,
+              tone: sectionInfo.tone,
+              entries: [],
+            });
           }
-          goToSlide(idx);
+          singleGroupsMap.get(sectionInfo.groupKey).entries.push(entry);
+        }
+      });
+
+      const sections = [];
+      if (openingSlides.length > 0) {
+        sections.push({
+          key: 'opening',
+          title: 'Opening · Do Now & Lesson Overview',
+          tone: 'opening',
+          entries: openingSlides,
         });
-        grid.appendChild(card);
+      }
+      const orderedSingleGroups = Array.from(singleGroupsMap.values()).sort((a, b) => a.order - b.order);
+      orderedSingleGroups.forEach((grp) => sections.push(grp));
+      if (reviewSlides.length > 0) {
+        const allMultiLabels = new Set(reviewSlides.map((e) => e.sectionInfo.shortLabel));
+        const reviewTitle =
+          allMultiLabels.size === 1
+            ? `Review & Synthesis · ${Array.from(allMultiLabels)[0].replace(/^Review · /, '')}`
+            : 'Review & Synthesis';
+        sections.push({
+          key: 'review',
+          title: reviewTitle,
+          tone: 'review',
+          entries: reviewSlides,
+        });
+      }
+
+      sections.forEach((section) => {
+        const groupEl = document.createElement('section');
+        groupEl.className = 'overview-section-group';
+        groupEl.dataset.overviewGroup = section.key;
+
+        const headEl = document.createElement('div');
+        headEl.className = 'overview-section-head';
+        headEl.innerHTML = `
+          <h3 class="overview-section-label">
+            <span class="overview-section-swatch" data-sc-tone="${section.tone}" aria-hidden="true"></span>
+            <span>${formatChemHtml(section.title)}</span>
+          </h3>
+          <span class="overview-section-count">${section.entries.length} slide${section.entries.length === 1 ? '' : 's'}</span>
+        `;
+        groupEl.appendChild(headEl);
+
+        const cardsGrid = document.createElement('div');
+        cardsGrid.className = 'overview-grid';
+
+        section.entries.forEach(({ slide, idx, sectionInfo }) => {
+          const title =
+            slide.dataset.slideTitle ||
+            slide.querySelector('h1, h2, h3')?.textContent?.trim() ||
+            `Slide ${idx + 1}`;
+          const actId = slide.dataset.activityId || slide.querySelector('[data-activity]')?.dataset?.activityId;
+          let statusHtml = '<span class="overview-card-status">Concept Slide</span>';
+          if (actId) {
+            if (isProjectionDeck) {
+              statusHtml = '<span class="overview-card-status">Teacher Simulation</span>';
+            } else {
+              const isDone = Boolean(lessonState.activities?.[actId]?.completed);
+              statusHtml = isDone
+                ? '<span class="overview-card-status is-done">✓ Activity Done</span>'
+                : '<span class="overview-card-status">○ Interactive Activity</span>';
+            }
+          } else if (sectionInfo?.kind === 'multi') {
+            statusHtml = `<span class="overview-card-status">${formatChemHtml(sectionInfo.shortLabel)}</span>`;
+          }
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.dataset.slideIdx = String(idx);
+          card.className = `overview-card ${idx === currentIndex ? 'is-current' : ''}`;
+          if (sectionInfo) card.dataset.scTone = sectionInfo.tone;
+          card.innerHTML = `
+            <div class="overview-card-top">
+              <span>Slide ${String(idx + 1).padStart(2, '0')}</span>
+              <span>${idx === currentIndex ? 'Current' : ''}</span>
+            </div>
+            <div class="overview-card-title">${escapeHtml(title)}</div>
+            ${statusHtml}
+          `;
+          card.addEventListener('click', () => {
+            closeModal(modal);
+            if (viewMode !== 'slideshow') {
+              viewMode = 'slideshow';
+              applyViewMode();
+            }
+            goToSlide(idx);
+          });
+          cardsGrid.appendChild(card);
+        });
+
+        groupEl.appendChild(cardsGrid);
+        grid.appendChild(groupEl);
       });
     }
 
@@ -547,102 +644,384 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
 
   overviewBtn?.addEventListener('click', openOverviewModal);
 
-  // Classroom Countdown Timer
+  // Draggable, Overlay-Hosted, Deadline-Driven Classroom Countdown Timer
+  const TIMER_POS_KEY = 'elements_compounds_timer_pos_v1';
   const timerToggle = topBar.querySelector('#proj-timer-toggle');
   const timerChip = topBar.querySelector('#proj-timer-chip');
-  const timerPopover = topBar.querySelector('#timer-popover');
-  const timerReadout = topBar.querySelector('#timer-readout');
-  const timerClose = topBar.querySelector('#timer-close-btn');
-  const timerStartPause = topBar.querySelector('#timer-start-pause');
-  const timerReset = topBar.querySelector('#timer-reset-btn');
-  const timerAdd30 = topBar.querySelector('#timer-add-30');
-  const timerPresets = Array.from(topBar.querySelectorAll('[data-timer-preset]'));
 
-  let timerBaseSeconds = 120;
-  let timerRemaining = 120;
+  const timerPopover = document.createElement('div');
+  timerPopover.className = 'timer-popover';
+  timerPopover.id = 'timer-popover';
+  timerPopover.setAttribute('role', 'dialog');
+  timerPopover.setAttribute('aria-label', 'Classroom countdown timer');
+  timerPopover.innerHTML = `
+    <div class="timer-drag-handle" id="timer-drag-handle" tabindex="0" role="group" aria-label="Move classroom timer. Drag or press arrow keys to move, Home to reset position.">
+      <span class="timer-drag-title">
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="8" cy="7" r="1.5"/><circle cx="16" cy="7" r="1.5"/>
+          <circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/>
+          <circle cx="8" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/>
+        </svg>
+        <span>Timer</span>
+      </span>
+      <div class="timer-handle-actions">
+        <button type="button" class="btn btn-ghost btn-sm timer-reset-pos-btn" id="timer-reset-pos-btn" title="Reset timer position (Home)" aria-label="Reset timer position">
+          Reset pos
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="timer-close-btn" aria-label="Close timer">
+          Close
+        </button>
+      </div>
+    </div>
+    <div class="timer-display-row">
+      <span class="timer-readout" id="timer-readout">02:00</span>
+      <div class="timer-corner-pad" role="group" aria-label="Dock timer to corner">
+        <button type="button" class="timer-corner-btn" data-timer-corner="top-left" title="Move to top-left" aria-label="Move timer to top-left">↖</button>
+        <button type="button" class="timer-corner-btn" data-timer-corner="top-right" title="Move to top-right" aria-label="Move timer to top-right">↗</button>
+        <button type="button" class="timer-corner-btn" data-timer-corner="bottom-left" title="Move to bottom-left" aria-label="Move timer to bottom-left">↙</button>
+        <button type="button" class="timer-corner-btn" data-timer-corner="bottom-right" title="Move to bottom-right" aria-label="Move timer to bottom-right">↘</button>
+      </div>
+    </div>
+    <div class="timer-presets">
+      <button type="button" class="pt-filter-btn" data-timer-preset="60">1 min</button>
+      <button type="button" class="pt-filter-btn" data-timer-preset="120">2 min</button>
+      <button type="button" class="pt-filter-btn" data-timer-preset="300">5 min</button>
+      <button type="button" class="pt-filter-btn" id="timer-add-30">+30s</button>
+    </div>
+    <div class="timer-actions-row">
+      <button type="button" class="btn btn-primary btn-sm" id="timer-start-pause">Start</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="timer-reset-btn">Reset</button>
+    </div>
+  `;
+
+  function getOverlayHost() {
+    return document.fullscreenElement || workspace || document.body;
+  }
+
+  function mountTimerToHost() {
+    const host = getOverlayHost();
+    if (host && timerPopover.parentElement !== host) {
+      host.appendChild(timerPopover);
+    }
+  }
+
+  mountTimerToHost();
+
+  const dragHandle = timerPopover.querySelector('#timer-drag-handle');
+  const timerReadout = timerPopover.querySelector('#timer-readout');
+  const timerResetPosBtn = timerPopover.querySelector('#timer-reset-pos-btn');
+  const timerClose = timerPopover.querySelector('#timer-close-btn');
+  const timerStartPause = timerPopover.querySelector('#timer-start-pause');
+  const timerReset = timerPopover.querySelector('#timer-reset-btn');
+  const timerAdd30 = timerPopover.querySelector('#timer-add-30');
+  const timerPresets = Array.from(timerPopover.querySelectorAll('[data-timer-preset]'));
+  const cornerButtons = Array.from(timerPopover.querySelectorAll('[data-timer-corner]'));
+
+  function getDefaultTimerBounds() {
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const rect = timerPopover.getBoundingClientRect();
+    const width = rect.width || Math.min(332, Math.max(240, vw - 24));
+    const height = rect.height || 210;
+    const topBarRect = topBar?.getBoundingClientRect();
+    const topSafe = topBarRect && topBarRect.bottom > 0 && topBarRect.bottom < vh * 0.4
+      ? Math.round(topBarRect.bottom + 8)
+      : 56;
+    const bottomBarEl = bottomBar?.getBoundingClientRect();
+    const bottomSafe = bottomBarEl && bottomBarEl.height > 0 && bottomBarEl.top < vh
+      ? Math.round(vh - bottomBarEl.top + 8)
+      : 52;
+    return { vw, vh, width, height, pad: 12, topSafe, bottomSafe };
+  }
+
+  function clampTimerCoords(left, top) {
+    const { vw, vh, width, height, pad } = getDefaultTimerBounds();
+    const maxLeft = Math.max(pad, vw - width - pad);
+    const maxTop = Math.max(pad, vh - height - pad);
+    return {
+      left: Math.round(Math.min(Math.max(pad, left), maxLeft)),
+      top: Math.round(Math.min(Math.max(pad, top), maxTop)),
+    };
+  }
+
+  function getCornerCoords(corner) {
+    const { vw, vh, width, height, pad, topSafe, bottomSafe } = getDefaultTimerBounds();
+    if (corner === 'top-left') return clampTimerCoords(pad, topSafe);
+    if (corner === 'bottom-left') return clampTimerCoords(pad, vh - height - bottomSafe);
+    if (corner === 'bottom-right') return clampTimerCoords(vw - width - pad, vh - height - bottomSafe);
+    return clampTimerCoords(vw - width - pad, topSafe);
+  }
+
+  function loadSavedTimerPosition() {
+    try {
+      const raw = window.localStorage.getItem(TIMER_POS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+        return { left: parsed.left, top: parsed.top };
+      }
+    } catch {
+      // Ignore storage failures
+    }
+    return null;
+  }
+
+  function saveTimerPosition(pos) {
+    try {
+      window.localStorage.setItem(TIMER_POS_KEY, JSON.stringify({ left: pos.left, top: pos.top }));
+    } catch {
+      // Ignore storage failures
+    }
+  }
+
+  let savedTimerPos = loadSavedTimerPosition();
+
+  function applyTimerPosition(pos, persist = true) {
+    const clamped = clampTimerCoords(pos.left, pos.top);
+    timerPopover.style.left = `${clamped.left}px`;
+    timerPopover.style.top = `${clamped.top}px`;
+    timerPopover.style.right = 'auto';
+    timerPopover.style.bottom = 'auto';
+    savedTimerPos = clamped;
+    if (persist) saveTimerPosition(clamped);
+  }
+
+  function ensureTimerPositioned(persist = false) {
+    const target = savedTimerPos || getCornerCoords('bottom-right');
+    applyTimerPosition(target, persist);
+  }
+
+  function resetTimerPosition() {
+    savedTimerPos = null;
+    try {
+      window.localStorage.removeItem(TIMER_POS_KEY);
+    } catch {
+      // Ignore storage failures
+    }
+    applyTimerPosition(getCornerCoords('bottom-right'), true);
+  }
+
+  let dragState = null;
+  dragHandle?.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    if (e.target instanceof HTMLElement && e.target.closest('button, a, input')) return;
+    e.preventDefault();
+    const rect = timerPopover.getBoundingClientRect();
+    dragState = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startLeft: rect.left,
+      startTop: rect.top,
+    };
+    timerPopover.classList.add('is-dragging');
+    try {
+      dragHandle.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture failure
+    }
+  });
+
+  dragHandle?.addEventListener('pointermove', (e) => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const nextLeft = dragState.startLeft + (e.clientX - dragState.startX);
+    const nextTop = dragState.startTop + (e.clientY - dragState.startY);
+    applyTimerPosition({ left: nextLeft, top: nextTop }, false);
+  });
+
+  function finishTimerDrag(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const rect = timerPopover.getBoundingClientRect();
+    applyTimerPosition({ left: rect.left, top: rect.top }, true);
+    timerPopover.classList.remove('is-dragging');
+    try {
+      dragHandle?.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore release failure
+    }
+    dragState = null;
+  }
+
+  dragHandle?.addEventListener('pointerup', finishTimerDrag);
+  dragHandle?.addEventListener('pointercancel', finishTimerDrag);
+
+  dragHandle?.addEventListener('keydown', (e) => {
+    if (e.target !== dragHandle || !timerPopover.classList.contains('is-open')) return;
+    const step = e.shiftKey ? 48 : 24;
+    const rect = timerPopover.getBoundingClientRect();
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      e.stopPropagation();
+      applyTimerPosition({ left: rect.left - step, top: rect.top }, true);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      e.stopPropagation();
+      applyTimerPosition({ left: rect.left + step, top: rect.top }, true);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      applyTimerPosition({ left: rect.left, top: rect.top - step }, true);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      applyTimerPosition({ left: rect.left, top: rect.top + step }, true);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      e.stopPropagation();
+      resetTimerPosition();
+    }
+  });
+
+  cornerButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyTimerPosition(getCornerCoords(btn.dataset.timerCorner || 'top-right'), true);
+    });
+  });
+
+  timerResetPosBtn?.addEventListener('click', resetTimerPosition);
+
+  window.addEventListener('resize', () => {
+    if (timerPopover.classList.contains('is-open')) {
+      ensureTimerPositioned(false);
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    mountTimerToHost();
+    if (timerPopover.classList.contains('is-open')) {
+      ensureTimerPositioned(false);
+    }
+  });
+
+  let timerBaseMs = 120_000;
+  let timerRemainingMs = 120_000;
+  let timerDeadlineMs = null;
   let timerInterval = null;
+  let timerRunning = false;
 
   function formatTime(secs) {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
+    const safeSecs = Math.max(0, secs);
+    const m = Math.floor(safeSecs / 60);
+    const s = safeSecs % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
+  function getRemainingSeconds() {
+    return Math.max(0, Math.ceil(timerRemainingMs / 1000));
+  }
+
   function renderTimer() {
-    const formatted = formatTime(timerRemaining);
+    const secs = getRemainingSeconds();
+    const formatted = formatTime(secs);
     if (timerReadout) {
       timerReadout.textContent = formatted;
-      timerReadout.classList.toggle('is-finished', timerRemaining === 0);
+      timerReadout.classList.toggle('is-finished', secs === 0);
     }
     if (timerChip) {
       timerChip.textContent =
-        timerInterval || timerRemaining !== timerBaseSeconds ? formatted : 'Timer';
+        timerRunning || timerRemainingMs !== timerBaseMs ? formatted : 'Timer';
     }
     if (timerToggle) {
-      timerToggle.classList.toggle('is-active', Boolean(timerInterval));
+      timerToggle.classList.toggle('is-active', timerRunning);
     }
     if (timerStartPause) {
-      timerStartPause.textContent = timerInterval ? 'Pause' : 'Start';
+      timerStartPause.textContent = timerRunning ? 'Pause' : 'Start';
     }
   }
 
-  function stopTimer() {
+  function clearTimerTicker() {
     if (timerInterval) {
       window.clearInterval(timerInterval);
       timerInterval = null;
     }
+  }
+
+  function syncRunningTimer() {
+    if (!timerRunning || timerDeadlineMs === null) return;
+    timerRemainingMs = Math.max(0, timerDeadlineMs - Date.now());
+    if (timerRemainingMs === 0) {
+      timerRunning = false;
+      timerDeadlineMs = null;
+      clearTimerTicker();
+    }
+    renderTimer();
+  }
+
+  function stopTimer() {
+    if (timerRunning && timerDeadlineMs !== null) {
+      timerRemainingMs = Math.max(0, timerDeadlineMs - Date.now());
+    }
+    timerRunning = false;
+    timerDeadlineMs = null;
+    clearTimerTicker();
     renderTimer();
   }
 
   function startTimer() {
-    if (timerRemaining <= 0) timerRemaining = timerBaseSeconds;
-    stopTimer();
-    timerInterval = window.setInterval(() => {
-      if (timerRemaining > 0) {
-        timerRemaining -= 1;
-        renderTimer();
-      }
-      if (timerRemaining === 0) {
-        stopTimer();
-      }
-    }, 1000);
-    renderTimer();
+    if (timerRemainingMs <= 0) timerRemainingMs = timerBaseMs;
+    clearTimerTicker();
+    timerRunning = true;
+    timerDeadlineMs = Date.now() + timerRemainingMs;
+    timerInterval = window.setInterval(syncRunningTimer, 200);
+    syncRunningTimer();
+  }
+
+  function openTimerPopover() {
+    mountTimerToHost();
+    timerPopover.classList.add('is-open');
+    timerToggle?.setAttribute('aria-expanded', 'true');
+    ensureTimerPositioned(false);
+    syncRunningTimer();
+  }
+
+  function closeTimerPopover() {
+    if (document.activeElement instanceof HTMLElement && timerPopover.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    timerPopover.classList.remove('is-open');
+    timerToggle?.setAttribute('aria-expanded', 'false');
   }
 
   function toggleTimerPopover() {
-    const isOpen = timerPopover?.classList.toggle('is-open');
-    timerToggle?.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (timerPopover.classList.contains('is-open')) {
+      closeTimerPopover();
+    } else {
+      openTimerPopover();
+    }
   }
 
   timerToggle?.addEventListener('click', toggleTimerPopover);
+  document.addEventListener('presenter:toggle-timer', toggleTimerPopover);
 
-  timerClose?.addEventListener('click', () => {
-    timerPopover?.classList.remove('is-open');
-    timerToggle?.setAttribute('aria-expanded', 'false');
-  });
+  timerClose?.addEventListener('click', closeTimerPopover);
 
   timerPresets.forEach((btn) => {
     btn.addEventListener('click', () => {
       stopTimer();
-      timerBaseSeconds = Number.parseInt(btn.dataset.timerPreset || '120', 10);
-      timerRemaining = timerBaseSeconds;
+      timerBaseMs = Number.parseInt(btn.dataset.timerPreset || '120', 10) * 1000;
+      timerRemainingMs = timerBaseMs;
       renderTimer();
     });
   });
 
   timerAdd30?.addEventListener('click', () => {
-    timerRemaining += 30;
-    renderTimer();
+    if (timerRunning && timerDeadlineMs !== null) {
+      timerDeadlineMs += 30_000;
+      syncRunningTimer();
+    } else {
+      timerRemainingMs += 30_000;
+      renderTimer();
+    }
   });
 
   timerStartPause?.addEventListener('click', () => {
-    if (timerInterval) stopTimer();
+    if (timerRunning) stopTimer();
     else startTimer();
   });
 
   timerReset?.addEventListener('click', () => {
     stopTimer();
-    timerRemaining = timerBaseSeconds;
+    timerRemainingMs = timerBaseMs;
     renderTimer();
   });
 
@@ -658,6 +1037,15 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
 
     if (isTyping) return;
     if (document.activeElement?.tagName === 'IFRAME') return;
+
+    if (e.key === 't' || e.key === 'T') {
+      if (viewMode === 'slideshow') {
+        e.preventDefault();
+        toggleTimerPopover();
+      }
+      return;
+    }
+
     if (document.querySelector('.modal-backdrop.is-open')) return;
 
     if (e.key === 'g' || e.key === 'G') {
@@ -669,14 +1057,6 @@ export function startPresenter(lessonId, { loadProgress, saveProgress, getLesson
     if (e.key === 'f' || e.key === 'F') {
       e.preventDefault();
       toggleFullscreen();
-      return;
-    }
-
-    if (e.key === 't' || e.key === 'T') {
-      if (viewMode === 'slideshow') {
-        e.preventDefault();
-        toggleTimerPopover();
-      }
       return;
     }
 

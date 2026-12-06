@@ -19,7 +19,7 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
      - `planHref`: `'./lesson-N-plan.html'` (automatically adds a **Lesson Plan** link to the Unit Hub card and the slideshow presenter topbar)
      - `worksheetHref`: `'./lesson-N-worksheet.html'` (when a worksheet exists; automatically adds a **Worksheet** link to the Unit Hub card and presenter topbar)
      - `summary`: 1–2 sentence overview
-     - `successCriteria`: Array of concise success criteria strings
+     - `successCriteria`: Array of `{ id: 'sc-N', label: 'Short projector label', text: 'Full criterion statement' }` objects (supporting legacy plain strings where not yet structured)
      - The hub enables Compass exports and includes the lesson in progress totals when its status is `'published'`. When publishing a deck or changing a published activity ID, run `bun run generate:activity-manifest` and commit the generated file. GitHub Pages serves that file directly. The build verifies that it matches the published decks and that simulation slots link to existing HTML files in `sims/`.
      - On a published deck, add `data-published-lesson-link="lesson-N" hidden` to links to an upcoming lesson. The shared app reveals the links when that lesson is published.
 3. **Shared Styles & Assets**
@@ -49,7 +49,10 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
     4. Active mounted slots (`data-sim-src` populated) must never display any prompt text, prompt drawer, or `Inspect Prompt` button.
 - **Slide editor IDs**: For every deck, set a permanent `data-content-id` on the body, a unique `data-slide-id` on each slide, and a unique `data-edit-id` within that slide on **leaf text elements only** (`<h1>`–`<h4>`, `<p>`, `<li>`, inline `<span>`, `<svg> <text>`, or single-block `.book-prompt-banner` / `.l6-callout` / `.l6-contrast-card` with no child block tags). NEVER place `data-edit-id` on `<ul>`/`<ol>`, `<table>`, `.reveal-answer-box`, `.definition-callout`, `.slide-panel`, `.l6-pt-trend`, `.l6-mistake-chip`, or any `<svg>` ancestor container—and always wrap prose inside `flex-direction: column` containers in `<p>`, `<li>`, or `<span>`. Only the marked blocks are editable on such decks. Preserve existing `data-legacy-edit-key` attributes when retaining their associated content. Keep migrated legacy mappings with their original text. Keep permanent IDs when renumbering or moving content.
 - **Stacked Nuclide Notation (`A` over `Z`)**: Whenever writing nuclide notation (`ᴬ_Z X`) in slides, quizzes, lesson plans, or worksheets, NEVER place `<sup>A</sup><sub>Z</sub>X` side-by-side. Always use the shared `.nuclide` component from `styles.css` (`<span class="nuclide"><span class="nuclide-az"><span>A</span><span>Z</span></span><span class="nuclide-sym">X</span></span>`) so `A` stacks directly above `Z`, right-aligned next to `X`.
-- **No Standalone Do Now Slides**: NEVER place a Do Now on its own separate slide taking up space before or after Slide 01. Always integrate any Do Now compactly onto Slide 01 alongside the Lesson Title and Success Criteria.
+- **Dedicated Opening Do Now Slide (Slide 01) & Familiar Title/LI/SC Slide (Slide 02)**:
+  - **Slide 01 (`data-slide-id="do-now"`, `is-active`)** must contain **only** the heading `"Do Now"`, 1–3 short prerequisite retrieval questions (2–4 minutes in exercise books), and teacher-revealed answers (`[data-reveal-step]` inside `.reveal-answer-box`, hidden on entry). Keep the lesson title, learning intention, success criteria, and SC section badge off Slide 01.
+  - **Slide 02** must preserve the existing Lesson Title, Overview/Hook, and Learning Intention / Success Criteria layout and reveal behaviour (`[data-reveal-step]`), outside numbered SC sections.
+  - **Slides 03+ (`data-sc-ids="sc-1"` or comma-separated multi-SC lists)** map every teaching, activity, and reflection slide to its criterion ID(s) in `lessons.js` so the projector renders the section label (`SC k of M · label` or `Review · SC 1–M`) beside the slide counter and groups sections inside the Slide Navigator.
 - **Mathematical Component Pedagogy & Arrow-Key Gradual Release**:
   - Present each distinct formula or calculation type on its own nominal slide, teaching exact-integer cases completely before introducing fractional/non-exact extensions. **Never** create a standalone "formula sheet dump" slide listing formulas before they are used; introduce each formula on Line 1 of the working out on the calculation slide where it is solved.
   - Use `.staged-frames` / `.staged-frame` (`[data-reveal-step]`) inside that single nominal slide so the teacher switches cleanly with arrow keys through full-screen gradual release stages: **Stage 1: I Do (Formula + Worked Example)** → **Stage 2: We Do (Partially Worked with Blanks)** → **Stage 3: You Do (Non-Scaffolded Independent Question)**.
@@ -77,8 +80,9 @@ Every lesson plan must follow the exact **South Oakleigh College LEARN** single-
    - **Column 2**: Phase name (`Learning Clarity`, `Explain`, `Activities`, `Reflect`, `Next Steps`)
    - **Column 3**: Structured teacher guidance strictly aligned to the actual slide numbers in `topic-slug.html`:
      - **`L` — Learning Clarity**:
+       - `Do Now & Clarity`: Brief note referencing Slide 01 Do Now (2–4 min prerequisite retrieval) and Slide 02 Title/Success Criteria.
        - `Learning Intention`: 1 clear sentence describing what students will learn.
-       - `Success Criteria`: Bulleted `"I can ..."` statements matching the lesson's Slide 01 criteria.
+       - `Success Criteria`: Bulleted `"I can ..."` statements matching the lesson's Slide 02 criteria.
      - **`E` — Explain**:
        - Bulleted direct-instruction talking points citing exact slide numbers (e.g., `Slide 02`, `Slide 04`) and key definitions/models to emphasise.
      - **`A` — Activities**:

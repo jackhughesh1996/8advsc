@@ -66,7 +66,7 @@ test('published corrections load without requesting teacher authentication', { t
       return { 'title-success-criteria:what-is-an-element': 'Published classroom correction' };
     }`,
   }));
-  await page.goto(unit + 'what-is-an-element.html');
+  await page.goto(unit + 'what-is-an-element.html#slide-2');
   await expect(page.locator('.slide.is-active h1')).toHaveText('Published classroom correction');
   await expect(page.locator('#proj-edit-toggle')).toBeVisible();
   await expect(page.locator('#slide-edit-toolbar')).toHaveCount(0);
@@ -119,7 +119,7 @@ test('teacher changes can be saved, read and reset through the editor storage in
       serverTimestamp() {}
     };`,
   }));
-  await page.goto(unit + 'what-is-an-element.html');
+  await page.goto(unit + 'what-is-an-element.html#slide-2');
   await expect(page.locator('#slide-edit-toolbar')).toHaveCount(0);
   await page.locator('#proj-edit-toggle').click();
   const title = page.locator('.slide.is-active h1');
@@ -147,7 +147,7 @@ test('cached corrections are sanitized and remain usable when public reads fail'
       'title-success-criteria:what-is-an-element': '<strong>Cached correction</strong><script>throw new Error("unsafe")</script><img src=x onerror="throw new Error(1)">',
     }));
   });
-  await page.goto(unit + 'what-is-an-element.html');
+  await page.goto(unit + 'what-is-an-element.html#slide-2');
   const title = page.locator('.slide.is-active h1');
   await expect(title).toHaveText('Cached correction');
   await expect(title.locator('strong')).toHaveText('Cached correction');
@@ -176,7 +176,7 @@ test('teacher editing waits for published hydration and rejected saves preserve 
       serverTimestamp() {}
     };`,
   }));
-  await page.goto(unit + 'what-is-an-element.html');
+  await page.goto(unit + 'what-is-an-element.html#slide-2');
   await page.waitForFunction(() => typeof window.releasePublishedRead === 'function');
   const title = page.locator('.slide.is-active h1');
   const edit = page.locator('#proj-edit-toggle');

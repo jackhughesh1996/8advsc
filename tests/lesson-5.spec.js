@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
 });
 
-test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and worksheet key toggle', { tag: '@core' }, async ({ page }) => {
+test('Lesson 5 renders 12 slides, 2 mounted NucleusToolkit sims, LEARN plan, and worksheet key toggle', { tag: '@core' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -18,15 +18,18 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   await expect(card.getByRole('link', { name: 'Open Lesson 5' })).toHaveAttribute('href', './fission-fusion-binding.html');
 
   await card.getByRole('link', { name: 'Open Lesson 5' }).click();
-  await expect(page.locator('.slide')).toHaveCount(11);
+  await page.locator('.projector-bottombar').waitFor();
+  await expect(page.locator('.slide')).toHaveCount(12);
   await expect(page.locator('[data-activity-id="l5-sim-binding-curve"]')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await expect(page.locator('.slide.is-active')).toContainText('Lesson 05 of 10');
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-5-plan.html');
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-5-worksheet.html');
 
-  // Slide 06: Mounted Simulation 1 (Fusion Ignition & Electrostatic Barrier Explorer)
+  // Slide 07: Mounted Simulation 1 (Fusion Ignition & Electrostatic Barrier Explorer)
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-6');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-7');
   const slot1 = page.locator('[data-activity-id="l5-sim-fusion-barrier"]');
   await expect(slot1.locator('.sim-status-tag')).toHaveText('Teacher Simulation');
   await expect(slot1.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-fusion-barrier.html');
@@ -49,9 +52,9 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   await sim1Frame.locator('#btnLogResult').click();
   await expect(sim1Frame.locator('#logFeedback')).toContainText('logged');
 
-  // Slide 08: Mounted Simulation 2 (U-235 Fission & Chain Reaction Controller)
+  // Slide 09: Mounted Simulation 2 (U-235 Fission & Chain Reaction Controller)
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-8');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-9');
   const slot2 = page.locator('[data-activity-id="l5-sim-fission-chain"]');
   await expect(slot2.locator('.sim-status-tag')).toHaveText('Teacher Simulation');
   await expect(slot2.locator('iframe.sim-slot-iframe')).toHaveAttribute('src', './sims/l5-sim-fission-chain.html');
@@ -67,9 +70,9 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   const legendGap = await sim2Frame.locator('body').evaluate(() => window.__fissionLegendBounds?.gap ?? -1);
   expect(legendGap).toBeGreaterThanOrEqual(20);
 
-  // Slide 02 shows 4-proton -> He-4 puzzle (4.0292 u vs 4.0015 u) rendered with the nucleus toolkit
+  // Slide 03 shows 4-proton -> He-4 puzzle (4.0292 u vs 4.0015 u) rendered with the nucleus toolkit
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-2');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-3');
   const slide2 = page.locator('[data-slide-id="mass-defect-puzzle"]');
   await expect(slide2).toBeVisible();
   await expect(slide2.locator('svg[role="img"]')).toBeVisible();
@@ -92,7 +95,7 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
     }
   });
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-3');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-4');
   const slide3 = page.locator('[data-slide-id="mass-defect"]');
   await expect(slide3.locator('.photo-frame-stage img')).toHaveAttribute('src', /einstein-portrait/);
   await expect(slide3.locator('.photo-frame-stage img')).toHaveJSProperty('complete', true);
@@ -106,9 +109,9 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   expect(captionBelowImage).toBe(true);
   await expect(slide3.locator('[data-edit-id="formula-item-3"] .tabular-nums')).toHaveCSS('display', 'inline');
 
-  // Slide 04 Curve of Binding Energy updates nuclide HUD on pointer move
+  // Slide 05 Curve of Binding Energy updates nuclide HUD on pointer move
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-4');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-5');
   const curveSvg = page.locator('[data-slide-id="binding-curve"] .binding-curve-svg');
   await expect(curveSvg).toBeVisible();
   await expect(page.locator('[data-bc-nuclide]')).toContainText('Fe-56');
@@ -117,9 +120,9 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   await expect(page.locator('[data-bc-nuclide]')).toContainText('U-235');
   await expect(page.locator('[data-bc-energy]')).toContainText('7.59 MeV');
 
-  // Slide 05 keeps Deuterium closing bracket on the same line as 2/1 H, renders D-T reaction nuclei, and renders Fusion photo frame
+  // Slide 06 keeps Deuterium closing bracket on the same line as 2/1 H, renders D-T reaction nuclei, and renders Fusion photo frame
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-5');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-6');
   const slide5 = page.locator('[data-slide-id="nuclear-fusion"]');
   await expect(slide5.locator('.photo-frame-subject')).toHaveText('Sun Core or Tokamak Plasma');
   await expect(slide5.locator('.l5-callout-reaction .nucleus-model svg')).toHaveCount(4);
@@ -134,17 +137,17 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   });
   expect(bracketAligned).toBe(true);
 
-  // Slide 07 renders U-235 fission reaction nuclei (with 3 neutrons) and reactor photo frame
+  // Slide 08 renders U-235 fission reaction nuclei (with 3 neutrons) and reactor photo frame
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-7');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-8');
   const slide7 = page.locator('[data-slide-id="nuclear-fission"]');
   await expect(slide7.locator('.photo-frame-subject')).toHaveText('Nuclear Fission Reactor Core');
   await expect(slide7.locator('.l5-fission-reaction .nucleus-model svg')).toHaveCount(5);
   await expect(slide7.locator('.l5-fission-reaction .nucleus-model').last().locator('[data-nucleon="n"]')).toHaveCount(3);
 
-  // Slide 10 & 11 reveals keep inline tags flowing inside paragraphs
+  // Slide 11 & 12 reveals keep inline tags flowing inside paragraphs
   await page.goto('about:blank');
-  await page.goto(unit + 'fission-fusion-binding.html#slide-10');
+  await page.goto(unit + 'fission-fusion-binding.html#slide-11');
   const q1Ans = page.locator('[data-slide-id="concept-check"] .reveal-answer-box[data-reveal-step]').first();
   await expect(q1Ans).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowDown');
@@ -153,7 +156,7 @@ test('Lesson 5 renders 11 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
 
   // LEARN Plan alignment
   await page.goto(unit + 'lesson-5-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–11');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
   await expect(page.locator('.lp-table')).toContainText('4.0292 u');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part C');

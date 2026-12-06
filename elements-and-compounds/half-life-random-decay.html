@@ -239,20 +239,34 @@
 
     <main class="slideshow-workspace" id="slideshow-workspace">
       <div class="slideshow-stage" id="slideshow-stage">
-        <!-- Slide 01: Title, Compact Do Now & Success Criteria -->
-        <section class="slide is-active" data-slide-id="half-life-1" data-slide-title="Title, Do Now &amp; Success Criteria">
+        <!-- Slide 01: Do Now -->
+        <section class="slide is-active" data-slide-id="do-now" data-slide-title="Do Now">
           <div class="slide-header-meta">
-            <span class="slide-kicker" data-edit-id="slide-label">Slide 01 · Lesson 06 of 10</span>
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 01 · Do Now</span>
+          </div>
+          <div class="do-now-stage">
+            <h1 class="slide-title-lg" data-edit-id="title">Do Now</h1>
+            <p class="do-now-instruction" data-edit-id="instruction">Answer in your exercise book (2–4 minutes).</p>
+            <ol class="do-now-questions">
+              <li class="do-now-item">
+                <span class="do-now-num" aria-hidden="true">1</span>
+                <p class="do-now-q-text" data-edit-id="do-now" data-legacy-edit-key="half-life-1:do-now"><span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> undergoes beta-minus decay. What daughter nucleus forms, and what does half-life measure in a radioactive sample?</p>
+              </li>
+            </ol>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal Do Now answer">
+              <span class="reveal-answer-heading" data-edit-id="answer-heading">Do Now Answers</span>
+              <p data-edit-id="do-now-answer" data-legacy-edit-key="half-life-1:do-now-answer"><span class="nuclide"><span class="nuclide-az"><span>14</span><span>7</span></span><span class="nuclide-sym">N</span></span> (Nitrogen-14) forms when a neutron turns into a proton. Half-life measures the time taken for half of the remaining unstable parent nuclei to decay.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 02: Title & Success Criteria -->
+        <section class="slide" data-slide-id="half-life-1" data-slide-title="Title &amp; Success Criteria">
+          <div class="slide-header-meta">
+            <span class="slide-kicker" data-edit-id="slide-label">Slide 02 · Lesson 06 of 10</span>
           </div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h1 class="slide-title-lg" data-edit-id="title">Half-Life and Random Decay</h1>
-
-            <div class="book-prompt-banner">
-              <p data-edit-id="do-now"><strong>Do Now:</strong> <span class="nuclide"><span class="nuclide-az"><span>14</span><span>6</span></span><span class="nuclide-sym">C</span></span> undergoes beta-minus decay. What daughter nucleus forms, and what does half-life measure in a radioactive sample?</p>
-            </div>
-            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal Do Now answer">
-              <p data-edit-id="do-now-answer"><span class="nuclide"><span class="nuclide-az"><span>14</span><span>7</span></span><span class="nuclide-sym">N</span></span> (Nitrogen-14) forms when a neutron turns into a proton. Half-life measures the time taken for half of the remaining unstable parent nuclei to decay.</p>
-            </div>
 
             <div class="slide-two-col">
               <div class="slide-panel">
@@ -288,9 +302,9 @@
           </div>
         </section>
 
-        <!-- Slide 02: Definition & The Memoryless Rule (Standard Nucleus Kit) -->
-        <section class="slide" data-slide-id="half-life-definition" data-slide-title="What is a half-life?">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 02 · Definition &amp; The Memoryless Rule</span></div>
+        <!-- Slide 03: Definition & The Memoryless Rule (Standard Nucleus Kit) -->
+        <section class="slide" data-slide-id="half-life-definition" data-slide-title="What is a half-life?" data-sc-ids="sc-1">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Definition &amp; The Memoryless Rule</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">What is a half-life (T<sub>½</sub>)?</h2>
             <div class="definition-callout">
@@ -340,8 +354,8 @@
         </section>
 
         <!-- Slide 03: Interactive Simulator -->
-        <section class="slide activity-card" data-slide-id="half-life-3" data-slide-title="Simulate Sample Size &amp; Conservation" data-activity="sim-slot" data-activity-id="l6-sim-halflife" data-sim-src="./sims/l4-sim-halflife.html" data-sim-title="Half-life and random decay simulator" data-sim-height="540px">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 03 · Interactive Simulator</span></div>
+        <section class="slide activity-card" data-slide-id="half-life-3" data-slide-title="Simulate Sample Size &amp; Conservation" data-sc-ids="sc-1" data-activity="sim-slot" data-activity-id="l6-sim-halflife" data-sim-src="./sims/l4-sim-halflife.html" data-sim-title="Half-life and random decay simulator" data-sim-height="540px">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 04 · Interactive Simulator</span></div>
           <div class="activity-header">
             <div>
               <h2 class="activity-title slide-title-md" data-edit-id="title">Compare Sample Sizes &amp; Daughter Conservation</h2>
@@ -353,8 +367,8 @@
         </section>
 
         <!-- Slide 04: Parent Falls, Daughter Rises (Uniform Vinculums) -->
-        <section class="slide" data-slide-id="half-life-table" data-slide-title="Parent Falls, Daughter Rises">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 04 · Conservation &amp; Smooth Curves</span></div>
+        <section class="slide" data-slide-id="half-life-table" data-slide-title="Parent Falls, Daughter Rises" data-sc-ids="sc-1">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Conservation &amp; Smooth Curves</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Parent nuclei fall while daughter nuclei rise</h2>
             <div class="l6hl-grid-2">
@@ -400,8 +414,8 @@
         </section>
 
         <!-- Slide 05: How to Read Half-Life on Any Graph -->
-        <section class="slide" data-slide-id="half-life-graph" data-slide-title="Find the half-life on a graph">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 05 · Graph-Reading Construction Lines</span></div>
+        <section class="slide" data-slide-id="half-life-graph" data-slide-title="Find the half-life on a graph" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Graph-Reading Construction Lines</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">How to read half-life from a decay curve</h2>
             <svg viewBox="0 0 700 260" style="display:block;width:100%;max-height:36vh" role="img" aria-label="Expected parent nuclei remaining against elapsed days with dashed construction lines showing 256 to 128 takes 4 days and 128 to 64 takes 4 days" xmlns="http://www.w3.org/2000/svg">
@@ -472,8 +486,8 @@
         </section>
 
         <!-- Slide 06: Maths Type 1 — Remaining Proportion & Amount (Exact) -->
-        <section class="slide" data-slide-id="half-life-calc-remaining" data-slide-title="Calculating Proportion &amp; Amount Remaining">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 06 · Maths Type 1 · Remaining Proportion &amp; Amount</span></div>
+        <section class="slide" data-slide-id="half-life-calc-remaining" data-slide-title="Calculating Proportion &amp; Amount Remaining" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Maths Type 1 · Remaining Proportion &amp; Amount</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Type 1: Calculating remaining parents &amp; daughters</h2>
 
@@ -649,8 +663,8 @@
         </section>
 
         <!-- Slide 07: Maths Type 2 — Calculating Age from Proportions & Half-Life (Exact) -->
-        <section class="slide" data-slide-id="half-life-calc-age" data-slide-title="Calculating Age from Proportions">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 07 · Maths Type 2 · Age from Proportion &amp; T<sub>½</sub></span></div>
+        <section class="slide" data-slide-id="half-life-calc-age" data-slide-title="Calculating Age from Proportions" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Maths Type 2 · Age from Proportion &amp; T<sub>½</sub></span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Type 2: Calculating age (t) from remaining proportion &amp; T<sub>½</sub></h2>
 
@@ -795,8 +809,8 @@
         </section>
 
         <!-- Slide 08: Maths Type 3 — Calculating Half-Life from Proportion & Time (Exact) -->
-        <section class="slide" data-slide-id="half-life-calc-halflife" data-slide-title="Calculating Half-Life from Data">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 08 · Maths Type 3 · Half-Life (T<sub>½</sub>) from Proportion &amp; Time</span></div>
+        <section class="slide" data-slide-id="half-life-calc-halflife" data-slide-title="Calculating Half-Life from Data" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Maths Type 3 · Half-Life (T<sub>½</sub>) from Proportion &amp; Time</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Type 3: Calculating half-life (T<sub>½</sub>) from proportion &amp; time</h2>
 
@@ -940,8 +954,8 @@
         </section>
 
         <!-- Slide 09: Maths Extension A — Non-Exact Half-Lives (Forward Fractional Powers) -->
-        <section class="slide" data-slide-id="half-life-calc-fractional" data-slide-title="Extension: Non-Exact Half-Lives (Powers)">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 09 · Advanced Extension · Non-Exact Half-Lives (Forward Powers)</span></div>
+        <section class="slide" data-slide-id="half-life-calc-fractional" data-slide-title="Extension: Non-Exact Half-Lives (Powers)" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Advanced Extension · Non-Exact Half-Lives (Forward Powers)</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Non-exact half-lives (Part A): fractional powers forward</h2>
 
@@ -1039,8 +1053,8 @@
         </section>
 
         <!-- Slide 10: Maths Extension B — Non-Exact Half-Lives (Logarithms for Age & T_½) -->
-        <section class="slide" data-slide-id="half-life-calc-logs" data-slide-title="Extension: Non-Exact Half-Lives (Logarithms)">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 10 · Advanced Extension · Logarithms for Non-Exact Time &amp; T<sub>½</sub></span></div>
+        <section class="slide" data-slide-id="half-life-calc-logs" data-slide-title="Extension: Non-Exact Half-Lives (Logarithms)" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Advanced Extension · Logarithms for Non-Exact Time &amp; T<sub>½</sub></span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Non-exact half-lives (Part B): logarithms for finding time &amp; T<sub>½</sub></h2>
 
@@ -1183,8 +1197,8 @@
         </section>
 
         <!-- Slide 11: You Do — 4-Tier Practice Self-Check Lab -->
-        <section class="slide activity-card" data-slide-id="half-life-practice" data-slide-title="You Do: Comprehensive Half-Life Practice" data-activity="problem-set" data-activity-id="l6-half-life-drill">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 11 · Maths Lab · Independent Self-Check</span></div>
+        <section class="slide activity-card" data-slide-id="half-life-practice" data-slide-title="You Do: Comprehensive Half-Life Practice" data-sc-ids="sc-2" data-activity="problem-set" data-activity-id="l6-half-life-drill">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 12 · Maths Lab · Independent Self-Check</span></div>
           <div class="activity-header">
             <div>
               <h2 class="activity-title slide-title-md" data-edit-id="title">Independent Practice: Proportions, Half-Lives &amp; Age</h2>
@@ -1249,8 +1263,8 @@
         </section>
 
         <!-- Slide 12: Wide-Scale Isotope Half-Life Comparison -->
-        <section class="slide" data-slide-id="half-life-scales" data-slide-title="Comparing Half-Lives Across Scales">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 12 · Wide-Scale Isotope Comparison</span></div>
+        <section class="slide" data-slide-id="half-life-scales" data-slide-title="Comparing Half-Lives Across Scales" data-sc-ids="sc-3">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 13 · Wide-Scale Isotope Comparison</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Half-lives span from hours to billions of years</h2>
 
@@ -1293,8 +1307,8 @@
         </section>
 
         <!-- Slide 13: Application 1 — Carbon-14 Radiometric Dating -->
-        <section class="slide" data-slide-id="half-life-c14-dating" data-slide-title="Application: Carbon-14 Dating">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 13 · Radiometric Dating (Carbon-14)</span></div>
+        <section class="slide" data-slide-id="half-life-c14-dating" data-slide-title="Application: Carbon-14 Dating" data-sc-ids="sc-3">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 14 · Radiometric Dating (Carbon-14)</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Using half-life as a clock: Carbon-14 dating</h2>
 
@@ -1338,8 +1352,8 @@
         </section>
 
         <!-- Slide 14: Application 2 — Medical Tracers vs. Nuclear Waste -->
-        <section class="slide" data-slide-id="half-life-medicine-waste" data-slide-title="Medical Tracers vs. Nuclear Waste">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 14 · Choosing &amp; Containing Isotopes</span></div>
+        <section class="slide" data-slide-id="half-life-medicine-waste" data-slide-title="Medical Tracers vs. Nuclear Waste" data-sc-ids="sc-3">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 15 · Choosing &amp; Containing Isotopes</span></div>
           <div class="slide-centered-body" style="gap: 12px;">
             <h2 class="slide-title-md" data-edit-id="title">Why half-life dictates medical safety and waste storage</h2>
 
@@ -1372,8 +1386,8 @@
         </section>
 
         <!-- Slide 15: Cropped-Start Graph Challenge -->
-        <section class="slide" data-slide-id="half-life-cropped-graph" data-slide-title="Read a graph with the start missing">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 15 · Graph Challenge Without t = 0</span></div>
+        <section class="slide" data-slide-id="half-life-cropped-graph" data-slide-title="Read a graph with the start missing" data-sc-ids="sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 16 · Graph Challenge Without t = 0</span></div>
           <div class="slide-centered-body" style="gap: 10px;">
             <h2 class="slide-title-md" data-edit-id="title">Read a graph when the start (t = 0) is missing</h2>
             <svg viewBox="0 0 690 265" style="display:block;width:100%;max-height:34vh" role="img" aria-label="Remaining parent nuclei against elapsed time starting at 4 hours and 60 nuclei, halving to 30 nuclei at 9 hours and 15 nuclei at 14 hours" xmlns="http://www.w3.org/2000/svg">
@@ -1402,8 +1416,8 @@
         </section>
 
         <!-- Slide 16: Diagnostic Misconception Check -->
-        <section class="slide" data-slide-id="half-life-misconceptions" data-slide-title="Spot the Misconception">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 16 · Diagnostic Misconception Check</span></div>
+        <section class="slide" data-slide-id="half-life-misconceptions" data-slide-title="Spot the Misconception" data-sc-ids="sc-1,sc-2">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 17 · Diagnostic Misconception Check</span></div>
           <div class="slide-centered-body" style="gap: 14px;">
             <h2 class="slide-title-md" data-edit-id="title">Three classic half-life mistakes — diagnose all three</h2>
             <div class="l6hl-grid-3">
@@ -1435,8 +1449,8 @@
         </section>
 
         <!-- Slide 17: Key Ideas Summary, Exit Ticket & Bridge to Lesson 7 -->
-        <section class="slide key-ideas-card" data-slide-id="half-life-6" data-slide-title="Key Ideas &amp; Exit Ticket">
-          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 17 · Summary, Exit Ticket &amp; Unit Bridge</span></div>
+        <section class="slide key-ideas-card" data-slide-id="half-life-6" data-slide-title="Key Ideas &amp; Exit Ticket" data-sc-ids="sc-1,sc-2,sc-3">
+          <div class="slide-header-meta"><span class="slide-kicker" data-edit-id="slide-label">Slide 18 · Summary, Exit Ticket &amp; Unit Bridge</span></div>
           <h2 class="activity-title slide-title-md" data-edit-id="title">Key Ideas Summary &amp; Exit Ticket</h2>
 
           <ul class="key-ideas-list">

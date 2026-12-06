@@ -24,7 +24,7 @@ test('Unit Hub shows teacher-led unit summary without percentage counters', { ta
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   }
 
-  await page.goto(unit + 'periodic-trends.html#slide-3');
+  await page.goto(unit + 'periodic-trends.html#slide-4');
   const simSlot = page.locator('[data-activity-id="l5-sim-shells"]');
   await expect(simSlot.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
   await expect(page.locator('[data-sim-complete-toggle]')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('presenter reveals and Lesson 3 keyboard interactions load from the site', 
   await page.keyboard.press('ArrowRight');
   await expect(firstReveal).not.toHaveClass(/is-reveal-hidden/);
 
-  await page.locator('.slide-num-btn[data-slide-idx="1"]').click();
+  await page.locator('.slide-num-btn[data-slide-idx="2"]').click();
   const timeline = page.locator('.slide.is-active[data-activity="cosmic-timeline"]');
   await expect(timeline).toBeVisible();
   const visibleThought = timeline.locator('[data-cosmic-explanation]');
@@ -212,7 +212,7 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   expect(metrics.topDiff).toBeLessThan(1);
   expect(metrics.heightDiff).toBeLessThan(1);
 
-  await page.goto(unit + 'decay-radiation-health.html#slide-2');
+  await page.goto(unit + 'decay-radiation-health.html#slide-3');
   const az = page.locator('.l4-generic-symbol .nuclide-az');
   await expect(az).toBeVisible();
   const stacked = await az.evaluate((el) => {
@@ -254,9 +254,9 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
 
 test('revealed summary prose keeps emphasis and science notation inline', { tag: '@core' }, async ({ page }) => {
   for (const [lesson, slide, selector, display] of [
-    [1, 9, 'sub', 'inline'],
-    [2, 10, 'strong:nth-of-type(2)', 'inline'],
-    [4, 15, '.nuclide', 'inline-flex'],
+    [1, 10, 'sub', 'inline'],
+    [2, 11, 'strong:nth-of-type(2)', 'inline'],
+    [4, 16, '.nuclide', 'inline-flex'],
   ]) {
     await page.goto(unit + `${LESSONS.find((entry) => entry.number === lesson).href}#slide-${slide}`);
     const card = page.locator('.slide.is-active .key-ideas-list > li[data-reveal-step]').nth(1);
@@ -283,7 +283,7 @@ test('revealed summary prose keeps emphasis and science notation inline', { tag:
 });
 
 test('SVG charge returns to the text baseline and decay labels survive stepping', { tag: '@core' }, async ({ page }) => {
-  await page.goto(unit + 'periodic-trends.html#slide-2');
+  await page.goto(unit + 'periodic-trends.html#slide-3');
   const label = page.locator('svg text').filter({ hasText: 'Red box: Group 1' }).first();
   await expect(label).toBeVisible();
   const positions = await label.evaluate((el) => {
@@ -329,8 +329,8 @@ test('Lesson 1 teacher-led projection deck hides answers until revealed and keep
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  // Slide 03: Three clean diagrams, Atom Key SVG circles, and 3 sequential definition reveals (Element -> Compound -> Mixture)
-  await page.goto(unit + 'what-is-an-element.html#slide-3');
+  // Slide 04: Three clean diagrams, Atom Key SVG circles, and 3 sequential definition reveals (Element -> Compound -> Mixture)
+  await page.goto(unit + 'what-is-an-element.html#slide-4');
   const slide3 = page.locator('.slide.is-active');
   await expect(slide3.locator('.worked-step-badge')).toHaveCount(0);
   await expect(slide3.locator('.atom-legend-bar svg circle')).toHaveCount(2);
@@ -411,20 +411,20 @@ test('Lesson 1 teacher-led projection deck hides answers until revealed and keep
   const slide5 = page.locator('.slide.is-active');
   await expect(slide5.locator('#f20-heading')).toHaveText('First 20 Elements Explorer');
 
-  // Slide 07: 6-Element Particle Arrangement Check (Gold, Sodium, Iron lattices include Au, Na, Fe labels)
+  // Slide 08: 6-Element Particle Arrangement Check (Gold, Sodium, Iron lattices include Au, Na, Fe labels)
   await page.goto('about:blank');
-  await page.goto(unit + 'what-is-an-element.html#slide-7');
+  await page.goto(unit + 'what-is-an-element.html#slide-8');
   const slide7 = page.locator('.slide.is-active');
   await expect(slide7.locator('#particle-challenge-heading')).toHaveText('6-Element Particle Arrangement Check');
   await expect(slide7.locator('svg text', { hasText: /^Au$/ })).toHaveCount(12);
   await expect(slide7.locator('svg text', { hasText: /^Na$/ })).toHaveCount(12);
   await expect(slide7.locator('svg text', { hasText: /^Fe$/ })).toHaveCount(12);
 
-  // Slide 08 & Slide 09: fresh load keeps answers and diagram highlights hidden until ArrowRight
+  // Slide 08, Slide 09 & Slide 10: fresh load keeps answers and diagram highlights hidden until ArrowRight
   for (const [hash, questionText, hasHighlight] of [
-    ['#slide-7', '6-Element Particle Arrangement Check', true],
-    ['#slide-8', 'Quick Check — Name These Symbols', false],
-    ['#slide-9', 'Key Ideas Summary & Exit Ticket', true],
+    ['#slide-8', '6-Element Particle Arrangement Check', true],
+    ['#slide-9', 'Quick Check — Name These Symbols', false],
+    ['#slide-10', 'Key Ideas Summary & Exit Ticket', true],
   ]) {
     await page.goto('about:blank');
     await page.goto(unit + 'what-is-an-element.html' + hash);
@@ -432,16 +432,16 @@ test('Lesson 1 teacher-led projection deck hides answers until revealed and keep
     await expect(active).toContainText(questionText);
     const firstStep = active.locator('[data-reveal-step]').first();
     await expect(firstStep).toHaveClass(/is-reveal-hidden/);
-    if (hasHighlight && hash === '#slide-7') {
+    if (hasHighlight && hash === '#slide-8') {
       await expect(active.locator('.diagram-highlight').first()).toHaveCSS('opacity', '0');
     }
     await page.keyboard.press('ArrowRight');
     await expect(firstStep).not.toHaveClass(/is-reveal-hidden/);
     await expect(active).toContainText(questionText);
-    if (hasHighlight && hash === '#slide-7') {
+    if (hasHighlight && hash === '#slide-8') {
       await expect(active.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
     }
-    if (hash === '#slide-9') {
+    if (hash === '#slide-10') {
       await expect(active.locator('.atom-legend-bar svg circle')).toHaveCount(2);
       const exitAnswer = active.locator('.exit-ticket-card [data-reveal-step]');
       const exitHighlight = active.locator('.exit-ticket-card .diagram-highlight');
@@ -470,9 +470,9 @@ test('Lesson 1 teacher-led projection deck hides answers until revealed and keep
     }
   }
 
-  // Verify LEARN lesson plan references Slides 01-09 and write/reveal cues
+  // Verify LEARN lesson plan references Slides 01-10 and write/reveal cues
   await page.goto(unit + 'lesson-1-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–09');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–10');
   await expect(page.locator('.lp-table')).toContainText('Students write');
   await expect(page.locator('.lp-table')).toContainText('reveal');
 
@@ -491,8 +491,8 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   }
 
-  // Lesson 2: no progress bar, no Check Configuration, Slide 04 prediction reveal, Slide 08 3-col comparison
-  await page.goto(unit + 'inside-the-atom.html#slide-4');
+  // Lesson 2: no progress bar, no Check Configuration, Slide 05 prediction reveal, Slide 09 3-col comparison
+  await page.goto(unit + 'inside-the-atom.html#slide-5');
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('[data-shell-check]')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt')).toHaveCount(0);
@@ -506,7 +506,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(l2AtomReveal).not.toHaveClass(/is-reveal-hidden/);
 
   await page.goto('about:blank');
-  await page.goto(unit + 'inside-the-atom.html#slide-8');
+  await page.goto(unit + 'inside-the-atom.html#slide-9');
   const l2Slide8 = page.locator('.slide.is-active');
   await expect(l2Slide8).toContainText('Physical Mixing vs. Chemical Reaction vs. Nuclear Change');
   await expect(l2Slide8.locator('.reveal-diagram-card')).toHaveCount(3);
@@ -517,12 +517,12 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(l2Slide8.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
 
   await page.goto(unit + 'lesson-2-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–10');
-  await expect(page.locator('.lp-table')).toContainText('Slide 08');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–11');
+  await expect(page.locator('.lp-table')).toContainText('Slide 09');
 
-  // Lesson 3: no student counters, Slide 07 chart visible on load + sequential H+He -> Even-Odd -> Decline past Fe -> answers
+  // Lesson 3: no student counters, Slide 08 chart visible on load + sequential H+He -> Even-Odd -> Decline past Fe -> answers
   await page.goto('about:blank');
-  await page.goto(unit + 'origins-of-elements.html#slide-7');
+  await page.goto(unit + 'origins-of-elements.html#slide-8');
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('[data-cosmic-visited], [data-fusion-explored], [data-star-explored], [data-extreme-visited], [data-origins-visited], [data-stab-visited], [data-crust-explored]')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt')).toHaveCount(0);
@@ -546,31 +546,36 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-3-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–12');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–13');
   await expect(page.locator('.lp-table')).toContainText('Decline Past Iron');
 
-  // Lesson 6 (Half-life) follows Lesson 5 with 17 slides, LEARN plan, and worksheet.
+  // Lesson 6 (Half-life) follows Lesson 5 with 18 slides, LEARN plan, and worksheet.
   await page.clock.install();
   await page.goto('about:blank');
   await page.goto(unit + 'half-life-random-decay.html');
-  await expect(page.locator('.slide')).toHaveCount(17);
+  await expect(page.locator('.slide')).toHaveCount(18);
   await expect(page.locator('.slide[data-slide-id="half-life-derivation"]')).toHaveCount(0);
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('textarea, .mini-quiz-opt, [data-sim-complete-toggle]')).toHaveCount(0);
 
-  // Slide 01 integrates Do Now and Success Criteria without a standalone Do Now slide.
+  // Slide 01 is a dedicated Do Now; Slide 02 holds Title and 3 Success Criteria.
   const l6Slide1 = page.locator('.slide.is-active');
-  await expect(l6Slide1).toContainText('Do Now:');
-  await expect(l6Slide1.locator('.criteria-list li:not(.reveal-ghost-li)')).toHaveCount(3);
+  await expect(l6Slide1.locator('h1')).toHaveText('Do Now');
+  await expect(l6Slide1).not.toContainText('Bq');
+  await page.keyboard.press('ArrowRight');
+  await expect(l6Slide1.locator('[data-reveal-step]')).not.toHaveClass(/is-reveal-hidden/);
+  await page.keyboard.press('ArrowRight');
+  const l6Slide2Title = page.locator('.slide.is-active');
+  await expect(l6Slide2Title.locator('.criteria-list li:not(.reveal-ghost-li)')).toHaveCount(3);
   await expect(page.locator('#slideshow-workspace')).not.toContainText('Bq');
 
-  // Slide 02 renders Carbon-14 nucleus SVGs via the standard nucleus diagram kit with no overflow.
-  await page.locator('.slide-num-btn[data-slide-idx="1"]').click();
+  // Slide 03 renders Carbon-14 nucleus SVGs via the standard nucleus diagram kit with no overflow.
+  await page.locator('.slide-num-btn[data-slide-idx="2"]').click();
   const l6Slide2 = page.locator('.slide.is-active');
   await expect(l6Slide2.locator('.nucleus-reaction .nucleus-model svg')).toHaveCount(2);
 
-  // Slide 03 simulator uses Parent + Daughter and Proportion (%) without Activity (Bq).
-  await page.locator('.slide-num-btn[data-slide-idx="2"]').click();
+  // Slide 04 simulator uses Parent + Daughter and Proportion (%) without Activity (Bq).
+  await page.locator('.slide-num-btn[data-slide-idx="3"]').click();
   const halfLifeSlide = page.locator('.slide.is-active[data-activity-id="l6-sim-halflife"]');
   await expect(halfLifeSlide).toBeVisible();
   await expect(halfLifeSlide.locator('[data-sim-badge]')).toHaveText('Teacher Simulation');
@@ -612,13 +617,13 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await page.keyboard.press('ArrowRight');
   await expect(halfLifeAnswer).not.toHaveClass(/is-reveal-hidden/);
 
-  // Slide 04 table uses .frac vinculum for 1/16 instead of literal slash.
-  await page.locator('.slide-num-btn[data-slide-idx="3"]').click();
+  // Slide 05 table uses .frac vinculum for 1/16 instead of literal slash.
+  await page.locator('.slide-num-btn[data-slide-idx="4"]').click();
   await expect(page.locator('.slide.is-active table .frac .frac-den').last()).toHaveText('16');
   await expect(page.locator('.slide.is-active table')).not.toContainText('/');
 
-  // Slide 05 renders exponential decay curve inside <svg> and reveals side-by-side worked boxes.
-  await page.locator('.slide-num-btn[data-slide-idx="4"]').click();
+  // Slide 06 renders exponential decay curve inside <svg> and reveals side-by-side worked boxes.
+  await page.locator('.slide-num-btn[data-slide-idx="5"]').click();
   const l6Slide5 = page.locator('.slide.is-active[data-slide-id="half-life-graph"]');
   await expect(l6Slide5).toBeVisible();
   const slide5PolylineBox = await l6Slide5.locator('svg polyline').boundingBox();
@@ -629,8 +634,8 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(l6Slide5.locator('.maths-parts-grid .maths-part-card')).toHaveCount(2);
   await expect(l6Slide5.locator('.var-hl').first()).toBeVisible();
 
-  // Slides 06–10 switch arrow-key gradual release stages within each nominal slide, avoid Step tags, and avoid / or ÷.
-  await page.locator('.slide-num-btn[data-slide-idx="5"]').click();
+  // Slides 07–11 switch arrow-key gradual release stages within each nominal slide, avoid Step tags, and avoid / or ÷.
+  await page.locator('.slide-num-btn[data-slide-idx="6"]').click();
   const mathsSlide6 = page.locator('.slide.is-active');
   await expect(mathsSlide6).toHaveAttribute('data-slide-id', 'half-life-calc-remaining');
   await expect(mathsSlide6.locator('[data-stage-frame="1"]')).toBeVisible();
@@ -650,7 +655,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await page.keyboard.press('ArrowUp');
   await expect(mathsSlide6.locator('[data-stage-frame="2"]')).toBeVisible();
 
-  for (const idx of [5, 6, 7, 8, 9]) {
+  for (const idx of [6, 7, 8, 9, 10]) {
     await page.locator(`.slide-num-btn[data-slide-idx="${idx}"]`).click();
     await expect(page.locator('.slide.is-active .maths-step-tag')).toHaveCount(0);
     const mathsContent = page.locator('.slide.is-active .maths-lhs, .slide.is-active .maths-rhs, .slide.is-active .maths-formula-banner');
@@ -660,8 +665,8 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
     }
   }
 
-  // Maths calculation test (Slide 11 You Do practice lab)
-  await page.locator('.slide-num-btn[data-slide-idx="10"]').click();
+  // Maths calculation test (Slide 12 You Do practice lab)
+  await page.locator('.slide-num-btn[data-slide-idx="11"]').click();
   const hlPractice = page.locator('.slide.is-active[data-activity-id="l6-half-life-drill"]');
   await expect(hlPractice).toBeVisible();
   await expect(hlPractice.locator('[data-worked-note]').first()).toBeHidden();
@@ -679,14 +684,14 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await hlPractice.locator('[data-prob-reset]').click();
   await expect(hlPractice.locator('[data-prob-id="t1-parents"]')).toHaveValue('');
 
-  await page.locator('.slide-num-btn[data-slide-idx="15"]').click();
+  await page.locator('.slide-num-btn[data-slide-idx="16"]').click();
   await expect(page.locator('.slide.is-active')).toHaveAttribute('data-slide-id', 'half-life-misconceptions');
   await expect(page.locator('.slide.is-active .l6hl-card')).toHaveCount(3);
   await expect(page.locator('.slide.is-active')).toContainText('35.4%');
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-6-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–17');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–18');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
   await expect(page.locator('.lp-table')).toContainText('Carbon-14 dating');
 
@@ -704,7 +709,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(l6KeyParagraph).toBeHidden();
 
   await page.goto('about:blank');
-  await page.goto(unit + 'decay-radiation-health.html#slide-3');
+  await page.goto(unit + 'decay-radiation-health.html#slide-4');
   const uranium = page.locator('.slide.is-active .nucleus-model[data-protons="92"]');
   await page.keyboard.press('ArrowRight');
   await expect(uranium).toBeVisible();
@@ -712,7 +717,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(uranium.locator('[data-nucleon="n"]')).toHaveCount(146);
 
   await page.goto('about:blank');
-  await page.goto(unit + 'decay-radiation-health.html#slide-5');
+  await page.goto(unit + 'decay-radiation-health.html#slide-6');
   const emissions = page.locator('.slide.is-active .l4-emission-frame');
   for (let index = 0; index < 5; index += 1) {
     await page.keyboard.press(index % 2 ? 'ArrowRight' : 'ArrowDown');
@@ -726,7 +731,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
 
   await page.goto('about:blank');
   await page.goto(unit + 'lesson-4-plan.html');
-  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–15');
+  await expect(page.locator('.lp-subtitle')).toContainText('Slides 01–16');
   await expect(page.locator('.lp-table')).toContainText('Worksheet Part A');
   await expect(page.locator('.lp-table')).toContainText('Slide 15');
 
@@ -744,13 +749,13 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   await expect(l4KeyParagraph).toBeHidden();
 
   await page.goto('about:blank');
-  await page.goto(unit + 'decay-radiation-health.html#slide-13');
+  await page.goto(unit + 'decay-radiation-health.html#slide-14');
   await expect(page.locator('.slide.is-active h2')).toHaveText('Marie Curie and radiation exposure');
   const curieAnswer = page.locator('.slide.is-active .reveal-answer-box[data-reveal-step]');
   await expect(curieAnswer).toBeHidden();
   await page.keyboard.press('ArrowDown');
   await expect(curieAnswer).toBeVisible();
-  await page.locator('.slide-num-btn[data-slide-idx="13"]').click();
+  await page.locator('.slide-num-btn[data-slide-idx="14"]').click();
   const l4Slide14First = page.locator('.slide.is-active [data-reveal-step]').first();
   await expect(l4Slide14First).toHaveClass(/is-reveal-hidden/);
   await page.keyboard.press('ArrowRight');
@@ -760,7 +765,7 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
 });
 
 test('Lesson 3 recap song plays in the summary and keeps the exit answer hidden', { tag: '@core' }, async ({ page }) => {
-  await page.goto(unit + 'origins-of-elements.html#slide-12');
+  await page.goto(unit + 'origins-of-elements.html#slide-13');
 
   const launch = page.getByRole('button', { name: 'Recap Song' });
   const song = page.getByRole('dialog', { name: 'Where Elements Come From' });
@@ -772,7 +777,7 @@ test('Lesson 3 recap song plays in the summary and keeps the exit answer hidden'
 
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowDown');
-  await expect(page).toHaveURL(/#slide-12$/);
+  await expect(page).toHaveURL(/#slide-13$/);
   await expect(page.locator('.slide.is-active .key-ideas-list > [data-reveal-step].is-reveal-hidden')).toHaveCount(4);
 
   await song.getByRole('button', { name: 'Play', exact: true }).click();
@@ -801,14 +806,14 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto(unit + 'periodic-trends.html');
-  await expect(page.locator('.slide')).toHaveCount(10);
+  await expect(page.locator('.slide')).toHaveCount(11);
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);
   await expect(page.locator('#slideshow-workspace input, #slideshow-workspace select, #slideshow-workspace textarea')).toHaveCount(0);
   await expect(page.locator('.segmented-btn, .mini-quiz-opt, [data-sim-complete-toggle], [data-reset-progress]')).toHaveCount(0);
 
-  // Slide 05: Li vs. Na modelled comparison with scientific accuracy
+  // Slide 06: Li vs. Na modelled comparison with scientific accuracy
   await page.goto('about:blank');
-  await page.goto(unit + 'periodic-trends.html#slide-5');
+  await page.goto(unit + 'periodic-trends.html#slide-6');
   const slide5 = page.locator('.slide.is-active');
   await expect(slide5).toContainText('Modelled Comparison: Why Sodium Loses Its Outer Electron More Easily Than Lithium');
   await expect(slide5).toContainText('Shell 3 can hold up to 18 electrons');
@@ -818,9 +823,9 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
   await page.keyboard.press('ArrowDown');
   await expect(slide5Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
 
-  // Slide 06: Potassium vs. Lithium paper prompt + hidden model answer & highlight
+  // Slide 07: Potassium vs. Lithium paper prompt + hidden model answer & highlight
   await page.goto('about:blank');
-  await page.goto(unit + 'periodic-trends.html#slide-6');
+  await page.goto(unit + 'periodic-trends.html#slide-7');
   const slide6 = page.locator('.slide.is-active');
   await expect(slide6).toContainText('Potassium (K) vs. Lithium (Li)');
   const slide6Answer = slide6.locator('.reveal-answer-box[data-reveal-step]');
@@ -831,18 +836,18 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
   await expect(slide6.locator('.diagram-highlight').first()).toHaveCSS('opacity', '1');
   await expect(slide6Answer).toContainText('Shell 4');
 
-  // Slide 07: F vs. Cl free electron vs. shared bonding pair distinction
+  // Slide 08: F vs. Cl free electron vs. shared bonding pair distinction
   await page.goto('about:blank');
-  await page.goto(unit + 'periodic-trends.html#slide-7');
+  await page.goto(unit + 'periodic-trends.html#slide-8');
   const slide7 = page.locator('.slide.is-active');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(slide7).toContainText('Cl releases slightly more energy');
   await expect(slide7).toContainText('shared bonding electrons harder');
 
-  // Slide 08: Electronegativity taught via shared electron pair in HCl & Group 18 exception
+  // Slide 09: Electronegativity taught via shared electron pair in HCl & Group 18 exception
   await page.goto('about:blank');
-  await page.goto(unit + 'periodic-trends.html#slide-8');
+  await page.goto(unit + 'periodic-trends.html#slide-9');
   const slide8 = page.locator('.slide.is-active');
   await expect(slide8).toContainText('Shared Electron Pair in HCl');
   await page.keyboard.press('ArrowDown');
@@ -850,9 +855,9 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
   await expect(slide8).toContainText('shared electrons inside a chemical bond');
   await expect(slide8).toContainText('rarely form bonds');
 
-  // Slide 09 & Slide 10: Projected practice and Exit Ticket reveals
+  // Slide 10 & Slide 11: Projected practice and Exit Ticket reveals
   await page.goto('about:blank');
-  await page.goto(unit + 'periodic-trends.html#slide-9');
+  await page.goto(unit + 'periodic-trends.html#slide-10');
   const slide9Reveals = page.locator('.slide.is-active [data-reveal-step]');
   await expect(slide9Reveals).toHaveCount(2);
   await expect(slide9Reveals.first()).toHaveClass(/is-reveal-hidden/);
@@ -860,7 +865,7 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
   await expect(slide9Reveals.first()).not.toHaveClass(/is-reveal-hidden/);
 
   await page.goto('about:blank');
-  await page.goto(unit + 'periodic-trends.html#slide-10');
+  await page.goto(unit + 'periodic-trends.html#slide-11');
   const exitAnswer = page.locator('.slide.is-active .reveal-answer-box[data-reveal-step]');
   await expect(exitAnswer).toHaveClass(/is-reveal-hidden/);
   for (let i = 0; i < 5; i += 1) {

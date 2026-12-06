@@ -1095,6 +1095,21 @@ select {
   gap: 16px;
 }
 
+.modal-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pt-timer-trigger {
+  display: none;
+}
+
+body.is-slideshow-mode .pt-timer-trigger {
+  display: inline-flex;
+}
+
 .modal-header h2 {
   font-size: 1.25rem;
 }
@@ -2565,6 +2580,60 @@ body.is-slideshow-mode .slide.is-active {
   gap: 10px;
 }
 
+.slide-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.slide-section-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.slide-section-badge[data-sc-tone='sc-1'] {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.slide-section-badge[data-sc-tone='sc-2'] {
+  background-color: #f0fdfa;
+  border-color: #99f6e4;
+  color: #115e59;
+}
+
+.slide-section-badge[data-sc-tone='sc-3'] {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.slide-section-badge[data-sc-tone='sc-4'] {
+  background-color: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #5b21b6;
+}
+
+.slide-section-badge[data-sc-tone='review'] {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
 .slide-kicker {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -3094,6 +3163,14 @@ body.is-slideshow-mode .projector-bottombar {
   color: #6ee7b7;
 }
 
+.slide-nav-sep {
+  width: 1px;
+  height: 18px;
+  background-color: #334155;
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
 .proj-keys-hint {
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -3101,26 +3178,85 @@ body.is-slideshow-mode .projector-bottombar {
   white-space: nowrap;
 }
 
-/* Classroom Countdown Timer Popover (Anchored to Top Bar) */
+/* Floating Draggable Classroom Countdown Timer */
 .timer-popover {
-  position: absolute;
-  top: calc(100% + 8px);
+  position: fixed;
+  top: 56px;
   right: 16px;
-  width: min(320px, calc(100vw - 32px));
+  width: min(332px, calc(100vw - 24px));
   background-color: var(--bg-surface);
   color: var(--text-body);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-modal);
-  padding: 16px;
+  padding: 12px 14px 14px;
   display: none;
   flex-direction: column;
-  gap: 12px;
-  z-index: 60;
+  gap: 10px;
+  z-index: 120;
+  pointer-events: auto;
 }
 
 .timer-popover.is-open {
   display: flex;
+}
+
+.timer-popover.is-dragging {
+  box-shadow: 0 22px 46px rgba(15, 23, 42, 0.34);
+  border-color: var(--accent-accessible);
+}
+
+.timer-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.timer-drag-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.timer-popover.is-dragging .timer-drag-handle {
+  cursor: grabbing;
+  background-color: var(--accent-soft);
+  border-color: var(--accent-accessible);
+}
+
+.timer-drag-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.timer-drag-title .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+}
+
+.timer-handle-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timer-reset-pos-btn {
+  font-size: 0.72rem;
+  padding: 4px 7px;
+  min-height: 28px;
 }
 
 .timer-display-row {
@@ -3143,6 +3279,35 @@ body.is-slideshow-mode .projector-bottombar {
   color: var(--accent-accessible);
 }
 
+.timer-corner-pad {
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  gap: 4px;
+}
+
+.timer-corner-btn {
+  width: 26px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background-color: var(--bg-canvas);
+  color: var(--text-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.timer-corner-btn:hover {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-accessible);
+  color: var(--accent-accessible);
+}
+
 .timer-presets {
   display: flex;
   flex-wrap: wrap;
@@ -3156,7 +3321,73 @@ body.is-slideshow-mode .projector-bottombar {
   gap: 8px;
 }
 
-/* Slide Overview Modal Grid */
+/* Slide Overview Modal Grouped by Success Criteria */
+.overview-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.overview-section-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overview-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.overview-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  margin: 0;
+}
+
+.overview-section-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.overview-section-swatch[data-sc-tone='sc-1'] {
+  background-color: #2563eb;
+}
+
+.overview-section-swatch[data-sc-tone='sc-2'] {
+  background-color: #0d9488;
+}
+
+.overview-section-swatch[data-sc-tone='sc-3'] {
+  background-color: #d97706;
+}
+
+.overview-section-swatch[data-sc-tone='sc-4'] {
+  background-color: #7c3aed;
+}
+
+.overview-section-swatch[data-sc-tone='review'] {
+  background-color: #334155;
+}
+
+.overview-section-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -3178,6 +3409,26 @@ body.is-slideshow-mode .projector-bottombar {
     transform 120ms var(--ease-out),
     border-color 120ms var(--ease-out),
     background-color 120ms var(--ease-out);
+}
+
+.overview-card[data-sc-tone='sc-1'] {
+  border-top-color: #2563eb;
+}
+
+.overview-card[data-sc-tone='sc-2'] {
+  border-top-color: #0d9488;
+}
+
+.overview-card[data-sc-tone='sc-3'] {
+  border-top-color: #d97706;
+}
+
+.overview-card[data-sc-tone='sc-4'] {
+  border-top-color: #7c3aed;
+}
+
+.overview-card[data-sc-tone='review'] {
+  border-top-color: #334155;
 }
 
 .overview-card:hover {
@@ -7861,4 +8112,82 @@ body.is-slideshow-mode:not(.is-scroll-mode):not(.is-slide-edit-mode)
   min-width: 72px;
 }
 
+/* ==========================================================================
+   Dedicated Opening Do Now Slide (Slide 01)
+   ========================================================================== */
 
+.do-now-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 960px;
+  width: 100%;
+  margin: auto 0;
+}
+
+.do-now-instruction {
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.do-now-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.do-now-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 16px 20px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 5px solid #d97706;
+  border-radius: var(--radius-md);
+}
+
+.do-now-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.do-now-q-text {
+  margin: 0;
+  padding-top: 3px;
+  font-size: clamp(1.06rem, 1.35vw, 1.25rem);
+  font-weight: 600;
+  color: #451a03;
+  line-height: 1.48;
+}
+
+.do-now-answers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.do-now-answers li {
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
+  line-height: 1.5;
+  color: var(--text-heading);
+}

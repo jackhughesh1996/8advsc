@@ -47,10 +47,38 @@
 
     <main class="slideshow-workspace" id="slideshow-workspace">
       <div class="slideshow-stage" id="slideshow-stage">
-        <!-- Slide 01: Title & Success Criteria -->
-        <section class="slide is-active" data-slide-title="Title &amp; Success Criteria">
+        <!-- Slide 01: Dedicated Opening Do Now -->
+        <section class="slide is-active" data-slide-id="do-now" data-slide-title="Do Now">
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 01 · Authoring Template</span>
+            <span class="slide-kicker">Slide 01 · Do Now</span>
+          </div>
+          <div class="do-now-stage">
+            <h1 class="slide-title-lg">Do Now</h1>
+            <p class="do-now-instruction">Answer in your exercise book (2–4 minutes).</p>
+            <ol class="do-now-questions">
+              <li class="do-now-item">
+                <span class="do-now-num" aria-hidden="true">1</span>
+                <p class="do-now-q-text">Retrieve one key concept from the previous lesson that today’s new topic builds on.</p>
+              </li>
+              <li class="do-now-item">
+                <span class="do-now-num" aria-hidden="true">2</span>
+                <p class="do-now-q-text">Apply a foundational rule or definition students already know before introducing new vocabulary.</p>
+              </li>
+            </ol>
+            <div class="reveal-answer-box" data-reveal-step data-reveal-label="Reveal Do Now answers">
+              <span class="reveal-answer-heading">Do Now Answers</span>
+              <ul class="do-now-answers">
+                <li><strong>1. Prior recall:</strong> Concise answer model revealed only after student writing time.</li>
+                <li><strong>2. Application:</strong> Worked bridge to today’s lesson focus.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 02: Title & Success Criteria -->
+        <section class="slide" data-slide-id="title-success-criteria" data-slide-title="Title &amp; Success Criteria">
+          <div class="slide-header-meta">
+            <span class="slide-kicker">Slide 02 · Authoring Template</span>
           </div>
           <div class="slide-centered-body">
             <h1 class="slide-title-lg">Particle Motion, Temperature &amp; Phase Changes</h1>
@@ -58,15 +86,15 @@
               <div class="slide-panel">
                 <span class="slide-panel-label">Template Overview</span>
                 <p class="lead-text">
-                  Use this lesson template as a blueprint for future lessons. Integrate any Do Now compactly on Slide 01 alongside Success Criteria (never on a separate slide), isolate heavy simulations into <code>data-activity="sim-slot"</code> slides, and introduce mathematical formulas only where solved using <code>.staged-frame</code> gradual release, colour-coded aligned equation lines (without Step labels or variable-list bloat), side-by-side <code>.maths-parts-grid</code> boxes for multi-part questions, and <code>.frac</code> vinculums (never <code>/</code> or <code>÷</code>).
+                  Use this lesson template as a blueprint for future lessons. Start with a dedicated opening Do Now on Slide 01, preserve the familiar Title and LI/SC layout on Slide 02, tag Slides 03+ with <code>data-sc-ids</code>, isolate heavy simulations into <code>data-activity="sim-slot"</code> slides, and introduce mathematical formulas only where solved using <code>.staged-frame</code> gradual release, colour-coded aligned equation lines, side-by-side <code>.maths-parts-grid</code> boxes, and <code>.frac</code> vinculums (never <code>/</code> or <code>÷</code>).
                 </p>
                 <div class="slide-quick-facts">
                   <div class="slide-fact-box">
-                    <span class="slide-fact-value">Slide 03 · Active</span>
+                    <span class="slide-fact-value">Slide 04 · Active</span>
                     <span class="slide-fact-label">Mounted standalone iframe simulation</span>
                   </div>
                   <div class="slide-fact-box">
-                    <span class="slide-fact-value">Slide 04 · Pending</span>
+                    <span class="slide-fact-value">Slide 05 · Pending</span>
                     <span class="slide-fact-label">Zero-context prompt + live HTML tester</span>
                   </div>
                 </div>
@@ -93,10 +121,10 @@
           </div>
         </section>
 
-        <!-- Slide 02: Core Concept -->
-        <section class="slide" data-slide-title="Kinetic Particle Model" aria-labelledby="lt-concept-heading">
+        <!-- Slide 03: Core Concept -->
+        <section class="slide" data-slide-id="core-concept" data-slide-title="Kinetic Particle Model" aria-labelledby="lt-concept-heading" data-sc-ids="sc-1">
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 02 · Core Concept</span>
+            <span class="slide-kicker">Slide 03 · Core Concept</span>
           </div>
           <div class="slide-centered-body">
             <h2 class="slide-title-md" id="lt-concept-heading">Temperature Measures Average Particle Kinetic Energy</h2>
@@ -127,9 +155,10 @@
           </div>
         </section>
 
-        <!-- Slide 03: Active Mounted Simulation (Prompt Metadata Stripped) -->
+        <!-- Slide 04: Active Mounted Simulation (Prompt Metadata Stripped) -->
         <section
           class="slide activity-card"
+          data-slide-id="active-sim"
           data-slide-title="Active Simulation: Particle Chamber"
           data-activity="sim-slot"
           data-activity-id="lt-sim-active"
@@ -137,9 +166,10 @@
           data-sim-title="Particle Kinetic Energy Chamber"
           data-sim-height="500px"
           aria-labelledby="lt-sim-active-heading"
+          data-sc-ids="sc-2"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 03 · Interactive Simulation (Mounted Iframe)</span>
+            <span class="slide-kicker">Slide 04 · Interactive Simulation (Mounted Iframe)</span>
           </div>
           <div class="activity-header">
             <div>
@@ -151,9 +181,10 @@
           </div>
         </section>
 
-        <!-- Slide 04: Pending Simulation Slot (Zero-Context Prompt Placeholder) -->
+        <!-- Slide 05: Pending Simulation Slot (Zero-Context Prompt Placeholder) -->
         <section
           class="slide activity-card"
+          data-slide-id="pending-sim"
           data-slide-title="Pending Simulation: Heating Curve"
           data-activity="sim-slot"
           data-activity-id="lt-sim-pending"
@@ -165,9 +196,10 @@
           data-sim-constraints="Plot Temperature (°C, -20 to 120) on the y-axis against Heat Energy Added (kJ) on the x-axis with an animated live dot, synchronized mini particle-box inset showing state transitions, and explicit labels for kinetic energy vs. potential energy changes."
           data-sim-height="500px"
           aria-labelledby="lt-sim-pending-heading"
+          data-sc-ids="sc-3"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 04 · Pending Simulation Slot (Zero-Context Prompt)</span>
+            <span class="slide-kicker">Slide 05 · Pending Simulation Slot (Zero-Context Prompt)</span>
           </div>
           <div class="activity-header">
             <div>
@@ -183,17 +215,19 @@
           </template>
         </section>
 
-        <!-- Slide 05: Native Lightweight MCQ Check -->
+        <!-- Slide 06: Native Lightweight MCQ Check -->
         <section
           class="slide activity-card"
+          data-slide-id="quick-check"
           data-slide-title="Quick Check: Particle Energy"
           data-activity="mcq"
           data-activity-id="lt-q1"
           data-answer="c"
           aria-labelledby="lt-mcq-heading"
+          data-sc-ids="sc-1"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 05 · Concept Check</span>
+            <span class="slide-kicker">Slide 06 · Concept Check</span>
           </div>
           <div class="activity-header">
             <div>
@@ -239,16 +273,18 @@
           <div class="activity-feedback" aria-live="polite"></div>
         </section>
 
-        <!-- Slide 06: Key Ideas Summary & Reflection -->
+        <!-- Slide 07: Key Ideas Summary & Reflection -->
         <section
           class="slide activity-card key-ideas-card"
+          data-slide-id="summary-exit"
           data-slide-title="Key Ideas &amp; Exit Reflection"
           data-activity="reflection"
           data-activity-id="lt-reflect"
           aria-labelledby="lt-summary-heading"
+          data-sc-ids="sc-1,sc-2,sc-3"
         >
           <div class="slide-header-meta">
-            <span class="slide-kicker">Slide 06 · Summary &amp; Exit Ticket</span>
+            <span class="slide-kicker">Slide 07 · Summary &amp; Exit Ticket</span>
           </div>
           <h2 class="activity-title slide-title-md" id="lt-summary-heading">Key Ideas Summary &amp; Exit Ticket</h2>
 
