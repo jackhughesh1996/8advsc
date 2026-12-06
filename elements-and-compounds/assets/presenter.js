@@ -2,7 +2,7 @@ import { initMedia } from '../../assets/slide-media.js';
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from './modal.js';
 import { resolveUnitForDocument, getLessonCriteria, resolveSlideSection } from '../../assets/course.js';
 
-export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: explicitLesson, loadProgress, saveProgress, getLessonState, ensurePeriodicTableModal, slideAdvanceHandlers, slideRetreatHandlers }) {
+export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: explicitLesson, courseHref: explicitCourseHref, hubHref: explicitHubHref, hubLabel: explicitHubLabel, disableEditor = false, loadProgress, saveProgress, getLessonState, ensurePeriodicTableModal, slideAdvanceHandlers, slideRetreatHandlers }) {
   const workspace = document.querySelector('.slideshow-workspace');
   const stage = workspace?.querySelector('.slideshow-stage');
   const slides = Array.from(document.querySelectorAll('.slide'));
@@ -93,7 +93,9 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
   const isProjectionDeck = document.body?.dataset?.projectionDeck === 'true';
 
   const unitDepth = (unitMeta?.dir || 'elements-and-compounds').split('/').filter(Boolean).length;
-  const courseHref = `${'../'.repeat(unitDepth)}index.html`;
+  const courseHref = explicitCourseHref || `${'../'.repeat(unitDepth)}index.html`;
+  const hubHref = explicitHubHref || './index.html';
+  const hubLabel = explicitHubLabel || 'Unit Hub';
   const showPeriodicTableBtn = Boolean(unitMeta?.tools?.periodicTable && typeof ensurePeriodicTableModal === 'function');
 
   // Build Slim Dark Projector Top Bar (inside .slideshow-workspace so it persists in Fullscreen)
@@ -103,15 +105,15 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
   topBar.setAttribute('aria-label', 'Projector presenter toolbar');
   topBar.innerHTML = `
     <div class="projector-topbar-left">
-      <a class="proj-hub-link proj-course-link" href="${courseHref}" title="Back to Year 8 Advanced Science">
+      <a class="proj-hub-link proj-course-link" href="${escapeHtml(courseHref)}" title="Back to Year 8 Advanced Science">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />
         </svg>
         <span>Year 8 Science</span>
       </a>
       <span class="proj-slash" aria-hidden="true">/</span>
-      <a class="proj-hub-link" href="./index.html" title="Back to ${escapeHtml(unitMeta?.title || 'Unit Hub')}">
-        <span>Unit Hub</span>
+      <a class="proj-hub-link" href="${escapeHtml(hubHref)}" title="Back to ${escapeHtml(hubLabel === 'Unit Hub' ? (unitMeta?.title || 'Unit Hub') : hubLabel)}">
+        <span>${escapeHtml(hubLabel)}</span>
       </a>
       <span class="proj-slash" aria-hidden="true">/</span>
       <span class="proj-lesson-title">${escapeHtml(lessonTitleText)}</span>
@@ -1121,29 +1123,31 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
     }
   });
 
-  const media = initMedia(slides, unitMeta.id, document.body.dataset.contentId || lessonId);
-  import('./slide-editor.js').then(({ initSlideEditor }) => {
-    slideEditorController = initSlideEditor({
-      unitId: unitMeta?.id || 'elements-and-compounds',
-      cachePrefix: unitMeta?.overrideCachePrefix,
-      media,
-      lessonId,
-      contentId: document.body.dataset.contentId,
-      legacyContentId: unitMeta?.id === 'elements-and-compounds' ? document.body.dataset.legacyContentId : undefined,
-      workspace,
-      topBar,
-      bottomBar,
-      slides,
-      escapeHtml,
-      getCurrentSlideIndex: () => currentIndex,
-      setRevealEditOverride: (active) => {
-        revealEditOverride = Boolean(active);
-        slides.forEach((_, idx) => applyRevealsForSlide(idx));
-      },
-      getViewMode: () => viewMode,
-      switchToSlideshowView,
-    });
-  }).catch((error) => console.error('Could not load the slide editor', error));
+  if (!disableEditor && unitMeta?.tools?.slideEditor !== false) {
+    const media = initMedia(slides, unitMeta.id, document.body.dataset.contentId || lessonId);
+    import('./slide-editor.js').then(({ initSlideEditor }) => {
+      slideEditorController = initSlideEditor({
+        unitId: unitMeta?.id || 'elements-and-compounds',
+        cachePrefix: unitMeta?.overrideCachePrefix,
+        media,
+        lessonId,
+        contentId: document.body.dataset.contentId,
+        legacyContentId: unitMeta?.id === 'elements-and-compounds' ? document.body.dataset.legacyContentId : undefined,
+        workspace,
+        topBar,
+        bottomBar,
+        slides,
+        escapeHtml,
+        getCurrentSlideIndex: () => currentIndex,
+        setRevealEditOverride: (active) => {
+          revealEditOverride = Boolean(active);
+          slides.forEach((_, idx) => applyRevealsForSlide(idx));
+        },
+        getViewMode: () => viewMode,
+        switchToSlideshowView,
+      });
+    }).catch((error) => console.error('Could not load the slide editor', error));
+  }
 
   applyViewMode();
   goToSlide(currentIndex, false);

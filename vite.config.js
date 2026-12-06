@@ -15,11 +15,11 @@ const sdkModules = {
 };
 const installedVersion = JSON.parse(fs.readFileSync(new URL('./node_modules/firebase/package.json', import.meta.url))).version;
 if (installedVersion !== firebaseVersion) throw new Error('Firebase must be pinned to its installed version in package.json.');
-for (const name of ['firebase-store.js', 'published-overrides.js']) {
-  const source = fs.readFileSync(new URL(`./elements-and-compounds/assets/${name}`, import.meta.url), 'utf8');
+for (const relPath of ['elements-and-compounds/assets/firebase-store.js', 'elements-and-compounds/assets/published-overrides.js', 'assets/pilot-firebase.js']) {
+  const source = fs.readFileSync(new URL(`./${relPath}`, import.meta.url), 'utf8');
   for (const [, version, module] of source.matchAll(/gstatic\.com\/firebasejs\/([^/]+)\/firebase-([\w-]+)\.js/g)) {
     if (version !== firebaseVersion || !Object.hasOwn(sdkModules, module)) {
-      throw new Error(`Update Firebase CDN imports in ${name} to match ${firebaseVersion} and the Vite aliases.`);
+      throw new Error(`Update Firebase CDN imports in ${relPath} to match ${firebaseVersion} and the Vite aliases.`);
     }
   }
 }
@@ -88,6 +88,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        myClasses: path.resolve(__dirname, 'my-classes.html'),
+        classLesson: path.resolve(__dirname, 'class-lesson.html'),
         ...unitInputs,
       },
     },

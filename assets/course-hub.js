@@ -3,61 +3,49 @@ import { escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/mod
 
 function resolveUnitUrl(unit, relativeHref) {
   const cleanRel = String(relativeHref || '').replace(/^\.\//, '');
-  const baseHref = unit.href.endsWith('/') ? unit.href : `${unit.href}/`;
+  const baseHref = String(unit.href || './').endsWith('/') ? unit.href : `${unit.href}/`;
   return `${baseHref}${cleanRel}`;
 }
 
 function buildUnitCard(unit) {
   const publishedLessons = (unit.lessons || []).filter((lesson) => lesson.status === 'published');
-  const firstLesson = publishedLessons[0];
+  const safeId = String(unit.id || 'unit').replace(/[^a-z0-9_-]/gi, '-');
+  const headingId = `unit-title-${safeId}`;
   const card = document.createElement('article');
   card.className = 'course-unit-card';
   card.dataset.unitId = unit.id;
+  card.setAttribute('aria-labelledby', headingId);
 
-  const storylineHtml = Array.isArray(unit.storyline) && unit.storyline.length > 0
-    ? `<div class="storyline-strip" aria-label="${escapeHtml(unit.title)} storyline">
-        <span class="storyline-label">Storyline:</span>
-        ${unit.storyline
-          .map((item, idx) => `${idx > 0 ? '<span class="storyline-arrow" aria-hidden="true">→</span>' : ''}<span>${escapeHtml(item)}</span>`)
-          .join('')}
-      </div>`
-    : '';
-
+  const countLabel = publishedLessons.length === 1 ? '1 published lesson' : `${publishedLessons.length} published lessons`;
   const lessonLinksHtml = publishedLessons
     .map(
       (lesson) => `
-      <li class="course-lesson-item">
+      <li>
         <a class="course-lesson-link" href="${escapeHtml(resolveUnitUrl(unit, lesson.href))}">
-          <span class="course-lesson-num tabular-nums">Lesson ${String(lesson.number).padStart(2, '0')}</span>
-          <span class="course-lesson-name">${escapeHtml(lesson.title)}</span>
+          <span class="course-lesson-num" aria-hidden="true">${String(lesson.number).padStart(2, '0')}</span>
+          <span class="course-lesson-name">${formatChemHtml(lesson.title)}</span>
+          <span class="course-lesson-arrow" aria-hidden="true">→</span>
         </a>
       </li>`
     )
     .join('');
 
   card.innerHTML = `
-    <div class="course-unit-card-head">
+    <div class="course-unit-header">
       <div>
-        ${unit.eyebrow ? `<p class="eyebrow-text">${escapeHtml(unit.eyebrow)}</p>` : ''}
-        <h3 class="course-unit-title">${escapeHtml(unit.title)}</h3>
+        ${unit.eyebrow ? `<p class="course-eyebrow">${escapeHtml(unit.eyebrow)}</p>` : ''}
+        <h3 id="${escapeHtml(headingId)}" class="course-unit-title">${escapeHtml(unit.title)}</h3>
+        <p class="course-description">${formatChemHtml(unit.summary)}</p>
       </div>
-      <div class="course-unit-meta">
-        <span class="tabular-nums">${publishedLessons.length} published lessons</span>
-      </div>
+      <a class="course-primary" href="${escapeHtml(unit.href)}">Open unit hub <span aria-hidden="true">→</span></a>
     </div>
-
-    <p class="lead-text course-unit-summary">${formatChemHtml(unit.summary)}</p>
-
-    ${storylineHtml}
-
-    <div class="course-unit-lessons">
-      <span class="criteria-heading">Published Lessons</span>
-      <ul class="course-lesson-list">${lessonLinksHtml}</ul>
-    </div>
-
-    <div class="course-unit-actions">
-      <a class="btn btn-primary" href="${escapeHtml(unit.href)}">Open Unit Hub</a>
-      ${firstLesson ? `<a class="btn btn-secondary" href="${escapeHtml(resolveUnitUrl(unit, firstLesson.href))}">Start Lesson ${firstLesson.number}</a>` : ''}
+    <div class="course-unit-index">
+      <div class="course-index-header"><strong>Open a slideshow</strong><span class="tabular-nums">${countLabel}</span></div>
+      ${
+        publishedLessons.length > 0
+          ? `<ol class="course-lesson-list" aria-label="${escapeHtml(unit.title)} slideshows">${lessonLinksHtml}</ol>`
+          : '<p class="course-empty-lessons">No published slideshows yet.</p>'
+      }
     </div>
   `;
 
@@ -68,7 +56,8 @@ export function renderCourseHub(container, units = LIVE_UNITS) {
   if (!container) return;
   container.innerHTML = '';
 
-  const groups = groupUnitsByTerm(units);
+  const visibleUnits = (Array.isArray(units) ? units : LIVE_UNITS).filter((unit) => unit && unit.status !== 'fixture');
+  const groups = groupUnitsByTerm(visibleUnits);
   groups.forEach((group) => {
     const section = document.createElement('div');
     section.className = 'course-term-group';

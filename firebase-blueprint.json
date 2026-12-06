@@ -2,23 +2,23 @@
   "entities": {
     "LessonOverride": {
       "title": "LessonOverride",
-      "description": "Teacher-published text and inline formatting overrides for a specific lesson slideshow.",
+      "description": "Teacher-published text and inline formatting overrides for a specific public lesson slideshow.",
       "type": "object",
       "properties": {
         "lessonId": {
           "type": "string",
-          "description": "Lesson identifier matching body[data-lesson-id] (e.g. lesson-1).",
+          "description": "Lesson or unit-prefixed lesson identifier.",
           "minLength": 1,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9-]+$"
+          "maxLength": 130,
+          "pattern": "^[a-z0-9-]+(_[a-z0-9-]+)?$"
         },
         "blocks": {
           "type": "object",
-          "description": "Map of deterministic block keys (e.g. s0-b0) to sanitized HTML fragments."
+          "description": "Map of deterministic block keys to sanitized HTML fragments."
         },
         "updatedBy": {
           "type": "string",
-          "description": "Verified email address of the teacher who published the override.",
+          "description": "Verified email address of the admin or owner who published the override.",
           "minLength": 3,
           "maxLength": 254
         },
@@ -32,7 +32,7 @@
     },
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Optional additional authorized teacher UID records.",
+      "description": "Console-managed administrator UID allowlist.",
       "type": "object",
       "properties": {
         "email": {
@@ -41,20 +41,553 @@
         }
       },
       "required": ["email"]
+    },
+    "ClockSync": {
+      "title": "ClockSync",
+      "description": "Per-user server timestamp anchor used to align scheduled assignment queries with Firestore request.time.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "syncedAt"]
+    },
+    "TeacherUser": {
+      "title": "TeacherUser",
+      "description": "Provisioned classroom teacher role record bound to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "emailLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "claimedInviteId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "emailLower", "displayName", "grantedByUid", "createdAt", "updatedAt"]
+    },
+    "TeacherInvite": {
+      "title": "TeacherInvite",
+      "description": "Admin-issued teacher provisioning invitation tied to a verified email address.",
+      "type": "object",
+      "properties": {
+        "inviteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "emailLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "claimed", "revoked"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "claimedByUid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["inviteId", "emailLower", "displayName", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "PilotClass": {
+      "title": "PilotClass",
+      "description": "Teacher-owned pilot classroom.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "teacherEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "description", "teacherUid", "teacherEmail", "teacherName", "archived", "createdAt", "updatedAt"]
+    },
+    "ClassInvite": {
+      "title": "ClassInvite",
+      "description": "Email-targeted class invitation claimed atomically by a verified matching student account.",
+      "type": "object",
+      "properties": {
+        "inviteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "emailLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "initialDisplayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "claimed", "revoked"]
+        },
+        "claimedByUid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["inviteId", "classId", "className", "teacherUid", "teacherName", "emailLower", "initialDisplayName", "status", "createdAt", "updatedAt"]
+    },
+    "ClassMembership": {
+      "title": "ClassMembership",
+      "description": "Deterministic student membership bound to classId and student Firebase UID.",
+      "type": "object",
+      "properties": {
+        "membershipId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "studentEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "removed"]
+        },
+        "sourceInviteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["membershipId", "classId", "className", "teacherUid", "studentUid", "studentEmail", "displayName", "status", "sourceInviteId", "claimedAt", "updatedAt"]
+    },
+    "ClassAssignment": {
+      "title": "ClassAssignment",
+      "description": "Class-scoped assignment linking a public or private resource with independent label and release time.",
+      "type": "object",
+      "properties": {
+        "assignmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "teacherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": ["lesson"]
+        },
+        "resourceVisibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "resourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "canonicalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "classTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "publicHref": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "withdrawn"]
+        },
+        "releaseAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["assignmentId", "classId", "className", "teacherUid", "resourceType", "resourceVisibility", "unitId", "resourceId", "canonicalTitle", "classTitle", "status", "createdAt", "updatedAt"]
+    },
+    "AssignmentLessonPayload": {
+      "title": "AssignmentLessonPayload",
+      "description": "Protected structured slide payload gated by parent assignment availability and active class membership.",
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "lessonNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "canonicalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "learningIntention": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "successCriteria": {
+          "type": "array"
+        },
+        "tools": {
+          "type": "object"
+        },
+        "slides": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["resourceId", "unitId", "lessonNumber", "canonicalTitle", "summary", "successCriteria", "tools", "slides", "updatedByUid", "updatedAt"]
+    },
+    "PrivateLessonCatalogEntry": {
+      "title": "PrivateLessonCatalogEntry",
+      "description": "Teacher/Admin-only catalogue metadata describing private class lessons.",
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "lessonNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "canonicalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "slideCount": {
+          "type": "number"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["resourceId", "unitId", "lessonNumber", "canonicalTitle", "summary", "slideCount", "visibility", "updatedAt"]
+    },
+    "PrivateLessonMaster": {
+      "title": "PrivateLessonMaster",
+      "description": "Teacher/Admin-only structured master deck used when assigning a private lesson to a class.",
+      "type": "object",
+      "properties": {
+        "resourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "lessonNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "canonicalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "learningIntention": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "successCriteria": {
+          "type": "array"
+        },
+        "tools": {
+          "type": "object"
+        },
+        "slides": {
+          "type": "array"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["resourceId", "unitId", "lessonNumber", "canonicalTitle", "summary", "successCriteria", "tools", "slides", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
     "/lessonOverrides/{lessonId}": {
-      "schema": {
-        "$ref": "#/entities/LessonOverride"
-      },
-      "description": "Publicly readable, teacher-only writable slide text overrides per lesson."
+      "schema": { "$ref": "#/entities/LessonOverride" },
+      "description": "Publicly readable, admin/owner-only writable slide text overrides per public lesson."
     },
     "/admins/{adminId}": {
-      "schema": {
-        "$ref": "#/entities/AdminUser"
-      },
-      "description": "Authorized teacher UID allowlist (console-managed)."
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin UID allowlist (console-managed)."
+    },
+    "/clockSync/{uid}": {
+      "schema": { "$ref": "#/entities/ClockSync" },
+      "description": "Self-owned server timestamp anchor for assignment schedule queries."
+    },
+    "/teachers/{teacherUid}": {
+      "schema": { "$ref": "#/entities/TeacherUser" },
+      "description": "Provisioned classroom teacher role allowlist."
+    },
+    "/teacherInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/TeacherInvite" },
+      "description": "Admin-issued teacher invitations claimable by verified matching email."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/PilotClass" },
+      "description": "Teacher-owned classroom records."
+    },
+    "/classInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/ClassInvite" },
+      "description": "Student email invitations scoped to a class."
+    },
+    "/classMemberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/ClassMembership" },
+      "description": "Deterministic UID-bound student class memberships."
+    },
+    "/classes/{classId}/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/ClassAssignment" },
+      "description": "Class-specific assignments with custom label, release time, and withdrawal state."
+    },
+    "/classes/{classId}/assignments/{assignmentId}/payload/{payloadId}": {
+      "schema": { "$ref": "#/entities/AssignmentLessonPayload" },
+      "description": "Protected private lesson payload gated by active class membership and request.time."
+    },
+    "/privateLessonCatalog/{resourceId}": {
+      "schema": { "$ref": "#/entities/PrivateLessonCatalogEntry" },
+      "description": "Teacher/Admin-only catalogue index of private class lessons."
+    },
+    "/privateLessons/{resourceId}": {
+      "schema": { "$ref": "#/entities/PrivateLessonMaster" },
+      "description": "Teacher/Admin-only master private lesson definitions."
     }
   }
 }

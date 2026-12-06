@@ -1,0 +1,1134 @@
+import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
+import { formatMelbourneDateTime, parseMelbourneInputValue, toMelbourneInputValue, toDateValue } from './pilot-time.js';
+import {
+  initPilotConnection,
+  onPilotAuthChanged,
+  signInWithGoogle,
+  signInWithEmail,
+  registerWithEmail,
+  resendVerification,
+  refreshAuthUser,
+  signOutPilot,
+  resolveUserContext,
+  listTeachersAndInvites,
+  inviteTeacherByEmail,
+  grantTeacherDirect,
+  revokeTeacherAccess,
+  claimTeacherInvite,
+  publishPrivateMasterLesson,
+  listTeacherClasses,
+  createPilotClass,
+  listClassRosterAndInvites,
+  inviteStudentToClass,
+  updateStudentClassDisplayName,
+  removeStudentFromClass,
+  revokeClassInvite,
+  listTeacherResourceCatalog,
+  listClassAssignments,
+  assignResourceToClass,
+  updateAssignmentSettings,
+  withdrawAssignment,
+  claimStudentInvite,
+  loadStudentWork,
+} from './pilot-service.js';
+
+const rootEl = document.getElementById('pilot-app');
+
+const ui = {
+  ctx: null,
+  status: null, // { text, tone: 'ok' | 'error' | 'info' }
+  authMode: 'signin', // 'signin' | 'register'
+  activeTab: null, // 'student' | 'teacher' | 'admin'
+  // Admin data
+  adminTeachers: [],
+  adminInvites: [],
+  // Teacher data
+  teacherClasses: [],
+  selectedClassId: null,
+  rosterMemberships: [],
+  rosterInvites: [],
+  catalog: { publicLessons: [], privateLessons: [] },
+  classAssignments: [],
+  editingMemberId: null,
+  editingAssignmentId: null,
+  selectedResourceKey: '',
+  assignTitleDraft: '',
+  assignScheduleMode: 'immediate',
+  assignReleaseInput: '',
+  // Student data
+  studentClasses: [],
+  studentAssignments: [],
+};
+
+function setStatus(text, tone = 'info') {
+  ui.status = text ? { text, tone } : null;
+}
+
+function getAllCatalogResources() {
+  return [...ui.catalog.publicLessons, ...ui.catalog.privateLessons];
+}
+
+function makeCatalogKey(res) {
+  return `${res.visibility}:${res.unitId}:${res.resourceId}`;
+}
+
+function findCatalogResource(key) {
+  return getAllCatalogResources().find((r) => makeCatalogKey(r) === key) || null;
+}
+
+async function refreshWorkspaceData() {
+  const ctx = ui.ctx;
+  if (!ctx || !ctx.verified) return;
+
+  if (!ui.activeTab) {
+    ui.activeTab = ctx.isTeacher ? 'teacher' : 'student';
+  }
+
+  const tasks = [];
+
+  // Student view data (always available for verified users)
+  tasks.push(
+    loadStudentWork(ctx.user.uid)
+      .then((res) => {
+        ui.studentClasses = res.classes || [];
+        ui.studentAssignments = res.assignments || [];
+      })
+      .catch((err) => {
+        console.warn('Could not load student assignments', err);
+      })
+  );
+
+  if (ctx.isTeacher) {
+    tasks.push(
+      Promise.all([
+        listTeacherClasses(ctx.user.uid, ctx.isAdmin),
+        listTeacherResourceCatalog(),
+      ]).then(async ([classes, catalog]) => {
+        ui.teacherClasses = classes;
+        ui.catalog = catalog;
+
+        const allRes = getAllCatalogResources();
+        if (!ui.selectedResourceKey && allRes.length > 0) {
+          ui.selectedResourceKey = makeCatalogKey(allRes[0]);
+          ui.assignTitleDraft = allRes[0].canonicalTitle;
+        }
+
+        if (!ui.selectedClassId || !classes.some((c) => c.id === ui.selectedClassId)) {
+          ui.selectedClassId = classes[0]?.id || null;
+        }
+
+        if (ui.selectedClassId) {
+          const activeClass = classes.find((c) => c.id === ui.selectedClassId);
+          const [roster, assignments] = await Promise.all([
+            listClassRosterAndInvites(ui.selectedClassId, activeClass.teacherUid, ctx.isAdmin),
+            listClassAssignments(ui.selectedClassId),
+          ]);
+          ui.rosterMemberships = roster.memberships;
+          ui.rosterInvites = roster.invites;
+          ui.classAssignments = assignments;
+        } else {
+          ui.rosterMemberships = [];
+          ui.rosterInvites = [];
+          ui.classAssignments = [];
+        }
+      })
+    );
+  }
+
+  if (ctx.isAdmin) {
+    tasks.push(
+      listTeachersAndInvites()
+        .then(({ teachers, invites }) => {
+          ui.adminTeachers = teachers;
+          ui.adminInvites = invites;
+        })
+        .catch((err) => {
+          console.warn('Could not load admin teacher directory', err);
+        })
+    );
+  }
+
+  await Promise.all(tasks);
+}
+
+function renderStatusBanner() {
+  if (!ui.status) return '';
+  return `<p class="pilot-status-msg" role="status" aria-live="polite" data-tone="${escapeHtml(ui.status.tone)}">${escapeHtml(ui.status.text)}</p>`;
+}
+
+function renderSignedOutView() {
+  const isReg = ui.authMode === 'register';
+  rootEl.innerHTML = `
+    <section class="pilot-card pilot-card-accent">
+      <p class="course-eyebrow">Private Class Pilot</p>
+      <h1>My classes</h1>
+      <p class="pilot-muted">Sign in to view your classes, claim invitations, or manage assignments. Public Year 8 units remain open without signing in.</p>
+      ${renderStatusBanner()}
+      <div class="pilot-auth-grid">
+        <div class="pilot-subpanel">
+          <h2>School Google Account</h2>
+          <p class="pilot-muted" style="margin-block: 6px 14px;">Use Google sign-in for school or admin accounts.</p>
+          <button type="button" class="pilot-btn pilot-btn-primary" id="pilot-google-signin">Sign in with Google</button>
+        </div>
+
+        <div class="pilot-subpanel">
+          <h2>${isReg ? 'Create Email Account' : 'Email &amp; Password'}</h2>
+          <form class="pilot-form" id="pilot-email-form" style="margin-top: 8px;">
+            ${
+              isReg
+                ? `<div class="pilot-field">
+                <label for="pilot-auth-name">Full name</label>
+                <input id="pilot-auth-name" name="displayName" type="text" required maxlength="120" autocomplete="name" />
+              </div>`
+                : ''
+            }
+            <div class="pilot-field">
+              <label for="pilot-auth-email">Email address</label>
+              <input id="pilot-auth-email" name="email" type="email" required maxlength="254" autocomplete="email" />
+            </div>
+            <div class="pilot-field">
+              <label for="pilot-auth-password">Password</label>
+              <input id="pilot-auth-password" name="password" type="password" required minlength="6" autocomplete="${isReg ? 'new-password' : 'current-password'}" />
+            </div>
+            <div class="pilot-btn-row">
+              <button type="submit" class="pilot-btn pilot-btn-primary" id="pilot-email-submit">${isReg ? 'Create account' : 'Sign in'}</button>
+              <button type="button" class="pilot-btn" id="pilot-auth-mode-toggle">${isReg ? 'Back to sign in' : 'Create account'}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  `;
+
+  rootEl.querySelector('#pilot-google-signin')?.addEventListener('click', async () => {
+    setStatus('Opening Google sign-in…');
+    render();
+    try {
+      await signInWithGoogle();
+      setStatus('');
+    } catch (err) {
+      setStatus(err?.message || 'Google sign-in did not complete.', 'error');
+      render();
+    }
+  });
+
+  rootEl.querySelector('#pilot-auth-mode-toggle')?.addEventListener('click', () => {
+    ui.authMode = isReg ? 'signin' : 'register';
+    setStatus('');
+    render();
+  });
+
+  rootEl.querySelector('#pilot-email-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = form.email.value.trim();
+    const password = form.password.value;
+    const displayName = form.displayName?.value?.trim() || '';
+    try {
+      if (isReg) {
+        await registerWithEmail({ email, password, displayName });
+        setStatus('Account created. Check your inbox and verify your email, then click Refresh below.', 'ok');
+      } else {
+        await signInWithEmail(email, password);
+        setStatus('');
+      }
+    } catch (err) {
+      setStatus(err?.message || 'Sign-in failed.', 'error');
+      render();
+    }
+  });
+}
+
+function renderUnverifiedView(user) {
+  rootEl.innerHTML = `
+    <section class="pilot-card pilot-card-accent">
+      <p class="course-eyebrow">Email Verification Required</p>
+      <h1>Verify ${escapeHtml(user.email || 'your account')}</h1>
+      <p class="pilot-muted">Class memberships, invitations, and protected lessons require a verified email address so forwarded invitations cannot enrol the wrong account.</p>
+      ${renderStatusBanner()}
+      <div class="pilot-btn-row" style="margin-top: 14px;">
+        <button type="button" class="pilot-btn pilot-btn-primary" id="pilot-refresh-verify">I have verified — Refresh</button>
+        <button type="button" class="pilot-btn" id="pilot-resend-verify">Resend verification email</button>
+        <button type="button" class="pilot-btn" id="pilot-signout">Sign out</button>
+      </div>
+    </section>
+  `;
+
+  rootEl.querySelector('#pilot-refresh-verify')?.addEventListener('click', async () => {
+    const refreshed = await refreshAuthUser();
+    ui.ctx = await resolveUserContext(refreshed);
+    if (ui.ctx.verified) {
+      setStatus('Email verified.', 'ok');
+      await refreshWorkspaceData();
+    } else {
+      setStatus('Email is still marked unverified. Please click the verification link in your email.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelector('#pilot-resend-verify')?.addEventListener('click', async () => {
+    try {
+      await resendVerification();
+      setStatus('Verification email sent.', 'ok');
+    } catch (err) {
+      setStatus(err?.message || 'Could not resend verification email.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => signOutPilot());
+}
+
+function renderPendingInvitesSection(ctx) {
+  const teacherInvites = ctx.pendingTeacherInvites || [];
+  const classInvites = ctx.pendingClassInvites || [];
+  if (teacherInvites.length === 0 && classInvites.length === 0) return '';
+
+  return `
+    <section class="pilot-card" aria-labelledby="pending-invites-heading">
+      <h2 id="pending-invites-heading">Pending invitations for ${escapeHtml(ctx.emailLower)}</h2>
+      <ul class="pilot-list" style="margin-top: 12px;">
+        ${teacherInvites
+          .map(
+            (inv) => `
+          <li class="pilot-row">
+            <div class="pilot-row-main">
+              <span class="pilot-row-title">Teacher Access Invitation (${escapeHtml(inv.displayName)})</span>
+              <span class="pilot-muted">Granted to verified email ${escapeHtml(inv.emailLower)}</span>
+            </div>
+            <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-claim-teacher="${escapeHtml(inv.inviteId)}">Claim teacher access</button>
+          </li>`
+          )
+          .join('')}
+        ${classInvites
+          .map(
+            (inv) => `
+          <li class="pilot-row">
+            <div class="pilot-row-main">
+              <span class="pilot-row-title">${escapeHtml(inv.className)}</span>
+              <span class="pilot-muted">Invited by ${escapeHtml(inv.teacherName)} · Display name: ${escapeHtml(inv.initialDisplayName)}</span>
+            </div>
+            <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-claim-class="${escapeHtml(inv.inviteId)}">Accept invite</button>
+          </li>`
+          )
+          .join('')}
+      </ul>
+    </section>
+  `;
+}
+
+function renderStudentWorkspace() {
+  const classesHtml =
+    ui.studentClasses.length > 0
+      ? `<ul class="pilot-list" style="margin-top: 10px;">
+          ${ui.studentClasses
+            .map(
+              (c) => `
+            <li class="pilot-row">
+              <div class="pilot-row-main">
+                <span class="pilot-row-title">${escapeHtml(c.name)}</span>
+                <span class="pilot-muted">Teacher: ${escapeHtml(c.teacherName || 'Assigned teacher')} · Your class name: <strong>${escapeHtml(c.displayName)}</strong></span>
+              </div>
+              <span class="pilot-badge pilot-badge-public">Active enrolment</span>
+            </li>`
+            )
+            .join('')}
+        </ul>`
+      : '<p class="pilot-muted" style="margin-top: 8px;">You are not currently enrolled in any active classes.</p>';
+
+  const assignmentsHtml =
+    ui.studentAssignments.length > 0
+      ? `<ul class="pilot-list" style="margin-top: 10px;">
+          ${ui.studentAssignments
+            .map((a) => {
+              const isPrivate = a.resourceVisibility === 'private';
+              const href = isPrivate
+                ? `./class-lesson.html?classId=${encodeURIComponent(a.classId)}&assignmentId=${encodeURIComponent(a.assignmentId)}`
+                : a.publicHref || './index.html';
+              const scheduleNote = a.releaseAt
+                ? `Released ${escapeHtml(formatMelbourneDateTime(a.releaseAt))}`
+                : 'Available now';
+              const renamedNote =
+                a.classTitle !== a.canonicalTitle ? ` · Course lesson: ${escapeHtml(a.canonicalTitle)}` : '';
+              return `
+                <li class="pilot-row" data-student-assignment="${escapeHtml(a.assignmentId)}">
+                  <div class="pilot-row-main">
+                    <div class="pilot-role-row">
+                      <span class="pilot-badge">${escapeHtml(a.className)}</span>
+                      <span class="pilot-badge ${isPrivate ? 'pilot-badge-private' : 'pilot-badge-public'}">
+                        ${isPrivate ? 'Private class lesson' : 'Public course lesson'}
+                      </span>
+                    </div>
+                    <span class="pilot-row-title">${escapeHtml(a.classTitle)}</span>
+                    <span class="pilot-muted">${scheduleNote}${renamedNote}</span>
+                  </div>
+                  <a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(href)}">Open lesson →</a>
+                </li>
+              `;
+            })
+            .join('')}
+        </ul>`
+      : '<p class="pilot-muted" style="margin-top: 8px;">No assignments are currently available. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
+
+  return `
+    <section class="pilot-card" aria-labelledby="student-work-heading">
+      <h2 id="student-work-heading">Available class work</h2>
+      ${assignmentsHtml}
+    </section>
+    <section class="pilot-card" aria-labelledby="student-classes-heading">
+      <h2 id="student-classes-heading">My enrolled classes</h2>
+      ${classesHtml}
+    </section>
+  `;
+}
+
+function renderTeacherWorkspace() {
+  const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+  const publicOpts = ui.catalog.publicLessons
+    .map(
+      (r) =>
+        `<option value="${escapeHtml(makeCatalogKey(r))}" ${ui.selectedResourceKey === makeCatalogKey(r) ? 'selected' : ''}>[Public] Lesson ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`
+    )
+    .join('');
+  const privateOpts = ui.catalog.privateLessons
+    .map(
+      (r) =>
+        `<option value="${escapeHtml(makeCatalogKey(r))}" ${ui.selectedResourceKey === makeCatalogKey(r) ? 'selected' : ''}>[Private] Lesson ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`
+    )
+    .join('');
+
+  return `
+    <section class="pilot-card" aria-labelledby="teacher-classes-heading">
+      <div class="pilot-header-row">
+        <h2 id="teacher-classes-heading">My teaching classes</h2>
+      </div>
+      <div class="pilot-two-col" style="margin-top: 14px;">
+        <div>
+          <h3>Select class</h3>
+          ${
+            ui.teacherClasses.length > 0
+              ? `<div class="pilot-class-grid">
+                  ${ui.teacherClasses
+                    .map(
+                      (c) => `
+                    <button type="button" class="pilot-class-btn ${c.id === ui.selectedClassId ? 'is-selected' : ''}" data-select-class="${escapeHtml(c.id)}">
+                      <strong>${escapeHtml(c.name)}</strong>
+                      <span class="pilot-muted">${escapeHtml(c.description || c.teacherName)}</span>
+                    </button>`
+                    )
+                    .join('')}
+                </div>`
+              : '<p class="pilot-muted" style="margin-top: 8px;">Create your first class on the right.</p>'
+          }
+        </div>
+        <div class="pilot-subpanel">
+          <h3>Create a new class</h3>
+          <form class="pilot-form" id="create-class-form" style="margin-top: 10px;">
+            <div class="pilot-field">
+              <label for="new-class-name">Class name</label>
+              <input id="new-class-name" name="name" type="text" required maxlength="100" placeholder="e.g. 8A Advanced Science" />
+            </div>
+            <div class="pilot-field">
+              <label for="new-class-desc">Description (optional)</label>
+              <input id="new-class-desc" name="description" type="text" maxlength="300" placeholder="Term 2 pilot cohort" />
+            </div>
+            <button type="submit" class="pilot-btn pilot-btn-primary">Create class</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    ${
+      activeClass
+        ? `
+      <section class="pilot-card" aria-labelledby="active-class-heading">
+        <div class="pilot-header-row">
+          <div>
+            <p class="course-eyebrow">Class Workspace</p>
+            <h2 id="active-class-heading">${escapeHtml(activeClass.name)}</h2>
+          </div>
+          <span class="pilot-muted">Owner: ${escapeHtml(activeClass.teacherEmail)}</span>
+        </div>
+
+        <div class="pilot-two-col" style="margin-top: 18px;">
+          <div class="pilot-subpanel">
+            <h3>Roster &amp; Student Invitations</h3>
+            <form class="pilot-form" id="invite-student-form" style="margin-block: 10px 16px;">
+              <div class="pilot-field">
+                <label for="invite-student-email">Student verified email</label>
+                <input id="invite-student-email" name="email" type="email" required maxlength="254" placeholder="student@school.edu.au" />
+              </div>
+              <div class="pilot-field">
+                <label for="invite-student-alias">Class display name</label>
+                <input id="invite-student-alias" name="displayName" type="text" required maxlength="120" placeholder="Preferred name shown in this class" />
+              </div>
+              <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Invite student</button>
+            </form>
+
+            <h4>Enrolled students</h4>
+            <ul class="pilot-list" style="margin-block: 8px 14px;">
+              ${
+                ui.rosterMemberships.filter((m) => m.status === 'active').length > 0
+                  ? ui.rosterMemberships
+                      .filter((m) => m.status === 'active')
+                      .map((m) => {
+                        const isEditing = ui.editingMemberId === m.membershipId;
+                        return `
+                          <li class="pilot-row">
+                            <div class="pilot-row-main">
+                              <span class="pilot-row-title">${escapeHtml(m.displayName)}</span>
+                              <span class="pilot-muted">Account email (unchanged): ${escapeHtml(m.studentEmail)}</span>
+                            </div>
+                            ${
+                              isEditing
+                                ? `<form class="pilot-btn-row" data-save-alias-form="${escapeHtml(m.membershipId)}">
+                                    <input type="text" name="displayName" value="${escapeHtml(m.displayName)}" required maxlength="120" aria-label="Edit student class display name" style="min-height: 34px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;" />
+                                    <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Save</button>
+                                    <button type="button" class="pilot-btn pilot-btn-sm" data-cancel-alias>Cancel</button>
+                                  </form>`
+                                : `<div class="pilot-btn-row">
+                                    <button type="button" class="pilot-btn pilot-btn-sm" data-edit-alias="${escapeHtml(m.membershipId)}">Edit class name</button>
+                                    <button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" data-remove-member="${escapeHtml(m.membershipId)}">Remove</button>
+                                  </div>`
+                            }
+                          </li>`;
+                      })
+                      .join('')
+                  : '<li class="pilot-muted">No active students yet.</li>'
+              }
+            </ul>
+
+            <h4>Invitations</h4>
+            <ul class="pilot-list" style="margin-top: 8px;">
+              ${
+                ui.rosterInvites.length > 0
+                  ? ui.rosterInvites
+                      .map(
+                        (inv) => `
+                    <li class="pilot-row">
+                      <div class="pilot-row-main">
+                        <span class="pilot-row-title">${escapeHtml(inv.initialDisplayName)} (${escapeHtml(inv.emailLower)})</span>
+                        <span class="pilot-muted">Status: ${escapeHtml(inv.status)}</span>
+                      </div>
+                      ${
+                        inv.status === 'pending'
+                          ? `<button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" data-revoke-class-invite="${escapeHtml(inv.inviteId)}">Revoke</button>`
+                          : ''
+                      }
+                    </li>`
+                      )
+                      .join('')
+                  : '<li class="pilot-muted">No invitations sent yet.</li>'
+              }
+            </ul>
+          </div>
+
+          <div class="pilot-subpanel">
+            <h3>Assign Resource from Course Catalogue</h3>
+            <form class="pilot-form" id="assign-resource-form" style="margin-block: 10px 18px;">
+              <div class="pilot-field">
+                <label for="catalog-resource-select">Resource (Public vs Private)</label>
+                <select id="catalog-resource-select" name="resourceKey" required>
+                  <optgroup label="Public Course Lessons (public URL stays open if withdrawn)">
+                    ${publicOpts}
+                  </optgroup>
+                  ${
+                    privateOpts
+                      ? `<optgroup label="Private Class Lessons (protected class delivery only)">
+                          ${privateOpts}
+                        </optgroup>`
+                      : ''
+                  }
+                </select>
+              </div>
+              <div class="pilot-field">
+                <label for="assign-class-title">Class-facing title (preserves canonical title)</label>
+                <input id="assign-class-title" name="classTitle" type="text" required maxlength="160" value="${escapeHtml(ui.assignTitleDraft)}" />
+              </div>
+              <div class="pilot-field">
+                <label for="assign-schedule-mode">Availability</label>
+                <select id="assign-schedule-mode" name="scheduleMode">
+                  <option value="immediate" ${ui.assignScheduleMode === 'immediate' ? 'selected' : ''}>Available immediately</option>
+                  <option value="scheduled" ${ui.assignScheduleMode === 'scheduled' ? 'selected' : ''}>Schedule release (Australia/Melbourne)</option>
+                </select>
+              </div>
+              ${
+                ui.assignScheduleMode === 'scheduled'
+                  ? `<div class="pilot-field">
+                      <label for="assign-release-dt">Release date &amp; time (Australia/Melbourne)</label>
+                      <input id="assign-release-dt" name="releaseAt" type="datetime-local" required value="${escapeHtml(ui.assignReleaseInput)}" />
+                    </div>`
+                  : ''
+              }
+              <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Save class assignment</button>
+            </form>
+
+            <h4>Assigned resources</h4>
+            <ul class="pilot-list" style="margin-top: 8px;">
+              ${
+                ui.classAssignments.length > 0
+                  ? ui.classAssignments
+                      .map((a) => {
+                        const isPrivate = a.resourceVisibility === 'private';
+                        const isWithdrawn = a.status === 'withdrawn';
+                        const releaseDate = toDateValue(a.releaseAt);
+                        const isScheduledFuture = Boolean(releaseDate && releaseDate.getTime() > Date.now());
+                        const availText = isWithdrawn
+                          ? isPrivate
+                            ? 'Withdrawn (future access blocked)'
+                            : 'Withdrawn from class (public URL stays public)'
+                          : releaseDate
+                            ? `${isScheduledFuture ? 'Scheduled' : 'Released'}: ${formatMelbourneDateTime(releaseDate)}`
+                            : 'Available immediately';
+                        const previewHref = isPrivate
+                          ? `./class-lesson.html?classId=${encodeURIComponent(a.classId)}&assignmentId=${encodeURIComponent(a.assignmentId)}`
+                          : a.publicHref || './index.html';
+                        const isEditing = ui.editingAssignmentId === a.assignmentId;
+                        return `
+                          <li class="pilot-row" data-teacher-assignment="${escapeHtml(a.assignmentId)}">
+                            <div class="pilot-row-main">
+                              <div class="pilot-role-row">
+                                <span class="pilot-badge ${isPrivate ? 'pilot-badge-private' : 'pilot-badge-public'}">${isPrivate ? 'Private' : 'Public'}</span>
+                                <span class="pilot-badge ${isWithdrawn ? 'pilot-badge-withdrawn' : isScheduledFuture ? 'pilot-badge-warn' : ''}">${isWithdrawn ? 'Withdrawn' : isScheduledFuture ? 'Scheduled' : 'Active'}</span>
+                              </div>
+                              <span class="pilot-row-title">${escapeHtml(a.classTitle)}</span>
+                              <span class="pilot-muted">Canonical: ${escapeHtml(a.canonicalTitle)} · ${escapeHtml(availText)}</span>
+                            </div>
+                            ${
+                              isEditing
+                                ? `<form class="pilot-form" style="width: 100%; margin-top: 8px;" data-edit-assign-form="${escapeHtml(a.assignmentId)}">
+                                    <div class="pilot-field">
+                                      <label>Class-facing title</label>
+                                      <input name="classTitle" type="text" required maxlength="160" value="${escapeHtml(a.classTitle)}" />
+                                    </div>
+                                    <div class="pilot-field">
+                                      <label>Release time in Australia/Melbourne (leave blank for immediate)</label>
+                                      <input name="releaseAt" type="datetime-local" value="${escapeHtml(toMelbourneInputValue(a.releaseAt))}" />
+                                    </div>
+                                    <div class="pilot-btn-row">
+                                      <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Update</button>
+                                      <button type="button" class="pilot-btn pilot-btn-sm" data-cancel-assign-edit>Cancel</button>
+                                    </div>
+                                  </form>`
+                                : `<div class="pilot-btn-row">
+                                    <a class="pilot-btn pilot-btn-sm" href="${escapeHtml(previewHref)}">Open</a>
+                                    <button type="button" class="pilot-btn pilot-btn-sm" data-edit-assign="${escapeHtml(a.assignmentId)}">Edit</button>
+                                    ${
+                                      isWithdrawn
+                                        ? `<button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-reactivate-assign="${escapeHtml(a.assignmentId)}">Re-activate</button>`
+                                        : `<button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" data-withdraw-assign="${escapeHtml(a.assignmentId)}">Withdraw</button>`
+                                    }
+                                  </div>`
+                            }
+                          </li>`;
+                      })
+                      .join('')
+                  : '<li class="pilot-muted">No resources assigned to this class yet.</li>'
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+      `
+        : ''
+    }
+  `;
+}
+
+function renderAdminWorkspace() {
+  return `
+    <section class="pilot-card" aria-labelledby="admin-teachers-heading">
+      <h2 id="admin-teachers-heading">Admin: Provision &amp; Revoke Teacher Access</h2>
+      <p class="pilot-muted">Only verified Admins can provision or revoke teachers. Global slide overrides and media publishing remain restricted to Admins.</p>
+
+      <div class="pilot-two-col" style="margin-top: 14px;">
+        <div class="pilot-subpanel">
+          <h3>Invite teacher by verified email</h3>
+          <form class="pilot-form" id="admin-invite-teacher-form" style="margin-top: 10px;">
+            <div class="pilot-field">
+              <label for="admin-teacher-email">Teacher email</label>
+              <input id="admin-teacher-email" name="email" type="email" required maxlength="254" />
+            </div>
+            <div class="pilot-field">
+              <label for="admin-teacher-name">Display name</label>
+              <input id="admin-teacher-name" name="displayName" type="text" required maxlength="120" />
+            </div>
+            <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Send teacher invitation</button>
+          </form>
+        </div>
+
+        <div class="pilot-subpanel">
+          <h3>Grant teacher directly by UID</h3>
+          <form class="pilot-form" id="admin-grant-teacher-form" style="margin-top: 10px;">
+            <div class="pilot-field">
+              <label for="admin-direct-uid">Firebase UID</label>
+              <input id="admin-direct-uid" name="uid" type="text" required maxlength="64" />
+            </div>
+            <div class="pilot-field">
+              <label for="admin-direct-email">Verified email</label>
+              <input id="admin-direct-email" name="email" type="email" required maxlength="254" />
+            </div>
+            <div class="pilot-field">
+              <label for="admin-direct-name">Display name</label>
+              <input id="admin-direct-name" name="displayName" type="text" required maxlength="120" />
+            </div>
+            <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Grant teacher access</button>
+          </form>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 18px;">Active teachers</h3>
+      <ul class="pilot-list" style="margin-top: 8px;">
+        ${
+          ui.adminTeachers.length > 0
+            ? ui.adminTeachers
+                .map(
+                  (t) => `
+              <li class="pilot-row">
+                <div class="pilot-row-main">
+                  <span class="pilot-row-title">${escapeHtml(t.displayName)} (${escapeHtml(t.emailLower)})</span>
+                  <span class="pilot-muted">UID: ${escapeHtml(t.uid)}</span>
+                </div>
+                <button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" data-revoke-teacher-uid="${escapeHtml(t.uid)}" data-revoke-invite-id="${escapeHtml(t.claimedInviteId || '')}">Revoke access</button>
+              </li>`
+                )
+                .join('')
+            : '<li class="pilot-muted">No provisioned teachers yet.</li>'
+        }
+      </ul>
+
+      <h3 style="margin-top: 18px;">Teacher invitations</h3>
+      <ul class="pilot-list" style="margin-top: 8px;">
+        ${
+          ui.adminInvites.length > 0
+            ? ui.adminInvites
+                .map(
+                  (inv) => `
+              <li class="pilot-row">
+                <div class="pilot-row-main">
+                  <span class="pilot-row-title">${escapeHtml(inv.displayName)} (${escapeHtml(inv.emailLower)})</span>
+                  <span class="pilot-muted">Status: ${escapeHtml(inv.status)}</span>
+                </div>
+                ${
+                  inv.status === 'pending'
+                    ? `<button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" data-revoke-teacher-invite="${escapeHtml(inv.inviteId)}">Revoke invite</button>`
+                    : ''
+                }
+              </li>`
+                )
+                .join('')
+            : '<li class="pilot-muted">No teacher invitations sent.</li>'
+        }
+      </ul>
+    </section>
+
+    <section class="pilot-card" aria-labelledby="admin-private-seed-heading">
+      <h2 id="admin-private-seed-heading">Admin: Import Private Class Lesson JSON</h2>
+      <p class="pilot-muted">Publish validated private lesson definitions directly to protected Firestore storage so they never enter public builds or course registries.</p>
+      <form class="pilot-form" id="admin-import-lesson-form" style="margin-top: 12px;">
+        <div class="pilot-field">
+          <label for="admin-lesson-json">Private lesson JSON definition</label>
+          <textarea id="admin-lesson-json" name="lessonJson" required placeholder='{"resourceId":"...","unitId":"...","lessonNumber":"P1","canonicalTitle":"...","slides":[...]}'></textarea>
+        </div>
+        <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm">Publish private lesson to Firestore</button>
+      </form>
+    </section>
+  `;
+}
+
+function wireWorkspaceEvents(ctx) {
+  rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => signOutPilot());
+
+  rootEl.querySelectorAll('[data-pilot-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.activeTab = btn.dataset.pilotTab;
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-claim-teacher]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const invite = ctx.pendingTeacherInvites.find((i) => i.inviteId === btn.dataset.claimTeacher);
+      if (!invite) return;
+      try {
+        await claimTeacherInvite(invite);
+        ui.ctx = await resolveUserContext(ui.ctx.user);
+        ui.activeTab = 'teacher';
+        await refreshWorkspaceData();
+        setStatus('Teacher access activated.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not claim teacher access.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-claim-class]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const invite = ctx.pendingClassInvites.find((i) => i.inviteId === btn.dataset.claimClass);
+      if (!invite) return;
+      try {
+        await claimStudentInvite(invite);
+        ui.ctx = await resolveUserContext(ui.ctx.user);
+        await refreshWorkspaceData();
+        setStatus(`Joined ${invite.className}.`, 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not accept invitation.', 'error');
+      }
+      render();
+    });
+  });
+
+  // Teacher Class Events
+  rootEl.querySelector('#create-class-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      const created = await createPilotClass({
+        name: form.name.value,
+        description: form.description.value,
+        teacherName: ctx.user.displayName || ctx.emailLower.split('@')[0],
+      });
+      ui.selectedClassId = created.id;
+      await refreshWorkspaceData();
+      setStatus(`Created class "${created.name}".`, 'ok');
+    } catch (err) {
+      setStatus(err?.message || 'Could not create class.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelectorAll('[data-select-class]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      ui.selectedClassId = btn.dataset.selectClass;
+      ui.editingMemberId = null;
+      ui.editingAssignmentId = null;
+      await refreshWorkspaceData();
+      render();
+    });
+  });
+
+  rootEl.querySelector('#invite-student-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId);
+    if (!activeClass) return;
+    try {
+      const res = await inviteStudentToClass(activeClass, {
+        email: form.email.value,
+        initialDisplayName: form.displayName.value,
+      });
+      await refreshWorkspaceData();
+      setStatus(
+        res.status === 'already-active'
+          ? 'Student is already enrolled in this class (no duplicate created).'
+          : `Invitation ready for ${form.email.value.trim().toLowerCase()}.`,
+        'ok'
+      );
+    } catch (err) {
+      setStatus(err?.message || 'Could not send invitation.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelectorAll('[data-edit-alias]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.editingMemberId = btn.dataset.editAlias;
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-cancel-alias]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.editingMemberId = null;
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-save-alias-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await updateStudentClassDisplayName(form.dataset.saveAliasForm, form.displayName.value);
+        ui.editingMemberId = null;
+        await refreshWorkspaceData();
+        setStatus('Updated student class display name.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not update display name.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-remove-member]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const membership = ui.rosterMemberships.find((m) => m.membershipId === btn.dataset.removeMember);
+      if (!membership) return;
+      try {
+        await removeStudentFromClass(membership);
+        await refreshWorkspaceData();
+        setStatus(`Removed ${membership.displayName} from this class.`, 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not remove student.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-revoke-class-invite]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await revokeClassInvite(btn.dataset.revokeClassInvite);
+        await refreshWorkspaceData();
+        setStatus('Invitation revoked.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not revoke invitation.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelector('#catalog-resource-select')?.addEventListener('change', (e) => {
+    ui.selectedResourceKey = e.target.value;
+    const res = findCatalogResource(ui.selectedResourceKey);
+    if (res) ui.assignTitleDraft = res.canonicalTitle;
+    render();
+  });
+
+  rootEl.querySelector('#assign-schedule-mode')?.addEventListener('change', (e) => {
+    ui.assignScheduleMode = e.target.value;
+    render();
+  });
+
+  rootEl.querySelector('#assign-resource-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId);
+    const resource = findCatalogResource(form.resourceKey.value);
+    if (!activeClass || !resource) return;
+    try {
+      const releaseAtDate =
+        form.scheduleMode.value === 'scheduled' && form.releaseAt?.value
+          ? parseMelbourneInputValue(form.releaseAt.value)
+          : null;
+      await assignResourceToClass({
+        classObj: activeClass,
+        resource,
+        classTitle: form.classTitle.value,
+        releaseAtDate,
+      });
+      await refreshWorkspaceData();
+      setStatus(`Saved assignment "${form.classTitle.value.trim()}" for ${activeClass.name}.`, 'ok');
+    } catch (err) {
+      setStatus(err?.message || 'Could not save assignment.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelectorAll('[data-edit-assign]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.editingAssignmentId = btn.dataset.editAssign;
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-cancel-assign-edit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.editingAssignmentId = null;
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-edit-assign-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!ui.selectedClassId) return;
+      const a = ui.classAssignments.find((item) => item.assignmentId === form.dataset.editAssignForm);
+      if (!a) return;
+      try {
+        const releaseAtDate = form.releaseAt?.value ? parseMelbourneInputValue(form.releaseAt.value) : null;
+        await updateAssignmentSettings(ui.selectedClassId, a.assignmentId, {
+          classTitle: form.classTitle.value,
+          releaseAtDate,
+          status: a.status,
+        });
+        ui.editingAssignmentId = null;
+        await refreshWorkspaceData();
+        setStatus('Assignment updated.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not update assignment.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-withdraw-assign]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!ui.selectedClassId) return;
+      try {
+        await withdrawAssignment(ui.selectedClassId, btn.dataset.withdrawAssign);
+        await refreshWorkspaceData();
+        setStatus('Assignment withdrawn from class student view.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not withdraw assignment.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-reactivate-assign]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!ui.selectedClassId) return;
+      const a = ui.classAssignments.find((item) => item.assignmentId === btn.dataset.reactivateAssign);
+      if (!a) return;
+      try {
+        await updateAssignmentSettings(ui.selectedClassId, a.assignmentId, {
+          classTitle: a.classTitle,
+          releaseAtDate: toDateValue(a.releaseAt),
+          status: 'active',
+        });
+        await refreshWorkspaceData();
+        setStatus('Assignment re-activated.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not re-activate assignment.', 'error');
+      }
+      render();
+    });
+  });
+
+  // Admin Events
+  rootEl.querySelector('#admin-invite-teacher-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      await inviteTeacherByEmail({ email: form.email.value, displayName: form.displayName.value });
+      await refreshWorkspaceData();
+      setStatus(`Sent teacher invitation to ${form.email.value.trim().toLowerCase()}.`, 'ok');
+    } catch (err) {
+      setStatus(err?.message || 'Could not invite teacher.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelector('#admin-grant-teacher-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      await grantTeacherDirect({
+        uid: form.uid.value,
+        email: form.email.value,
+        displayName: form.displayName.value,
+      });
+      await refreshWorkspaceData();
+      setStatus('Granted teacher access.', 'ok');
+    } catch (err) {
+      setStatus(err?.message || 'Could not grant teacher access.', 'error');
+    }
+    render();
+  });
+
+  rootEl.querySelectorAll('[data-revoke-teacher-uid]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await revokeTeacherAccess({
+          teacherUid: btn.dataset.revokeTeacherUid,
+          inviteId: btn.dataset.revokeInviteId || null,
+        });
+        await refreshWorkspaceData();
+        setStatus('Teacher access revoked.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not revoke teacher access.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-revoke-teacher-invite]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await revokeTeacherAccess({ teacherUid: null, inviteId: btn.dataset.revokeTeacherInvite });
+        await refreshWorkspaceData();
+        setStatus('Teacher invitation revoked.', 'ok');
+      } catch (err) {
+        setStatus(err?.message || 'Could not revoke invitation.', 'error');
+      }
+      render();
+    });
+  });
+
+  rootEl.querySelector('#admin-import-lesson-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      const parsed = JSON.parse(form.lessonJson.value);
+      await publishPrivateMasterLesson(parsed);
+      await refreshWorkspaceData();
+      setStatus(`Published private master lesson "${parsed.canonicalTitle}".`, 'ok');
+    } catch (err) {
+      setStatus(err?.message || 'Invalid JSON or permission denied.', 'error');
+    }
+    render();
+  });
+}
+
+function render() {
+  if (!rootEl) return;
+  const ctx = ui.ctx;
+  if (!ctx || !ctx.user) {
+    renderSignedOutView();
+    return;
+  }
+  if (!ctx.verified) {
+    renderUnverifiedView(ctx.user);
+    return;
+  }
+
+  const tabsHtml = ctx.isTeacher
+    ? `
+      <div class="pilot-tabs" role="tablist" aria-label="Workspace sections">
+        <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'teacher'}" data-pilot-tab="teacher">My Teaching Classes</button>
+        ${ctx.isAdmin ? `<button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'admin'}" data-pilot-tab="admin">Admin Access &amp; Private Lessons</button>` : ''}
+        <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'student'}" data-pilot-tab="student">Student View</button>
+      </div>
+    `
+    : '';
+
+  let bodyHtml = '';
+  if (ui.activeTab === 'admin' && ctx.isAdmin) {
+    bodyHtml = renderAdminWorkspace();
+  } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
+    bodyHtml = renderTeacherWorkspace();
+  } else {
+    bodyHtml = renderStudentWorkspace();
+  }
+
+  rootEl.innerHTML = `
+    <section class="pilot-card pilot-card-accent">
+      <div class="pilot-header-row">
+        <div>
+          <p class="course-eyebrow">Year 8 Advanced Science · Private Pilot</p>
+          <h1>My classes</h1>
+          <p class="pilot-muted">Signed in as <strong>${escapeHtml(ctx.user.displayName || ctx.emailLower)}</strong> (${escapeHtml(ctx.emailLower)})</p>
+        </div>
+        <div class="pilot-role-row">
+          <span class="pilot-badge">${escapeHtml(ctx.roleLabel)}</span>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
+        </div>
+      </div>
+      ${renderStatusBanner()}
+      ${tabsHtml}
+    </section>
+    ${renderPendingInvitesSection(ctx)}
+    ${bodyHtml}
+  `;
+
+  wireWorkspaceEvents(ctx);
+}
+
+initPilotConnection();
+onPilotAuthChanged(async (user) => {
+  ui.ctx = await resolveUserContext(user);
+  ui.activeTab = ui.ctx.isTeacher ? 'teacher' : 'student';
+  await refreshWorkspaceData();
+  render();
+});

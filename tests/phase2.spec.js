@@ -8,9 +8,15 @@ test('YouTube links use recognised providers and video identifiers', () => {
 });
 
 test('course registry links to published lessons and isolates the second unit', {tag:'@core'}, async ({page}) => {
+  await page.route('https://**', route => route.abort());
   await page.goto('/');
   await expect(page.locator('.course-unit-card')).toHaveCount(1);
-  await page.getByText('Open Unit Hub', {exact:true}).click();
+  await expect(page.locator('.storyline-strip')).toHaveCount(0);
+  await expect(page.locator('.course-unit-card .course-primary')).toHaveCount(1);
+  await expect(page.locator('.course-lesson-link')).toHaveCount(8);
+  await expect(page.locator('.course-school-logo')).toHaveJSProperty('complete', true);
+  expect(await page.locator('.course-school-logo').evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole('link', {name:/^Open unit hub/}).click();
   await expect(page.getByRole('link', {name:'Year 8 Advanced Science'})).toBeVisible();
   await page.goto('/fixtures/second-unit/');
   await page.locator('a[href="./balanced-forces.html"]').first().click();
@@ -20,6 +26,105 @@ test('course registry links to published lessons and isolates the second unit', 
   expect(await page.evaluate(() => localStorage.getItem('unit_forces_motion_fixture_v1'))).toBeTruthy();
   await page.goto('/fixtures/second-unit/lesson-1-worksheet.html');
   await expect(page.getByRole('heading')).toHaveText('Force diagrams');
+});
+
+test('course homepage fits above the fold at 1366x768, wraps at 390px, resolves all links, and supports a second live unit', {tag:'@core'}, async ({page}) => {
+  await page.route('https://**', route => route.abort());
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', {name:'Year 8 Advanced Science'})).toBeVisible();
+  const unitHubBtn = page.getByRole('link', {name:/^Open unit hub/});
+  await expect(unitHubBtn).toBeVisible();
+  const lessonLinks = page.locator('.course-lesson-link');
+  await expect(lessonLinks).toHaveCount(8);
+
+  const desktopMetrics = await page.evaluate(() => {
+    const titleRect = document.getElementById('course-title').getBoundingClientRect();
+    const hubRect = document.querySelector('.course-primary').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('.course-lesson-link')].map(el => el.getBoundingClientRect());
+    const lastRow = rows[rows.length - 1];
+    return {
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      titleTop: titleRect.top,
+      hubBottom: hubRect.bottom,
+      lastRowBottom: lastRow.bottom,
+      col1Left: rows[0].left,
+      col2Left: rows[1].left,
+      row1Top: rows[0].top,
+      row2Top: rows[1].top,
+      row3Top: rows[2].top,
+    };
+  });
+  expect(desktopMetrics.overflowX).toBe(false);
+  expect(desktopMetrics.titleTop).toBeGreaterThanOrEqual(0);
+  expect(desktopMetrics.hubBottom).toBeLessThanOrEqual(768);
+  expect(desktopMetrics.lastRowBottom).toBeLessThanOrEqual(768);
+  expect(desktopMetrics.col2Left).toBeGreaterThan(desktopMetrics.col1Left + 100);
+  expect(Math.abs(desktopMetrics.row1Top - desktopMetrics.row2Top)).toBeLessThan(2);
+  expect(desktopMetrics.row3Top).toBeGreaterThan(desktopMetrics.row1Top + 30);
+
+  const hrefs = await page.evaluate(() => [
+    document.querySelector('.course-primary').getAttribute('href'),
+    ...[...document.querySelectorAll('.course-lesson-link')].map(a => a.getAttribute('href')),
+  ]);
+  for (const href of hrefs) {
+    const res = await page.request.get(href);
+    expect(res.ok(), href).toBe(true);
+  }
+
+  await page.setViewportSize({width:390,height:844});
+  const mobileMetrics = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.course-lesson-link')].map(el => el.getBoundingClientRect());
+    const names = [...document.querySelectorAll('.course-lesson-name')].map(el => ({
+      text: el.textContent,
+      height: el.getBoundingClientRect().height,
+    }));
+    return {
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      firstLeft: rows[0].left,
+      secondLeft: rows[1].left,
+      firstBottom: rows[0].bottom,
+      secondTop: rows[1].top,
+      names,
+    };
+  });
+  expect(mobileMetrics.overflowX).toBe(false);
+  expect(Math.abs(mobileMetrics.firstLeft - mobileMetrics.secondLeft)).toBeLessThan(2);
+  expect(mobileMetrics.secondTop).toBeGreaterThanOrEqual(mobileMetrics.firstBottom);
+  expect(mobileMetrics.names.find(n => n.text.includes('Nuclear Fission')).height).toBeGreaterThan(22);
+
+  await page.evaluate(() => {
+    const container = document.getElementById('course-units-container');
+    window.CourseHub.renderCourseHub(container, [
+      {...window.CourseHub.LIVE_UNITS[0], term:'Term 1'},
+      {
+        id:'forces-motion-live',
+        title:'Forces and Motion',
+        eyebrow:'Physical Sciences',
+        status:'live',
+        term:'Term 2',
+        href:'./fixtures/second-unit/',
+        summary:'Model balanced and unbalanced forces, acceleration and motion graphs.',
+        lessons:[
+          {id:'l1',number:1,status:'published',title:'Balanced and Unbalanced Forces',href:'./balanced-forces.html'},
+          {id:'l2',number:2,status:'draft',title:'Draft Momentum Deck',href:'./draft.html'},
+        ],
+      },
+      {
+        id:'hidden-fixture',
+        title:'Hidden Fixture Unit',
+        status:'fixture',
+        href:'./fixtures/second-unit/',
+        summary:'Should remain hidden.',
+        lessons:[{id:'l1',number:1,status:'published',title:'Hidden',href:'./balanced-forces.html'}],
+      },
+    ]);
+  });
+  await expect(page.locator('.course-unit-card')).toHaveCount(2);
+  await expect(page.locator('.course-term-heading')).toHaveText(['Term 1', 'Term 2']);
+  await expect(page.locator('[data-unit-id="hidden-fixture"]')).toHaveCount(0);
+  await expect(page.locator('[data-unit-id="forces-motion-live"] .course-lesson-link')).toHaveCount(1);
 });
 
 test('teacher previews, publishes, replaces and removes slide media across browsers', {tag:'@core'}, async ({page,browser,baseURL}) => {

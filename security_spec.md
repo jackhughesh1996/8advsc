@@ -1,0 +1,33 @@
+# Phase 3 Security Specification
+
+## 1. Core Data & Access Invariants
+
+1. **Deny-by-Default & Email Verification**: All Firestore paths default to deny (`allow read, write: if false`). Every authenticated operation requires `request.auth != null`, `request.auth.token.email_verified == true`, and a valid string email claim.
+2. **Role Separation (Admin vs Pilot Teacher vs Student)**:
+   - Global public slide overrides (`/lessonOverrides`) and global slide media (`/courseMedia`) remain exclusively writable by verified owner (`jackhughes.h@gmail.com`) or `/admins/{uid}` (`isEditorAdmin`).
+   - Provisioned pilot teachers (`/teachers/{uid}`) can create and manage only their own `/classes/{classId}`, `/classInvites`, `/classMemberships`, and `/classes/{classId}/assignments` (plus `/payload/content`). Teachers cannot write `/lessonOverrides`, `/courseMedia`, `/admins`, `/teachers`, or `/privateLessons`.
+   - Students cannot write `/admins`, `/teachers`, `/teacherInvites`, `/classes`, `/privateLessonCatalog`, `/privateLessons`, or `/classes/{classId}/assignments`.
+3. **Anti-Spoofing & Atomic Invite Claiming**:
+   - Teacher invites (`/teacherInvites`) can only be created/revoked by an Admin and claimed atomically (`getAfter`/`existsAfter`) by a verified account whose lowercase email matches `invite.emailLower`.
+   - Student invites (`/classInvites`) can only be viewed or claimed by the verified email matching `invite.emailLower`, atomically creating or reactivating deterministic `/classMemberships/{classId}__{studentUid}`.
+4. **Cross-Class & Roster Isolation**:
+   - Students can read only their own active `/classMemberships` (`status == 'active'`) and cannot list classmates or unrelated classes.
+   - Removal (`status = 'removed'`) synchronously revokes access to the class, its assignments, and any private lesson payloads.
+5. **Trusted Clock Availability (`request.time`)**:
+   - Assignments and `/classes/{classId}/assignments/{assignmentId}/payload/content` enforce `status == 'active'` and `(releaseAt == null || releaseAt <= request.time)` at the database boundary.
+   - Withdrawing an assignment (`status = 'withdrawn'`) immediately blocks future reads of `/classes/{classId}/assignments/{assignmentId}` and `/payload/content` for students.
+
+## 2. Adversarial "Dirty Dozen" Attack Payloads (All Must Return `PERMISSION_DENIED`)
+
+1. **Unauthenticated read of private catalog/lesson/payload**: `anonymous` calls `getDoc` on `/privateLessons/isotopes-practice` or `/classes/c1/assignments/u__l/payload/content`.
+2. **Unverified email spoofing owner/admin**: `email_verified: false` with `email: "jackhughes.h@gmail.com"` attempts write to `/teachers/t1` or `/lessonOverrides/what-is-an-element`.
+3. **Student self-escalation to Admin or Teacher**: Student attempts `setDoc` on `/admins/student1`, `/teachers/student1` without valid invite, or `/teachers/student1` claiming an invite for `other@example.test`.
+4. **Student reading private master catalogue or deck**: Active student calls `getDoc` or `getDocs` on `/privateLessonCatalog` or `/privateLessons/isotopes-practice`.
+5. **Forwarded invite hijack**: Student B (`student-b@example.test`) attempts to `getDoc` or claim `classInvites/c1__hashA` addressed to `student-a@example.test`.
+6. **Student reading classmates or listing another class roster**: Student A queries `classMemberships` with `where('classId', '==', 'c1')` (without `where('studentUid', '==', 'studentA')`).
+7. **Unrelated student reading class assignment or private payload**: Verified Student C (not a member of `c1`) calls `getDoc` on `/classes/c1/assignments/u__l` or `/payload/content`.
+8. **Removed student accessing previously assigned private lesson**: Student A has `status: 'removed'` on `/classMemberships/c1__studentA` and calls `getDoc` on `/classes/c1/assignments/u__l/payload/content`.
+9. **Future-scheduled assignment bypass via client query/clock**: Student A queries `assignments` with `where('releaseAt', '<=', Timestamp(2099))` or directly calls `getDoc` on `/classes/c1/assignments/u__future/payload/content` while `releaseAt > request.time`.
+10. **Withdrawn assignment access**: Teacher sets `status: 'withdrawn'` on `/classes/c1/assignments/u__l`; Student A calls `getDoc` on assignment doc or `/payload/content`.
+11. **Teacher cross-class tampering & global override attempt**: Teacher 2 attempts to update Teacher 1's class `c1`, invite a student into `c1`, edit `c1` assignment, or publish to `/lessonOverrides/what-is-an-element`.
+12. **Shadow field & immutable identity poisoning**: User includes extra field `isAdmin: true`, attempts to alter `studentUid`/`teacherUid`/`canonicalTitle`, or sends oversized string IDs (`> 140` chars) on create/update.
