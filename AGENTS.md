@@ -153,3 +153,13 @@ function drawFrame(ctx, released) {
 ```
 
 Run `npm run generate:nucleus-toolkit` after editing the shared source. For a new single-file simulation, add the generator’s marker pair and include the filename in `scripts/embed-nucleus-toolkit.js`. The build checks generated blocks. Keep named isotope decay paths grounded in evaluated isotope data such as NNDC NuDat. The toolkit models the selected transition and does not infer it from stability-band position.
+
+## Registering a unit
+Use fixtures/second-unit as a working example. Create a unit folder with a hub, deck, worksheet and lesson registry. Import that registry in assets/course.js and add one UNITS entry in teaching order. Choose status live, a unique lower-case unit ID, independent storage keys, real resource paths and optional term. Give every deck a permanent data-content-id and each slide a permanent data-slide-id. IDs use lowercase letters, digits and hyphens (up to 64 characters). Set data-unit-id on pages. Load assets/unit-app.js for a standard unit. Chemistry-specific tools are opt-in. The course homepage and Vite build use this registry automatically.
+
+## Slide media
+An authorised teacher opens Edit Text, chooses Add / edit media, then selects an image file or enters an HTTPS image or YouTube link. Enter an image description, choose the layout, preview and publish. Reopen the same control to replace or remove. Each slide has one optional slot. An authored default uses a script of type application/json with data-slide-media inside the slide, containing kind, src, alt, caption and layout. A video src is its 11-character YouTube ID. A published replacement overrides the default and a published removal hides it.
+
+The Firebase integration uses the configured named Firestore database and Storage bucket. Before first live use, enable the bucket and review its existing rules. Merge any rules for unrelated applications into storage.rules before deploying to a shared bucket. Deploy with an authorised Firebase CLI account:
+`firebase deploy --project soscarcade --config firebase.phase2.json --only firestore:rules,storage`.
+The existing verified owner can upload immediately. Other verified editors require the existing Firestore admins membership to publish and the trusted Firebase Auth custom claim courseMediaEditor=true to upload files; refresh their sign-in after granting the claim. Image URLs and YouTube links require only the existing publishing permission. Uploaded files are public lesson assets; replaced files remain available to older references.

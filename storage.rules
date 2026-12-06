@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /course-media/{unit}/{deck}/{hash} {
+      allow get: if true;
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.token.email == 'jackhughes.h@gmail.com' || request.auth.token.courseMediaEditor == true)
+        && unit.matches('^[a-z0-9-]+$') && deck.matches('^[a-z0-9-]+$')
+        && hash.matches('^[a-f0-9]{64}$') && request.resource.size <= 8388608
+        && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
+    }
+  }
+}

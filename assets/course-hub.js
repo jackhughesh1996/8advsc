@@ -9,7 +9,7 @@ function resolveUnitUrl(unit, relativeHref) {
 
 function buildUnitCard(unit) {
   const publishedLessons = (unit.lessons || []).filter((lesson) => lesson.status === 'published');
-  const firstLesson = publishedLessons[0] || unit.lessons?.[0];
+  const firstLesson = publishedLessons[0];
   const card = document.createElement('article');
   card.className = 'course-unit-card';
   card.dataset.unitId = unit.id;

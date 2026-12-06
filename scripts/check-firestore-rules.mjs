@@ -32,6 +32,15 @@ try {
     await setDoc(doc(db, 'private', 'document'), { private: true });
   });
 
+  const slot = db => doc(db, 'courseMedia/elements-and-compounds/decks/what-is-an-element/slides/example');
+  const image = {kind:'image', layout:'below', src:'https://example.org/diagram.png', alt:'Labelled atom', caption:''};
+  await assertSucceeds(setDoc(slot(teacher), image));
+  await assertSucceeds(getDoc(slot(anonymous)));
+  await assertFails(setDoc(slot(student), image));
+  await assertFails(setDoc(slot(anonymous), {kind:'removed'}));
+  await assertFails(setDoc(slot(teacher), {...image, src:'javascript:void(0)'}));
+  await assertSucceeds(setDoc(slot(admin), {kind:'removed'}));
+
   // Anonymous and signed-in students may read a valid document, but not list overrides.
   await assertSucceeds(setDoc(lesson(teacher), payload(teacherEmail)));
   const published = await assertSucceeds(getDoc(lesson(anonymous)));

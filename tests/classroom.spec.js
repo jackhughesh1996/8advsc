@@ -880,6 +880,9 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
 for (const lesson of LESSONS) {
   test(`${lesson.id} keeps inline prose, reveals, and SVGs intact through slide-editor hydration`, { tag: '@core' }, async ({ page }) => {
     await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
+    await page.route(/\/published-media(?:-[\w-]+)?\.js$/, route => route.fulfill({
+      contentType: 'text/javascript', body: 'export async function readMedia() { return []; }',
+    }));
     await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, (route) => route.fulfill({
       contentType: 'text/javascript',
       body: 'export async function readPublishedOverrides() { return {}; }',
