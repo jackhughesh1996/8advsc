@@ -8827,3 +8827,23 @@ body.private-lesson-page .private-gate-card {
 .student-resource #proj-edit-toggle {
   display: none !important;
 }
+
+/* Teacher lesson actions on the catalogue and unit hubs. */
+.quick-lesson-assignment { display: none; }
+.can-manage-assignments .quick-lesson-assignment { display: inline-flex; }
+.can-manage-assignments .course-lesson-list > li { display: flex; align-items: stretch; gap: 6px; }
+.can-manage-assignments .course-lesson-link { flex: 1; min-width: 0; }
+.quick-lesson-assignment { flex: none; white-space: nowrap; }
+.quick-assignment-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-modal);
+}
+.quick-assignment-dialog::backdrop { background: rgb(15 23 42 / 45%); }
+.quick-assignment-dialog label { display: block; margin-top: 1rem; font-weight: 650; }
+.quick-assignment-dialog select { width: 100%; margin: .3rem 0 .75rem; padding: .5rem; font: inherit; }
+.quick-assignment-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.quick-assignment-actions [hidden] { display: none; }

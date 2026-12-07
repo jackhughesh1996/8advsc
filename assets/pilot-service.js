@@ -706,7 +706,15 @@ export async function listClassAssignments(classId) {
   }
 }
 
-export async function assignResourceToClass({ classObj, resource, classTitle, releaseAtDate = null, status = 'active' }) {
+export async function getCourseLessonAssignment(classId, unitId, lessonId) {
+  const store = await getStore();
+  const id = makeAssignmentId(unitId, lessonId);
+  const ref = store.doc(store.db, 'classes', classId, 'assignments', id);
+  const snap = await (store.getDocFromServer || store.getDoc)(ref);
+  return snap.exists() ? { ...snap.data(), id } : null;
+}
+
+export async function assignResourceToClass({ classObj, resource, classTitle, releaseAtDate = null, status = 'active', preserveExistingSettings = false }) {
   const store = await getStore();
   const user = store.auth.currentUser;
   if (!user || !user.emailVerified) throw new Error('Verified teacher sign-in required.');
@@ -736,7 +744,10 @@ export async function assignResourceToClass({ classObj, resource, classTitle, re
     const batch = store.writeBatch(store.db);
 
     if (existingSnap.exists()) {
-      batch.update(assignRef, {
+      batch.update(assignRef, preserveExistingSettings ? {
+        status,
+        updatedAt: store.serverTimestamp(),
+      } : {
         className: classObj.name,
         classTitle: cleanTitle,
         status,
@@ -807,11 +818,15 @@ export async function updateAssignmentSettings(classId, assignmentId, { classTit
   }
 }
 
-export async function withdrawAssignment(classId, assignmentId) {
+export function withdrawAssignment(classId, assignmentId) {
+  return setAssignmentVisibility(classId, assignmentId, false);
+}
+
+export async function setAssignmentVisibility(classId, assignmentId, visible) {
   const store = await getStore();
   try {
     await store.updateDoc(store.doc(store.db, 'classes', classId, 'assignments', assignmentId), {
-      status: 'withdrawn',
+      status: visible ? 'active' : 'withdrawn',
       updatedAt: store.serverTimestamp(),
     });
   } catch (err) {
