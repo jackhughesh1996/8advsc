@@ -684,26 +684,37 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.getByText('student-a@pilot.test').first()).toBeVisible();
 
   await page.getByRole('link', { name: 'Course catalogue' }).click();
-  await page.getByRole('button', { name: 'Assign or hide Lesson 2', exact: true }).click();
-  const quick = page.getByRole('dialog', { name: 'Assign or hide lesson' });
-  await expect(quick.getByLabel('Class')).toHaveText('8A Advanced Science');
-  await quick.getByRole('button', { name: 'Assign now' }).click();
-  await expect(quick.getByRole('status')).toHaveText('Assigned to this class.');
-  await quick.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Manage class lessons' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Manage class lessons' }).click();
+  const manager = page.getByRole('dialog', { name: 'Manage class lessons' });
+  await expect(manager.getByLabel('Class', { exact: true })).toHaveText('8A Advanced Science');
+  const lesson1 = manager.getByRole('checkbox', { name: /^1\./ });
+  const lesson2 = manager.getByRole('checkbox', { name: /^2\./ });
+  const lesson3 = manager.getByRole('checkbox', { name: /^3\./ });
+  await expect(lesson1).toBeChecked();
+  await expect(lesson2).not.toBeChecked();
+  await lesson2.check();
+  await lesson3.check();
+  await expect(manager.getByRole('status')).toHaveText('2 unsaved changes');
+  await manager.getByRole('button', { name: 'Save changes' }).click();
+  await expect(manager.getByRole('status')).toHaveText('Saved 2 changes.');
+  await manager.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('link', { name: 'Open unit hub' }).click();
-  await page.getByRole('button', { name: 'Assign or hide Lesson 2', exact: true }).click();
-  await quick.getByRole('button', { name: 'Hide from class' }).click();
-  await expect(quick.getByRole('status')).toHaveText('Hidden from this class.');
-  await quick.getByRole('button', { name: 'Close' }).click();
-
-  await page.getByRole('button', { name: 'Assign or hide Lesson 1', exact: true }).click();
-  await quick.getByRole('button', { name: 'Hide from class' }).click();
-  await quick.getByRole('button', { name: 'Show to class' }).click();
-  await expect(quick.getByRole('status')).toHaveText('Assigned to this class.');
+  await expect(page.locator('.lesson-card button[data-quick-lesson]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Manage class lessons' }).click();
+  await expect(lesson2).toBeChecked();
+  await expect(lesson3).toBeChecked();
+  await manager.getByRole('button', { name: 'Uncheck all', exact: true }).click();
+  await manager.getByRole('button', { name: 'Save changes' }).click();
+  await expect(manager.getByRole('status')).toHaveText('Saved 3 changes.');
+  await lesson1.check();
+  await manager.getByRole('button', { name: 'Save changes' }).click();
+  await expect(manager.getByRole('status')).toHaveText('Saved 1 change.');
   await page.goto('/my-classes.html');
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toContainText('Class 8A: Elements Kickoff');
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toContainText('Withdrawn');
+  await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-3"]')).toContainText('Withdrawn');
 
   await page.locator('[data-withdraw-assign="elements-and-compounds__lesson-1"]').click();
   await page.locator('[data-withdraw-assign="elements-and-compounds__isotopes-and-ions-private"]').click();
