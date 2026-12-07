@@ -31,3 +31,12 @@
 10. **Withdrawn assignment access**: Teacher sets `status: 'withdrawn'` on `/classes/c1/assignments/u__l`; Student A calls `getDoc` on assignment doc or `/payload/content`.
 11. **Teacher cross-class tampering & global override attempt**: Teacher 2 attempts to update Teacher 1's class `c1`, invite a student into `c1`, edit `c1` assignment, or publish to `/lessonOverrides/what-is-an-element`.
 12. **Shadow field & immutable identity poisoning**: User includes extra field `isAdmin: true`, attempts to alter `studentUid`/`teacherUid`/`canonicalTitle`, or sends oversized string IDs (`> 140` chars) on create/update.
+
+## 3. Phase 4 Formative Tests Security Invariants & Adversarial Checks
+
+1. **Draft & Waiting-Room Question Privacy**: Students can read test metadata (`title`, `durationMinutes`, `status`) ONLY once `status` leaves `'draft'`. Reading `/classes/{classId}/formativeTests/{testId}/content/questions` or writing non-empty answers in `attempts/{uid}` is DENIED while `status in ['draft', 'waiting']`.
+2. **Private Answer Key Isolation & Start Freeze**: `/classes/{classId}/formativeTests/{testId}/private/answerKey` is NEVER readable or writable by students. Once `status` becomes `'live'`, teachers cannot alter `title`, `durationMinutes`, `content/questions`, or `private/answerKey`.
+3. **Authoritative Server Clock & Deadline Lock**: On `'waiting'|'draft' -> 'live'`, rules require `startedAt == request.time` and freeze `durationMinutes`. Student writes to `attempts/{studentUid}` are DENIED if `request.time > startedAt + duration.value(durationMinutes, 'm')`, `status != 'live'`, or `existing().submittedAt != null`.
+4. **Submission Immutability & Cross-Student Isolation**: Students cannot read or list other students' `attempts`, `marks`, or `results`, cannot revert `submitted` back to `in-progress`, and cannot decrease `tabHiddenCount`/`tabHiddenMs`.
+5. **Unreleased Marks Privacy**: `/marks/{studentUid}` is Teacher/Admin-only forever. `/results/{studentUid}` is readable ONLY by matching `studentUid` and ONLY after `parent.resultsReleased == true && parent.status == 'released'`.
+

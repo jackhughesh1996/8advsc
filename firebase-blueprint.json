@@ -538,6 +538,111 @@
         }
       },
       "required": ["resourceId", "unitId", "lessonNumber", "canonicalTitle", "summary", "successCriteria", "tools", "slides", "updatedByUid", "updatedAt"]
+    },
+    "FormativeTestSession": {
+      "title": "FormativeTestSession",
+      "description": "Class-scoped live formative test metadata with authoritative server timing and lifecycle state.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 180 },
+        "status": { "type": "string", "enum": ["draft", "waiting", "live", "ended", "released"] },
+        "questionCount": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "totalMarks": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "resultsReleased": { "type": "boolean" },
+        "releasedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testId", "classId", "className", "teacherUid", "title", "durationMinutes", "status", "questionCount", "totalMarks", "resultsReleased", "createdAt", "updatedAt"]
+    },
+    "FormativeTestQuestionSheet": {
+      "title": "FormativeTestQuestionSheet",
+      "description": "Sanitized formative test questions without correct answer options, unreadable before live start.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "questions": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testId", "classId", "questions", "updatedAt"]
+    },
+    "FormativeTestAnswerKey": {
+      "title": "FormativeTestAnswerKey",
+      "description": "Teacher-only answer key and marking guide frozen when the session starts.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testId", "classId", "items", "updatedAt"]
+    },
+    "FormativeTestAttempt": {
+      "title": "FormativeTestAttempt",
+      "description": "Per-student waiting check-in, saved answers, submission lock, and visibility telemetry.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["waiting", "in-progress", "submitted"] },
+        "answers": { "type": "object" },
+        "waitingJoinedAt": { "type": "string", "format": "date-time" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "lastSavedAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "tabHiddenCount": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "tabHiddenMs": { "type": "integer", "minimum": 0, "maximum": 86400000 },
+        "visibilityStatus": { "type": "string", "enum": ["active", "hidden", "unknown"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "classId", "testId", "displayName", "status", "answers", "lastSeenAt", "tabHiddenCount", "tabHiddenMs", "visibilityStatus", "updatedAt"]
+    },
+    "FormativeTestMarks": {
+      "title": "FormativeTestMarks",
+      "description": "Teacher-only grading record with auto-marked MCQ scores and written marks.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "items": { "type": "array" },
+        "totalEarnedMarks": { "type": "number", "minimum": 0, "maximum": 500 },
+        "totalMaxMarks": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "overallFeedback": { "type": "string", "maxLength": 1000 },
+        "markedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "classId", "testId", "items", "totalEarnedMarks", "totalMaxMarks", "overallFeedback", "markedByUid", "updatedAt"]
+    },
+    "FormativeTestResult": {
+      "title": "FormativeTestResult",
+      "description": "Student-readable released formative test result with prompts, answers, marks, and teacher feedback.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "items": { "type": "array" },
+        "totalEarnedMarks": { "type": "number", "minimum": 0, "maximum": 500 },
+        "totalMaxMarks": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "overallFeedback": { "type": "string", "maxLength": 1000 },
+        "releasedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "releasedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "classId", "testId", "testTitle", "items", "totalEarnedMarks", "totalMaxMarks", "overallFeedback", "releasedByUid", "releasedAt"]
     }
   },
   "firestore": {
@@ -551,7 +656,7 @@
     },
     "/clockSync/{uid}": {
       "schema": { "$ref": "#/entities/ClockSync" },
-      "description": "Self-owned server timestamp anchor for assignment schedule queries."
+      "description": "Self-owned server timestamp anchor for assignment schedule queries and formative test clock offset."
     },
     "/teachers/{teacherUid}": {
       "schema": { "$ref": "#/entities/TeacherUser" },
@@ -580,6 +685,30 @@
     "/classes/{classId}/assignments/{assignmentId}/payload/{payloadId}": {
       "schema": { "$ref": "#/entities/AssignmentLessonPayload" },
       "description": "Protected private lesson payload gated by active class membership and request.time."
+    },
+    "/classes/{classId}/formativeTests/{testId}": {
+      "schema": { "$ref": "#/entities/FormativeTestSession" },
+      "description": "Class-scoped formative test session metadata and authoritative server deadline."
+    },
+    "/classes/{classId}/formativeTests/{testId}/content/{docId}": {
+      "schema": { "$ref": "#/entities/FormativeTestQuestionSheet" },
+      "description": "Sanitized formative test questions readable by enrolled students only after session starts."
+    },
+    "/classes/{classId}/formativeTests/{testId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/FormativeTestAnswerKey" },
+      "description": "Teacher-only answer key and marking notes, frozen on live start."
+    },
+    "/classes/{classId}/formativeTests/{testId}/attempts/{studentUid}": {
+      "schema": { "$ref": "#/entities/FormativeTestAttempt" },
+      "description": "Student-owned formative test attempt, locked on submission or server deadline."
+    },
+    "/classes/{classId}/formativeTests/{testId}/marks/{studentUid}": {
+      "schema": { "$ref": "#/entities/FormativeTestMarks" },
+      "description": "Teacher-only marking records prior to release."
+    },
+    "/classes/{classId}/formativeTests/{testId}/results/{studentUid}": {
+      "schema": { "$ref": "#/entities/FormativeTestResult" },
+      "description": "Released per-student formative test marks and teacher feedback."
     },
     "/privateLessonCatalog/{resourceId}": {
       "schema": { "$ref": "#/entities/PrivateLessonCatalogEntry" },

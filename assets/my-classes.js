@@ -31,6 +31,11 @@ import {
   claimStudentInvite,
   loadStudentWork,
 } from './pilot-service.js';
+import { createTeacherFormativeController } from './formative-test-teacher-ui.js';
+import { createStudentFormativeController } from './formative-test-student-ui.js';
+
+const teacherFormativeCtrl = createTeacherFormativeController();
+const studentFormativeCtrl = createStudentFormativeController();
 
 const rootEl = document.getElementById('pilot-app');
 const loginEntry = document.body.hasAttribute('data-login-entry');
@@ -380,6 +385,7 @@ function renderStudentWorkspace() {
       : '<p class="pilot-muted" style="margin-top: 8px;">No assignments are currently available. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
 
   return `
+    <section class="pilot-card" id="student-formative-mount" aria-labelledby="student-formative-heading"></section>
     <section class="pilot-card" aria-labelledby="student-work-heading">
       <h2 id="student-work-heading">Available class work</h2>
       ${assignmentsHtml}
@@ -637,6 +643,8 @@ function renderTeacherWorkspace() {
             </ul>
           </div>
         </div>
+
+        <div id="teacher-formative-mount" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-hairline);"></div>
       </section>
       `
         : ''
@@ -1086,10 +1094,14 @@ function render() {
   if (!rootEl) return;
   const ctx = ui.ctx;
   if (!ctx || !ctx.user) {
+    teacherFormativeCtrl.destroy();
+    studentFormativeCtrl.destroy();
     renderSignedOutView();
     return;
   }
   if (!ctx.verified) {
+    teacherFormativeCtrl.destroy();
+    studentFormativeCtrl.destroy();
     renderUnverifiedView(ctx.user);
     return;
   }
@@ -1136,6 +1148,28 @@ function render() {
   `;
 
   wireWorkspaceEvents(ctx);
+
+  if (ui.activeTab === 'admin' && ctx.isAdmin) {
+    teacherFormativeCtrl.destroy();
+    studentFormativeCtrl.destroy();
+  } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
+    studentFormativeCtrl.destroy();
+    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+    teacherFormativeCtrl.mount({
+      mountEl: rootEl.querySelector('#teacher-formative-mount'),
+      uid: ctx.user.uid,
+      isAdmin: ctx.isAdmin,
+      classObj: activeClass,
+      rosterMemberships: ui.rosterMemberships,
+    });
+  } else {
+    teacherFormativeCtrl.destroy();
+    studentFormativeCtrl.mount({
+      mountEl: rootEl.querySelector('#student-formative-mount'),
+      uid: ctx.user.uid,
+      classes: ui.studentClasses,
+    });
+  }
 }
 
 async function openWorkspace(user) {

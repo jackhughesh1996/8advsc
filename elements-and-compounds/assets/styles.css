@@ -8856,3 +8856,298 @@ body.private-lesson-page .private-gate-card {
 .class-lesson-checklist label + label { border-top: 1px solid var(--border-hairline); }
 .class-lesson-checklist input { flex: none; accent-color: var(--accent-accessible); }
 .class-lesson-checklist small { display: block; color: var(--text-muted); }
+
+/* ==========================================================================
+   Phase 4: Live Class Formative Tests (Teacher & Student Views in My Classes)
+   ========================================================================== */
+
+body.my-classes-page .ft-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+body.my-classes-page .ft-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.my-classes-page .ft-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--accent-border, #f5b6a8);
+  background: var(--accent-soft, #fff5f2);
+  color: var(--accent-accessible, #b42318);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+body.my-classes-page .ft-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-top: 3px solid var(--accent, #eb5e55);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(6px);
+}
+
+body.my-classes-page .ft-preview-sticky {
+  position: static;
+}
+
+body.my-classes-page .ft-timer-block {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+
+body.my-classes-page .ft-question-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+body.my-classes-page .ft-question-card,
+body.my-classes-page .ft-builder-card,
+body.my-classes-page .ft-mark-item-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  display: grid;
+  gap: 10px;
+}
+
+body.my-classes-page .ft-question-prompt {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text-heading);
+  white-space: pre-wrap;
+}
+
+body.my-classes-page .ft-mcq-options {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+body.my-classes-page .ft-mcq-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  cursor: pointer;
+}
+
+body.my-classes-page .ft-mcq-option:hover {
+  border-color: var(--border-strong, #cbd5e1);
+}
+
+body.my-classes-page .ft-mcq-option.is-chosen {
+  border-color: var(--accent-accessible);
+  background: var(--accent-soft, #fff5f2);
+}
+
+body.my-classes-page .ft-mcq-option input {
+  margin-top: 3px;
+  flex: none;
+  accent-color: var(--accent-accessible);
+}
+
+body.my-classes-page .ft-written-box {
+  width: 100%;
+  min-height: 98px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font: inherit;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+body.my-classes-page .ft-option-edit-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+body.my-classes-page .ft-correct-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body.my-classes-page .ft-confirm-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  font-size: 0.84rem;
+}
+
+body.my-classes-page .ft-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+body.my-classes-page .ft-roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+body.my-classes-page .ft-roster-table th,
+body.my-classes-page .ft-roster-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-hairline);
+  vertical-align: top;
+}
+
+body.my-classes-page .ft-roster-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--course-muted);
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .ft-roster-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+body.my-classes-page .ft-marking-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+body.my-classes-page .ft-student-picker {
+  display: grid;
+  gap: 8px;
+}
+
+body.my-classes-page .ft-mark-answer-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  display: grid;
+  gap: 4px;
+}
+
+body.my-classes-page .ft-mark-answer-box p,
+body.my-classes-page .ft-locked-answer p,
+body.my-classes-page .ft-feedback-box p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+body.my-classes-page .ft-locked-answer {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+body.my-classes-page .ft-locked-unsaved {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+body.my-classes-page .ft-cutoff-warning {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.9rem;
+}
+
+body.my-classes-page .ft-feedback-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e3a8a;
+  display: grid;
+  gap: 4px;
+}
+
+body.my-classes-page .ft-total-score-pill {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+body.my-classes-page .ft-clipboard-hint {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.85rem;
+}
+
+body.my-classes-page .ft-student-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 780px) {
+  body.my-classes-page .ft-marking-layout {
+    grid-template-columns: 1fr;
+  }
+  body.my-classes-page .ft-timer-block {
+    text-align: left;
+  }
+}
+

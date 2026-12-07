@@ -504,7 +504,7 @@ try {
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId)));
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId, 'payload', 'content')));
 
-  // Re-activate assignment, then remove Student A -> Student A immediately loses access
+  // Re-activate assignment cleanly, then run Phase 4 Live Formative Test Rules Checks
   await assertSucceeds(
     updateDoc(doc(teacher1, 'classes', 'class-8a', 'assignments', assignId), {
       status: 'active',
@@ -512,6 +512,393 @@ try {
     })
   );
   await assertSucceeds(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId, 'payload', 'content')));
+
+  // -------------------------------------------------------------------------
+  // Phase 4 Live Class Formative Test Rules & Integrity Checks
+  // -------------------------------------------------------------------------
+  // Enrol Student C in class-8a via admin fixture for multi-student isolation checks
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'classMemberships', 'class-8a__student-c'), {
+      membershipId: 'class-8a__student-c',
+      classId: 'class-8a',
+      className: '8A Advanced Science',
+      teacherUid: 'teacher-1',
+      studentUid: 'student-c',
+      studentEmail: 'student-c@pilot.test',
+      displayName: 'Jordan T.',
+      status: 'active',
+      sourceInviteId: 'class-8a__seed',
+      claimedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+  });
+  const studentC = env.authenticatedContext('student-c', { email: 'student-c@pilot.test', email_verified: true }).firestore();
+
+  const ftId = 'ft-week4-check';
+  const ftRef = (db, tid = ftId) => doc(db, 'classes', 'class-8a', 'formativeTests', tid);
+  const ftQRef = (db, tid = ftId) => doc(db, 'classes', 'class-8a', 'formativeTests', tid, 'content', 'questions');
+  const ftKeyRef = (db, tid = ftId) => doc(db, 'classes', 'class-8a', 'formativeTests', tid, 'private', 'answerKey');
+  const ftAttRef = (db, uid, tid = ftId) => doc(db, 'classes', 'class-8a', 'formativeTests', tid, 'attempts', uid);
+  const ftMarkRef = (db, uid, tid = ftId) => doc(db, 'classes', 'class-8a', 'formativeTests', tid, 'marks', uid);
+  const ftResRef = (db, uid, tid = ftId) => doc(db, 'classes', 'class-8a', 'formativeTests', tid, 'results', uid);
+
+  // Teacher 1 creates draft test + questions + private answerKey atomically
+  const ftBatch = writeBatch(teacher1);
+  ftBatch.set(ftRef(teacher1), {
+    testId: ftId,
+    classId: 'class-8a',
+    className: '8A Advanced Science',
+    teacherUid: 'teacher-1',
+    title: 'Week 4 Particle Check',
+    durationMinutes: 5,
+    status: 'draft',
+    questionCount: 2,
+    totalMarks: 3,
+    startedAt: null,
+    endedAt: null,
+    resultsReleased: false,
+    releasedAt: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  ftBatch.set(ftQRef(teacher1), {
+    testId: ftId,
+    classId: 'class-8a',
+    questions: [
+      { id: 'q1', order: 1, type: 'mcq', prompt: 'Atomic number equals?', maxMarks: 1, options: ['Protons', 'Neutrons'], },
+      { id: 'q2', order: 2, type: 'written', prompt: 'Define an isotope.', maxMarks: 2, options: [] },
+    ],
+    updatedAt: serverTimestamp(),
+  });
+  ftBatch.set(ftKeyRef(teacher1), {
+    testId: ftId,
+    classId: 'class-8a',
+    items: [
+      { questionId: 'q1', order: 1, type: 'mcq', maxMarks: 1, correctOptionIndex: 0, markingGuide: '' },
+      { questionId: 'q2', order: 2, type: 'written', maxMarks: 2, correctOptionIndex: null, markingGuide: 'Same protons, different neutrons' },
+    ],
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(ftBatch.commit());
+
+  // Cross-class Teacher 2, outside Student B, and enrolled Student A CANNOT read draft or key
+  await assertFails(getDoc(ftRef(teacher2)));
+  await assertFails(getDoc(ftRef(studentA)));
+  await assertFails(getDoc(ftQRef(studentA)));
+  await assertFails(getDoc(ftKeyRef(studentA)));
+  await assertFails(getDoc(ftRef(studentB)));
+
+  // Teacher 1 opens waiting room -> Student A can read metadata, STILL denied questions and answerKey
+  await assertSucceeds(updateDoc(ftRef(teacher1), { status: 'waiting', updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(ftRef(studentA)));
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(studentA, 'classes', 'class-8a', 'formativeTests'),
+        where('status', 'in', ['waiting', 'live', 'ended', 'released'])
+      )
+    )
+  );
+  await assertFails(getDoc(ftQRef(studentA)));
+  await assertFails(getDoc(ftKeyRef(studentA)));
+
+  // Student A cannot submit answers while in waiting room, only clean waiting check-in
+  await assertFails(
+    setDoc(ftAttRef(studentA, 'student-a'), {
+      studentUid: 'student-a',
+      classId: 'class-8a',
+      testId: ftId,
+      displayName: 'Alex K.',
+      status: 'in-progress',
+      answers: { q1: { type: 'mcq', selectedOption: 0 } },
+      waitingJoinedAt: serverTimestamp(),
+      startedAt: serverTimestamp(),
+      submittedAt: null,
+      lastSavedAt: serverTimestamp(),
+      lastSeenAt: serverTimestamp(),
+      tabHiddenCount: 0,
+      tabHiddenMs: 0,
+      visibilityStatus: 'active',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(ftAttRef(studentA, 'student-a'), {
+      studentUid: 'student-a',
+      classId: 'class-8a',
+      testId: ftId,
+      displayName: 'Alex K.',
+      status: 'waiting',
+      answers: {},
+      waitingJoinedAt: serverTimestamp(),
+      startedAt: null,
+      submittedAt: null,
+      lastSavedAt: null,
+      lastSeenAt: serverTimestamp(),
+      tabHiddenCount: 0,
+      tabHiddenMs: 0,
+      visibilityStatus: 'active',
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Teacher 1 clicks Start for class -> startedAt locked to server request.time
+  await assertSucceeds(
+    updateDoc(ftRef(teacher1), {
+      status: 'live',
+      startedAt: serverTimestamp(),
+      endedAt: null,
+      resultsReleased: false,
+      releasedAt: null,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Questions and private answerKey are now FROZEN against teacher edits
+  await assertFails(
+    updateDoc(ftQRef(teacher1), {
+      questions: [{ id: 'q1', order: 1, type: 'mcq', prompt: 'Changed?', maxMarks: 1, options: ['A', 'B'] }],
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    updateDoc(ftKeyRef(teacher1), {
+      items: [{ questionId: 'q1', order: 1, type: 'mcq', maxMarks: 1, correctOptionIndex: 1, markingGuide: '' }],
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    updateDoc(ftRef(teacher1), {
+      durationMinutes: 99,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Enrolled Student A can now read questions, still NEVER answerKey, NEVER classmate attempts
+  await assertSucceeds(getDoc(ftQRef(studentA)));
+  await assertFails(getDoc(ftKeyRef(studentA)));
+  await assertFails(getDocs(collection(studentA, 'classes', 'class-8a', 'formativeTests', ftId, 'attempts')));
+  await assertFails(getDoc(ftQRef(studentOut)));
+
+  // Student A transitions waiting -> in-progress, saves, then submits
+  const attASnap = await getDoc(ftAttRef(studentA, 'student-a'));
+  const attAJoined = attASnap.data().waitingJoinedAt;
+  await assertSucceeds(
+    updateDoc(ftAttRef(studentA, 'student-a'), {
+      status: 'in-progress',
+      answers: { q1: { type: 'mcq', selectedOption: 0 }, q2: { type: 'written', text: 'Same protons' } },
+      waitingJoinedAt: attAJoined,
+      startedAt: serverTimestamp(),
+      submittedAt: null,
+      lastSavedAt: serverTimestamp(),
+      lastSeenAt: serverTimestamp(),
+      tabHiddenCount: 1,
+      tabHiddenMs: 1200,
+      visibilityStatus: 'active',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  const attALiveSnap = await getDoc(ftAttRef(studentA, 'student-a'));
+  const attAStarted = attALiveSnap.data().startedAt;
+
+  // Decreasing tabHiddenCount is rejected
+  await assertFails(
+    updateDoc(ftAttRef(studentA, 'student-a'), {
+      tabHiddenCount: 0,
+      lastSeenAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Student A submits -> locks immediately against post-submit edits
+  await assertSucceeds(
+    updateDoc(ftAttRef(studentA, 'student-a'), {
+      status: 'submitted',
+      answers: { q1: { type: 'mcq', selectedOption: 0 }, q2: { type: 'written', text: 'Same Z, different N' } },
+      waitingJoinedAt: attAJoined,
+      startedAt: attAStarted,
+      submittedAt: serverTimestamp(),
+      lastSavedAt: serverTimestamp(),
+      lastSeenAt: serverTimestamp(),
+      tabHiddenCount: 1,
+      tabHiddenMs: 1200,
+      visibilityStatus: 'active',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    updateDoc(ftAttRef(studentA, 'student-a'), {
+      answers: { q1: { type: 'mcq', selectedOption: 1 } },
+      lastSeenAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Student C writes live, cannot read Student A attempt
+  await assertFails(getDoc(ftAttRef(studentC, 'student-a')));
+  await assertSucceeds(
+    setDoc(ftAttRef(studentC, 'student-c'), {
+      studentUid: 'student-c',
+      classId: 'class-8a',
+      testId: ftId,
+      displayName: 'Jordan T.',
+      status: 'in-progress',
+      answers: { q1: { type: 'mcq', selectedOption: 1 } },
+      waitingJoinedAt: null,
+      startedAt: serverTimestamp(),
+      submittedAt: null,
+      lastSavedAt: serverTimestamp(),
+      lastSeenAt: serverTimestamp(),
+      tabHiddenCount: 0,
+      tabHiddenMs: 0,
+      visibilityStatus: 'active',
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Teacher 1 ends test for everyone -> Student C immediately blocked from writing answers
+  await assertSucceeds(
+    updateDoc(ftRef(teacher1), {
+      status: 'ended',
+      endedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    updateDoc(ftAttRef(studentC, 'student-c'), {
+      answers: { q1: { type: 'mcq', selectedOption: 0 } },
+      lastSeenAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Private marks are strictly teacher-only; results cannot be read before release
+  await assertSucceeds(
+    setDoc(ftMarkRef(teacher1, 'student-a'), {
+      studentUid: 'student-a',
+      classId: 'class-8a',
+      testId: ftId,
+      items: [
+        { questionId: 'q1', order: 1, type: 'mcq', maxMarks: 1, earnedMarks: 1, autoMarked: true, feedback: '' },
+        { questionId: 'q2', order: 2, type: 'written', maxMarks: 2, earnedMarks: 2, autoMarked: false, feedback: 'Clear!' },
+      ],
+      totalEarnedMarks: 3,
+      totalMaxMarks: 3,
+      overallFeedback: 'Great work',
+      markedByUid: 'teacher-1',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(getDoc(ftMarkRef(studentA, 'student-a')));
+  await assertFails(getDoc(ftResRef(studentA, 'student-a')));
+
+  // Deliberate atomic release of results -> Student A reads own result only, never C's or private marks
+  const relBatch = writeBatch(teacher1);
+  relBatch.set(ftResRef(teacher1, 'student-a'), {
+    studentUid: 'student-a',
+    classId: 'class-8a',
+    testId: ftId,
+    testTitle: 'Week 4 Particle Check',
+    items: [
+      { questionId: 'q1', order: 1, prompt: 'Atomic number equals?', type: 'mcq', maxMarks: 1, studentAnswerText: 'Protons', earnedMarks: 1, feedback: '' },
+      { questionId: 'q2', order: 2, prompt: 'Define an isotope.', type: 'written', maxMarks: 2, studentAnswerText: 'Same Z, different N', earnedMarks: 2, feedback: 'Clear!' },
+    ],
+    totalEarnedMarks: 3,
+    totalMaxMarks: 3,
+    overallFeedback: 'Great work',
+    releasedByUid: 'teacher-1',
+    releasedAt: serverTimestamp(),
+  });
+  relBatch.update(ftRef(teacher1), {
+    status: 'released',
+    resultsReleased: true,
+    releasedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(relBatch.commit());
+  await assertSucceeds(getDoc(ftResRef(studentA, 'student-a')));
+  await assertFails(getDoc(ftResRef(studentC, 'student-a')));
+  await assertFails(getDoc(ftMarkRef(studentA, 'student-a')));
+  await assertFails(getDoc(ftKeyRef(studentA)));
+
+  // Natural timer expiry cut-off enforced by Firestore Rules even when teacher closed browser
+  const expiredFtId = 'ft-expired-natural';
+  const expiredStarted = Timestamp.fromMillis(Date.now() - 120_000);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(ftRef(db, expiredFtId), {
+      testId: expiredFtId,
+      classId: 'class-8a',
+      className: '8A Advanced Science',
+      teacherUid: 'teacher-1',
+      title: 'Expired 1m Check',
+      durationMinutes: 1,
+      status: 'live',
+      questionCount: 1,
+      totalMarks: 1,
+      startedAt: expiredStarted,
+      endedAt: null,
+      resultsReleased: false,
+      releasedAt: null,
+      createdAt: expiredStarted,
+      updatedAt: expiredStarted,
+    });
+    await setDoc(ftQRef(db, expiredFtId), {
+      testId: expiredFtId,
+      classId: 'class-8a',
+      questions: [{ id: 'q1', order: 1, type: 'mcq', prompt: 'Q1', maxMarks: 1, options: ['A', 'B'] }],
+      updatedAt: expiredStarted,
+    });
+    await setDoc(ftKeyRef(db, expiredFtId), {
+      testId: expiredFtId,
+      classId: 'class-8a',
+      items: [{ questionId: 'q1', order: 1, type: 'mcq', maxMarks: 1, correctOptionIndex: 0, markingGuide: '' }],
+      updatedAt: expiredStarted,
+    });
+  });
+  await assertFails(
+    setDoc(ftAttRef(studentC, 'student-c', expiredFtId), {
+      studentUid: 'student-c',
+      classId: 'class-8a',
+      testId: expiredFtId,
+      displayName: 'Jordan T.',
+      status: 'in-progress',
+      answers: { q1: { type: 'mcq', selectedOption: 0 } },
+      waitingJoinedAt: null,
+      startedAt: serverTimestamp(),
+      submittedAt: null,
+      lastSavedAt: serverTimestamp(),
+      lastSeenAt: serverTimestamp(),
+      tabHiddenCount: 0,
+      tabHiddenMs: 0,
+      visibilityStatus: 'active',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // Teacher 1 can release a naturally expired live test directly (sets endedAt = request.time)
+  const expRelBatch = writeBatch(teacher1);
+  expRelBatch.set(ftResRef(teacher1, 'student-c', expiredFtId), {
+    studentUid: 'student-c',
+    classId: 'class-8a',
+    testId: expiredFtId,
+    testTitle: 'Expired 1m Check',
+    items: [{ questionId: 'q1', order: 1, prompt: 'Q1', type: 'mcq', maxMarks: 1, studentAnswerText: 'No option selected', earnedMarks: 0, feedback: '' }],
+    totalEarnedMarks: 0,
+    totalMaxMarks: 1,
+    overallFeedback: '',
+    releasedByUid: 'teacher-1',
+    releasedAt: serverTimestamp(),
+  });
+  expRelBatch.update(ftRef(teacher1, expiredFtId), {
+    status: 'released',
+    endedAt: serverTimestamp(),
+    resultsReleased: true,
+    releasedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(expRelBatch.commit());
+
+  // Remove Student A -> Student A immediately loses access to class & tests
   await assertSucceeds(
     updateDoc(doc(teacher1, 'classMemberships', 'class-8a__student-a'), {
       status: 'removed',
@@ -519,6 +906,8 @@ try {
     })
   );
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a')));
+  await assertFails(getDoc(ftRef(studentA)));
+  await assertFails(getDoc(ftQRef(studentA)));
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId)));
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId, 'payload', 'content')));
 
@@ -554,7 +943,7 @@ try {
     })
   );
 
-  console.log('Firestore emulator: all Phase 1, Phase 2, and Phase 3 pilot security rules checks passed.');
+  console.log('Firestore emulator: all Phase 1, Phase 2, Phase 3, and Phase 4 security rules checks passed.');
   await assertSucceeds(getDoc(doc(teacher1, 'classes', 'class-8a')));
   await env.withSecurityRulesDisabled(async (ctx) => {
     await deleteDoc(doc(ctx.firestore(), 'teachers', 'teacher-1'));

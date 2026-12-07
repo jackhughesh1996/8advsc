@@ -316,6 +316,189 @@ service cloud.firestore {
         );
     }
 
+    function formativeTestExists(classId, testId) {
+      return exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId));
+    }
+
+    function getFormativeTest(classId, testId) {
+      return get(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)).data;
+    }
+
+    function formativeTestDeadline(test) {
+      return test.startedAt + duration.value(test.durationMinutes, 'm');
+    }
+
+    function isValidFormativeTest(data, classId, testId) {
+      return data.keys().hasAll([
+          'testId', 'classId', 'className', 'teacherUid', 'title', 'durationMinutes',
+          'status', 'questionCount', 'totalMarks', 'startedAt', 'endedAt',
+          'resultsReleased', 'releasedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'testId', 'classId', 'className', 'teacherUid', 'title', 'durationMinutes',
+          'status', 'questionCount', 'totalMarks', 'startedAt', 'endedAt',
+          'resultsReleased', 'releasedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.testId)
+        && data.testId == testId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.className is string
+        && data.className.size() >= 1
+        && data.className.size() <= 100
+        && isValidId(data.teacherUid)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.durationMinutes is int
+        && data.durationMinutes >= 1
+        && data.durationMinutes <= 180
+        && data.status in ['draft', 'waiting', 'live', 'ended', 'released']
+        && data.questionCount is int
+        && data.questionCount >= 0
+        && data.questionCount <= 50
+        && data.totalMarks is int
+        && data.totalMarks >= 0
+        && data.totalMarks <= 500
+        && (data.startedAt == null || data.startedAt is timestamp)
+        && (data.endedAt == null || data.endedAt is timestamp)
+        && data.resultsReleased is bool
+        && (data.releasedAt == null || data.releasedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionSheet(data, classId, testId) {
+      return data.keys().hasAll(['testId', 'classId', 'questions', 'updatedAt'])
+        && data.keys().hasOnly(['testId', 'classId', 'questions', 'updatedAt'])
+        && isValidId(data.testId)
+        && data.testId == testId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.questions is list
+        && data.questions.size() >= 1
+        && data.questions.size() <= 50
+        && data.questions[0] is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnswerKey(data, classId, testId) {
+      return data.keys().hasAll(['testId', 'classId', 'items', 'updatedAt'])
+        && data.keys().hasOnly(['testId', 'classId', 'items', 'updatedAt'])
+        && isValidId(data.testId)
+        && data.testId == testId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && data.items[0] is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttempt(data, classId, testId, studentUid) {
+      return data.keys().hasAll([
+          'studentUid', 'classId', 'testId', 'displayName', 'status', 'answers',
+          'waitingJoinedAt', 'startedAt', 'submittedAt', 'lastSavedAt', 'lastSeenAt',
+          'tabHiddenCount', 'tabHiddenMs', 'visibilityStatus', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentUid', 'classId', 'testId', 'displayName', 'status', 'answers',
+          'waitingJoinedAt', 'startedAt', 'submittedAt', 'lastSavedAt', 'lastSeenAt',
+          'tabHiddenCount', 'tabHiddenMs', 'visibilityStatus', 'updatedAt'
+        ])
+        && isValidId(data.studentUid)
+        && data.studentUid == studentUid
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.testId)
+        && data.testId == testId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.status in ['waiting', 'in-progress', 'submitted']
+        && data.answers is map
+        && data.answers.size() <= 50
+        && (data.waitingJoinedAt == null || data.waitingJoinedAt is timestamp)
+        && (data.startedAt == null || data.startedAt is timestamp)
+        && (data.submittedAt == null || data.submittedAt is timestamp)
+        && (data.lastSavedAt == null || data.lastSavedAt is timestamp)
+        && data.lastSeenAt is timestamp
+        && data.tabHiddenCount is int
+        && data.tabHiddenCount >= 0
+        && data.tabHiddenCount <= 10000
+        && data.tabHiddenMs is int
+        && data.tabHiddenMs >= 0
+        && data.tabHiddenMs <= 86400000
+        && data.visibilityStatus in ['active', 'hidden', 'unknown']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFormativeMarks(data, classId, testId, studentUid) {
+      return data.keys().hasAll([
+          'studentUid', 'classId', 'testId', 'items', 'totalEarnedMarks',
+          'totalMaxMarks', 'overallFeedback', 'markedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentUid', 'classId', 'testId', 'items', 'totalEarnedMarks',
+          'totalMaxMarks', 'overallFeedback', 'markedByUid', 'updatedAt'
+        ])
+        && isValidId(data.studentUid)
+        && data.studentUid == studentUid
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.testId)
+        && data.testId == testId
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && data.items[0] is map
+        && (data.totalEarnedMarks is int || data.totalEarnedMarks is float)
+        && data.totalEarnedMarks >= 0
+        && data.totalEarnedMarks <= 500
+        && data.totalMaxMarks is int
+        && data.totalMaxMarks >= 1
+        && data.totalMaxMarks <= 500
+        && data.overallFeedback is string
+        && data.overallFeedback.size() <= 1000
+        && isValidId(data.markedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFormativeResult(data, classId, testId, studentUid) {
+      return data.keys().hasAll([
+          'studentUid', 'classId', 'testId', 'testTitle', 'items', 'totalEarnedMarks',
+          'totalMaxMarks', 'overallFeedback', 'releasedByUid', 'releasedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentUid', 'classId', 'testId', 'testTitle', 'items', 'totalEarnedMarks',
+          'totalMaxMarks', 'overallFeedback', 'releasedByUid', 'releasedAt'
+        ])
+        && isValidId(data.studentUid)
+        && data.studentUid == studentUid
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.testId)
+        && data.testId == testId
+        && data.testTitle is string
+        && data.testTitle.size() >= 1
+        && data.testTitle.size() <= 160
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && data.items[0] is map
+        && (data.totalEarnedMarks is int || data.totalEarnedMarks is float)
+        && data.totalEarnedMarks >= 0
+        && data.totalEarnedMarks <= 500
+        && data.totalMaxMarks is int
+        && data.totalMaxMarks >= 1
+        && data.totalMaxMarks <= 500
+        && data.overallFeedback is string
+        && data.overallFeedback.size() <= 1000
+        && isValidId(data.releasedByUid)
+        && data.releasedAt is timestamp;
+    }
+
     // Existing Phase 1 & Phase 2 Public Slideshow Overrides and Media (Admin/Owner Only)
     match /courseMedia/{unit}/decks/{deck}/slides/{slide} {
       allow read: if isValidLessonId(unit) && isValidLessonId(deck);
@@ -547,6 +730,324 @@ service cloud.firestore {
             && isValidId(payloadId)
             && isVerifiedUser()
             && (isEditorAdmin() || (isClassTeacherRole() && isClassOwner(classId)));
+        }
+      }
+
+      // Phase 4 Live Class Formative Tests
+      match /formativeTests/{testId} {
+        allow get: if isValidId(classId)
+          && isValidId(testId)
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            (isActiveClassMember(classId, request.auth.uid) && resource.data.status in ['waiting', 'live', 'ended', 'released'])
+          );
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            (isActiveClassMember(classId, request.auth.uid) && resource.data.status in ['waiting', 'live', 'ended', 'released'])
+          );
+        allow create: if isValidId(classId)
+          && isValidId(testId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || (isClassOwner(classId) && incoming().teacherUid == request.auth.uid))
+          && isValidFormativeTest(incoming(), classId, testId)
+          && incoming().status == 'draft'
+          && incoming().startedAt == null
+          && incoming().endedAt == null
+          && incoming().resultsReleased == false
+          && incoming().releasedAt == null
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(classId)
+          && isValidId(testId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidFormativeTest(incoming(), classId, testId)
+          && incoming().testId == existing().testId
+          && incoming().classId == existing().classId
+          && incoming().teacherUid == existing().teacherUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Authoring before live start (draft <-> waiting)
+            (
+              existing().status in ['draft', 'waiting']
+              && incoming().status in ['draft', 'waiting']
+              && incoming().startedAt == null
+              && incoming().endedAt == null
+              && incoming().resultsReleased == false
+              && incoming().releasedAt == null
+              && (incoming().status != 'waiting' || (incoming().questionCount >= 1 && incoming().totalMarks >= 1))
+            )
+            || (
+              // Start for class: freeze questions/key and lock authoritative server start time
+              existing().status in ['draft', 'waiting']
+              && incoming().status == 'live'
+              && existing().questionCount >= 1
+              && existing().totalMarks >= 1
+              && incoming().title == existing().title
+              && incoming().durationMinutes == existing().durationMinutes
+              && incoming().questionCount == existing().questionCount
+              && incoming().totalMarks == existing().totalMarks
+              && incoming().startedAt == request.time
+              && incoming().endedAt == null
+              && incoming().resultsReleased == false
+              && incoming().releasedAt == null
+              && exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)/content/questions)
+              && exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)/private/answerKey)
+            )
+            || (
+              // End for everyone (early cutoff)
+              existing().status == 'live'
+              && incoming().status == 'ended'
+              && incoming().title == existing().title
+              && incoming().durationMinutes == existing().durationMinutes
+              && incoming().questionCount == existing().questionCount
+              && incoming().totalMarks == existing().totalMarks
+              && incoming().startedAt == existing().startedAt
+              && incoming().endedAt == request.time
+              && incoming().resultsReleased == false
+              && incoming().releasedAt == null
+            )
+            || (
+              // Deliberate release of marked results (only after ended or deadline passed)
+              (existing().status in ['ended', 'released'] || (existing().status == 'live' && request.time > formativeTestDeadline(existing())))
+              && incoming().status == 'released'
+              && incoming().title == existing().title
+              && incoming().durationMinutes == existing().durationMinutes
+              && incoming().questionCount == existing().questionCount
+              && incoming().totalMarks == existing().totalMarks
+              && incoming().startedAt == existing().startedAt
+              && (existing().endedAt != null ? incoming().endedAt == existing().endedAt : incoming().endedAt == request.time)
+              && incoming().resultsReleased == true
+              && incoming().releasedAt == request.time
+            )
+          );
+        allow delete: if isValidId(classId)
+          && isValidId(testId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+
+        match /content/{docId} {
+          allow get: if isValidId(classId)
+            && isValidId(testId)
+            && docId == 'questions'
+            && isVerifiedUser()
+            && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              (
+                isActiveClassMember(classId, request.auth.uid)
+                && formativeTestExists(classId, testId)
+                && getFormativeTest(classId, testId).status in ['live', 'ended', 'released']
+              )
+            );
+          allow list: if false;
+          allow create, update: if isValidId(classId)
+            && isValidId(testId)
+            && docId == 'questions'
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId))
+            && existsAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId))
+            && getAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)).data.status in ['draft', 'waiting']
+            && isValidQuestionSheet(incoming(), classId, testId)
+            && incoming().updatedAt == request.time;
+          allow delete: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(docId)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+        }
+
+        match /private/{docId} {
+          allow get: if isValidId(classId)
+            && isValidId(testId)
+            && docId == 'answerKey'
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+          allow list: if false;
+          allow create, update: if isValidId(classId)
+            && isValidId(testId)
+            && docId == 'answerKey'
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId))
+            && existsAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId))
+            && getAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)).data.status in ['draft', 'waiting']
+            && isValidAnswerKey(incoming(), classId, testId)
+            && incoming().updatedAt == request.time;
+          allow delete: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(docId)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+        }
+
+        match /attempts/{studentUid} {
+          allow get: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              (request.auth.uid == studentUid && isActiveClassMember(classId, request.auth.uid))
+            );
+          allow list: if isValidId(classId)
+            && isValidId(testId)
+            && isVerifiedUser()
+            && (isEditorAdmin() || (isClassTeacherRole() && isClassOwner(classId)));
+          allow create: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && request.auth.uid == studentUid
+            && isActiveClassMember(classId, studentUid)
+            && isValidAttempt(incoming(), classId, testId, studentUid)
+            && formativeTestExists(classId, testId)
+            && incoming().lastSeenAt == request.time
+            && incoming().updatedAt == request.time
+            && (
+              (
+                getFormativeTest(classId, testId).status == 'waiting'
+                && incoming().status == 'waiting'
+                && incoming().answers.size() == 0
+                && incoming().waitingJoinedAt == request.time
+                && incoming().startedAt == null
+                && incoming().submittedAt == null
+                && incoming().lastSavedAt == null
+                && incoming().tabHiddenCount == 0
+                && incoming().tabHiddenMs == 0
+              )
+              || (
+                getFormativeTest(classId, testId).status == 'live'
+                && getFormativeTest(classId, testId).startedAt != null
+                && request.time <= formativeTestDeadline(getFormativeTest(classId, testId))
+                && incoming().status in ['in-progress', 'submitted']
+                && incoming().startedAt == request.time
+                && (incoming().status == 'submitted' ? incoming().submittedAt == request.time : incoming().submittedAt == null)
+                && (incoming().answers.size() == 0 ? incoming().lastSavedAt == null : incoming().lastSavedAt == request.time)
+              )
+            );
+          allow update: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && request.auth.uid == studentUid
+            && isActiveClassMember(classId, studentUid)
+            && isValidAttempt(incoming(), classId, testId, studentUid)
+            && formativeTestExists(classId, testId)
+            && existing().submittedAt == null
+            && existing().status != 'submitted'
+            && incoming().studentUid == existing().studentUid
+            && incoming().classId == existing().classId
+            && incoming().testId == existing().testId
+            && incoming().lastSeenAt == request.time
+            && incoming().updatedAt == request.time
+            && (
+              (
+                getFormativeTest(classId, testId).status == 'waiting'
+                && existing().status == 'waiting'
+                && incoming().status == 'waiting'
+                && incoming().answers.size() == 0
+                && incoming().waitingJoinedAt == existing().waitingJoinedAt
+                && incoming().startedAt == null
+                && incoming().submittedAt == null
+                && incoming().lastSavedAt == null
+                && incoming().tabHiddenCount == 0
+                && incoming().tabHiddenMs == 0
+              )
+              || (
+                getFormativeTest(classId, testId).status == 'live'
+                && getFormativeTest(classId, testId).startedAt != null
+                && request.time <= formativeTestDeadline(getFormativeTest(classId, testId))
+                && incoming().status in ['in-progress', 'submitted']
+                && incoming().waitingJoinedAt == existing().waitingJoinedAt
+                && (existing().startedAt != null ? incoming().startedAt == existing().startedAt : incoming().startedAt == request.time)
+                && (incoming().status == 'submitted' ? incoming().submittedAt == request.time : incoming().submittedAt == null)
+                && incoming().tabHiddenCount >= existing().tabHiddenCount
+                && incoming().tabHiddenMs >= existing().tabHiddenMs
+              )
+            );
+          allow delete: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+        }
+
+        match /marks/{studentUid} {
+          allow get, list: if isValidId(classId)
+            && isValidId(testId)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+          allow create, update: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId))
+            && isValidFormativeMarks(incoming(), classId, testId, studentUid)
+            && incoming().markedByUid == request.auth.uid
+            && incoming().updatedAt == request.time;
+          allow delete: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+        }
+
+        match /results/{studentUid} {
+          allow get: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              (
+                request.auth.uid == studentUid
+                && isActiveClassMember(classId, request.auth.uid)
+                && formativeTestExists(classId, testId)
+                && getFormativeTest(classId, testId).resultsReleased == true
+                && getFormativeTest(classId, testId).status == 'released'
+              )
+            );
+          allow list: if isValidId(classId)
+            && isValidId(testId)
+            && isVerifiedUser()
+            && (isEditorAdmin() || (isClassTeacherRole() && isClassOwner(classId)));
+          allow create, update: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId))
+            && existsAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId))
+            && getAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)).data.resultsReleased == true
+            && isValidFormativeResult(incoming(), classId, testId, studentUid)
+            && incoming().releasedByUid == request.auth.uid
+            && incoming().releasedAt == request.time;
+          allow delete: if isValidId(classId)
+            && isValidId(testId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
         }
       }
     }

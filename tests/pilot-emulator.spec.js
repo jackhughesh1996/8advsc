@@ -83,3 +83,81 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await Promise.all(pages.map((page) => page.close()));
   }
 });
+
+test('Phase 4 live class formative test runs against real Firebase Auth and Firestore emulators', async ({ browser }, testInfo) => {
+  test.skip(
+    process.env.RUN_PILOT_EMULATOR !== '1' || testInfo.project.name !== 'production build',
+    'Run against the seeded Firebase emulators and the preview on port 4175.'
+  );
+  const site = 'http://127.0.0.1:4175';
+  const pages = [];
+  async function signIn(name) {
+    const page = await browser.newPage();
+    pages.push(page);
+    await page.goto(site + '/my-classes.html');
+    await page.locator('#pilot-auth-email').fill(name + '@pilot.test');
+    await page.locator('#pilot-auth-password').fill('Pilot-only-2026');
+    await page.locator('#pilot-email-submit').click();
+    return page;
+  }
+
+  try {
+    const teacher = await signIn('teacher1');
+    const studentA = await signIn('student-a');
+    const studentC = await signIn('student-c');
+    const studentB = await signIn('student-b');
+
+    await expect(teacher.locator('#ft-new-test-btn')).toBeVisible();
+    await expect(studentA.locator('#student-formative-mount')).toBeVisible();
+    await expect(studentC.locator('#student-formative-mount')).toBeVisible();
+    await expect(studentB.locator('#student-formative-mount')).toContainText('No live or waiting formative tests right now');
+
+    await teacher.locator('#ft-new-test-btn').click();
+    await teacher.locator('#ft-draft-title').fill('Emulator Live Check');
+    await teacher.locator('#ft-draft-duration').fill('2');
+    await teacher.locator('[data-ft-q-prompt="0"]').fill('Which subatomic particle carries a positive charge?');
+    await teacher.locator('[data-ft-q-opt="0:0"]').fill('Proton');
+    await teacher.locator('[data-ft-q-opt="0:1"]').fill('Neutron');
+    await teacher.locator('[data-ft-action="add-written"]').click();
+    await teacher.locator('[data-ft-q-marks="1"]').fill('2');
+    await teacher.locator('[data-ft-q-prompt="1"]').fill('Define atomic number in one sentence.');
+    await teacher.locator('[data-ft-action="save-and-open-waiting"]').click();
+
+    await expect(studentA.locator('#student-formative-mount')).toContainText('Waiting room open');
+    await expect(studentA.locator('#student-formative-mount')).not.toContainText('Which subatomic particle');
+    await expect(teacher.locator('#teacher-ft-roster')).toContainText('Waiting');
+
+    await teacher.locator('#ft-start-for-class-btn').click();
+    await expect(studentA.locator('[data-ft-student-live]')).toBeVisible();
+    await expect(studentC.locator('[data-ft-student-live]')).toBeVisible();
+    await expect(studentB.locator('#student-formative-mount')).toContainText('No live or waiting formative tests right now');
+
+    await studentA.locator('[data-ft-mcq-input]').first().check();
+    await studentA.locator('[data-ft-written-input]').first().fill('Number of protons in the nucleus.');
+    await studentA.locator('[data-ft-written-input]').first().blur();
+    await expect(studentA.locator('[data-ft-save-status]')).toContainText('Saved');
+
+    await studentC.locator('[data-ft-mcq-input]').nth(1).check();
+    await expect(studentC.locator('[data-ft-save-status]')).toContainText('Saved');
+
+    await studentA.locator('#ft-student-submit-btn').click();
+    await studentA.locator('#ft-student-confirm-submit-btn').click();
+    await expect(teacher.locator('[data-ft-roster-student]').filter({ hasText: 'Alex K.' })).toContainText('Submitted');
+
+    await teacher.locator('#ft-end-for-everyone-btn').click();
+    await teacher.locator('#ft-confirm-end-btn').click();
+    await expect(studentC.locator('#student-formative-mount')).toContainText('Session ended — Locked');
+
+    await teacher.getByRole('button', { name: 'Mark & release results' }).click();
+    await teacher.locator('[data-ft-mark-input]').first().fill('2');
+    await teacher.locator('#ft-overall-feedback').fill('Clear definition.');
+    await teacher.locator('#ft-release-results-btn').click();
+    await teacher.locator('#ft-confirm-release-btn').click();
+
+    await expect(studentA.locator('[data-ft-released-result]')).toContainText('Score: 3 / 3');
+    await expect(studentA.locator('[data-ft-released-result]')).toContainText('Clear definition.');
+    await expect(studentB.locator('[data-ft-released-result]')).toHaveCount(0);
+  } finally {
+    await Promise.all(pages.map((page) => page.close()));
+  }
+});
