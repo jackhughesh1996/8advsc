@@ -1,4 +1,4 @@
-import { initQuickAssignments } from './quick-assignments.js';
+import { initClassLessonManager } from './quick-assignments.js';
 import { resolveUnitForDocument } from './course.js';
 import { getCriterionText } from './lesson-criteria.js';
 import { startPresenter } from '../elements-and-compounds/assets/presenter.js';
@@ -123,7 +123,7 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
   const grid = document.getElementById('unit-lesson-grid');
   if (!grid) return;
 
-  if (unit.status === 'live') initQuickAssignments(grid);
+  if (unit.status === 'live') initClassLessonManager(document.querySelector('[data-manage-class-lessons]'), [unit]);
   const lessons = unit?.lessons || [];
   const publishedLessons = lessons.filter((lesson) => lesson.status === 'published');
   const state = loadProgress(unit);
@@ -191,9 +191,6 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
           ${!isDraft && lesson.planHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.planHref}">Lesson Plan</a>` : ''}
           ${!isDraft && lesson.worksheetHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.worksheetHref}">Worksheet</a>` : ''}
           ${isDraft ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-compass-download="${lesson.id}" title="Download student-facing Compass HTML launcher">Compass HTML</button>`}
-          ${!isDraft && unit.status === 'live' ? `<button type="button" class="btn btn-secondary btn-sm quick-lesson-assignment"
-            data-quick-unit="${escapeHtml(unit.id)}" data-quick-lesson="${escapeHtml(lesson.id)}"
-            aria-label="Assign or hide Lesson ${lesson.number}">Assign / hide</button>` : ''}
           <a class="btn btn-primary btn-sm" href="${lesson.href}">${isDraft ? 'Preview' : 'Open'} Lesson ${lesson.number}</a>
         </div>
       </div>

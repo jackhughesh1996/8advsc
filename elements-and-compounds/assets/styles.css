@@ -8828,22 +8828,31 @@ body.private-lesson-page .private-gate-card {
   display: none !important;
 }
 
-/* Teacher lesson actions on the catalogue and unit hubs. */
-.quick-lesson-assignment { display: none; }
-.can-manage-assignments .quick-lesson-assignment { display: inline-flex; }
-.can-manage-assignments .course-lesson-list > li { display: flex; align-items: stretch; gap: 6px; }
-.can-manage-assignments .course-lesson-link { flex: 1; min-width: 0; }
-.quick-lesson-assignment { flex: none; white-space: nowrap; }
-.quick-assignment-dialog {
-  width: min(32rem, calc(100% - 2rem));
-  padding: 1.5rem;
+/* Class-level lesson management. */
+.class-lesson-manager-trigger[hidden] { display: none; }
+.class-lesson-manager {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: min(85dvh, 52rem);
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   color: var(--text-heading);
   box-shadow: var(--shadow-modal);
 }
-.quick-assignment-dialog::backdrop { background: rgb(15 23 42 / 45%); }
-.quick-assignment-dialog label { display: block; margin-top: 1rem; font-weight: 650; }
-.quick-assignment-dialog select { width: 100%; margin: .3rem 0 .75rem; padding: .5rem; font: inherit; }
-.quick-assignment-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-.quick-assignment-actions [hidden] { display: none; }
+.class-lesson-manager[open] { display: flex; flex-direction: column; }
+.class-lesson-manager::backdrop { background: rgb(15 23 42 / 45%); }
+.class-lesson-manager-header, .class-lesson-manager-footer { padding: 1rem 1.25rem; }
+.class-lesson-manager-header h2 { margin-bottom: .5rem; }
+.class-lesson-manager-header label { font-weight: 650; }
+.class-lesson-manager-header select { margin: 0 0 .5rem .4rem; max-width: 85%; padding: .35rem; font: inherit; }
+.class-lesson-manager-header p { margin-bottom: .5rem; }
+.class-lesson-manager-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.class-lesson-manager-footer { border-top: 1px solid var(--border-hairline); display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.class-lesson-checklist { overflow-y: auto; padding: 0 1.25rem; }
+.class-lesson-checklist fieldset { min-width: 0; margin: 0 0 .75rem; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
+.class-lesson-checklist legend { padding: 0 .4rem; font-weight: 650; }
+.class-lesson-checklist label { display: flex; align-items: baseline; gap: .6rem; padding: .45rem .4rem; cursor: pointer; }
+.class-lesson-checklist label + label { border-top: 1px solid var(--border-hairline); }
+.class-lesson-checklist input { flex: none; accent-color: var(--accent-accessible); }
+.class-lesson-checklist small { display: block; color: var(--text-muted); }

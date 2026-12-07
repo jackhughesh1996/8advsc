@@ -1,129 +1,183 @@
-import { LIVE_UNITS } from './course.js';
 import { formatMelbourneDateTime, toDateValue } from './pilot-time.js';
 import {
-  assignResourceToClass,
-  getCourseLessonAssignment,
   getPilotUser,
   getStaffRole,
+  listClassAssignments,
   listTeacherClasses,
-  setAssignmentVisibility,
+  makeAssignmentId,
+  saveCourseLessonVisibility,
 } from './pilot-service.js';
 
 const mounted = new WeakSet();
 
-export async function initQuickAssignments(container) {
-  if (mounted.has(container)) return;
-  mounted.add(container);
+export async function initClassLessonManager(button, units) {
+  if (!button || mounted.has(button)) return;
+  mounted.add(button);
   try {
     const user = await getPilotUser();
     const role = await getStaffRole(user);
     if (!role.isTeacher) return;
-    container.classList.add('can-manage-assignments');
-    container.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-quick-lesson]');
-      if (!button) return;
-      const unit = LIVE_UNITS.find((entry) => entry.id === button.dataset.quickUnit);
-      const lesson = unit?.lessons.find((entry) => entry.id === button.dataset.quickLesson && entry.status === 'published');
-      if (lesson) openAssignmentDialog(button, user, role, unit, lesson);
-    });
+    button.hidden = false;
+    button.addEventListener('click', () => openLessonManager(button, units, user, role));
   } catch (error) {
-    console.warn('Class assignment controls unavailable', error.code || 'unknown');
+    console.warn('Class lesson manager unavailable', error.code || 'unknown');
   }
 }
 
-async function openAssignmentDialog(trigger, user, role, unit, lesson) {
-  const modal = document.createElement('dialog');
-  modal.className = 'quick-assignment-dialog';
-  modal.setAttribute('aria-labelledby', 'quick-assignment-heading');
-  modal.innerHTML = `
-    <h2 id="quick-assignment-heading">Assign or hide lesson</h2>
-    <p class="quick-assignment-title"></p>
-    <label for="quick-assignment-class">Class</label>
-    <select id="quick-assignment-class" disabled></select>
-    <p role="status">Loading classes…</p>
-    <div class="quick-assignment-actions">
-      <button type="button" class="btn btn-secondary" data-close>Close</button>
-      <button type="button" class="btn btn-primary" data-save hidden></button>
+async function openLessonManager(button, units, user, role) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'class-lesson-manager';
+  dialog.setAttribute('aria-labelledby', 'class-lesson-manager-heading');
+  dialog.innerHTML = `
+    <div class="class-lesson-manager-header">
+      <h2 id="class-lesson-manager-heading">Manage class lessons</h2>
+      <label for="class-lesson-picker">Class</label>
+      <select id="class-lesson-picker" disabled></select>
+      <p>Tick lessons to show them to this class. Untick lessons to hide them. Scheduled release times still apply.</p>
+      <div class="class-lesson-manager-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-all disabled>Check all</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-none disabled>Uncheck all</button>
+      </div>
+    </div>
+    <div class="class-lesson-checklist"></div>
+    <div class="class-lesson-manager-footer">
+      <p role="status">Loading classes…</p>
+      <div class="class-lesson-manager-actions">
+        <button type="button" class="btn btn-secondary" data-close>Close</button>
+        <button type="button" class="btn btn-primary" data-save disabled>Save changes</button>
+      </div>
     </div>`;
-  modal.querySelector('.quick-assignment-title').textContent = lesson.title;
-  const picker = modal.querySelector('select');
-  const status = modal.querySelector('[role="status"]');
-  const save = modal.querySelector('[data-save]');
-  let assignment = null;
+
+  const picker = dialog.querySelector('select');
+  const checklist = dialog.querySelector('.class-lesson-checklist');
+  const status = dialog.querySelector('[role="status"]');
+  const close = dialog.querySelector('[data-close]');
+  const save = dialog.querySelector('[data-save]');
+  const checkAll = dialog.querySelector('[data-all]');
+  const uncheckAll = dialog.querySelector('[data-none]');
   let classes = [];
-  let saving = false;
+  let rows = [];
+  let busy = false;
 
-  modal.querySelector('[data-close]').addEventListener('click', () => modal.close());
-  modal.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
-  modal.addEventListener('close', () => {
-    modal.remove();
-    trigger.focus();
-  }, { once: true });
-  document.body.append(modal);
-  modal.showModal();
+  function pendingChanges() {
+    return rows.filter(({ checkbox, initial }) => checkbox.checked !== initial);
+  }
 
-  async function loadAssignment() {
-    save.hidden = true;
-    picker.disabled = true;
-    status.textContent = 'Checking lesson availability…';
-    try {
-      assignment = await getCourseLessonAssignment(picker.value, unit.id, lesson.id);
-      const scheduled = toDateValue(assignment?.releaseAt);
-      if (assignment?.status === 'withdrawn') {
-        status.textContent = 'Hidden from this class.';
-        save.textContent = 'Show to class';
-      } else if (assignment) {
-        status.textContent = scheduled && scheduled.getTime() > Date.now()
-          ? 'Scheduled for ' + formatMelbourneDateTime(scheduled) + '.'
-          : 'Assigned to this class.';
-        save.textContent = 'Hide from class';
-      } else {
-        status.textContent = 'This lesson is not assigned to this class.';
-        save.textContent = 'Assign now';
+  function updateButtons() {
+    const dirty = pendingChanges().length > 0;
+    picker.disabled = busy || dirty || classes.length < 2;
+    save.disabled = busy || !dirty;
+    checkAll.disabled = busy || rows.length === 0;
+    uncheckAll.disabled = checkAll.disabled;
+    for (const { checkbox } of rows) checkbox.disabled = busy;
+  }
+
+  function renderChecklist(assignments) {
+    const byId = new Map(assignments.map((entry) => [entry.id, entry]));
+    for (const unit of units) {
+      const lessons = unit.lessons.filter((lesson) => lesson.status === 'published');
+      if (!lessons.length) continue;
+      const group = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = unit.title;
+      group.append(legend);
+      for (const lesson of lessons) {
+        const assignment = byId.get(makeAssignmentId(unit.id, lesson.id));
+        const row = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = assignment?.status === 'active';
+        const title = document.createElement('span');
+        title.textContent = lesson.number + '. ' + lesson.title;
+        row.append(checkbox, title);
+        const release = toDateValue(assignment?.releaseAt);
+        if (release && release.getTime() > Date.now()) {
+          const note = document.createElement('small');
+          note.textContent = 'Scheduled for ' + formatMelbourneDateTime(release);
+          title.append(note);
+        }
+        group.append(row);
+        rows.push({
+          checkbox,
+          initial: checkbox.checked,
+          existing: Boolean(assignment),
+          resource: { visibility: 'public', unitId: unit.id, resourceId: lesson.id, canonicalTitle: lesson.title },
+        });
       }
-      save.hidden = false;
-    } catch {
-      status.textContent = 'Could not check this class’s assignments. Select another class or reopen this panel to retry.';
-    } finally {
-      picker.disabled = false;
+      checklist.append(group);
     }
   }
 
-  picker.addEventListener('change', loadAssignment);
+  async function loadClass(message = '') {
+    busy = true;
+    rows = [];
+    checklist.replaceChildren();
+    status.textContent = 'Loading lessons…';
+    updateButtons();
+    try {
+      const assignments = await listClassAssignments(picker.value, { all: true });
+      renderChecklist(assignments);
+      status.textContent = message || (rows.length ? '' : 'There are no published lessons here.');
+    } catch {
+      status.textContent = message
+        ? message + ' Close and reopen to refresh the checklist.'
+        : 'Could not load the class lessons. Close and reopen to retry.';
+    } finally {
+      busy = false;
+      updateButtons();
+    }
+  }
+
+  function markChanges() {
+    const count = pendingChanges().length;
+    status.textContent = count === 0 ? '' : count + (count === 1 ? ' unsaved change' : ' unsaved changes');
+    updateButtons();
+  }
+
+  function checkEveryLesson(visible) {
+    for (const { checkbox } of rows) checkbox.checked = visible;
+    markChanges();
+  }
+
+  checklist.addEventListener('change', markChanges);
+  picker.addEventListener('change', () => loadClass());
+  checkAll.addEventListener('click', () => checkEveryLesson(true));
+  uncheckAll.addEventListener('click', () => checkEveryLesson(false));
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', (event) => { if (close.disabled) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    button.focus();
+  }, { once: true });
   save.addEventListener('click', async () => {
     const classObj = classes.find((entry) => entry.id === picker.value);
-    if (!classObj || saving) return;
-    saving = true;
-    save.disabled = true;
-    picker.disabled = true;
-    const close = modal.querySelector('[data-close]');
+    const changes = pendingChanges();
+    if (!classObj || busy || !changes.length) return;
+    busy = true;
     close.disabled = true;
+    status.textContent = 'Saving changes…';
+    updateButtons();
     try {
-      if (assignment) {
-        await setAssignmentVisibility(classObj.id, assignment.id, assignment.status === 'withdrawn');
-      } else {
-        await assignResourceToClass({
-          classObj,
-          resource: { visibility: 'public', unitId: unit.id, resourceId: lesson.id, canonicalTitle: lesson.title },
-          preserveExistingSettings: true,
-        });
-      }
-      await loadAssignment();
+      await saveCourseLessonVisibility(classObj, changes.map(({ resource, existing, checkbox }) => ({
+        resource, existing, visible: checkbox.checked,
+      })));
+      await loadClass(changes.length === 1 ? 'Saved 1 change.' : 'Saved ' + changes.length + ' changes.');
     } catch {
-      status.textContent = 'Could not save the change. Please try again.';
+      status.textContent = 'Could not save these changes. Try again, or reopen the checklist to refresh.';
     } finally {
-      saving = false;
+      busy = false;
       close.disabled = false;
-      save.disabled = false;
-      picker.disabled = false;
+      updateButtons();
     }
   });
 
+  document.body.append(dialog);
+  dialog.showModal();
   try {
     classes = (await listTeacherClasses(user.uid, role.isAdmin)).filter((entry) => !entry.archived);
-    if (!modal.open) return;
+    if (!dialog.open) return;
     if (!classes.length) {
-      status.textContent = 'Create a class in My classes before assigning a lesson.';
+      status.textContent = 'Create a class in My classes before assigning lessons.';
       return;
     }
     if (classes.length > 1) {
@@ -132,12 +186,12 @@ async function openAssignmentDialog(trigger, user, role, unit, lesson) {
       picker.add(placeholder);
     }
     for (const entry of classes) picker.add(new Option(entry.name, entry.id));
-    if (classes.length === 1) await loadAssignment();
+    if (classes.length === 1) await loadClass();
     else {
-      status.textContent = 'Select the class you want to update.';
-      picker.disabled = false;
+      status.textContent = 'Choose a class to see its lessons.';
+      updateButtons();
     }
   } catch {
-    status.textContent = 'Could not load your classes. Close the panel and try again.';
+    status.textContent = 'Could not load your classes. Close and reopen to retry.';
   }
 }
