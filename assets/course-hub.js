@@ -1,3 +1,4 @@
+import { initQuickAssignments } from './quick-assignments.js';
 import { LIVE_UNITS, groupUnitsByTerm } from './course.js';
 import { escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
 
@@ -26,6 +27,9 @@ function buildUnitCard(unit) {
           <span class="course-lesson-name">${formatChemHtml(lesson.title)}</span>
           <span class="course-lesson-arrow" aria-hidden="true">→</span>
         </a>
+        <button type="button" class="btn btn-secondary btn-sm quick-lesson-assignment"
+          data-quick-unit="${escapeHtml(unit.id)}" data-quick-lesson="${escapeHtml(lesson.id)}"
+          aria-label="Assign or hide Lesson ${lesson.number}">Assign / hide</button>
       </li>`
     )
     .join('');
@@ -55,6 +59,7 @@ function buildUnitCard(unit) {
 export function renderCourseHub(container, units = LIVE_UNITS) {
   if (!container) return;
   container.innerHTML = '';
+  initQuickAssignments(container);
 
   const visibleUnits = (Array.isArray(units) ? units : LIVE_UNITS).filter((unit) => unit && unit.status !== 'fixture');
   const groups = groupUnitsByTerm(visibleUnits);
