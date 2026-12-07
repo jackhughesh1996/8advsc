@@ -2,5 +2,7 @@
   "name": "Elements and Compounds",
   "description": "A ten-lesson teacher-led science unit with interactive slides, simulations and printable classroom resources.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
