@@ -63,10 +63,10 @@ async function token(name) {
   return (await result.json()).idToken;
 }
 async function call(idToken, command, status = 200) {
-  const res = await fetch('http://127.0.0.1:5001/' + projectId + '/us-central1/adaptiveTurn', {
+  const res = await fetch('http://127.0.0.1:4176/adaptive-turn', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: { classId, testId, ...command } }),
+    headers: { Origin: 'http://127.0.0.1:4175', Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classId, testId, ...command }),
   });
   assert.equal(res.status, status, await res.text());
 }
@@ -92,7 +92,7 @@ try {
   assert.equal(saved.activeTurn.draftResponse.text, 'Saved before cutoff');
   await ref.update({ status: 'live', startedAt: Timestamp.fromMillis(Date.now() - 700000) });
   await call(student, { action: 'draft', turnIndex: 2, response: { text: 'expired' } }, 403);
-  console.log('Adaptive callable checks passed.');
+  console.log('Adaptive Worker checks passed.');
 } finally {
   await db.recursiveDelete(ref);
   await db.terminate();

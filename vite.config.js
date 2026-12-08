@@ -9,7 +9,6 @@ const firebaseVersion = JSON.parse(fs.readFileSync(new URL('./package.json', imp
 const sdkModules = {
   app: 'app',
   auth: 'auth',
-  functions: 'functions',
   firestore: 'firestore',
   'firestore-lite': 'firestore/lite',
   storage: 'storage',

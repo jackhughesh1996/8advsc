@@ -1,4 +1,4 @@
-import { advanceSession } from '../../functions/session.js';
+import { advanceSession } from '../../worker/session.js';
 import { createHash } from 'node:crypto';
 
 export function shaHex(str) {

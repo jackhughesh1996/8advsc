@@ -38,6 +38,7 @@ async function main() {
     stdio: 'inherit',
   });
 
+  const worker = spawn(process.execPath, ['scripts/serve-adaptive-pilot.mjs'], { stdio: 'inherit' });
   try {
     await waitForServer('http://127.0.0.1:4175/');
     const emulatorCmd =
@@ -53,7 +54,7 @@ async function main() {
         '--project',
         'demo-elements-compounds',
         '--only',
-        'auth,firestore,functions',
+        'auth,firestore',
         emulatorCmd,
       ],
       { stdio: 'inherit' }
@@ -61,6 +62,7 @@ async function main() {
     process.exitCode = emu.status ?? 1;
   } finally {
     preview.kill('SIGTERM');
+    worker.kill('SIGTERM');
   }
 }
 

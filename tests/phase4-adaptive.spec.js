@@ -1,4 +1,4 @@
-import { materializeAdaptiveTurn } from '../functions/adaptive-engine.js';
+import { materializeAdaptiveTurn } from '../worker/adaptive-engine.js';
 import { test, expect } from '@playwright/test';
 import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
 

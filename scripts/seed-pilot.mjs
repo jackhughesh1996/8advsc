@@ -23,6 +23,7 @@ const setDoc = (ref, data) => ref.set(data);
 async function seedUsers() {
   const accounts = {
     'pilot-admin': 'admin',
+    'pilot-adaptive-worker': 'adaptive-worker',
     'pilot-teacher-1': 'teacher1',
     'pilot-teacher-2': 'teacher2',
     'pilot-student-a': 'student-a',
@@ -50,6 +51,8 @@ const future = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
 async function main() {
   await seedUsers();
+  await setDoc(doc(db, 'adaptiveServiceAccounts', 'pilot-adaptive-worker'), {});
+  await setDoc(doc(db, 'adaptiveService', 'settings'), { endpoint: 'http://127.0.0.1:4176/adaptive-turn' });
   // 1. Seed Admin, Teachers, Classes
   await setDoc(doc(db, 'admins', 'pilot-admin'), { email: 'admin@pilot.test' });
   await setDoc(doc(db, 'teachers', 'pilot-teacher-1'), {

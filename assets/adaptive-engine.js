@@ -1,1 +1,1 @@
-export * from '../functions/adaptive-engine.js';
+export * from '../worker/adaptive-engine.js';

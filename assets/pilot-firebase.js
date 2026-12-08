@@ -102,18 +102,32 @@ export function handleFirestoreError(error, operationType, path) {
   throw wrapped;
 }
 
-let callablePromise;
+let adaptiveEndpoint;
 async function adaptiveTurn(command) {
-  if (!callablePromise) {
-    callablePromise = import('https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js')
-      .then(({ getFunctions, connectFunctionsEmulator, httpsCallable }) => {
-        const functions = getFunctions(app);
-        if (localPilot) connectFunctionsEmulator(functions, '127.0.0.1', 5001);
-        return httpsCallable(functions, 'adaptiveTurn');
-      }).catch(err => { callablePromise = null; throw err; });
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sign in to open the test.');
+  if (!adaptiveEndpoint) {
+    const settings = await getDocFromServer(doc(db, 'adaptiveService', 'settings'));
+    const endpoint = settings.data()?.endpoint;
+    const url = endpoint ? new URL(endpoint) : null;
+    const supported = url && (localPilot ? url.origin === 'http://127.0.0.1:4176' : url.protocol === 'https:');
+    if (!supported || url.pathname !== '/adaptive-turn' || url.username || url.password) {
+      throw new Error('Adaptive testing has not been configured. Ask your teacher to check the service setup.');
+    }
+    adaptiveEndpoint = url.href;
   }
-  const callable = await callablePromise;
-  await callable(command);
+  const response = await fetch(adaptiveEndpoint, {
+    method: 'POST',
+    redirect: 'error',
+    headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(command),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(error.message || 'Could not reach the adaptive test service.'), {
+      code: error.code || 'unavailable',
+    });
+  }
 }
 
 export default {

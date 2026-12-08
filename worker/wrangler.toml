@@ -1,0 +1,8 @@
+name = "8advsc-adaptive"
+main = "index.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE_ORIGIN = "https://jackhughesh1996.github.io"

@@ -10,7 +10,7 @@ export default [
     languageOptions: { globals: globals.browser },
     rules: { 'no-undef': 'error' },
   },
-  { files: ['scripts/**/*.js', 'vite.config.js'], languageOptions: { globals: globals.node }, rules: { 'no-undef': 'error' } },
+  { files: ['scripts/**/*.js', 'vite.config.js', 'worker/**/*.js'], languageOptions: { globals: globals.node }, rules: { 'no-undef': 'error' } },
   { files: ['tests/**/*.js'], languageOptions: { globals: { ...globals.browser, ...globals.node } }, rules: { 'no-undef': 'error' } },
   firebaseRulesPlugin.configs['flat/recommended'],
 ];
