@@ -41,7 +41,7 @@ async function main() {
   try {
     await waitForServer('http://127.0.0.1:4175/');
     const emulatorCmd =
-      'node scripts/seed-pilot.mjs && node scripts/check-firestore-rules.mjs && RUN_PILOT_EMULATOR=1 npx playwright test tests/pilot-emulator.spec.js --project="production build"';
+      'node scripts/check-firestore-rules.mjs && node scripts/seed-pilot.mjs && node scripts/check-adaptive-emulator.mjs && RUN_PILOT_EMULATOR=1 npx playwright test tests/pilot-emulator.spec.js --project="production build"';
 
     const emu = spawnSync(
       'npx',
@@ -53,7 +53,7 @@ async function main() {
         '--project',
         'demo-elements-compounds',
         '--only',
-        'auth,firestore',
+        'auth,firestore,functions',
         emulatorCmd,
       ],
       { stdio: 'inherit' }

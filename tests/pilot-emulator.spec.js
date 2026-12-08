@@ -105,7 +105,7 @@ test('Phase 4 live class formative test runs against real Firebase Auth and Fire
     const teacher = await signIn('teacher1');
     const studentA = await signIn('student-a');
     const studentC = await signIn('student-c');
-    const studentB = await signIn('student-b');
+    const studentB = await signIn('student-d');
 
     await expect(teacher.locator('#ft-new-test-btn')).toBeVisible();
     await expect(studentA.locator('#student-formative-mount')).toBeVisible();
@@ -149,6 +149,7 @@ test('Phase 4 live class formative test runs against real Firebase Auth and Fire
     await expect(studentC.locator('#student-formative-mount')).toContainText('Session ended — Locked');
 
     await teacher.getByRole('button', { name: 'Mark & release results' }).click();
+    await teacher.locator('[data-ft-mark-student]').filter({hasText: 'Alex K.'}).click();
     await teacher.locator('[data-ft-mark-input]').first().fill('2');
     await teacher.locator('#ft-overall-feedback').fill('Clear definition.');
     await teacher.locator('#ft-release-results-btn').click();
@@ -159,5 +160,45 @@ test('Phase 4 live class formative test runs against real Firebase Auth and Fire
     await expect(studentB.locator('[data-ft-released-result]')).toHaveCount(0);
   } finally {
     await Promise.all(pages.map((page) => page.close()));
+  }
+});
+
+test('adaptive browser issues, saves and marks a turn through the Firebase callable', async ({browser}, testInfo) => {
+  test.skip(process.env.RUN_PILOT_EMULATOR !== '1' || testInfo.project.name !== 'production build');
+  const pages = [];
+  async function signIn(name) {
+    const page = await browser.newPage();
+    pages.push(page);
+    await page.goto('http://127.0.0.1:4175/my-classes.html');
+    await page.locator('#pilot-auth-email').fill(name+'@pilot.test');
+    await page.locator('#pilot-auth-password').fill('Pilot-only-2026');
+    await page.locator('#pilot-email-submit').click();
+    return page;
+  }
+  try {
+    const teacher = await signIn('teacher1');
+    const student = await signIn('student-a');
+    await teacher.locator('#ft-load-adaptive-sample-btn').click();
+    await teacher.locator('[data-ft-action="save-and-open-waiting"]').click();
+    await expect(student.locator('#student-formative-mount')).toContainText('Waiting room open');
+    await teacher.locator('#ft-start-for-class-btn').click();
+    const turn = student.locator('.ft-adaptive-turn-card');
+    await expect(turn).toHaveAttribute('data-ft-adaptive-turn','1');
+    if (await turn.locator('[data-ft-ad-mcq-input]').count()) {
+      await turn.locator('[data-ft-ad-mcq-input]').first().check();
+    } else {
+      await turn.locator('[data-ft-ad-text-input]').fill('1');
+    }
+    await expect(student.locator('[data-ft-save-status]')).toContainText('Saved');
+    await student.reload();
+    await expect(student.locator('.ft-adaptive-turn-card')).toBeVisible();
+    await teacher.locator('#ft-end-for-everyone-btn').click();
+    await teacher.locator('#ft-confirm-end-btn').click();
+    await expect(student.locator('#student-formative-mount')).toContainText('Saved at cutoff');
+    await teacher.getByRole('button',{name:/Review diagnostics/}).click();
+    await teacher.locator('[data-ft-mark-student]').filter({hasText:'Alex K.'}).click();
+    await expect(teacher.locator('[data-teacher-formative-section]')).toContainText('Saved at cutoff');
+  } finally {
+    await Promise.all(pages.map(page => page.close()));
   }
 });

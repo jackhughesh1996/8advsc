@@ -375,6 +375,7 @@ export function createTeacherFormativeController() {
     status: null,
     error: null,
     unsubTests: null,
+    moreHistory: false,
     unsubRoster: null,
     unsubAttempts: null,
     tickTimer: null,
@@ -1573,6 +1574,7 @@ export function createTeacherFormativeController() {
           })
           .join('')}
       </ul>
+      ${state.moreHistory ? '<button type="button" class="pilot-btn" data-ft-older>Load older tests</button>' : ''}
     `;
   }
 
@@ -1973,6 +1975,7 @@ export function createTeacherFormativeController() {
       });
     });
 
+    state.mountEl.querySelector('[data-ft-older]')?.addEventListener('click', () => state.unsubTests?.loadOlder());
     state.mountEl.querySelector('[data-ft-action="back-to-list"]')?.addEventListener('click', () => {
       cleanupAttemptSubscription();
       stopTick();
@@ -2520,7 +2523,8 @@ export function createTeacherFormativeController() {
 
         state.unsubTests = subscribeClassFormativeTests(
           classObj.id,
-          (tests) => {
+          (tests, more) => {
+            state.moreHistory = more;
             const prevStatus = state.activeTestId ? getActiveTestFromList(state.activeTestId)?.status : null;
             state.error = null;
             state.tests = tests;

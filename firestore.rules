@@ -897,6 +897,7 @@ service cloud.firestore {
               (
                 isActiveClassMember(classId, request.auth.uid)
                 && formativeTestExists(classId, testId)
+                && docId == 'questions'
                 && getFormativeTest(classId, testId).status in ['live', 'ended', 'released']
               )
             );
@@ -987,6 +988,8 @@ service cloud.firestore {
               )
               || (
                 getFormativeTest(classId, testId).status == 'live'
+                && getFormativeTest(classId, testId).get('mode', 'fixed') == 'fixed'
+                && !('adaptive' in incoming())
                 && getFormativeTest(classId, testId).startedAt != null
                 && request.time <= formativeTestDeadline(getFormativeTest(classId, testId))
                 && incoming().status in ['in-progress', 'submitted']
@@ -1026,6 +1029,8 @@ service cloud.firestore {
               )
               || (
                 getFormativeTest(classId, testId).status == 'live'
+                && getFormativeTest(classId, testId).get('mode', 'fixed') == 'fixed'
+                && !('adaptive' in incoming())
                 && getFormativeTest(classId, testId).startedAt != null
                 && request.time <= formativeTestDeadline(getFormativeTest(classId, testId))
                 && incoming().status in ['in-progress', 'submitted']

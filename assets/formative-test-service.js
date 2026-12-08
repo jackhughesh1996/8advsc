@@ -4,6 +4,8 @@ import {
   DEFAULT_ADAPTIVE_CONFIG,
   DEFAULT_RUBRIC_LEVELS,
   evaluateAdaptiveOutcome,
+  materializeAdaptiveTurn,
+  evaluateTurnResponse,
 } from './adaptive-engine.js';
 
 let storePromise = null;
@@ -379,44 +381,36 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
    Teacher Formative Test Authoring, Live Session & Marking Operations
    ========================================================================== */
 
-export function subscribeClassFormativeTests(classId, onData, onError) {
-  let active = true;
-  let unsub = null;
-
-  getStore()
-    .then((store) => {
-      if (!active || !classId) return;
-      const q = store.query(
-        store.collection(store.db, 'classes', classId, 'formativeTests'),
-        store.limit(50)
-      );
-      unsub = store.onSnapshot(
-        q,
-        (snap) => {
-          if (!active) return;
-          const items = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => {
-              const aMs = toDateValue(a.updatedAt)?.getTime() ?? toDateValue(a.createdAt)?.getTime() ?? 0;
-              const bMs = toDateValue(b.updatedAt)?.getTime() ?? toDateValue(b.createdAt)?.getTime() ?? 0;
-              return bMs - aMs;
-            });
-          onData(items);
-        },
-        (err) => {
-          if (!active) return;
-          onError?.(captureFirestoreError(store, err, store.OperationType.LIST, `classes/${classId}/formativeTests`));
-        }
-      );
-    })
-    .catch((err) => {
-      if (active) onError?.(err);
+function subscribeTestList(classId, activeStatuses, onData, onError) {
+  let closed = false;
+  let historySize = 25;
+  let unsubscribe;
+  let rows = [];
+  function publish() {
+    const current = rows.filter(test => activeStatuses.includes(test.status));
+    const history = rows.filter(test => !activeStatuses.includes(test.status));
+    onData([...current, ...history.slice(0, historySize)], history.length > historySize);
+  }
+  getStore().then(store => {
+    if (closed) return;
+    const ref = store.collection(store.db, 'classes', classId, 'formativeTests');
+    // One snapshot keeps the selected attempt mounted as it moves from live to ended.
+    const q = store.query(ref, store.where('status','in',[...activeStatuses, 'ended', 'released']));
+    unsubscribe = store.onSnapshot(q, snap => {
+      rows = snap.docs.map(doc => ({id:doc.id, ...doc.data()})).sort((a,b) =>
+        (toDateValue(b.updatedAt)?.getTime() || 0) - (toDateValue(a.updatedAt)?.getTime() || 0));
+      if (!closed) publish();
+    }, err => {
+      if (!closed) onError?.(captureFirestoreError(store, err, store.OperationType.LIST, 'classes/'+classId+'/formativeTests'));
     });
+  }).catch(err => { if (!closed) onError?.(err); });
+  function stop() { closed = true; unsubscribe?.(); }
+  stop.loadOlder = () => { historySize += 25; if (!closed) publish(); };
+  return stop;
+}
 
-  return () => {
-    active = false;
-    if (typeof unsub === 'function') unsub();
-  };
+export function subscribeClassFormativeTests(classId, onData, onError) {
+  return subscribeTestList(classId, ['draft','waiting','live'], onData, onError);
 }
 
 export function subscribeClassRosterMemberships(classId, teacherUid, isAdmin, onData, onError) {
@@ -1040,7 +1034,21 @@ export async function releaseFormativeTestResults({
 
 export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey, attempt, existingMark }) {
   const adaptive = attempt?.adaptive || {};
-  const turnHistory = Array.isArray(adaptive.turnHistory) ? adaptive.turnHistory : [];
+  const records = [...(adaptive.turnHistory || [])];
+  const active = adaptive.activeTurn;
+  if (active?.draftResponse && (Number.isInteger(active.draftResponse.selectedOption) || active.draftResponse.text?.trim())) {
+    records.push({ itemId: active.itemId, response: active.draftResponse, atCutoff: true });
+  }
+  const turnHistory = records.flatMap((record, index) => {
+    const item = adaptiveBank?.items?.find(entry => entry.itemId === record.itemId);
+    if (!item) return [];
+    const turn = materializeAdaptiveTurn({item, turnIndex: index + 1, studentUid: attempt.studentUid, testId: test.testId});
+    const response = record.response || (turn.renderedKind === 'mcq'
+      ? {selectedOption: turn.renderedOptions.indexOf(record.studentAnswerDisplay)}
+      : {text: record.studentAnswerDisplay});
+    return [{ ...turn, renderedPrompt: turn.renderedPrompt + (record.atCutoff ? ' (Saved at cutoff)' : ''),
+      ...evaluateTurnResponse(turn, response) }];
+  });
   const keyById = new Map((answerKey || []).map((k) => [k.questionId, k]));
   const existingById = new Map((existingMark?.items || []).map((it) => [it.questionId, it]));
 
@@ -1133,47 +1141,7 @@ export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey
    ========================================================================== */
 
 export function subscribeStudentClassFormativeTests(classId, onData, onError) {
-  let active = true;
-  let unsub = null;
-
-  getStore()
-    .then((store) => {
-      if (!active || !classId) return;
-      const q = store.query(
-        store.collection(store.db, 'classes', classId, 'formativeTests'),
-        store.where('status', 'in', ['waiting', 'live', 'ended', 'released']),
-        store.limit(25)
-      );
-      unsub = store.onSnapshot(
-        q,
-        (snap) => {
-          if (!active) return;
-          const items = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => {
-              const rank = { live: 4, waiting: 3, ended: 2, released: 1 };
-              const rDiff = (rank[b.status] || 0) - (rank[a.status] || 0);
-              if (rDiff !== 0) return rDiff;
-              const aMs = toDateValue(a.updatedAt)?.getTime() ?? 0;
-              const bMs = toDateValue(b.updatedAt)?.getTime() ?? 0;
-              return bMs - aMs;
-            });
-          onData(items);
-        },
-        (err) => {
-          if (!active) return;
-          onError?.(captureFirestoreError(store, err, store.OperationType.LIST, `classes/${classId}/formativeTests`));
-        }
-      );
-    })
-    .catch((err) => {
-      if (active) onError?.(err);
-    });
-
-  return () => {
-    active = false;
-    if (typeof unsub === 'function') unsub();
-  };
+  return subscribeTestList(classId, ['waiting','live'], onData, onError);
 }
 
 export async function loadStudentQuestionSheet(classId, testId) {
@@ -1187,20 +1155,6 @@ export async function loadStudentQuestionSheet(classId, testId) {
     return snap.data().questions || [];
   } catch (err) {
     store.handleFirestoreError(err, store.OperationType.GET, `classes/${classId}/formativeTests/${testId}/content/questions`);
-  }
-}
-
-export async function loadStudentAdaptiveBank(classId, testId) {
-  const store = await getStore();
-  const readDoc = store.getDocFromServer || store.getDoc;
-  try {
-    const snap = await readDoc(
-      store.doc(store.db, 'classes', classId, 'formativeTests', testId, 'content', 'adaptiveBank')
-    );
-    if (!snap.exists()) return null;
-    return snap.data();
-  } catch (err) {
-    store.handleFirestoreError(err, store.OperationType.GET, `classes/${classId}/formativeTests/${testId}/content/adaptiveBank`);
   }
 }
 
@@ -1333,21 +1287,24 @@ export async function persistStudentLiveAttempt({
         updatedAt: store.serverTimestamp(),
       });
     } else {
+      const presence = {
+        lastSeenAt: store.serverTimestamp(), updatedAt: store.serverTimestamp(), visibilityStatus,
+        tabHiddenCount: Math.max(Number(existingAttempt.tabHiddenCount || 0), cleanCount),
+        tabHiddenMs: Math.max(Number(existingAttempt.tabHiddenMs || 0), cleanMs),
+      };
+      if (!submit && !answersUpdated && existingAttempt.status === 'in-progress') {
+        await store.updateDoc(ref, presence);
+        return loadStudentAttempt(classId, testId, studentUid);
+      }
       const patch = {
         displayName: cleanName,
         status: nextStatus,
-        answers: sanitizedAnswers,
+        ...(answersUpdated || submit ? { answers: sanitizedAnswers } : {}),
         waitingJoinedAt: existingAttempt.waitingJoinedAt ?? null,
         startedAt: existingAttempt.startedAt ?? store.serverTimestamp(),
         submittedAt: submit ? store.serverTimestamp() : null,
-        lastSavedAt: answersUpdated
-          ? store.serverTimestamp()
-          : existingAttempt.lastSavedAt ?? (hasAnyAnswers ? store.serverTimestamp() : null),
-        lastSeenAt: store.serverTimestamp(),
-        tabHiddenCount: Math.max(Number(existingAttempt.tabHiddenCount || 0), cleanCount),
-        tabHiddenMs: Math.max(Number(existingAttempt.tabHiddenMs || 0), cleanMs),
-        visibilityStatus,
-        updatedAt: store.serverTimestamp(),
+        ...(answersUpdated || submit ? { lastSavedAt: store.serverTimestamp() } : {}),
+        ...presence,
       };
       await store.updateDoc(ref, patch);
     }
@@ -1358,89 +1315,8 @@ export async function persistStudentLiveAttempt({
   return loadStudentAttempt(classId, testId, studentUid);
 }
 
-export async function persistStudentAdaptiveAttempt({
-  classId,
-  testId,
-  studentUid,
-  displayName,
-  existingAttempt,
-  adaptiveState,
-  tabHiddenCount = 0,
-  tabHiddenMs = 0,
-  visibilityStatus = 'active',
-  answersUpdated = false,
-}) {
+export async function persistStudentAdaptiveAttempt(command) {
   const store = await getStore();
-  const path = `classes/${classId}/formativeTests/${testId}/attempts/${studentUid}`;
-  const ref = store.doc(store.db, 'classes', classId, 'formativeTests', testId, 'attempts', studentUid);
-  const cleanName = String(displayName || existingAttempt?.displayName || 'Student').trim().slice(0, 120) || 'Student';
-  const cleanCount = Math.max(0, Math.min(10000, Math.floor(Number(tabHiddenCount || 0))));
-  const cleanMs = Math.max(0, Math.min(86400000, Math.floor(Number(tabHiddenMs || 0))));
-
-  const turnHistory = Array.isArray(adaptiveState?.turnHistory)
-    ? adaptiveState.turnHistory.slice(0, 100)
-    : [];
-  const cleanAdaptive = {
-    currentTier: Math.max(1, Math.min(3, Number(adaptiveState?.currentTier || 1))),
-    activeTurn: adaptiveState?.activeTurn || null,
-    turnHistory,
-    summary: adaptiveState?.summary || null,
-  };
-
-  // Mirror any written synthesis responses into answers map cleanly for consistency
-  const syncedAnswers = {};
-  for (const t of turnHistory) {
-    if (t.kind === 'written_synthesis') {
-      syncedAnswers[t.itemId] = {
-        type: 'written',
-        text: String(t.studentAnswerDisplay || '').slice(0, 2000),
-      };
-    }
-  }
-  const hasAnyTurns = turnHistory.length > 0;
-
-  try {
-    if (!existingAttempt) {
-      await store.setDoc(ref, {
-        studentUid,
-        classId,
-        testId,
-        displayName: cleanName,
-        status: 'in-progress',
-        answers: syncedAnswers,
-        adaptive: cleanAdaptive,
-        waitingJoinedAt: null,
-        startedAt: store.serverTimestamp(),
-        submittedAt: null,
-        lastSavedAt: hasAnyTurns ? store.serverTimestamp() : null,
-        lastSeenAt: store.serverTimestamp(),
-        tabHiddenCount: cleanCount,
-        tabHiddenMs: cleanMs,
-        visibilityStatus,
-        updatedAt: store.serverTimestamp(),
-      });
-    } else {
-      await store.updateDoc(ref, {
-        displayName: cleanName,
-        status: 'in-progress',
-        answers: syncedAnswers,
-        adaptive: cleanAdaptive,
-        waitingJoinedAt: existingAttempt.waitingJoinedAt ?? null,
-        startedAt: existingAttempt.startedAt ?? store.serverTimestamp(),
-        submittedAt: null,
-        lastSavedAt: answersUpdated
-          ? store.serverTimestamp()
-          : existingAttempt.lastSavedAt ?? (hasAnyTurns ? store.serverTimestamp() : null),
-        lastSeenAt: store.serverTimestamp(),
-        tabHiddenCount: Math.max(Number(existingAttempt.tabHiddenCount || 0), cleanCount),
-        tabHiddenMs: Math.max(Number(existingAttempt.tabHiddenMs || 0), cleanMs),
-        visibilityStatus,
-        updatedAt: store.serverTimestamp(),
-      });
-    }
-  } catch (err) {
-    store.handleFirestoreError(err, store.OperationType.WRITE, path);
-  }
-
-  return loadStudentAttempt(classId, testId, studentUid);
+  await store.adaptiveTurn(command);
+  return loadStudentAttempt(command.classId, command.testId, store.auth.currentUser.uid);
 }
