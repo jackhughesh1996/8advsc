@@ -102,7 +102,22 @@ export function handleFirestoreError(error, operationType, path) {
   throw wrapped;
 }
 
+let callablePromise;
+async function adaptiveTurn(command) {
+  if (!callablePromise) {
+    callablePromise = import('https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js')
+      .then(({ getFunctions, connectFunctionsEmulator, httpsCallable }) => {
+        const functions = getFunctions(app);
+        if (localPilot) connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+        return httpsCallable(functions, 'adaptiveTurn');
+      }).catch(err => { callablePromise = null; throw err; });
+  }
+  const callable = await callablePromise;
+  await callable(command);
+}
+
 export default {
+  adaptiveTurn,
   app,
   auth,
   db,

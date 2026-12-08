@@ -27,6 +27,7 @@ async function seedUsers() {
     'pilot-teacher-2': 'teacher2',
     'pilot-student-a': 'student-a',
     'pilot-student-b': 'student-b',
+    'pilot-student-d': 'student-d',
     'pilot-student-c': 'student-c',
   };
   for (const [uid, name] of Object.entries(accounts)) {
@@ -140,33 +141,38 @@ async function main() {
     updatedAt: now,
   });
 
-  const invBId = `class-8b__${hashPrefix('student-b@pilot.test', 24)}`;
-  await setDoc(doc(db, 'classInvites', invBId), {
-    inviteId: invBId,
-    classId: 'class-8b',
-    className: '8B Advanced Science',
-    teacherUid: 'pilot-teacher-2',
-    teacherName: 'Mr Okafor',
-    emailLower: 'student-b@pilot.test',
-    initialDisplayName: 'Samira R.',
-    status: 'claimed',
-    claimedByUid: 'pilot-student-b',
-    createdAt: now,
-    updatedAt: now,
-  });
-  await setDoc(doc(db, 'classMemberships', 'class-8b__pilot-student-b'), {
-    membershipId: 'class-8b__pilot-student-b',
-    classId: 'class-8b',
-    className: '8B Advanced Science',
-    teacherUid: 'pilot-teacher-2',
-    studentUid: 'pilot-student-b',
-    studentEmail: 'student-b@pilot.test',
-    displayName: 'Samira R. (8B)',
-    status: 'active',
-    sourceInviteId: invBId,
-    claimedAt: now,
-    updatedAt: now,
-  });
+  for (const [name, displayName] of [['student-b','Samira R. (8B)'],['student-d','Robin D. (8B)']]) {
+    const email = name+'@pilot.test';
+    const uid = 'pilot-'+name;
+    const membershipId = 'class-8b__'+uid;
+    const invBId = `class-8b__${hashPrefix(email, 24)}`;
+    await setDoc(doc(db, 'classInvites', invBId), {
+      inviteId: invBId,
+      classId: 'class-8b',
+      className: '8B Advanced Science',
+      teacherUid: 'pilot-teacher-2',
+      teacherName: 'Mr Okafor',
+      emailLower: email,
+      initialDisplayName: displayName,
+      status: 'claimed',
+      claimedByUid: uid,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await setDoc(doc(db, 'classMemberships', membershipId), {
+      membershipId: membershipId,
+      classId: 'class-8b',
+      className: '8B Advanced Science',
+      teacherUid: 'pilot-teacher-2',
+      studentUid: uid,
+      studentEmail: email,
+      displayName: displayName,
+      status: 'active',
+      sourceInviteId: invBId,
+      claimedAt: now,
+      updatedAt: now,
+    });
+  }
 
   const invCId = `class-8a__${hashPrefix('student-c@pilot.test', 24)}`;
   await setDoc(doc(db, 'classInvites', invCId), {

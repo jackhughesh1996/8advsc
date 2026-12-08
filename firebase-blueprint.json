@@ -579,7 +579,7 @@
     },
     "FormativeTestAdaptiveBank": {
       "title": "FormativeTestAdaptiveBank",
-      "description": "Frozen adaptive micro-skills, parametric/static items, and misconception feedback registry readable only after live start.",
+      "description": "Staff-only adaptive bank used by the trusted turn service.",
       "type": "object",
       "properties": {
         "testId": { "type": "string", "minLength": 1, "maxLength": 64 },

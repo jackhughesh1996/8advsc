@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { strict as assert } from 'node:assert';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
@@ -22,7 +22,7 @@ const projectId = 'demo-elements-compounds';
 if (!/^(?:127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) {
   throw new Error('This test requires a local Firestore emulator.');
 }
-const rules = readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8').includes('rules_version')
+const rules = existsSync(new URL('./firestore.rules', import.meta.url))
   ? readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8')
   : readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 
@@ -820,6 +820,19 @@ try {
   await assertFails(getDoc(ftResRef(studentC, 'student-a')));
   await assertFails(getDoc(ftMarkRef(studentA, 'student-a')));
   await assertFails(getDoc(ftKeyRef(studentA)));
+
+  const adaptiveId = 'ft-adaptive-access';
+  const bankRef = db => doc(ftRef(db, adaptiveId), 'content', 'adaptiveBank');
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(ftRef(db, adaptiveId), {mode:'adaptive', status:'live', startedAt:Timestamp.now(), durationMinutes:5});
+    await setDoc(bankRef(db), {items:[]});
+    const fixedAttempt = (await getDoc(ftAttRef(db, 'student-a'))).data();
+    await setDoc(ftAttRef(db, 'student-a',adaptiveId), {...fixedAttempt, testId:adaptiveId, status:'in-progress', submittedAt:null});
+  });
+  await assertFails(getDoc(bankRef(studentA)));
+  await assertSucceeds(getDoc(bankRef(teacher1)));
+  await assertFails(updateDoc(ftAttRef(studentA,'student-a',adaptiveId), {answers:{}, lastSeenAt:serverTimestamp(), updatedAt:serverTimestamp()}));
 
   // Natural timer expiry cut-off enforced by Firestore Rules even when teacher closed browser
   const expiredFtId = 'ft-expired-natural';

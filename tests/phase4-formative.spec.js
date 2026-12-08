@@ -208,8 +208,24 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
 
     // Ordinary typing & MCQ selection work & autosave
     await studentAPage.locator('[data-ft-mcq-input]').first().check();
+    // Hold the written-answer write until a visibility event queues behind it.
+    await studentAPage.evaluate(() => {
+      const commit = window.__vf_commitOps;
+      window.__vf_commitOps = async ops => {
+        const savingWritten = ops.some(op => Object.values(op.data?.answers || {}).some(a => a.text));
+        if (savingWritten && !window.releaseAnswerWrite) {
+          await new Promise(resolve => { window.releaseAnswerWrite = resolve; });
+        }
+        return commit(ops);
+      };
+    });
     await writtenBoxA.fill('Same electron shells and valence count');
     await writtenBoxA.blur();
+    await studentAPage.waitForFunction(() => Boolean(window.releaseAnswerWrite));
+    await studentAPage.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.releaseAnswerWrite();
+    });
     await expect(studentAPage.locator('[data-ft-save-status]')).toContainText('Saved');
 
     // Refresh recovery preserves Student A answers cleanly

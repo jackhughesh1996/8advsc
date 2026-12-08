@@ -1,3 +1,4 @@
+import { materializeAdaptiveTurn } from '../functions/adaptive-engine.js';
 import { test, expect } from '@playwright/test';
 import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
 
@@ -39,111 +40,23 @@ async function setupClassWithTwoStudents(teacherPage, studentAPage, studentBPage
   await expect(studentBPage.getByRole('status')).toContainText('Joined 8A Adaptive Chemistry');
 }
 
-async function submitCorrectOrTargetedAnswerOnTurn(page, { wrongOnNegativeIon = false, forceWrong = false } = {}) {
+async function answerTurn(page, harness, email, wrong = false) {
   const card = page.locator('.ft-adaptive-turn-card');
-  await expect(card).toBeVisible();
+  const turnIndex = Number(await card.getAttribute('data-ft-adaptive-turn'));
   const itemId = await card.getAttribute('data-ft-adaptive-item-id');
-  const promptText = (await card.locator('.ft-question-prompt').textContent()) || '';
-
-  const radioInputs = card.locator('[data-ft-ad-mcq-input]');
-  const radioCount = await radioInputs.count();
-  const textInput = card.locator('[data-ft-ad-text-input]');
-
-  if (radioCount > 0) {
-    const labels = await card.locator('.ft-mcq-option span').allTextContents();
-    let pickIdx = 0;
-
-    if (forceWrong) {
-      // Deliberately pick a wrong distractor based on prompt content
-      pickIdx = labels.findIndex((t) => /−1|−2|mixture|P$|A = 238, Z = 93/i.test(t));
-      if (pickIdx < 0) pickIdx = 1;
-    } else if (wrongOnNegativeIon && /loses 1 electron/i.test(promptText)) {
-      const negIdx = labels.findIndex((t) => t.trim() === '−1' || t.trim() === '-1');
-      pickIdx = negIdx >= 0 ? negIdx : 0;
-    } else if (/loses 1 electron/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === '+1');
-    } else if (/loses 2/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === '+2');
-    } else if (/gains 1 electron/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === '−1' || t.trim() === '-1');
-    } else if (/potassium|kalium/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === 'K');
-    } else if (/sodium/i.test(promptText) && /symbol/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === 'Na');
-    } else if (/magnesium/i.test(promptText) && /symbol/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === 'Mg');
-    } else if (/phosphorus/i.test(promptText) && /symbol/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === 'P');
-    } else if (/silicon/i.test(promptText) && /symbol/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === 'Si');
-    } else if (/sulfur/i.test(promptText) && /symbol/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => t.trim() === 'S');
-    } else if (/O₂ molecules and H₂O|CO₂ molecules and N₂/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /mixture/i.test(t));
-    } else if (/CH₄ molecules/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /pure molecular compound/i.test(t));
-    } else if (/helium/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /monatomic element/i.test(t));
-    } else if (/Earth’s crust rich/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /gravity could not retain/i.test(t));
-    } else if (/heavier than iron/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /Core fusion stops/i.test(t));
-    } else if (/alpha \(α\) decay/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /Thorium-234|Radon-222|Lead-206|Radium-228/.test(t));
-    } else if (/beta-minus/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /Nitrogen-14|Sulfur-32|Xenon-131|Nickel-60/.test(t));
-    } else if (/inhaled alpha/i.test(promptText)) {
-      pickIdx = labels.findIndex((t) => /living cells and deposit/i.test(t));
-    } else if (/shell-filling|electron arrangement|2, 8, 8, 2 pattern/i.test(promptText)) {
-      const shellMap = [
-        [/Z = 5\b/, '2, 3'],
-        [/Z = 7\b/, '2, 5'],
-        [/Z = 11\b/, '2, 8, 1'],
-        [/Z = 12\b/, '2, 8, 2'],
-        [/Z = 15\b/, '2, 8, 5'],
-        [/Z = 17\b/, '2, 8, 7'],
-        [/Z = 19\b/, '2, 8, 8, 1'],
-        [/Z = 20\b/, '2, 8, 8, 2'],
-      ];
-      const match = shellMap.find(([rx]) => rx.test(promptText));
-      const expected = match ? match[1] : '2, 8, 8, 2';
-      pickIdx = labels.findIndex((t) => t.trim() === expected);
-    }
-
-    if (pickIdx < 0) pickIdx = 0;
-    await radioInputs.nth(pickIdx).check();
-  } else if ((await textInput.count()) > 0) {
-    if (/loses 1 electron/i.test(promptText)) {
-      await textInput.fill(wrongOnNegativeIon || forceWrong ? '-1' : '+1');
-    } else if (/loses 2/i.test(promptText)) {
-      await textInput.fill(forceWrong ? '-2' : '+2');
-    } else if (/gains 1 electron/i.test(promptText)) {
-      await textInput.fill(forceWrong ? '+1' : '-1');
-    } else if (/Z = 5\b/.test(promptText)) {
-      await textInput.fill('2, 3');
-    } else if (/Z = 7\b/.test(promptText)) {
-      await textInput.fill('2, 5');
-    } else if (/Z = 11\b/.test(promptText)) {
-      await textInput.fill('2, 8, 1');
-    } else if (/Z = 12\b/.test(promptText)) {
-      await textInput.fill('2, 8, 2');
-    } else if (/Z = 15\b/.test(promptText)) {
-      await textInput.fill('2, 8, 5');
-    } else if (/Z = 17\b/.test(promptText)) {
-      await textInput.fill('2, 8, 7');
-    } else if (/Z = 19\b/.test(promptText)) {
-      await textInput.fill('2, 8, 8, 1');
-    } else if (/Z = 20\b/.test(promptText)) {
-      await textInput.fill('2, 8, 8, 2');
-    } else {
-      await textInput.fill(
-        'Protons carry +1 and electrons carry -1, so losing 2 electrons gives +2 while gaining 1 electron gives -1.'
-      );
-    }
+  const bank = [...harness.getState().subDocs.entries()].find(([path]) => path.endsWith('/content/adaptiveBank'))[1];
+  const turn = materializeAdaptiveTurn({item: bank.items.find(i => i.itemId === itemId), turnIndex,
+    studentUid: 'uid-'+shaHex(email).slice(0,12), testId: bank.testId});
+  if (turn.renderedKind === 'mcq') {
+    const choice = wrong ? turn.evalMeta.optionMisconceptions.findIndex((m,i) => m && i !== turn.evalMeta.correctIndex) : turn.evalMeta.correctIndex;
+    expect(choice).toBeGreaterThanOrEqual(0);
+    await card.locator('[data-ft-ad-mcq-input]').nth(choice).check();
+  } else {
+    const text = wrong ? 'incorrect' : String(turn.evalMeta.expectedCharge ?? turn.evalMeta.expectedShells ?? 'Protons and electrons have opposite charges.');
+    await card.locator('[data-ft-ad-text-input]').fill(text);
   }
-
   await page.locator('#ft-ad-next-btn').click();
-  return itemId;
+  await expect(card).toHaveAttribute('data-ft-adaptive-turn',String(turnIndex+1));
 }
 
 test('Phase 4 Timed Adaptive formative test: parametric variants, branching tiers, refresh stability, post-gate synthesis, server cutoff diagnostics, provisional evidence, and class misconception release', async ({
@@ -188,6 +101,12 @@ test('Phase 4 Timed Adaptive formative test: parametric variants, branching tier
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('Timed adaptive');
     await expect(studentAPage.locator('#student-formative-mount')).not.toContainText('Uranium-238');
 
+    const bank = [...harness.getState().subDocs.entries()].find(([path]) => path.endsWith('/content/adaptiveBank'))[1];
+    harness.seedTestHistory(bank.classId,55);
+    await expect(studentAPage.locator('[data-ft-select-student-test]')).toHaveCount(26);
+    await studentAPage.getByRole('button',{name:'Load older tests'}).click();
+    await expect(studentAPage.locator('[data-ft-select-student-test]')).toHaveCount(51);
+
     // 3. Start for class -> both students transition to live Turn 1 (NO early submit button in adaptive mode)
     await teacherPage.locator('#ft-start-for-class-btn').click();
     await expect(studentAPage.locator('[data-ft-adaptive-live="true"]')).toBeVisible();
@@ -216,20 +135,20 @@ test('Phase 4 Timed Adaptive formative test: parametric variants, branching tier
 
     // 4. Student A answers 6 auto-marked turns accurately, stepping up tiers, and unlocks the Tier 3 written synthesis prompt
     await expect(studentAPage.locator('.ft-adaptive-turn-card')).toContainText('Tier 1');
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
     await expect(studentAPage.locator('.ft-adaptive-turn-card')).toContainText('Tier 2');
 
     // Deliberately answer 1 ion-loss-1e / turn wrong if encountered, or complete remaining 5 turns
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
 
     // Turn 7 should now be the post-gate written_synthesis prompt!
     await expect(studentAPage.locator('#ft-ad-written-input')).toBeVisible();
     // Submit Turn 7 written synthesis prompt cleanly
-    await submitCorrectOrTargetedAnswerOnTurn(studentAPage);
+    await answerTurn(studentAPage,harness,'student-a@pilot.test');
     await expect(studentAPage.locator('.ft-inline-meta')).toContainText('Turn 8');
 
     // On Turn 8, type/choose something unsubmitted while offline to test cut-off distinction
@@ -244,8 +163,8 @@ test('Phase 4 Timed Adaptive formative test: parametric variants, branching tier
     }
 
     // Student B only completes 2 wrong answers (so evidence < 6 => Provisional + Misconception detected!)
-    await submitCorrectOrTargetedAnswerOnTurn(studentBPage, { forceWrong: true });
-    await submitCorrectOrTargetedAnswerOnTurn(studentBPage, { forceWrong: true });
+    await answerTurn(studentBPage,harness,'student-b@pilot.test',true);
+    await answerTurn(studentBPage,harness,'student-b@pilot.test',true);
 
     // Teacher live roster displays adaptive tier & checks progress
     await expect(teacherPage.locator('[data-ft-roster-student]').filter({ hasText: 'Alex K.' })).toContainText('checks');
@@ -291,4 +210,20 @@ test('Phase 4 Timed Adaptive formative test: parametric variants, branching tier
       studentBPage.close(),
     ]);
   }
+});
+
+test('marking includes an accepted written draft at cutoff and recalculates legacy outcomes', async () => {
+  const {buildStudentAdaptiveMarkingSheet} = await import('../assets/formative-test-service.js');
+  const bank = {microSkills:[{skillId:'charge',label:'Charge'}],items:[
+    {itemId:'q1',kind:'static_mcq',skillId:'charge',tier:1,prompt:'Positive?',options:['Proton','Electron'],correctOptionIndex:0,shuffleOptions:false},
+    {itemId:'q2',kind:'written_synthesis',skillId:'charge',tier:3,prompt:'Explain.',maxMarks:2}
+  ]};
+  const attempt = {studentUid:'student',adaptive:{
+    turnHistory:[{itemId:'q1',isCorrect:true,studentAnswerDisplay:'Electron'}],
+    activeTurn:{itemId:'q2',draftResponse:{text:'My last saved sentence.'}}
+  }};
+  const sheet = buildStudentAdaptiveMarkingSheet({test:{testId:'test'},adaptiveBank:bank,attempt});
+  expect(sheet.items[0].earnedMarks).toBe(0);
+  expect(sheet.items[1]).toMatchObject({type:'written',studentAnswerText:'My last saved sentence.',maxMarks:2});
+  expect(sheet.items[1].prompt).toContain('Saved at cutoff');
 });

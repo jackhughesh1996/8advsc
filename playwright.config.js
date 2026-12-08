@@ -11,7 +11,7 @@ export default defineConfig({
     { name: 'production build', use: { baseURL: buildURL } },
     { name: 'GitHub Pages source', use: { baseURL: sourceURL }, grep: /@core/ },
   ],
-  webServer: [
+  webServer: process.env.RUN_PILOT_EMULATOR === '1' ? [] : [
     { command: 'npm run preview -- --host 127.0.0.1 --strictPort', url: buildURL },
     { command: 'python3 -m http.server 4174 --bind 127.0.0.1', url: sourceURL },
   ],

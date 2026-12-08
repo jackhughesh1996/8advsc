@@ -34,3 +34,21 @@ Deploy updated security rules and indexes to Firebase before pilot rollout:
 ```bash
 firebase deploy --project soscarcade --config firebase.phase2.json --only firestore:rules,firestore:indexes
 ```
+
+Adaptive tests use the Firebase callable function `adaptiveTurn` to issue each question and score its response. Deploy between class sessions. From the repository root:
+
+```sh
+npm ci --prefix functions
+firebase deploy --project soscarcade --config firebase.phase2.json --only functions:adaptiveTurn,firestore:rules
+```
+
+The function uses the same named Firestore database as the website. Publishing GitHub Pages updates the interface. Firebase must also have the function and rules before students start an adaptive test. Draft responses accepted at the deadline appear in marking as **Saved at cutoff**. Test history loads 25 entries at a time in the interface, alongside every current session.
+
+For the local end-to-end check, install the emulator dependencies after the normal project install:
+
+```sh
+npm ci --prefix functions
+npm install --no-save --no-package-lock firebase-tools@15.38.1 firebase-admin@13 @firebase/rules-unit-testing@6
+npm run build
+npm run test:pilot-live
+```

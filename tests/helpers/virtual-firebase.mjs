@@ -1,3 +1,4 @@
+import { advanceSession } from '../../functions/session.js';
 import { createHash } from 'node:crypto';
 
 export function shaHex(str) {
@@ -174,7 +175,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
 
       if (subCol === 'content' && (docId === 'questions' || docId === 'adaptiveBank')) {
         if (isAdmin || (isTeacher && isClassOwner(classId))) return subDocs.get(pathStr) ?? null;
-        if (!isActiveMember(classId) || !test || !['live', 'ended', 'released'].includes(test.status)) {
+        if (docId === 'adaptiveBank' || !isActiveMember(classId) || !test || !['live', 'ended', 'released'].includes(test.status)) {
           throw permError();
         }
         return subDocs.get(pathStr) ?? null;
@@ -532,6 +533,32 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
   }
 
   return {
+    adaptiveTurn(user, command) {
+      const {classId, testId, action} = command;
+      const uid = user.uid;
+      if (offlineUids.has(uid)) throw new Error('Offline');
+      const base = 'classes/'+classId+'/formativeTests/'+testId;
+      const test = subDocs.get(base);
+      const remainingMs = testDeadlineMs(test) - nowMs;
+      if (!roleHelpers(user).isActiveMember(classId) || test.status !== 'live' || remainingMs <= 0) throw permError();
+      const path = base+'/attempts/'+uid;
+      const attempt = subDocs.get(path);
+      const adaptive = advanceSession({test,bank:subDocs.get(base+'/content/adaptiveBank'),uid,attempt,command,remainingMs});
+      const stamp = resolveMarkers({__type:'serverTimestamp'});
+      subDocs.set(path,{...attempt, classId,testId, studentUid:uid, adaptive, status:'in-progress', startedAt:attempt?.startedAt || stamp,
+        answers:{}, lastSavedAt: ['draft','advance'].includes(action) ? stamp : attempt?.lastSavedAt || null,
+        updatedAt:stamp,lastSeenAt:stamp, visibilityStatus:command.visibilityStatus, tabHiddenCount:command.tabHiddenCount,tabHiddenMs:command.tabHiddenMs});
+      notifyAllPages();
+    },
+    seedTestHistory(classId, count) {
+      for (let i = 0; i < count; i++) {
+        const testId = 'archived-'+i;
+        subDocs.set('classes/'+classId+'/formativeTests/'+testId, {
+          classId, testId, title:'Archived test '+i, status:'ended', durationMinutes:5, updatedAt:{__ts:nowMs-i*1000}
+        });
+      }
+      notifyAllPages();
+    },
     registerPage(page, hooks) {
       pageHooks.set(page, hooks);
       return () => pageHooks.delete(page);
@@ -585,6 +612,7 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
 
   await page.route('https://**', (route) => route.abort());
 
+  await page.exposeFunction('__vf_adaptiveTurn', command => harness.adaptiveTurn(pageUser, command));
   await page.exposeFunction('__vf_getUser', () => pageUser);
   await page.exposeFunction('__vf_signInEmail', (email) => {
     const clean = String(email || '').trim().toLowerCase();
@@ -658,10 +686,11 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       path: _target && _target.__kind === 'col' ? _target.path + '/' + segs.join('/') : segs.join('/'),
     });
     const where = (field, op, value) => ({ __kind: 'where', field, op, value });
-    const limit = () => ({ __kind: 'limit' });
+    const limit = size => ({ __kind: 'limit', size });
     const query = (col, ...constraints) => ({
       __kind: 'query',
       path: col.path,
+      limit: constraints.find(c => c.__kind === 'limit')?.size,
       filters: constraints.filter((c) => c && c.__kind === 'where'),
     });
     const serverTimestamp = () => ({ __type: 'serverTimestamp' });
@@ -683,7 +712,8 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       const pathStr = q.path;
       requireFreshToken(pathStr);
       const filters = q.__kind === 'query' ? q.filters : [];
-      const rows = await window.__vf_listDocs(pathStr, filters);
+      let rows = await window.__vf_listDocs(pathStr, filters);
+      if (q.limit) rows = rows.slice(0,q.limit);
       return {
         docs: rows.map((r) => ({ id: r.id, exists: () => true, data: () => r.data })),
       };
@@ -756,7 +786,7 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
     async function testConnection() { return null; }
     export { testConnection, handleFirestoreError, OperationType };
     export default {
-      app: {}, auth, db, GoogleAuthProvider,
+      adaptiveTurn: window.__vf_adaptiveTurn, app: {}, auth, db, GoogleAuthProvider,
       signInWithPopup: async () => { throw new Error('Use email sign-in in test harness'); },
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword: signInWithEmailAndPassword,

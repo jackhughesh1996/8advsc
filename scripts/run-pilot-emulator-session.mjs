@@ -34,14 +34,14 @@ async function main() {
     if (buildRes.status !== 0) process.exit(buildRes.status ?? 1);
   }
 
-  const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4175', '--strictPort'], {
+  const preview = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4175', '--strictPort'], {
     stdio: 'inherit',
   });
 
   try {
     await waitForServer('http://127.0.0.1:4175/');
     const emulatorCmd =
-      'node scripts/seed-pilot.mjs && node scripts/check-firestore-rules.mjs && RUN_PILOT_EMULATOR=1 npx playwright test tests/pilot-emulator.spec.js --project="production build"';
+      'node scripts/check-firestore-rules.mjs && node scripts/seed-pilot.mjs && node scripts/check-adaptive-emulator.mjs && RUN_PILOT_EMULATOR=1 npx playwright test tests/pilot-emulator.spec.js --project="production build"';
 
     const emu = spawnSync(
       'npx',
@@ -53,7 +53,7 @@ async function main() {
         '--project',
         'demo-elements-compounds',
         '--only',
-        'auth,firestore',
+        'auth,firestore,functions',
         emulatorCmd,
       ],
       { stdio: 'inherit' }

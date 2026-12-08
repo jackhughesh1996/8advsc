@@ -40,3 +40,5 @@
 4. **Submission Immutability & Cross-Student Isolation**: Students cannot read or list other students' `attempts`, `marks`, or `results`, cannot revert `submitted` back to `in-progress`, and cannot decrease `tabHiddenCount`/`tabHiddenMs`.
 5. **Unreleased Marks Privacy**: `/marks/{studentUid}` is Teacher/Admin-only forever. `/results/{studentUid}` is readable ONLY by matching `studentUid` and ONLY after `parent.resultsReleased == true && parent.status == 'released'`.
 
+
+Adaptive question banks are accessible to authorised staff and the adaptiveTurn callable. The callable checks verified enrolment and the class deadline inside a transaction, accepts responses for the issued turn, and calculates the next turn and score. The student client can read its own attempt. Live adaptive writes go through the callable.
