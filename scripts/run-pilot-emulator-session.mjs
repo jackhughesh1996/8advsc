@@ -34,7 +34,7 @@ async function main() {
     if (buildRes.status !== 0) process.exit(buildRes.status ?? 1);
   }
 
-  const preview = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4175', '--strictPort'], {
+  const preview = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4175', '--strictPort'], {
     stdio: 'inherit',
   });
 
