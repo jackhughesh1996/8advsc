@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { PILOT_PRIVATE_LESSON_FIXTURE } from '../scripts/pilot-seed-data.mjs';
 import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
 
-test('signed-out visitors start at sign-in and direct resource links return there', { tag: '@core' }, async ({ page }) => {
+test('signed-out visitors start at sign-in while bare Compass links open directly and class-scoped links require sign-in', { tag: '@core' }, async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
   await page.route(/\/pilot-firebase[^/]*\.js(?:\?.*)?$/, (route) => route.fulfill({
     contentType: 'text/javascript',
@@ -14,11 +14,21 @@ test('signed-out visitors start at sign-in and direct resource links return ther
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   await expect(page.locator('.course-unit-card')).toHaveCount(0);
 
-  for (const url of ['/course.html', '/elements-and-compounds/what-is-an-element.html', '/elements-and-compounds/lesson-2-worksheet.html']) {
-    await page.goto(url);
-    await expect(page).toHaveURL(/\/(?:index\.html)?$/);
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
-  }
+  // Bare Compass links and course catalogue open without a sign-in barrier
+  await page.goto('/course.html');
+  await expect(page.getByRole('heading', { name: 'Year 8 Advanced Science' })).toBeVisible();
+
+  await page.goto('/elements-and-compounds/what-is-an-element.html');
+  await expect(page.locator('.slide.is-active')).toContainText('Do Now');
+  await expect(page.locator('.proj-course-link')).toHaveAttribute('href', '../course.html');
+
+  await page.goto('/elements-and-compounds/lesson-2-worksheet.html');
+  await expect(page.locator('.worksheet-page')).toBeVisible();
+
+  // Class-scoped URLs and private class lessons still require verified sign-in
+  await page.goto('/elements-and-compounds/what-is-an-element.html?classId=class-8a&assignmentId=elements-and-compounds__lesson-1');
+  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
 });
 
 test('public build dist and registries exclude private pilot lessons and answers', async ({ baseURL }) => {
@@ -142,7 +152,9 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').click();
   await expect(page).toHaveURL(/what-is-an-element\.html\?classId=/);
   await expect(page.locator('.slide.is-active')).toBeVisible();
-  await page.goto('/elements-and-compounds/inside-the-atom.html');
+  const classScopedSearch = new URL(page.url()).search;
+  // A class-scoped link pointing at an unassigned lesson redirects back to My classes
+  await page.goto(`/elements-and-compounds/inside-the-atom.html${classScopedSearch}`);
   await expect(page).toHaveURL(/my-classes\.html$/);
 
   await page.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').click();
@@ -206,7 +218,7 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('[data-edit-alias]').first().click();
   await page.locator('[data-save-alias-form] input[name="displayName"]').fill('Alex K. (Front Row)');
   await page.locator('[data-save-alias-form] button[type="submit"]').click();
-  await expect(page.getByText('Alex K. (Front Row)')).toBeVisible();
+  await expect(page.getByText('Alex K. (Front Row)').first()).toBeVisible();
   await expect(page.getByText('student-a@pilot.test').first()).toBeVisible();
 
   await page.getByRole('link', { name: 'Course catalogue' }).click();
@@ -256,4 +268,123 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.locator('#private-lesson-gate')).toContainText('Lesson unavailable');
   await page.goto('/elements-and-compounds/what-is-an-element.html');
   await expect(page.locator('.slide.is-active')).toContainText('Do Now');
+});
+
+test('direct links respect access rules after a student changes class from 8A to 8B', async ({ browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+  const harness = createVirtualFirebaseHarness();
+  const contexts = await Promise.all([
+    browser.newContext({ baseURL }),
+    browser.newContext({ baseURL }),
+    browser.newContext({ baseURL }),
+    browser.newContext({ baseURL }),
+  ]);
+  const [adminPage, teacher1Page, teacher2Page, studentPage] = await Promise.all(
+    contexts.map((ctx) => ctx.newPage())
+  );
+
+  try {
+    for (const p of [adminPage, teacher1Page, teacher2Page, studentPage]) {
+      await mountVirtualFirebase(p, harness);
+    }
+
+    // Admin grants Teacher 1 & Teacher 2 and imports private master lesson
+    await adminPage.goto('/my-classes.html');
+    await adminPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+    await adminPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await adminPage.locator('#pilot-email-submit').click();
+    await adminPage.getByRole('tab', { name: /Admin Access/ }).click();
+
+    for (const [email, name] of [
+      ['teacher1@pilot.test', 'Ms Patel'],
+      ['teacher2@pilot.test', 'Mr Okafor'],
+    ]) {
+      const uid = `uid-${shaHex(email).slice(0, 12)}`;
+      await adminPage.locator('#admin-direct-uid').fill(uid);
+      await adminPage.locator('#admin-direct-email').fill(email);
+      await adminPage.locator('#admin-direct-name').fill(name);
+      await adminPage.locator('#admin-grant-teacher-form button[type="submit"]').click();
+      await expect(adminPage.getByRole('status')).toContainText('Granted teacher access');
+    }
+
+    await adminPage.locator('#admin-lesson-json').fill(JSON.stringify(PILOT_PRIVATE_LESSON_FIXTURE));
+    await adminPage.locator('#admin-import-lesson-form button[type="submit"]').click();
+    await expect(adminPage.getByRole('status')).toContainText('Published private master lesson');
+
+    // Teacher 1 creates 8A, enrols student-move, assigns private + public lesson 1
+    await teacher1Page.goto('/my-classes.html');
+    await teacher1Page.locator('#pilot-auth-email').fill('teacher1@pilot.test');
+    await teacher1Page.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacher1Page.locator('#pilot-email-submit').click();
+    await teacher1Page.locator('#new-class-name').fill('8A Science');
+    await teacher1Page.locator('#create-class-form button[type="submit"]').click();
+    await expect(teacher1Page.locator('#active-class-heading')).toHaveText('8A Science');
+
+    await teacher1Page.locator('#invite-student-email').fill('student-move@pilot.test');
+    await teacher1Page.locator('#invite-student-alias').fill('Jordan M.');
+    await teacher1Page.locator('#invite-student-form button[type="submit"]').click();
+    await expect(teacher1Page.getByRole('status')).toContainText('Invitation ready');
+    await teacher1Page.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
+    await teacher1Page.locator('#assign-resource-form button[type="submit"]').click();
+    await expect(teacher1Page.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
+    await teacher1Page.locator('#catalog-resource-select').selectOption('private:elements-and-compounds:isotopes-and-ions-private');
+    await teacher1Page.locator('#assign-resource-form button[type="submit"]').click();
+    await expect(teacher1Page.locator('[data-teacher-assignment="elements-and-compounds__isotopes-and-ions-private"]')).toBeVisible();
+
+    // Teacher 2 creates 8B and assigns public lesson 2
+    await teacher2Page.goto('/my-classes.html');
+    await teacher2Page.locator('#pilot-auth-email').fill('teacher2@pilot.test');
+    await teacher2Page.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacher2Page.locator('#pilot-email-submit').click();
+    await teacher2Page.locator('#new-class-name').fill('8B Science');
+    await teacher2Page.locator('#create-class-form button[type="submit"]').click();
+    await expect(teacher2Page.locator('#active-class-heading')).toHaveText('8B Science');
+    await teacher2Page.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-2');
+    await teacher2Page.locator('#assign-resource-form button[type="submit"]').click();
+    await expect(teacher2Page.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toBeVisible();
+
+    // Student joins 8A and bookmarks direct URLs to both 8A assignments
+    await studentPage.goto('/my-classes.html');
+    await studentPage.locator('#pilot-auth-email').fill('student-move@pilot.test');
+    await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await studentPage.locator('#pilot-email-submit').click();
+    await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await expect(studentPage.locator('[data-student-assignment]')).toHaveCount(2);
+
+    await studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').click();
+    await expect(studentPage).toHaveURL(/what-is-an-element\.html\?classId=/);
+    const class8APublicUrl = studentPage.url();
+
+    await studentPage.goto('/my-classes.html');
+    await studentPage.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').click();
+    await expect(studentPage.locator('.slide.is-active h2')).toHaveText('Do Now');
+    const class8APrivateUrl = studentPage.url();
+
+    // Move student from 8A to 8B
+    await teacher1Page.getByRole('button', { name: 'Refresh classes' }).click();
+    await teacher1Page.locator('[data-remove-member]').first().click();
+    await expect(teacher1Page.getByRole('status')).toContainText('Removed Jordan M.');
+
+    await teacher2Page.locator('#invite-student-email').fill('student-move@pilot.test');
+    await teacher2Page.locator('#invite-student-alias').fill('Jordan M.');
+    await teacher2Page.locator('#invite-student-form button[type="submit"]').click();
+    await expect(teacher2Page.getByRole('status')).toContainText('Invitation ready');
+
+    await studentPage.goto('/my-classes.html');
+    await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await expect(studentPage.getByRole('status')).toContainText('Joined 8B Science');
+    await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-2"]')).toBeVisible();
+    await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"]')).toHaveCount(0);
+
+    // Direct bookmarks to 8A private and class-scoped public assignments are now blocked
+    await studentPage.goto(class8APrivateUrl);
+    await expect(studentPage.locator('#private-lesson-gate')).toContainText('Lesson unavailable');
+    await expect(studentPage.locator('#slideshow-stage')).toBeEmpty();
+
+    await studentPage.goto(class8APublicUrl);
+    await expect(studentPage).toHaveURL(/my-classes\.html$/);
+  } finally {
+    await Promise.all(contexts.map((ctx) => ctx.close()));
+  }
 });

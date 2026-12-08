@@ -164,6 +164,23 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       return data;
     }
 
+    // Phase 5 spaced practice config & progress
+    if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceConfig' && parts[3] === 'settings') {
+      const classId = parts[1];
+      if (!isVerified) throw permError();
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)) || isActiveMember(classId))) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
+    if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceProgress') {
+      const classId = parts[1];
+      const studentUid = parts[3];
+      if (!isVerified) throw permError();
+      if (isAdmin || (isTeacher && isClassOwner(classId))) return subDocs.get(pathStr) ?? null;
+      if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
     // Phase 4 formative test subcollections
     if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'formativeTests') {
       const classId = parts[1];
@@ -283,6 +300,13 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       parts[2] === 'formativeTests' &&
       ['attempts', 'marks', 'results'].includes(parts[4])
     ) {
+      const classId = parts[1];
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
+      const prefix = `${colPath}/`;
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 3 && parts[0] === 'classes' && parts[2] === 'practiceProgress') {
       const classId = parts[1];
       if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
       const prefix = `${colPath}/`;
@@ -421,6 +445,21 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       } else if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'assignments' && parts[4] === 'payload') {
         if (!isTeacher || (!isAdmin && !isClassOwner(parts[1]))) throw permError();
         subDocs.set(op.path, op.data);
+        continue;
+      } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceConfig' && parts[3] === 'settings') {
+        if (!isTeacher || (!isAdmin && !isClassOwner(parts[1]))) throw permError();
+        subDocs.set(op.path, op.data);
+        continue;
+      } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceProgress') {
+        const classId = parts[1];
+        const studentUid = parts[3];
+        if (op.type === 'delete') {
+          if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
+          subDocs.delete(op.path);
+          continue;
+        }
+        if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
+        subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
         continue;
       } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'formativeTests') {
         const classId = parts[1];

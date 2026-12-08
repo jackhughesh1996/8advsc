@@ -663,6 +663,37 @@
         "releasedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["studentUid", "classId", "testId", "testTitle", "items", "totalEarnedMarks", "totalMaxMarks", "overallFeedback", "releasedByUid", "releasedAt"]
+    },
+    "SpacedPracticeConfig": {
+      "title": "SpacedPracticeConfig",
+      "description": "Class-scoped spaced practice bank configuration (enabled skills and optional custom MCQs).",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "enabled": { "type": "boolean" },
+        "enabledSkillIds": { "type": "array" },
+        "customItems": { "type": "array" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "enabled", "enabledSkillIds", "customItems", "updatedByUid", "updatedAt"]
+    },
+    "SpacedPracticeProgress": {
+      "title": "SpacedPracticeProgress",
+      "description": "Per-student cross-device spaced repetition schedule with separated science mastery and game performance metrics.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "cards": { "type": "object" },
+        "misconceptionCounts": { "type": "object" },
+        "scienceStats": { "type": "object" },
+        "gameStats": { "type": "object" },
+        "recentRuns": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "studentUid", "displayName", "cards", "misconceptionCounts", "scienceStats", "gameStats", "recentRuns", "updatedAt"]
     }
   },
   "firestore": {
@@ -729,6 +760,14 @@
     "/classes/{classId}/formativeTests/{testId}/results/{studentUid}": {
       "schema": { "$ref": "#/entities/FormativeTestResult" },
       "description": "Released per-student formative test marks and teacher feedback."
+    },
+    "/classes/{classId}/practiceConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SpacedPracticeConfig" },
+      "description": "Teacher-managed spaced practice skill filter and custom items per class."
+    },
+    "/classes/{classId}/practiceProgress/{studentUid}": {
+      "schema": { "$ref": "#/entities/SpacedPracticeProgress" },
+      "description": "Cross-device spaced practice scheduler state and separated science vs. game performance metrics per student."
     },
     "/privateLessonCatalog/{resourceId}": {
       "schema": { "$ref": "#/entities/PrivateLessonCatalogEntry" },

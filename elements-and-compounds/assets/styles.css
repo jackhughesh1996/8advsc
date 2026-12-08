@@ -9441,3 +9441,152 @@ body.my-classes-page .ft-misc-inline-list {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Phase 5: Spaced Practice & Isotope Surge (scoped to my-classes-page)
+   ========================================================================== */
+
+body.my-classes-page .sp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+body.my-classes-page .sp-kpi-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+body.my-classes-page .sp-kpi-card.sp-kpi-game {
+  border-color: #c7d2fe;
+  background: #eef2ff;
+}
+
+body.my-classes-page .sp-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .sp-kpi-val {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .sp-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+body.my-classes-page .sp-mode-card-game {
+  border-color: #c7d2fe;
+  background: linear-gradient(180deg, #f8faff 0%, #eef2ff 100%);
+}
+
+body.my-classes-page .sp-reactor-bar {
+  margin-top: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  overflow: hidden;
+  border: 1px solid #c7d2fe;
+}
+
+body.my-classes-page .sp-reactor-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4f46e5, #0284c7);
+  transition: width 220ms ease;
+}
+
+body.my-classes-page .sp-opt-correct {
+  border-color: #16a34a !important;
+  background: #f0fdf4 !important;
+}
+
+body.my-classes-page .sp-opt-wrong {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+}
+
+body.my-classes-page .sp-feedback-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  font-size: 0.9rem;
+}
+
+body.my-classes-page .sp-feedback-box.is-correct {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+body.my-classes-page .sp-feedback-box.is-wrong {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+body.my-classes-page .sp-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+}
+
+body.my-classes-page .sp-analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+body.my-classes-page .sp-analytics-table th,
+body.my-classes-page .sp-analytics-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: middle;
+}
+
+body.my-classes-page .sp-analytics-table thead th.sp-group-science {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+body.my-classes-page .sp-analytics-table thead th.sp-group-game {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+body.my-classes-page .sp-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+body.my-classes-page .sp-skill-fieldset {
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+body.my-classes-page .sp-skill-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 6px 12px;
+  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  body.my-classes-page .sp-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

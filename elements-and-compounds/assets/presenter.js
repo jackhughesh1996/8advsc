@@ -93,7 +93,7 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
   const isProjectionDeck = document.body?.dataset?.projectionDeck === 'true';
 
   const unitDepth = (unitMeta?.dir || 'elements-and-compounds').split('/').filter(Boolean).length;
-  const courseHref = explicitCourseHref || `${'../'.repeat(unitDepth)}index.html`;
+  const courseHref = explicitCourseHref || `${'../'.repeat(unitDepth)}course.html`;
   const hubHref = explicitHubHref || './index.html';
   const hubLabel = explicitHubLabel || 'Unit Hub';
   const showPeriodicTableBtn = Boolean(unitMeta?.tools?.periodicTable && typeof ensurePeriodicTableModal === 'function');

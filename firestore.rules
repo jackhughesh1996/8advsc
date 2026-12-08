@@ -547,6 +547,46 @@ service cloud.firestore {
         && data.releasedAt is timestamp;
     }
 
+    function isValidPracticeConfig(data, classId) {
+      return data.keys().hasAll(['classId', 'enabled', 'enabledSkillIds', 'customItems', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'enabled', 'enabledSkillIds', 'customItems', 'updatedByUid', 'updatedAt'])
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.enabled is bool
+        && data.enabledSkillIds is list
+        && data.enabledSkillIds.size() <= 30
+        && (data.enabledSkillIds.size() == 0 || data.enabledSkillIds[0] is string)
+        && data.customItems is list
+        && data.customItems.size() <= 40
+        && (data.customItems.size() == 0 || data.customItems[0] is map)
+        && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeProgress(data, classId, studentUid) {
+      return data.keys().hasAll(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.studentUid)
+        && data.studentUid == studentUid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.cards is map
+        && data.cards.size() <= 120
+        && data.misconceptionCounts is map
+        && data.misconceptionCounts.size() <= 60
+        && data.scienceStats is map
+        && data.scienceStats.keys().hasOnly(['totalAnswered', 'totalCorrect', 'plainAnswered', 'plainCorrect', 'gameAnswered', 'gameCorrect', 'activeDaysCount', 'lastActiveDayKey'])
+        && data.gameStats is map
+        && data.gameStats.keys().hasOnly(['gamesPlayed', 'bestScore', 'lastScore', 'bestStreak', 'totalBonusPoints', 'avgResponseMs', 'lastGameAtMs'])
+        && data.recentRuns is list
+        && data.recentRuns.size() <= 15
+        && (data.recentRuns.size() == 0 || data.recentRuns[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
     // Existing Phase 1 & Phase 2 Public Slideshow Overrides and Media (Admin/Owner Only)
     match /courseMedia/{unit}/decks/{deck}/slides/{slide} {
       allow read: if isValidLessonId(unit) && isValidLessonId(deck);
@@ -968,7 +1008,7 @@ service cloud.firestore {
               && isActiveClassMember(classId, studentUid)
               && test.mode == 'adaptive'
               && test.status == 'live'
-              && request.time < formativeTestDeadline(test)
+              && request.time <= formativeTestDeadline(test)
               && isValidAttempt(incoming(), classId, testId, studentUid)
               && incoming().status == 'in-progress'
               && incoming().submittedAt == null
@@ -1150,6 +1190,67 @@ service cloud.firestore {
             && isClassTeacherRole()
             && (isEditorAdmin() || isClassOwner(classId));
         }
+      }
+
+      // Phase 5 Spaced Practice Bank Config & Per-Student Cross-Device Progress
+      match /practiceConfig/{docId} {
+        allow get: if isValidId(classId)
+          && docId == 'settings'
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            isActiveClassMember(classId, request.auth.uid)
+          );
+        allow list: if false;
+        allow create, update: if isValidId(classId)
+          && docId == 'settings'
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidPracticeConfig(incoming(), classId)
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(classId)
+          && docId == 'settings'
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      match /practiceProgress/{studentUid} {
+        allow get: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            (request.auth.uid == studentUid && isActiveClassMember(classId, request.auth.uid))
+          );
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && (isEditorAdmin() || (isClassTeacherRole() && isClassOwner(classId)));
+        allow create: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && request.auth.uid == studentUid
+          && isActiveClassMember(classId, request.auth.uid)
+          && isValidPracticeProgress(incoming(), classId, studentUid)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && request.auth.uid == studentUid
+          && isActiveClassMember(classId, request.auth.uid)
+          && isValidPracticeProgress(incoming(), classId, studentUid)
+          && incoming().classId == existing().classId
+          && incoming().studentUid == existing().studentUid
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
       }
     }
 

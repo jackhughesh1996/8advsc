@@ -56,7 +56,7 @@ function renderGateMessage({ eyebrow = 'Protected Class Lesson', title, message,
       }
       <div class="pilot-btn-row">
         <a class="pilot-btn" href="./my-classes.html">Back to My classes</a>
-        <a class="pilot-btn" href="./index.html">Course homepage</a>
+        <a class="pilot-btn" href="./course.html">Course homepage</a>
       </div>
     </section>
   `;
@@ -171,7 +171,7 @@ async function resolveAndLaunch() {
     startPresenter(lessonMeta.id, {
       unitMeta,
       lessonMeta,
-      courseHref: './index.html',
+      courseHref: './course.html',
       hubHref: './my-classes.html',
       hubLabel: 'My classes',
       disableEditor: true,

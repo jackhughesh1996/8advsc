@@ -33,9 +33,13 @@ import {
 } from './pilot-service.js';
 import { createTeacherFormativeController } from './formative-test-teacher-ui.js';
 import { createStudentFormativeController } from './formative-test-student-ui.js';
+import { createTeacherSpacedPracticeController } from './spaced-practice-teacher-ui.js';
+import { createStudentSpacedPracticeController } from './spaced-practice-student-ui.js';
 
 const teacherFormativeCtrl = createTeacherFormativeController();
 const studentFormativeCtrl = createStudentFormativeController();
+const teacherPracticeCtrl = createTeacherSpacedPracticeController();
+const studentPracticeCtrl = createStudentSpacedPracticeController();
 
 const rootEl = document.getElementById('pilot-app');
 const loginEntry = document.body.hasAttribute('data-login-entry');
@@ -390,6 +394,7 @@ function renderStudentWorkspace() {
       <h2 id="student-work-heading">Available class work</h2>
       ${assignmentsHtml}
     </section>
+    <section class="pilot-card" id="student-practice-mount" aria-labelledby="student-practice-heading"></section>
     <section class="pilot-card" aria-labelledby="student-classes-heading">
       <h2 id="student-classes-heading">My enrolled classes</h2>
       ${classesHtml}
@@ -645,6 +650,7 @@ function renderTeacherWorkspace() {
         </div>
 
         <div id="teacher-formative-mount" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-hairline);"></div>
+        <div id="teacher-practice-mount" style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-hairline);"></div>
       </section>
       `
         : ''
@@ -1102,6 +1108,8 @@ function render() {
   if (!ctx.verified) {
     teacherFormativeCtrl.destroy();
     studentFormativeCtrl.destroy();
+    teacherPracticeCtrl.destroy();
+    studentPracticeCtrl.destroy();
     renderUnverifiedView(ctx.user);
     return;
   }
@@ -1152,8 +1160,11 @@ function render() {
   if (ui.activeTab === 'admin' && ctx.isAdmin) {
     teacherFormativeCtrl.destroy();
     studentFormativeCtrl.destroy();
+    teacherPracticeCtrl.destroy();
+    studentPracticeCtrl.destroy();
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl.destroy();
+    studentPracticeCtrl.destroy();
     const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
     teacherFormativeCtrl.mount({
       mountEl: rootEl.querySelector('#teacher-formative-mount'),
@@ -1162,10 +1173,22 @@ function render() {
       classObj: activeClass,
       rosterMemberships: ui.rosterMemberships,
     });
+    teacherPracticeCtrl.mount({
+      mountEl: rootEl.querySelector('#teacher-practice-mount'),
+      uid: ctx.user.uid,
+      classObj: activeClass,
+      rosterMemberships: ui.rosterMemberships,
+    });
   } else {
     teacherFormativeCtrl.destroy();
+    teacherPracticeCtrl.destroy();
     studentFormativeCtrl.mount({
       mountEl: rootEl.querySelector('#student-formative-mount'),
+      uid: ctx.user.uid,
+      classes: ui.studentClasses,
+    });
+    studentPracticeCtrl.mount({
+      mountEl: rootEl.querySelector('#student-practice-mount'),
       uid: ctx.user.uid,
       classes: ui.studentClasses,
     });

@@ -54,7 +54,7 @@ export function initTeacherEditor({
     if (!isVerifiedTeacher || !isEditMode) return;
     const slide = workspace.querySelector('.slide.is-active');
     if (!slide || !await media.ready) {
-      window.alert('Published media could not be loaded. Check the connection and media rules, then reload.');
+      setStatus('Published media could not be loaded. Check the connection and media rules, then reload.', 'error');
       return;
     }
     const { editMedia } = await import('../../assets/media-editor.js');

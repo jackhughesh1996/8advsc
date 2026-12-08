@@ -450,10 +450,10 @@ function indexStableOverrides(slides) {
   return { blocks, svgCaptions, legacyKeys };
 }
 
-function readLocalOverrideCache(lessonId) {
+function readLocalOverrideCache(lessonId, prefix = OVERRIDE_CACHE_PREFIX) {
   if (!lessonId) return null;
   try {
-    const raw = window.localStorage.getItem(`${OVERRIDE_CACHE_PREFIX}${lessonId}`);
+    const raw = window.localStorage.getItem(`${prefix || OVERRIDE_CACHE_PREFIX}${lessonId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : null;
@@ -462,13 +462,14 @@ function readLocalOverrideCache(lessonId) {
   }
 }
 
-function writeLocalOverrideCache(lessonId, overrideBlocks, keepEmpty) {
+function writeLocalOverrideCache(lessonId, overrideBlocks, keepEmpty, prefix = OVERRIDE_CACHE_PREFIX) {
   if (!lessonId) return;
+  const key = `${prefix || OVERRIDE_CACHE_PREFIX}${lessonId}`;
   try {
     if (!keepEmpty && Object.keys(overrideBlocks).length === 0) {
-      window.localStorage.removeItem(`${OVERRIDE_CACHE_PREFIX}${lessonId}`);
+      window.localStorage.removeItem(key);
     } else {
-      window.localStorage.setItem(`${OVERRIDE_CACHE_PREFIX}${lessonId}`, JSON.stringify(overrideBlocks));
+      window.localStorage.setItem(key, JSON.stringify(overrideBlocks));
     }
   } catch {
     // Ignore storage quota errors
@@ -579,10 +580,14 @@ export function initSlideEditor(options) {
     return clean;
   }
 
-  const rawCached = readLocalOverrideCache(storageId);
+  const cachePrefix = options.cachePrefix || OVERRIDE_CACHE_PREFIX;
+  const writeScopedOverrideCache = (id, overrideBlocks, keepEmpty) =>
+    writeLocalOverrideCache(id, overrideBlocks, keepEmpty, cachePrefix);
+
+  const rawCached = readLocalOverrideCache(storageId, cachePrefix);
   const cached = rawCached
     ? resolveOverridesMap(rawCached)
-    : (legacyContentId ? resolveOverridesMap(readLocalOverrideCache(legacyContentId)) : null);
+    : (legacyContentId ? resolveOverridesMap(readLocalOverrideCache(legacyContentId, cachePrefix)) : null);
   let savedOverrides = cleanOverrides(cached);
   if (cached) applyOverridesMap(savedOverrides);
 
@@ -594,17 +599,38 @@ export function initSlideEditor(options) {
         remote = await readPublishedOverrides(legacyContentId);
       }
       savedOverrides = cleanOverrides(resolveOverridesMap(remote));
-      writeLocalOverrideCache(storageId, savedOverrides, Boolean(legacyContentId));
+      writeScopedOverrideCache(storageId, savedOverrides, Boolean(legacyContentId));
       applyOverridesMap(savedOverrides);
     } catch (error) {
       console.warn('Published slide corrections are unavailable', error);
     }
   }
 
+  let inlineNoticeEl = null;
+  function showEditorNotice(message) {
+    if (!inlineNoticeEl) {
+      inlineNoticeEl = document.createElement('div');
+      inlineNoticeEl.className = 'edit-toolbar';
+      inlineNoticeEl.setAttribute('role', 'status');
+      inlineNoticeEl.setAttribute('aria-live', 'polite');
+      inlineNoticeEl.innerHTML =
+        '<span class="edit-status-text" data-tone="error"></span>' +
+        '<button type="button" class="proj-btn" data-dismiss-editor-notice>Dismiss</button>';
+      inlineNoticeEl.querySelector('[data-dismiss-editor-notice]')?.addEventListener('click', () => {
+        if (inlineNoticeEl) inlineNoticeEl.hidden = true;
+      });
+      topBar.insertAdjacentElement('afterend', inlineNoticeEl);
+    }
+    const textEl = inlineNoticeEl.querySelector('.edit-status-text');
+    if (textEl) textEl.textContent = message;
+    inlineNoticeEl.hidden = false;
+  }
+
   const publishedOverridesReady = hydrateFromFirestore();
   let teacherController;
   editToggleBtn.addEventListener('click', async () => {
     editToggleBtn.disabled = true;
+    if (inlineNoticeEl) inlineNoticeEl.hidden = true;
     try {
       if (!teacherController) {
         // Hydrate before taking the editable snapshot: a late public read cannot
@@ -615,13 +641,13 @@ export function initSlideEditor(options) {
         teacherController = initTeacherEditor({
           ...options, storageId, blocks, svgCaptions, savedOverrides,
           editToggleBtn, editToggleLabel, applyOverridesMap, syncSlideTitleFromDom,
-          sanitizeEditableHtml, sanitizeSvgCaptionText, writeLocalOverrideCache,
+          sanitizeEditableHtml, sanitizeSvgCaptionText, writeLocalOverrideCache: writeScopedOverrideCache,
         });
       }
       await teacherController.toggleEdit();
     } catch (error) {
       console.warn('Teacher editing is unavailable', error);
-      window.alert('Teacher editing is unavailable. Check the network and try again.');
+      showEditorNotice('Teacher editing is unavailable. Check the network and try again.');
     } finally {
       editToggleBtn.disabled = false;
     }

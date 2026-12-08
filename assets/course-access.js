@@ -1,7 +1,17 @@
 import { getPilotUser, getStaffRole, loadProtectedAssignmentLesson, publicLessonHref } from './pilot-service.js';
 
 async function showResource() {
-  const root = new URL(document.documentElement.dataset.courseRoot, location.href);
+  const params = new URLSearchParams(location.search);
+  const classId = params.get('classId');
+  const assignmentId = params.get('assignmentId');
+
+  // Bare public URLs (including existing Compass launchers) open directly without a sign-in barrier.
+  if (!classId && !assignmentId) {
+    document.documentElement.classList.remove('checking-class-access');
+    return;
+  }
+
+  const root = new URL(document.documentElement.dataset.courseRoot || './', location.href);
   const classes = new URL('my-classes.html', root);
   const user = await getPilotUser();
   if (!user?.emailVerified) {
@@ -10,8 +20,7 @@ async function showResource() {
   }
   const { isTeacher } = await getStaffRole(user);
   if (!isTeacher) {
-    const params = new URLSearchParams(location.search);
-    const result = await loadProtectedAssignmentLesson(params.get('classId'), params.get('assignmentId'));
+    const result = await loadProtectedAssignmentLesson(classId, assignmentId);
     if (result.status !== 'public-redirect') {
       location.replace(classes);
       return;
@@ -31,8 +40,8 @@ async function showResource() {
       const url = new URL(anchor.href);
       if (url.origin !== location.origin || !url.pathname.endsWith('.html')) return;
       if (allowed.includes(url.pathname)) {
-        url.searchParams.set('classId', params.get('classId'));
-        url.searchParams.set('assignmentId', params.get('assignmentId'));
+        url.searchParams.set('classId', classId);
+        url.searchParams.set('assignmentId', assignmentId);
         anchor.href = url.href;
       } else {
         event.preventDefault();
@@ -44,6 +53,11 @@ async function showResource() {
 }
 
 showResource().catch(() => {
-  const root = new URL(document.documentElement.dataset.courseRoot, location.href);
+  const params = new URLSearchParams(location.search);
+  if (!params.get('classId') && !params.get('assignmentId')) {
+    document.documentElement.classList.remove('checking-class-access');
+    return;
+  }
+  const root = new URL(document.documentElement.dataset.courseRoot || './', location.href);
   location.replace(new URL('my-classes.html', root));
 });
