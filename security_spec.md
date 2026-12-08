@@ -41,4 +41,4 @@
 5. **Unreleased Marks Privacy**: `/marks/{studentUid}` is Teacher/Admin-only forever. `/results/{studentUid}` is readable ONLY by matching `studentUid` and ONLY after `parent.resultsReleased == true && parent.status == 'released'`.
 
 
-Adaptive question banks are accessible to authorised staff and the adaptiveTurn callable. The callable checks verified enrolment and the class deadline inside a transaction, accepts responses for the issued turn, and calculates the next turn and score. The student client can read its own attempt. Live adaptive writes go through the callable.
+Adaptive banks are accessible to authorised staff and the dedicated adaptive Worker account. The Worker checks the student identity through Firebase Authentication, reads the active membership and session in a Firestore transaction, and marks responses for the issued turn. Firestore rules limit the Worker to adaptive attempt writes by active members during live sessions and check the deadline at commit time. The browser can read its own attempt. Console administrators grant or revoke the Worker account by managing its document in adaptiveServiceAccounts.

@@ -163,7 +163,7 @@ test('Phase 4 live class formative test runs against real Firebase Auth and Fire
   }
 });
 
-test('adaptive browser issues, saves and marks a turn through the Firebase callable', async ({browser}, testInfo) => {
+test('adaptive browser issues, saves and marks a turn through the Worker', async ({browser}, testInfo) => {
   test.skip(process.env.RUN_PILOT_EMULATOR !== '1' || testInfo.project.name !== 'production build');
   const pages = [];
   async function signIn(name) {

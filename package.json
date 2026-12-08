@@ -11,7 +11,7 @@
     "generate:activity-manifest": "node scripts/generate-lesson-activities.js",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "eslint assets fixtures elements-and-compounds/assets scripts tests vite.config.js firestore.rules && tsc --noEmit",
+    "lint": "eslint assets fixtures elements-and-compounds/assets scripts tests worker vite.config.js firestore.rules && tsc --noEmit",
     "test": "playwright test",
     "test:pilot-live": "node scripts/run-pilot-emulator-session.mjs",
     "generate:script-runs": "node scripts/embed-script-runs.js"

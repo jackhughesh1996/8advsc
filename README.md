@@ -35,20 +35,26 @@ Deploy updated security rules and indexes to Firebase before pilot rollout:
 firebase deploy --project soscarcade --config firebase.phase2.json --only firestore:rules,firestore:indexes
 ```
 
-Adaptive tests use the Firebase callable function `adaptiveTurn` to issue each question and score its response. Deploy between class sessions. From the repository root:
+### Adaptive tests on Firebase Spark
 
-```sh
-npm ci --prefix functions
-firebase deploy --project soscarcade --config firebase.phase2.json --only functions:adaptiveTurn,firestore:rules
-```
+The adaptive test service runs on Cloudflare Workers Free. Firebase Authentication and Firestore continue to hold accounts, classes and results. Fixed tests use Firestore directly. The Worker serves one question at a time, marks the response and checks membership. Firestore enforces the cutoff when the Worker saves an answer. A draft saved before the cutoff appears as **Saved at cutoff** in the marking view.
 
-The function uses the same named Firestore database as the website. Publishing GitHub Pages updates the interface. Firebase must also have the function and rules before students start an adaptive test. Draft responses accepted at the deadline appear in marking as **Saved at cutoff**. Test history loads 25 entries at a time in the interface, alongside every current session.
+Set up the Worker once, between class sessions:
+
+1. In the Firebase console for `soscarcade`, go to **Authentication → Users → Add user**. Create a dedicated email/password user with a unique generated password and copy its **User UID**. Keep the password for step 3.
+2. In **Firestore Database**, select the database named in [firebase.phase2.json](firebase.phase2.json). Create the collection `adaptiveServiceAccounts` and a document whose ID is the UID from step 1. You can give it a string field such as `description: Adaptive Worker`. The document authorises that account to run adaptive tests. Remove it to revoke access.
+3. In the [Cloudflare dashboard](https://dash.cloudflare.com/), create a Worker by connecting this GitHub repository. Select the Free plan, use the name `8advsc-adaptive`, and set the deploy command to `npx wrangler deploy --config worker/wrangler.toml` from the repository root. In the Worker's **Settings → Variables and Secrets**, add `ADAPTIVE_FIREBASE_EMAIL` and `ADAPTIVE_FIREBASE_PASSWORD` as secrets using the credentials from step 1. Use the HTTPS `workers.dev` URL shown for the Worker.
+4. Back in the same Firestore database, create the document `adaptiveService/settings`. Give it a string field named `endpoint` with the Worker's URL followed by `/adaptive-turn`, for example `https://8advsc-adaptive.<your-subdomain>.workers.dev/adaptive-turn`.
+5. Run the Firestore rules and indexes deploy command above from the updated checkout. Open an adaptive test on the GitHub Pages site with an enrolled student account and submit the first question.
+
+The Worker accepts browser requests from the GitHub Pages origin set in [worker/wrangler.toml](worker/wrangler.toml). For a custom site domain, update that setting and redeploy the Worker. Your Firestore database must be eligible for the project's free quota. The existing Firebase Storage upload feature has its own billing requirement. To stay on Spark, use media files committed to GitHub Pages or use external media links.
 
 For the local end-to-end check, install the emulator dependencies after the normal project install:
 
 ```sh
-npm ci --prefix functions
 npm install --no-save --no-package-lock firebase-tools@15.38.1 firebase-admin@13 @firebase/rules-unit-testing@6
 npm run build
 npm run test:pilot-live
 ```
+
+The local command starts the same Worker handler with Firebase Auth and Firestore emulators. It uses seeded accounts and does not require a Cloudflare account.

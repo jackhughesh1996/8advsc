@@ -42,6 +42,16 @@ service cloud.firestore {
         && request.auth.token.email.size() <= 254;
     }
 
+    function isAdaptiveOperator() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && exists(/databases/$(database)/documents/adaptiveServiceAccounts/$(request.auth.uid));
+    }
+
+    match /adaptiveService/settings {
+      allow get: if isVerifiedUser();
+    }
+
     function callerEmailLower() {
       return request.auth.token.email.lower();
     }
@@ -773,6 +783,7 @@ service cloud.firestore {
 
       // Phase 4 Live Class Formative Tests
       match /formativeTests/{testId} {
+        allow get: if isAdaptiveOperator();
         allow get: if isValidId(classId)
           && isValidId(testId)
           && isVerifiedUser()
@@ -887,6 +898,7 @@ service cloud.firestore {
           && (isEditorAdmin() || isClassOwner(classId));
 
         match /content/{docId} {
+          allow get: if docId == 'adaptiveBank' && isAdaptiveOperator();
           allow get: if isValidId(classId)
             && isValidId(testId)
             && docId in ['questions', 'adaptiveBank']
@@ -950,6 +962,33 @@ service cloud.firestore {
         }
 
         match /attempts/{studentUid} {
+          function validAdaptiveOperatorWrite() {
+            let test = getFormativeTest(classId, testId);
+            return isValidId(classId) && isValidId(testId) && isValidId(studentUid)
+              && isActiveClassMember(classId, studentUid)
+              && test.mode == 'adaptive'
+              && test.status == 'live'
+              && request.time < formativeTestDeadline(test)
+              && isValidAttempt(incoming(), classId, testId, studentUid)
+              && incoming().status == 'in-progress'
+              && incoming().submittedAt == null
+              && incoming().updatedAt == request.time
+              && incoming().lastSeenAt == request.time
+              && incoming().answers.size() == 0
+              && 'adaptive' in incoming();
+          }
+
+          allow get: if isAdaptiveOperator();
+          allow create: if isAdaptiveOperator()
+            && validAdaptiveOperatorWrite()
+            && incoming().waitingJoinedAt == null
+            && incoming().startedAt == request.time;
+          allow update: if isAdaptiveOperator()
+            && validAdaptiveOperatorWrite()
+            && existing().status in ['waiting', 'in-progress']
+            && incoming().waitingJoinedAt == existing().waitingJoinedAt
+            && incoming().startedAt == (existing().startedAt == null ? request.time : existing().startedAt);
+
           allow get: if isValidId(classId)
             && isValidId(testId)
             && isValidId(studentUid)
@@ -1168,6 +1207,7 @@ service cloud.firestore {
     }
 
     match /classMemberships/{membershipId} {
+      allow get: if isAdaptiveOperator();
       allow get: if isValidCompositeId(membershipId)
         && isVerifiedUser()
         && (
