@@ -172,7 +172,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       const test = subDocs.get(`classes/${classId}/formativeTests/${testId}`) ?? null;
       if (!isVerified) throw permError();
 
-      if (subCol === 'content' && docId === 'questions') {
+      if (subCol === 'content' && (docId === 'questions' || docId === 'adaptiveBank')) {
         if (isAdmin || (isTeacher && isClassOwner(classId))) return subDocs.get(pathStr) ?? null;
         if (!isActiveMember(classId) || !test || !['live', 'ended', 'released'].includes(test.status)) {
           throw permError();
@@ -433,6 +433,14 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         }
         if (prev && ['draft', 'waiting'].includes(prev.status) && next.status === 'live') {
           if (next.questionCount < 1 || next.totalMarks < 1) throw permError();
+          const mode = next.mode || 'fixed';
+          const contentPath =
+            mode === 'adaptive'
+              ? `${op.path}/content/adaptiveBank`
+              : `${op.path}/content/questions`;
+          if (!subDocs.has(contentPath) || !subDocs.has(`${op.path}/private/answerKey`)) {
+            throw permError('Questions/bank and answer key required before start.');
+          }
         }
         if (next.status === 'released' && prev) {
           const dl = testDeadlineMs(prev);
@@ -451,7 +459,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         const afterTest = plannedTests.get(testPath) || subDocs.get(testPath);
         const curTest = subDocs.get(testPath);
 
-        if ((subCol === 'content' && docId === 'questions') || (subCol === 'private' && docId === 'answerKey')) {
+        if ((subCol === 'content' && (docId === 'questions' || docId === 'adaptiveBank')) || (subCol === 'private' && docId === 'answerKey')) {
           if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
           if (!afterTest || !['draft', 'waiting'].includes(afterTest.status)) {
             throw permError('Questions and answer keys are frozen once live.');
@@ -468,7 +476,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
           }
           const next = op.type === 'update' ? { ...prev, ...op.data } : op.data;
           if (curTest.status === 'waiting') {
-            if (next.status !== 'waiting' || Object.keys(next.answers || {}).length > 0) {
+            if (next.status !== 'waiting' || Object.keys(next.answers || {}).length > 0 || next.adaptive !== undefined) {
               throw permError('Cannot write answers during waiting room.');
             }
           } else if (curTest.status === 'live') {
@@ -476,6 +484,12 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
             if (dl === null || nowMs > dl) throw permError('Formative test timer expired.');
             if (prev && (next.tabHiddenCount < prev.tabHiddenCount || next.tabHiddenMs < prev.tabHiddenMs)) {
               throw permError('Visibility counters cannot decrease.');
+            }
+            if (
+              prev?.adaptive &&
+              (!next.adaptive || (next.adaptive.turnHistory?.length || 0) < (prev.adaptive.turnHistory?.length || 0))
+            ) {
+              throw permError('Adaptive turn history is append-only.');
             }
           } else {
             throw permError('Formative test is closed.');
@@ -728,7 +742,17 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       };
     }
     const OperationType = { CREATE:'create', UPDATE:'update', DELETE:'delete', LIST:'list', GET:'get', WRITE:'write' };
-    function handleFirestoreError(err) { throw err; }
+    function handleFirestoreError(err, operationType, path) {
+      if (operationType && path) {
+        console.error('Firestore Error: ', JSON.stringify({
+          error: err instanceof Error ? err.message : String(err),
+          operationType,
+          path,
+          authInfo: { userId: current?.uid ?? null, email: current?.email ?? null, emailVerified: current?.emailVerified ?? null }
+        }));
+      }
+      throw err;
+    }
     async function testConnection() { return null; }
     export { testConnection, handleFirestoreError, OperationType };
     export default {

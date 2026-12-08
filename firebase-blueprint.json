@@ -541,7 +541,7 @@
     },
     "FormativeTestSession": {
       "title": "FormativeTestSession",
-      "description": "Class-scoped live formative test metadata with authoritative server timing and lifecycle state.",
+      "description": "Class-scoped live formative test metadata with authoritative server timing, mode, and adaptive rubric configuration.",
       "type": "object",
       "properties": {
         "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
@@ -549,10 +549,13 @@
         "className": { "type": "string", "minLength": 1, "maxLength": 100 },
         "teacherUid": { "type": "string", "minLength": 1, "maxLength": 64 },
         "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["fixed", "adaptive"] },
         "durationMinutes": { "type": "integer", "minimum": 1, "maximum": 180 },
         "status": { "type": "string", "enum": ["draft", "waiting", "live", "ended", "released"] },
-        "questionCount": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "questionCount": { "type": "integer", "minimum": 0, "maximum": 80 },
         "totalMarks": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "adaptiveConfig": { "type": "object" },
+        "rubricLevels": { "type": "array" },
         "startedAt": { "type": "string", "format": "date-time" },
         "endedAt": { "type": "string", "format": "date-time" },
         "resultsReleased": { "type": "boolean" },
@@ -574,6 +577,20 @@
       },
       "required": ["testId", "classId", "questions", "updatedAt"]
     },
+    "FormativeTestAdaptiveBank": {
+      "title": "FormativeTestAdaptiveBank",
+      "description": "Frozen adaptive micro-skills, parametric/static items, and misconception feedback registry readable only after live start.",
+      "type": "object",
+      "properties": {
+        "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "microSkills": { "type": "array" },
+        "items": { "type": "array" },
+        "misconceptions": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testId", "classId", "microSkills", "items", "misconceptions", "updatedAt"]
+    },
     "FormativeTestAnswerKey": {
       "title": "FormativeTestAnswerKey",
       "description": "Teacher-only answer key and marking guide frozen when the session starts.",
@@ -588,7 +605,7 @@
     },
     "FormativeTestAttempt": {
       "title": "FormativeTestAttempt",
-      "description": "Per-student waiting check-in, saved answers, submission lock, and visibility telemetry.",
+      "description": "Per-student waiting check-in, saved answers, adaptive turn log, submission lock, and visibility telemetry.",
       "type": "object",
       "properties": {
         "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
@@ -597,6 +614,7 @@
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "status": { "type": "string", "enum": ["waiting", "in-progress", "submitted"] },
         "answers": { "type": "object" },
+        "adaptive": { "type": "object" },
         "waitingJoinedAt": { "type": "string", "format": "date-time" },
         "startedAt": { "type": "string", "format": "date-time" },
         "submittedAt": { "type": "string", "format": "date-time" },
@@ -628,17 +646,19 @@
     },
     "FormativeTestResult": {
       "title": "FormativeTestResult",
-      "description": "Student-readable released formative test result with prompts, answers, marks, and teacher feedback.",
+      "description": "Student-readable released formative test result with prompts, answers, marks, adaptive rubric summary, and teacher feedback.",
       "type": "object",
       "properties": {
         "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
         "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "testId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "testTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["fixed", "adaptive"] },
         "items": { "type": "array" },
         "totalEarnedMarks": { "type": "number", "minimum": 0, "maximum": 500 },
         "totalMaxMarks": { "type": "integer", "minimum": 1, "maximum": 500 },
         "overallFeedback": { "type": "string", "maxLength": 1000 },
+        "adaptiveSummary": { "type": "object" },
         "releasedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
         "releasedAt": { "type": "string", "format": "date-time" }
       },

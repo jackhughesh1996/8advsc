@@ -69,12 +69,36 @@ export const OperationType = {
   WRITE: 'write',
 };
 
+export function buildFirestoreErrorInfo(error, operationType, path) {
+  const user = auth?.currentUser;
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path: path || null,
+    authInfo: {
+      userId: user?.uid ?? null,
+      email: user?.email ?? null,
+      emailVerified: user?.emailVerified ?? null,
+      isAnonymous: user?.isAnonymous ?? null,
+      tenantId: user?.tenantId ?? null,
+      providerInfo: Array.isArray(user?.providerData)
+        ? user.providerData.map((provider) => ({
+            providerId: provider.providerId ?? null,
+            email: provider.email ?? null,
+          }))
+        : [],
+    },
+  };
+}
+
 export function handleFirestoreError(error, operationType, path) {
   const message = error instanceof Error ? error.message : String(error);
-  console.error('Firestore request failed', { code: error?.code, operationType, collection: path.split('/')[0] });
+  const errInfo = buildFirestoreErrorInfo(error, operationType, path);
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
   const wrapped = new Error(message);
   wrapped.code = error?.code;
   wrapped.cause = error;
+  wrapped.firestoreErrorInfo = errInfo;
   throw wrapped;
 }
 

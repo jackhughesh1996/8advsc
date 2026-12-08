@@ -335,9 +335,9 @@ service cloud.firestore {
           'resultsReleased', 'releasedAt', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'testId', 'classId', 'className', 'teacherUid', 'title', 'durationMinutes',
-          'status', 'questionCount', 'totalMarks', 'startedAt', 'endedAt',
-          'resultsReleased', 'releasedAt', 'createdAt', 'updatedAt'
+          'testId', 'classId', 'className', 'teacherUid', 'title', 'mode', 'durationMinutes',
+          'status', 'questionCount', 'totalMarks', 'adaptiveConfig', 'rubricLevels',
+          'startedAt', 'endedAt', 'resultsReleased', 'releasedAt', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.testId)
         && data.testId == testId
@@ -350,16 +350,19 @@ service cloud.firestore {
         && data.title is string
         && data.title.size() >= 1
         && data.title.size() <= 160
+        && (!('mode' in data) || data.mode in ['fixed', 'adaptive'])
         && data.durationMinutes is int
         && data.durationMinutes >= 1
         && data.durationMinutes <= 180
         && data.status in ['draft', 'waiting', 'live', 'ended', 'released']
         && data.questionCount is int
         && data.questionCount >= 0
-        && data.questionCount <= 50
+        && data.questionCount <= 80
         && data.totalMarks is int
         && data.totalMarks >= 0
         && data.totalMarks <= 500
+        && (!('adaptiveConfig' in data) || data.adaptiveConfig is map)
+        && (!('rubricLevels' in data) || (data.rubricLevels is list && data.rubricLevels.size() >= 1 && data.rubricLevels.size() <= 4 && data.rubricLevels[0] is map))
         && (data.startedAt == null || data.startedAt is timestamp)
         && (data.endedAt == null || data.endedAt is timestamp)
         && data.resultsReleased is bool
@@ -379,6 +382,25 @@ service cloud.firestore {
         && data.questions.size() >= 1
         && data.questions.size() <= 50
         && data.questions[0] is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdaptiveBank(data, classId, testId) {
+      return data.keys().hasAll(['testId', 'classId', 'microSkills', 'items', 'misconceptions', 'updatedAt'])
+        && data.keys().hasOnly(['testId', 'classId', 'microSkills', 'items', 'misconceptions', 'updatedAt'])
+        && isValidId(data.testId)
+        && data.testId == testId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.microSkills is list
+        && data.microSkills.size() >= 1
+        && data.microSkills.size() <= 20
+        && data.microSkills[0] is map
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 80
+        && data.items[0] is map
+        && data.misconceptions is map
         && data.updatedAt is timestamp;
     }
 
@@ -403,7 +425,7 @@ service cloud.firestore {
           'tabHiddenCount', 'tabHiddenMs', 'visibilityStatus', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'studentUid', 'classId', 'testId', 'displayName', 'status', 'answers',
+          'studentUid', 'classId', 'testId', 'displayName', 'status', 'answers', 'adaptive',
           'waitingJoinedAt', 'startedAt', 'submittedAt', 'lastSavedAt', 'lastSeenAt',
           'tabHiddenCount', 'tabHiddenMs', 'visibilityStatus', 'updatedAt'
         ])
@@ -419,6 +441,20 @@ service cloud.firestore {
         && data.status in ['waiting', 'in-progress', 'submitted']
         && data.answers is map
         && data.answers.size() <= 50
+        && (
+          !('adaptive' in data) || (
+            data.adaptive is map
+            && data.adaptive.keys().hasAll(['currentTier', 'activeTurn', 'turnHistory', 'summary'])
+            && data.adaptive.keys().hasOnly(['currentTier', 'activeTurn', 'turnHistory', 'summary'])
+            && data.adaptive.currentTier is int
+            && data.adaptive.currentTier >= 1
+            && data.adaptive.currentTier <= 3
+            && (data.adaptive.activeTurn == null || data.adaptive.activeTurn is map)
+            && data.adaptive.turnHistory is list
+            && data.adaptive.turnHistory.size() <= 100
+            && (data.adaptive.summary == null || data.adaptive.summary is map)
+          )
+        )
         && (data.waitingJoinedAt == null || data.waitingJoinedAt is timestamp)
         && (data.startedAt == null || data.startedAt is timestamp)
         && (data.submittedAt == null || data.submittedAt is timestamp)
@@ -451,7 +487,7 @@ service cloud.firestore {
         && data.testId == testId
         && data.items is list
         && data.items.size() >= 1
-        && data.items.size() <= 50
+        && data.items.size() <= 100
         && data.items[0] is map
         && (data.totalEarnedMarks is int || data.totalEarnedMarks is float)
         && data.totalEarnedMarks >= 0
@@ -471,8 +507,8 @@ service cloud.firestore {
           'totalMaxMarks', 'overallFeedback', 'releasedByUid', 'releasedAt'
         ])
         && data.keys().hasOnly([
-          'studentUid', 'classId', 'testId', 'testTitle', 'items', 'totalEarnedMarks',
-          'totalMaxMarks', 'overallFeedback', 'releasedByUid', 'releasedAt'
+          'studentUid', 'classId', 'testId', 'testTitle', 'mode', 'items', 'totalEarnedMarks',
+          'totalMaxMarks', 'overallFeedback', 'adaptiveSummary', 'releasedByUid', 'releasedAt'
         ])
         && isValidId(data.studentUid)
         && data.studentUid == studentUid
@@ -483,9 +519,10 @@ service cloud.firestore {
         && data.testTitle is string
         && data.testTitle.size() >= 1
         && data.testTitle.size() <= 160
+        && (!('mode' in data) || data.mode in ['fixed', 'adaptive'])
         && data.items is list
         && data.items.size() >= 1
-        && data.items.size() <= 50
+        && data.items.size() <= 100
         && data.items[0] is map
         && (data.totalEarnedMarks is int || data.totalEarnedMarks is float)
         && data.totalEarnedMarks >= 0
@@ -495,6 +532,7 @@ service cloud.firestore {
         && data.totalMaxMarks <= 500
         && data.overallFeedback is string
         && data.overallFeedback.size() <= 1000
+        && (!('adaptiveSummary' in data) || data.adaptiveSummary is map)
         && isValidId(data.releasedByUid)
         && data.releasedAt is timestamp;
     }
@@ -786,12 +824,15 @@ service cloud.firestore {
               && (incoming().status != 'waiting' || (incoming().questionCount >= 1 && incoming().totalMarks >= 1))
             )
             || (
-              // Start for class: freeze questions/key and lock authoritative server start time
+              // Start for class: freeze questions/bank/key and lock authoritative server start time
               existing().status in ['draft', 'waiting']
               && incoming().status == 'live'
               && existing().questionCount >= 1
               && existing().totalMarks >= 1
               && incoming().title == existing().title
+              && (!('mode' in existing()) || ('mode' in incoming() && incoming().mode == existing().mode))
+              && (!('adaptiveConfig' in existing()) || ('adaptiveConfig' in incoming() && incoming().adaptiveConfig == existing().adaptiveConfig))
+              && (!('rubricLevels' in existing()) || ('rubricLevels' in incoming() && incoming().rubricLevels == existing().rubricLevels))
               && incoming().durationMinutes == existing().durationMinutes
               && incoming().questionCount == existing().questionCount
               && incoming().totalMarks == existing().totalMarks
@@ -799,7 +840,11 @@ service cloud.firestore {
               && incoming().endedAt == null
               && incoming().resultsReleased == false
               && incoming().releasedAt == null
-              && exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)/content/questions)
+              && (
+                (!('mode' in existing()) || existing().mode == 'fixed')
+                  ? exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)/content/questions)
+                  : exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)/content/adaptiveBank)
+              )
               && exists(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)/private/answerKey)
             )
             || (
@@ -807,6 +852,9 @@ service cloud.firestore {
               existing().status == 'live'
               && incoming().status == 'ended'
               && incoming().title == existing().title
+              && (!('mode' in existing()) || ('mode' in incoming() && incoming().mode == existing().mode))
+              && (!('adaptiveConfig' in existing()) || ('adaptiveConfig' in incoming() && incoming().adaptiveConfig == existing().adaptiveConfig))
+              && (!('rubricLevels' in existing()) || ('rubricLevels' in incoming() && incoming().rubricLevels == existing().rubricLevels))
               && incoming().durationMinutes == existing().durationMinutes
               && incoming().questionCount == existing().questionCount
               && incoming().totalMarks == existing().totalMarks
@@ -820,6 +868,9 @@ service cloud.firestore {
               (existing().status in ['ended', 'released'] || (existing().status == 'live' && request.time > formativeTestDeadline(existing())))
               && incoming().status == 'released'
               && incoming().title == existing().title
+              && (!('mode' in existing()) || ('mode' in incoming() && incoming().mode == existing().mode))
+              && (!('adaptiveConfig' in existing()) || ('adaptiveConfig' in incoming() && incoming().adaptiveConfig == existing().adaptiveConfig))
+              && (!('rubricLevels' in existing()) || ('rubricLevels' in incoming() && incoming().rubricLevels == existing().rubricLevels))
               && incoming().durationMinutes == existing().durationMinutes
               && incoming().questionCount == existing().questionCount
               && incoming().totalMarks == existing().totalMarks
@@ -838,7 +889,7 @@ service cloud.firestore {
         match /content/{docId} {
           allow get: if isValidId(classId)
             && isValidId(testId)
-            && docId == 'questions'
+            && docId in ['questions', 'adaptiveBank']
             && isVerifiedUser()
             && (
               isEditorAdmin() ||
@@ -852,13 +903,16 @@ service cloud.firestore {
           allow list: if false;
           allow create, update: if isValidId(classId)
             && isValidId(testId)
-            && docId == 'questions'
+            && docId in ['questions', 'adaptiveBank']
             && isVerifiedUser()
             && isClassTeacherRole()
             && (isEditorAdmin() || isClassOwner(classId))
             && existsAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId))
             && getAfter(/databases/$(database)/documents/classes/$(classId)/formativeTests/$(testId)).data.status in ['draft', 'waiting']
-            && isValidQuestionSheet(incoming(), classId, testId)
+            && (
+              (docId == 'questions' && isValidQuestionSheet(incoming(), classId, testId)) ||
+              (docId == 'adaptiveBank' && isValidAdaptiveBank(incoming(), classId, testId))
+            )
             && incoming().updatedAt == request.time;
           allow delete: if isValidId(classId)
             && isValidId(testId)
@@ -923,6 +977,7 @@ service cloud.firestore {
                 getFormativeTest(classId, testId).status == 'waiting'
                 && incoming().status == 'waiting'
                 && incoming().answers.size() == 0
+                && !('adaptive' in incoming())
                 && incoming().waitingJoinedAt == request.time
                 && incoming().startedAt == null
                 && incoming().submittedAt == null
@@ -937,7 +992,7 @@ service cloud.firestore {
                 && incoming().status in ['in-progress', 'submitted']
                 && incoming().startedAt == request.time
                 && (incoming().status == 'submitted' ? incoming().submittedAt == request.time : incoming().submittedAt == null)
-                && (incoming().answers.size() == 0 ? incoming().lastSavedAt == null : incoming().lastSavedAt == request.time)
+                && (incoming().answers.size() == 0 && !('adaptive' in incoming()) ? incoming().lastSavedAt == null : (incoming().lastSavedAt == null || incoming().lastSavedAt == request.time))
               )
             );
           allow update: if isValidId(classId)
@@ -961,6 +1016,7 @@ service cloud.firestore {
                 && existing().status == 'waiting'
                 && incoming().status == 'waiting'
                 && incoming().answers.size() == 0
+                && !('adaptive' in incoming())
                 && incoming().waitingJoinedAt == existing().waitingJoinedAt
                 && incoming().startedAt == null
                 && incoming().submittedAt == null
@@ -978,6 +1034,7 @@ service cloud.firestore {
                 && (incoming().status == 'submitted' ? incoming().submittedAt == request.time : incoming().submittedAt == null)
                 && incoming().tabHiddenCount >= existing().tabHiddenCount
                 && incoming().tabHiddenMs >= existing().tabHiddenMs
+                && (!('adaptive' in existing()) || ('adaptive' in incoming() && incoming().adaptive.turnHistory.size() >= existing().adaptive.turnHistory.size()))
               )
             );
           allow delete: if isValidId(classId)

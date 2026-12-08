@@ -1,6 +1,11 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import { formatMelbourneDateTime } from './pilot-time.js';
 import {
+  evaluateTurnResponse,
+  selectNextAdaptiveTurn,
+  evaluateAdaptiveOutcome,
+} from './adaptive-engine.js';
+import {
   isPermissionOrCutoffError,
   calibrateServerClock,
   estimateServerNowMs,
@@ -9,10 +14,13 @@ import {
   formatCountdownMmSs,
   subscribeStudentClassFormativeTests,
   loadStudentQuestionSheet,
+  loadStudentAdaptiveBank,
   loadStudentAttempt,
   loadStudentReleasedResult,
   recordWaitingRoomCheckIn,
   persistStudentLiveAttempt,
+  persistStudentAdaptiveAttempt,
+  formatFormativeErrorMessage,
 } from './formative-test-service.js';
 
 const HEARTBEAT_MS = 20_000;
@@ -75,17 +83,40 @@ function phaseBadge(test, attempt, serverNowMs) {
   return { label: test.status, cls: '' };
 }
 
+function compactCompletedTurn(turn, evalRes) {
+  return {
+    turnIndex: turn.turnIndex,
+    itemId: turn.itemId,
+    skillId: turn.skillId,
+    tier: Number(turn.tier || 1),
+    kind: turn.kind,
+    variantKey: turn.variantKey || 'static',
+    renderedPrompt: turn.renderedPrompt || '',
+    maxMarks: turn.maxMarks ? Number(turn.maxMarks) : 1,
+    expectedDisplay: turn.evalMeta?.expectedDisplay || '',
+    isAutoMarked: evalRes.isAutoMarked,
+    isCorrect: evalRes.isCorrect,
+    misconceptionId: evalRes.misconceptionId || null,
+    studentAnswerDisplay: evalRes.studentAnswerDisplay || '',
+  };
+}
+
 export function createStudentFormativeController() {
   const state = {
     uid: null,
-    classes: [], // [{ id, name, displayName }]
+    classes: [],
     mountEl: null,
-    classUnsubs: new Map(), // classId -> unsub
-    testsByClass: new Map(), // classId -> test[]
-    selectedKey: null, // `${classId}::${testId}`
+    classUnsubs: new Map(),
+    testsByClass: new Map(),
+    selectedKey: null,
     loadedKey: null,
-    renderedPhaseKey: null, // tracks `${key}:${phase}` to avoid destructive re-renders
+    renderedPhaseKey: null,
     questions: [],
+    adaptiveBank: null,
+    adaptiveState: null, // { currentTier, activeTurn, turnHistory, summary }
+    adaptiveDraftResponse: null, // { selectedOption?, text? }
+    adaptiveTurnHint: '',
+    adaptiveSubmittingTurn: false,
     attempt: null,
     releasedResult: null,
     draftAnswers: {},
@@ -97,12 +128,10 @@ export function createStudentFormativeController() {
     clipboardHint: '',
     clockState: null,
     error: null,
-    // Visibility & timer tracking strictly scoped to active live test
     visibilityActiveForKey: null,
     tabHiddenCount: 0,
     tabHiddenMs: 0,
     hiddenStartedPerfMs: null,
-    // Timers & serialization
     countdownTimer: null,
     heartbeatTimer: null,
     debounceTimer: null,
@@ -230,7 +259,6 @@ export function createStudentFormativeController() {
     if (!test || !state.mountEl) return;
     const phase = computePhase(test);
 
-    // If natural timer crossed deadline while active, immediately lock view & stop writes
     if (state.renderedPhaseKey?.startsWith(`${test._key}:live:`) && phase !== 'live') {
       stopLiveTimersAndListeners();
       render(true);
@@ -256,11 +284,20 @@ export function createStudentFormativeController() {
     return next;
   }
 
+  function hasPendingAdaptiveDraft() {
+    const serverText = String(state.attempt?.adaptive?.activeTurn?.draftResponse?.text || '').trim();
+    const localText = String(state.adaptiveDraftResponse?.text || '').trim();
+    const serverOpt = state.attempt?.adaptive?.activeTurn?.draftResponse?.selectedOption ?? null;
+    const localOpt = state.adaptiveDraftResponse?.selectedOption ?? null;
+    return localText !== serverText || localOpt !== serverOpt;
+  }
+
   async function saveAttemptToServer({
     test,
     includeAnswers = false,
     submit = false,
     visibilityStatusOverride = null,
+    adaptiveNextState = null,
   }) {
     if (!state.uid || !test) return null;
     if (state.attempt?.status === 'submitted') return state.attempt;
@@ -272,11 +309,6 @@ export function createStudentFormativeController() {
       return null;
     }
 
-    const snapshotAnswers = includeAnswers
-      ? cloneAnswers(state.draftAnswers)
-      : cloneAnswers(state.serverAcceptedAnswers);
-
-    const hasPending = !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
     const visStatus =
       visibilityStatusOverride ||
       (navigator.onLine === false
@@ -284,6 +316,81 @@ export function createStudentFormativeController() {
         : document.visibilityState === 'hidden'
           ? 'hidden'
           : 'active');
+
+    if (test.mode === 'adaptive') {
+      const targetAdaptive = adaptiveNextState
+        ? JSON.parse(JSON.stringify(adaptiveNextState))
+        : JSON.parse(JSON.stringify(state.adaptiveState || { currentTier: 1, activeTurn: null, turnHistory: [], summary: null }));
+
+      if (includeAnswers && targetAdaptive.activeTurn && state.adaptiveDraftResponse) {
+        targetAdaptive.activeTurn = {
+          ...targetAdaptive.activeTurn,
+          draftResponse: state.adaptiveDraftResponse,
+        };
+      }
+
+      const pendingAdaptive = hasPendingAdaptiveDraft();
+      if (includeAnswers || adaptiveNextState) {
+        state.saveState = 'saving';
+        state.saveNote = '';
+        updateSaveStatusBadgeInPlace();
+      }
+
+      try {
+        const updated = await enqueueWrite(() =>
+          persistStudentAdaptiveAttempt({
+            classId: test.classId,
+            testId: test.testId,
+            studentUid: state.uid,
+            displayName: test.studentDisplayName,
+            existingAttempt: state.attempt,
+            adaptiveState: targetAdaptive,
+            tabHiddenCount: state.tabHiddenCount,
+            tabHiddenMs: state.tabHiddenMs,
+            visibilityStatus: visStatus,
+            answersUpdated: includeAnswers || Boolean(adaptiveNextState),
+          })
+        );
+        if (updated) {
+          state.attempt = updated;
+          if (updated.adaptive) {
+            state.adaptiveState = updated.adaptive;
+          }
+          if (updated.lastSavedAt || includeAnswers || adaptiveNextState) {
+            state.lastSavedAtLabel = formatMelbourneDateTime(updated.lastSavedAt || new Date()).split(', ').pop() || '';
+          }
+          if (includeAnswers || adaptiveNextState) {
+            state.saveState = 'saved';
+            state.saveNote = '';
+            updateSaveStatusBadgeInPlace();
+          }
+        }
+        return updated;
+      } catch (err) {
+        if (isPermissionOrCutoffError(err) || isTestEndedByClock(test, estimateServerNowMs(state.clockState))) {
+          state.saveState = 'cutoff';
+          state.saveNote =
+            pendingAdaptive || includeAnswers || adaptiveNextState
+              ? 'The test closed before your latest response reached the server.'
+              : '';
+          stopLiveTimersAndListeners();
+          render(true);
+          return null;
+        }
+        if (includeAnswers || adaptiveNextState) {
+          state.saveState = 'error';
+          state.saveNote = 'Could not reach server (check connection). Your local response stays on screen.';
+          updateSaveStatusBadgeInPlace();
+        }
+        return null;
+      }
+    }
+
+    const snapshotAnswers = includeAnswers
+      ? cloneAnswers(state.draftAnswers)
+      : cloneAnswers(state.serverAcceptedAnswers);
+
+    const hasPending = !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
 
     if (includeAnswers || submit) {
       state.saveState = 'saving';
@@ -367,6 +474,9 @@ export function createStudentFormativeController() {
     state.tabHiddenMs = Number(state.attempt?.tabHiddenMs || 0);
     state.hiddenStartedPerfMs = document.visibilityState === 'hidden' ? performance.now() : null;
 
+    const hasPendingNow = () =>
+      test.mode === 'adaptive' ? hasPendingAdaptiveDraft() : !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
+
     state.visibilityHandler = () => {
       const current = getSelectedTest();
       if (!current || current._key !== test._key || computePhase(current) !== 'live') {
@@ -380,7 +490,7 @@ export function createStudentFormativeController() {
         }
         saveAttemptToServer({
           test: current,
-          includeAnswers: !answersEqual(state.draftAnswers, state.serverAcceptedAnswers),
+          includeAnswers: hasPendingNow(),
           visibilityStatusOverride: navigator.onLine === false ? 'unknown' : 'hidden',
         });
       } else {
@@ -390,7 +500,7 @@ export function createStudentFormativeController() {
         }
         saveAttemptToServer({
           test: current,
-          includeAnswers: !answersEqual(state.draftAnswers, state.serverAcceptedAnswers),
+          includeAnswers: hasPendingNow(),
           visibilityStatusOverride: navigator.onLine === false ? 'unknown' : 'active',
         });
       }
@@ -399,21 +509,19 @@ export function createStudentFormativeController() {
     state.onlineHandler = () => {
       const current = getSelectedTest();
       if (!current || current._key !== test._key || computePhase(current) !== 'live') return;
-      const pending = !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
       saveAttemptToServer({
         test: current,
-        includeAnswers: pending,
+        includeAnswers: hasPendingNow(),
         visibilityStatusOverride: document.visibilityState === 'hidden' ? 'hidden' : 'active',
       });
     };
 
     state.offlineHandler = () => {
       if (state.hiddenStartedPerfMs !== null) {
-        // Stop accumulating away duration on disconnect so connectivity drops are never overstated
         state.tabHiddenMs += Math.max(0, Math.round(performance.now() - state.hiddenStartedPerfMs));
         state.hiddenStartedPerfMs = null;
       }
-      if (!answersEqual(state.draftAnswers, state.serverAcceptedAnswers)) {
+      if (hasPendingNow()) {
         state.saveState = 'error';
         state.saveNote = 'Offline — recent edits are kept locally until reconnected.';
         updateSaveStatusBadgeInPlace();
@@ -429,7 +537,7 @@ export function createStudentFormativeController() {
       }
       saveAttemptToServer({
         test: current,
-        includeAnswers: !answersEqual(state.draftAnswers, state.serverAcceptedAnswers),
+        includeAnswers: hasPendingNow(),
         visibilityStatusOverride: 'unknown',
       });
     };
@@ -447,10 +555,9 @@ export function createStudentFormativeController() {
         return;
       }
       if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-        const pending = !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
         saveAttemptToServer({
           test: current,
-          includeAnswers: pending,
+          includeAnswers: hasPendingNow(),
           visibilityStatusOverride: 'active',
         });
       }
@@ -463,6 +570,9 @@ export function createStudentFormativeController() {
       stopLiveTimersAndListeners();
       state.loadedKey = null;
       state.questions = [];
+      state.adaptiveBank = null;
+      state.adaptiveState = null;
+      state.adaptiveDraftResponse = null;
       state.attempt = null;
       state.releasedResult = null;
       render(true);
@@ -483,6 +593,11 @@ export function createStudentFormativeController() {
       stopLiveTimersAndListeners();
       state.loadedKey = test._key;
       state.questions = [];
+      state.adaptiveBank = null;
+      state.adaptiveState = null;
+      state.adaptiveDraftResponse = null;
+      state.adaptiveTurnHint = '';
+      state.adaptiveSubmittingTurn = false;
       state.attempt = null;
       state.releasedResult = null;
       state.draftAnswers = {};
@@ -528,7 +643,73 @@ export function createStudentFormativeController() {
         return;
       }
 
-      // Live, Submitted, or Ended-locked
+      if (test.mode === 'adaptive') {
+        const [bank, attempt] = await Promise.all([
+          state.adaptiveBank && !isNewTest
+            ? Promise.resolve(state.adaptiveBank)
+            : loadStudentAdaptiveBank(test.classId, test.testId).catch(() => null),
+          loadStudentAttempt(test.classId, test.testId, state.uid).catch(() => state.attempt),
+        ]);
+        if (token !== state.selectionToken) return;
+
+        state.adaptiveBank = bank;
+        if (attempt) {
+          state.attempt = attempt;
+        }
+        const finalPhase = computePhase(test);
+
+        if (attempt?.adaptive) {
+          state.adaptiveState = attempt.adaptive;
+          if (isNewTest || !state.adaptiveDraftResponse) {
+            state.adaptiveDraftResponse = attempt.adaptive.activeTurn?.draftResponse || null;
+          }
+        } else if (finalPhase === 'live' && bank) {
+          const deadlineMs = getTestDeadlineMs(test);
+          const nowMs = estimateServerNowMs(state.clockState);
+          const remainingMs = deadlineMs !== null ? Math.max(0, deadlineMs - nowMs) : test.durationMinutes * 60_000;
+          const firstTurn = selectNextAdaptiveTurn({
+            bank,
+            adaptiveConfig: test.adaptiveConfig,
+            turnHistory: [],
+            studentUid: state.uid,
+            testId: test.testId,
+            remainingMs,
+          });
+          const initialSummary = evaluateAdaptiveOutcome({
+            bank,
+            adaptiveConfig: test.adaptiveConfig,
+            rubricLevels: test.rubricLevels,
+            turnHistory: [],
+          });
+          state.adaptiveState = {
+            currentTier: firstTurn?.tier || 1,
+            activeTurn: firstTurn,
+            turnHistory: [],
+            summary: initialSummary,
+          };
+          state.adaptiveDraftResponse = null;
+        }
+
+        state.isLoadingSelection = false;
+        render(true);
+
+        if (finalPhase === 'live') {
+          attachLiveSessionMonitoring(test);
+          if (!state.attempt || state.attempt.status === 'waiting' || !state.attempt.adaptive?.activeTurn) {
+            await saveAttemptToServer({
+              test,
+              includeAnswers: false,
+              adaptiveNextState: state.adaptiveState,
+              visibilityStatusOverride: document.visibilityState === 'hidden' ? 'hidden' : 'active',
+            });
+          }
+        } else {
+          stopLiveTimersAndListeners();
+        }
+        return;
+      }
+
+      // Fixed-order mode: Live, Submitted, or Ended-locked
       const [questions, attempt] = await Promise.all([
         state.questions.length > 0 && !isNewTest
           ? Promise.resolve(state.questions)
@@ -541,7 +722,6 @@ export function createStudentFormativeController() {
       if (attempt) {
         state.attempt = attempt;
         state.serverAcceptedAnswers = cloneAnswers(attempt.answers || {});
-        // Preserve unaccepted local draft edits if we just locked at cutoff; otherwise hydrate from server
         const finalPhase = computePhase(test);
         if (isNewTest || finalPhase === 'submitted' || Object.keys(state.draftAnswers).length === 0) {
           state.draftAnswers = cloneAnswers(attempt.answers || {});
@@ -554,7 +734,6 @@ export function createStudentFormativeController() {
 
       if (finalPhase === 'live') {
         attachLiveSessionMonitoring(test);
-        // Mark student as actively taking the test immediately if still waiting or fresh
         if (!state.attempt || state.attempt.status === 'waiting') {
           await saveAttemptToServer({
             test,
@@ -568,7 +747,7 @@ export function createStudentFormativeController() {
     } catch (err) {
       if (token !== state.selectionToken) return;
       state.isLoadingSelection = false;
-      state.error = err?.message || 'Could not load formative test details.';
+      state.error = formatFormativeErrorMessage(err, 'Could not load formative test details.', 'student');
       render(true);
     }
   }
@@ -593,13 +772,17 @@ export function createStudentFormativeController() {
   }
 
   function renderWaitingRoom(test) {
+    const isAdaptive = test.mode === 'adaptive';
+    const metaText = isAdaptive
+      ? `${escapeHtml(test.className)} · Timed adaptive · Duration: <strong class="ft-tabular">${test.durationMinutes} minutes</strong> · Adjusts difficulty until timer finishes`
+      : `${escapeHtml(test.className)} · Duration: <strong class="ft-tabular">${test.durationMinutes} minutes</strong> · ${test.questionCount} questions (${test.totalMarks} marks)`;
     return `
       <div class="pilot-subpanel ft-waiting-panel">
         <div class="pilot-header-row">
           <div>
             <span class="pilot-badge pilot-badge-warn">Waiting room open</span>
             <h3 style="margin-top: 8px;">${escapeHtml(test.title)}</h3>
-            <p class="pilot-muted">${escapeHtml(test.className)} · Duration: <strong class="ft-tabular">${test.durationMinutes} minutes</strong> · ${test.questionCount} questions (${test.totalMarks} marks)</p>
+            <p class="pilot-muted">${metaText}</p>
           </div>
           <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>${String(test.durationMinutes).padStart(2, '0')}:00</span>
         </div>
@@ -608,7 +791,107 @@ export function createStudentFormativeController() {
     `;
   }
 
+  function renderLiveAdaptiveTest(test) {
+    const deadlineMs = getTestDeadlineMs(test);
+    const nowMs = estimateServerNowMs(state.clockState);
+    const remainingMs = deadlineMs !== null ? Math.max(0, deadlineMs - nowMs) : test.durationMinutes * 60_000;
+    const ad = state.adaptiveState || { currentTier: 1, activeTurn: null, turnHistory: [] };
+    const turn = ad.activeTurn;
+    const historyCount = Array.isArray(ad.turnHistory) ? ad.turnHistory.length : 0;
+    const skillObj = (state.adaptiveBank?.microSkills || []).find((s) => s.skillId === turn?.skillId);
+    const skillLabel = skillObj ? (skillObj.lessonRef ? `${skillObj.lessonRef} · ${skillObj.label}` : skillObj.label) : '';
+    const draftResp = state.adaptiveDraftResponse || {};
+
+    return `
+      <div class="ft-live-test-wrap" data-ft-student-live="${escapeHtml(test.testId)}" data-ft-adaptive-live="true">
+        <div class="ft-sticky-header" role="region" aria-label="Live adaptive formative test timer and progress">
+          <div>
+            <div class="ft-inline-meta">
+              <span>${escapeHtml(test.className)}</span>
+              <span>·</span>
+              <span>Timed adaptive</span>
+              <span>·</span>
+              <span class="ft-tabular">Turn ${turn?.turnIndex || historyCount + 1}</span>
+              <span>·</span>
+              <span class="ft-tabular">Tier ${turn?.tier || ad.currentTier || 1}</span>
+            </div>
+            <h3 style="margin-top: 4px;">${escapeHtml(test.title)}</h3>
+          </div>
+          <div class="ft-header-right">
+            <div class="ft-timer-block">
+              <span class="pilot-muted" style="font-size: 0.75rem;">Time remaining</span>
+              <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>${escapeHtml(formatCountdownMmSs(remainingMs))}</span>
+            </div>
+            <span class="pilot-badge" data-ft-save-status>Autosave ready</span>
+          </div>
+        </div>
+
+        <p class="pilot-status-msg" data-tone="error" data-ft-save-note ${state.saveNote ? '' : 'hidden'} style="margin-top: 10px;">${escapeHtml(state.saveNote || '')}</p>
+        <p class="ft-clipboard-hint" role="status" aria-live="polite" data-ft-clipboard-hint ${state.clipboardHint ? '' : 'hidden'}>${escapeHtml(state.clipboardHint || '')}</p>
+
+        <div data-test-answer-area style="margin-top: 14px;">
+          ${
+            turn
+              ? `
+                <article class="ft-question-card ft-adaptive-turn-card" data-ft-adaptive-turn="${escapeHtml(String(turn.turnIndex))}" data-ft-adaptive-item-id="${escapeHtml(turn.itemId)}" data-ft-adaptive-variant="${escapeHtml(turn.variantKey || 'static')}">
+                  <div class="pilot-header-row">
+                    <strong>Question ${escapeHtml(String(turn.turnIndex))}</strong>
+                    <span class="pilot-muted ft-tabular">Tier ${escapeHtml(String(turn.tier))}${skillLabel ? ` · ${escapeHtml(skillLabel)}` : ''}</span>
+                  </div>
+
+                  <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
+
+                  ${
+                    turn.renderedKind === 'mcq'
+                      ? `<div class="ft-mcq-options" role="radiogroup" aria-label="Question ${escapeHtml(String(turn.turnIndex))} options">
+                          ${(turn.renderedOptions || [])
+                            .map((opt, optIdx) => {
+                              const checked = draftResp.selectedOption === optIdx;
+                              return `
+                                <label class="ft-mcq-option ${checked ? 'is-chosen' : ''}">
+                                  <input type="radio" name="ft-ad-mcq" value="${optIdx}" ${checked ? 'checked' : ''} data-ft-ad-mcq-input="${optIdx}" data-test-answer-control="true" />
+                                  <span>${escapeHtml(opt)}</span>
+                                </label>
+                              `;
+                            })
+                            .join('')}
+                        </div>`
+                      : turn.renderedKind === 'structured'
+                        ? `<div class="pilot-field" style="margin-top: 6px;">
+                            <label for="ft-ad-structured-input">Your answer</label>
+                            <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
+                            ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                          </div>`
+                        : `<div class="pilot-field" style="margin-top: 6px;">
+                            <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
+                            <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
+                          </div>`
+                  }
+
+                  ${
+                    state.adaptiveTurnHint
+                      ? `<p class="pilot-status-msg" role="alert" data-tone="error">${escapeHtml(state.adaptiveTurnHint)}</p>`
+                      : ''
+                  }
+
+                  <div class="ft-adaptive-turn-footer">
+                    <span class="pilot-muted ft-tabular">Completed so far: ${historyCount} · Runs until timer ends</span>
+                    <button type="button" class="pilot-btn pilot-btn-primary" id="ft-ad-next-btn" ${state.adaptiveSubmittingTurn ? 'disabled' : ''}>Submit answer &amp; next</button>
+                  </div>
+                </article>
+              `
+              : `<div class="pilot-subpanel"><p class="pilot-muted">Preparing next adaptive question…</p></div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
   function renderLiveTest(test) {
+    if (test.mode === 'adaptive') {
+      return renderLiveAdaptiveTest(test);
+    }
+
     const deadlineMs = getTestDeadlineMs(test);
     const nowMs = estimateServerNowMs(state.clockState);
     const remainingMs = deadlineMs !== null ? Math.max(0, deadlineMs - nowMs) : test.durationMinutes * 60_000;
@@ -687,7 +970,151 @@ export function createStudentFormativeController() {
     `;
   }
 
+  function renderAdaptiveSummaryBlocks(summary) {
+    if (!summary) return '';
+    return `
+      <div class="ft-adaptive-outcome" data-ft-adaptive-outcome>
+        <div class="ft-rubric-banner">
+          <div>
+            <span class="pilot-muted">Rubric Mastery Tier</span>
+            <h4 class="ft-rubric-heading">${escapeHtml(summary.rubricLabel)}</h4>
+            <p class="pilot-muted" style="margin: 4px 0 0;">${escapeHtml(summary.rubricDescription || '')}</p>
+            <p class="pilot-muted" style="margin: 4px 0 0;">${escapeHtml(summary.evidenceNote || '')}</p>
+          </div>
+          <div class="ft-rubric-metrics ft-tabular">
+            <div><strong>${summary.accuracyPct}%</strong><span>Accuracy (${summary.totalCorrect}/${summary.totalAutoAnswered})</span></div>
+            <div><strong>Tier ${summary.avgTier}</strong><span>Average difficulty</span></div>
+          </div>
+        </div>
+
+        <div class="ft-adaptive-diagnostics-grid">
+          <section class="ft-diagnostic-card">
+            <strong>Micro-skill evidence breakdown</strong>
+            <ul class="ft-skill-breakdown-list">
+              ${(summary.perSkillStats || [])
+                .map((sk) => {
+                  const statText =
+                    sk.answered > 0
+                      ? `${sk.correct}/${sk.answered} (${sk.accuracyPct}%)`
+                      : 'Not reached';
+                  return `
+                    <li>
+                      <div>
+                        <span>${escapeHtml(sk.label)}</span>
+                        ${sk.lessonRef ? `<small class="pilot-muted">${escapeHtml(sk.lessonRef)}</small>` : ''}
+                      </div>
+                      <span class="ft-tabular">${escapeHtml(statText)}</span>
+                    </li>
+                  `;
+                })
+                .join('')}
+            </ul>
+          </section>
+
+          <section class="ft-diagnostic-card" data-ft-misconception-feedback>
+            <strong>Patterns &amp; common errors noticed</strong>
+            ${
+              (summary.topMisconceptions || []).length > 0
+                ? `<ul class="ft-misconception-list">
+                    ${summary.topMisconceptions
+                      .map(
+                        (m) => `
+                        <li class="ft-misconception-item">
+                          <div class="pilot-header-row">
+                            <strong>${escapeHtml(m.title)}</strong>
+                            <span class="pilot-muted ft-tabular">${m.isRecurring ? `Recurring (${m.count}×)` : '1×'}</span>
+                          </div>
+                          <p>${escapeHtml(m.explanation)}</p>
+                          ${m.tip ? `<p class="pilot-muted"><strong>Next check:</strong> ${escapeHtml(m.tip)}</p>` : ''}
+                        </li>
+                      `
+                      )
+                      .join('')}
+                  </ul>`
+                : `<p class="pilot-muted" style="margin-top: 8px;">No recurring misconception patterns were flagged across your completed auto-marked checks.</p>`
+            }
+          </section>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLockedAdaptiveEnded(test) {
+    const history = state.attempt?.adaptive?.turnHistory || [];
+    const summary = state.adaptiveBank
+      ? evaluateAdaptiveOutcome({
+          bank: state.adaptiveBank,
+          adaptiveConfig: test.adaptiveConfig,
+          rubricLevels: test.rubricLevels,
+          turnHistory: history,
+        })
+      : state.attempt?.adaptive?.summary || null;
+    const showDiag = test.adaptiveConfig?.showDiagnosticAtEnd !== false;
+    const unsavedDraft = hasPendingAdaptiveDraft() ? state.adaptiveDraftResponse : null;
+    const inFlightTurn = state.attempt?.adaptive?.activeTurn || state.adaptiveState?.activeTurn;
+
+    return `
+      <div class="pilot-subpanel ft-locked-panel">
+        <div class="pilot-header-row">
+          <div>
+            <span class="pilot-badge pilot-badge-withdrawn">Session ended — Locked</span>
+            <h3 style="margin-top: 8px;">${escapeHtml(test.title)}</h3>
+            <p class="pilot-muted">The timed adaptive session has closed. All completed turns saved before the cut-off are recorded below.</p>
+          </div>
+          <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>00:00</span>
+        </div>
+
+        ${
+          unsavedDraft && inFlightTurn
+            ? `<div class="ft-cutoff-warning" role="alert" style="margin-top: 12px;">
+                <strong>Not saved to server before cut-off:</strong> You had an unsubmitted edit in progress on Turn ${escapeHtml(String(inFlightTurn.turnIndex))}: "${escapeHtml(unsavedDraft.text || (Number.isInteger(unsavedDraft.selectedOption) ? inFlightTurn.renderedOptions?.[unsavedDraft.selectedOption] : ''))}". Only completed turns submitted before cut-off are saved on the server.
+              </div>`
+            : ''
+        }
+
+        ${showDiag && summary ? renderAdaptiveSummaryBlocks(summary) : ''}
+
+        ${
+          history.length > 0
+            ? `<div style="margin-top: 14px;">
+                <strong>Completed turns (${history.length})</strong>
+                <ol class="ft-question-list" style="margin-top: 8px;">
+                  ${history
+                    .map((t) => {
+                      const outcomeLabel =
+                        t.kind === 'written_synthesis' || t.isAutoMarked === false
+                          ? 'Saved · awaiting teacher review'
+                          : t.isCorrect
+                            ? 'Correct'
+                            : 'Needs review';
+                      return `
+                        <li class="ft-question-card">
+                          <div class="pilot-header-row">
+                            <strong>Turn ${escapeHtml(String(t.turnIndex))} · Tier ${escapeHtml(String(t.tier))}</strong>
+                            <span class="pilot-badge ${t.isCorrect ? 'pilot-badge-public' : ''}">${escapeHtml(outcomeLabel)}</span>
+                          </div>
+                          <p class="ft-question-prompt">${escapeHtml(t.renderedPrompt)}</p>
+                          <div class="ft-locked-answer">
+                            <span class="pilot-badge pilot-badge-public">Saved on server</span>
+                            <p>${escapeHtml(t.studentAnswerDisplay || 'No answer saved')}</p>
+                          </div>
+                        </li>
+                      `;
+                    })
+                    .join('')}
+                </ol>
+              </div>`
+            : `<p class="pilot-muted" style="margin-top: 12px;">No completed adaptive turns were recorded before the session closed.</p>`
+        }
+      </div>
+    `;
+  }
+
   function renderLockedEndedOrSubmitted(test, phase) {
+    if (test.mode === 'adaptive') {
+      return renderLockedAdaptiveEnded(test);
+    }
+
     const isSubmitted = phase === 'submitted';
     const hasUnsavedCutOffEdits = !isSubmitted && !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
 
@@ -776,6 +1203,8 @@ export function createStudentFormativeController() {
           </div>
         </div>
 
+        ${res.adaptiveSummary ? renderAdaptiveSummaryBlocks(res.adaptiveSummary) : ''}
+
         ${
           res.overallFeedback
             ? `<div class="ft-feedback-box" style="margin-top: 12px;">
@@ -791,7 +1220,7 @@ export function createStudentFormativeController() {
               (item) => `
               <li class="ft-question-card">
                 <div class="pilot-header-row">
-                  <strong>Question ${escapeHtml(String(item.order))}</strong>
+                  <strong>${res.mode === 'adaptive' ? `Turn ${escapeHtml(String(item.order))}` : `Question ${escapeHtml(String(item.order))}`}</strong>
                   <span class="pilot-badge ft-tabular">${escapeHtml(String(item.earnedMarks))} / ${escapeHtml(String(item.maxMarks))} marks</span>
                 </div>
                 <p class="ft-question-prompt">${escapeHtml(item.prompt)}</p>
@@ -828,7 +1257,6 @@ export function createStudentFormativeController() {
 
     if (!test || phase !== 'live') return;
 
-    // Scoped copy/cut/paste/drag-drop prevention ONLY inside the live student test answer area
     const answerArea = state.mountEl.querySelector('[data-test-answer-area]');
     if (answerArea) {
       const showHint = () => {
@@ -862,12 +1290,107 @@ export function createStudentFormativeController() {
       });
     }
 
+    if (test.mode === 'adaptive') {
+      state.mountEl.querySelectorAll('[data-ft-ad-mcq-input]').forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          const optIdx = Number.parseInt(e.target.value, 10);
+          state.adaptiveDraftResponse = { selectedOption: optIdx };
+          state.adaptiveTurnHint = '';
+          radio.closest('.ft-mcq-options')?.querySelectorAll('.ft-mcq-option').forEach((lbl) => {
+            const inp = lbl.querySelector('input');
+            lbl.classList.toggle('is-chosen', Boolean(inp?.checked));
+          });
+        });
+      });
+
+      const textInp = state.mountEl.querySelector('[data-ft-ad-text-input]');
+      if (textInp) {
+        textInp.addEventListener('input', () => {
+          state.adaptiveDraftResponse = { text: textInp.value };
+          state.adaptiveTurnHint = '';
+          state.saveState = 'saving';
+          updateSaveStatusBadgeInPlace();
+          scheduleAutosave(DEBOUNCE_SAVE_MS);
+        });
+      }
+
+      state.mountEl.querySelector('#ft-ad-next-btn')?.addEventListener('click', async () => {
+        if (state.adaptiveSubmittingTurn) return;
+        const currentTest = getSelectedTest();
+        const turn = state.adaptiveState?.activeTurn;
+        if (!currentTest || !turn || !state.adaptiveBank) return;
+
+        const resp = state.adaptiveDraftResponse || {};
+        if (turn.renderedKind === 'mcq' && !Number.isInteger(resp.selectedOption)) {
+          state.adaptiveTurnHint = 'Select one answer option before moving to the next question.';
+          render(true);
+          return;
+        }
+        if (turn.renderedKind !== 'mcq' && !String(resp.text || '').trim()) {
+          state.adaptiveTurnHint = 'Enter your answer before submitting.';
+          render(true);
+          return;
+        }
+
+        clearDebounce();
+        state.adaptiveTurnHint = '';
+        state.adaptiveSubmittingTurn = true;
+        render(true);
+
+        const evalRes = evaluateTurnResponse(turn, resp);
+        const completed = compactCompletedTurn(turn, evalRes);
+        const prevHistory = Array.isArray(state.adaptiveState?.turnHistory) ? state.adaptiveState.turnHistory : [];
+        const nextHistory = [...prevHistory, completed];
+
+        const deadlineMs = getTestDeadlineMs(currentTest);
+        const nowMs = estimateServerNowMs(state.clockState);
+        const remainingMs = deadlineMs !== null ? Math.max(0, deadlineMs - nowMs) : currentTest.durationMinutes * 60_000;
+
+        const nextSummary = evaluateAdaptiveOutcome({
+          bank: state.adaptiveBank,
+          adaptiveConfig: currentTest.adaptiveConfig,
+          rubricLevels: currentTest.rubricLevels,
+          turnHistory: nextHistory,
+        });
+        const nextTurn = selectNextAdaptiveTurn({
+          bank: state.adaptiveBank,
+          adaptiveConfig: currentTest.adaptiveConfig,
+          turnHistory: nextHistory,
+          studentUid: state.uid,
+          testId: currentTest.testId,
+          remainingMs,
+        });
+
+        const adaptiveNextState = {
+          currentTier: nextTurn?.tier || completed.tier,
+          activeTurn: nextTurn,
+          turnHistory: nextHistory,
+          summary: nextSummary,
+        };
+
+        const updated = await saveAttemptToServer({
+          test: currentTest,
+          includeAnswers: false,
+          adaptiveNextState,
+        });
+
+        state.adaptiveSubmittingTurn = false;
+        if (updated) {
+          state.adaptiveDraftResponse = null;
+          render(true);
+        } else {
+          // If cut off or failed, saveAttemptToServer already updated saveState / rendered locked screen if cutoff
+          if (computePhase(currentTest) === 'live') render(true);
+        }
+      });
+      return;
+    }
+
     state.mountEl.querySelectorAll('[data-ft-mcq-input]').forEach((radio) => {
       radio.addEventListener('change', (e) => {
         const qId = radio.dataset.ftMcqInput;
         const optIdx = Number.parseInt(e.target.value, 10);
         state.draftAnswers[qId] = { type: 'mcq', selectedOption: optIdx };
-        // Update chosen ring classes in place without destroying DOM focus
         radio.closest('.ft-mcq-options')?.querySelectorAll('.ft-mcq-option').forEach((lbl) => {
           const inp = lbl.querySelector('input');
           lbl.classList.toggle('is-chosen', Boolean(inp?.checked));
@@ -920,7 +1443,9 @@ export function createStudentFormativeController() {
     const selected = getSelectedTest();
     if (selected) state.selectedKey = selected._key;
     const phase = computePhase(selected);
-    const nextPhaseKey = `${selected?._key || 'none'}:${phase}:${state.isLoadingSelection ? 'load' : 'ready'}:${state.confirmSubmit ? 'c' : 'n'}`;
+    const adaptiveTurnKey =
+      selected?.mode === 'adaptive' ? `:t${state.adaptiveState?.activeTurn?.turnIndex || 0}` : '';
+    const nextPhaseKey = `${selected?._key || 'none'}:${phase}${adaptiveTurnKey}:${state.isLoadingSelection ? 'load' : 'ready'}:${state.confirmSubmit ? 'c' : 'n'}`;
 
     if (!force && state.renderedPhaseKey === nextPhaseKey) {
       return;
@@ -1014,7 +1539,6 @@ export function createStudentFormativeController() {
               state.error = null;
               state.testsByClass.set(cls.id, items);
               const all = getAllTests();
-              // Auto-focus newly live test if currently viewing nothing or idle waiting/released
               const cur = getSelectedTest();
               const liveOne = all.find((t) => t.status === 'live');
               if (liveOne && (!cur || cur.status === 'released')) {
@@ -1022,8 +1546,10 @@ export function createStudentFormativeController() {
               }
               syncSelectedTestResources(false);
             },
-            () => {
-              state.error = 'Could not check live formative tests right now.';
+            (err) => {
+              state.error = isPermissionOrCutoffError(err)
+                ? 'Could not check live formative tests right now because your account does not have active access for this class. Refresh the page, or ask your teacher to check your class enrolment.'
+                : 'Could not check live formative tests right now. Refresh the page to try again.';
               render(true);
             }
           );

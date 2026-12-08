@@ -366,3 +366,120 @@ test('Phase 4 natural deadline expiry works with teacher offline, and formative 
     await studentPage.close();
   }
 });
+
+test('Phase 4 permission-denied errors show actionable teacher & student guidance and recover cleanly', async ({ browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  const harness = createVirtualFirebaseHarness();
+
+  const teacherPage = await browser.newPage({ baseURL });
+  const studentPage = await browser.newPage({ baseURL });
+
+  try {
+    await mountVirtualFirebase(teacherPage, harness);
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+    await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacherPage.locator('#pilot-email-submit').click();
+
+    await teacherPage.locator('#new-class-name').fill('8ADVSC');
+    await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await expect(teacherPage.locator('#active-class-heading')).toHaveText('8ADVSC');
+
+    await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
+    await teacherPage.locator('#invite-student-alias').fill('Alex K.');
+    await teacherPage.locator('#invite-student-form button[type="submit"]').click();
+    await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
+    await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
+    await expect(teacherPage.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
+
+    await mountVirtualFirebase(studentPage, harness);
+    await studentPage.goto('/my-classes.html');
+    await studentPage.locator('#pilot-auth-email').fill('student-a@pilot.test');
+    await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await studentPage.locator('#pilot-email-submit').click();
+    await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
+
+    // Simulate missing/undeployed rules for teacher & student formativeTests queries
+    harness.setFailFormativeQueryForUid('owner-uid', 'Missing or insufficient permissions.');
+    const studentAUid = `uid-${shaHex('student-a@pilot.test').slice(0, 12)}`;
+    harness.setFailFormativeQueryForUid(studentAUid, 'Missing or insufficient permissions.');
+
+    await teacherPage.reload();
+    await expect(teacherPage.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
+    await expect(teacherPage.locator('[data-teacher-formative-section] [role="alert"]')).toContainText(
+      'Permission denied for Formative tests in this class'
+    );
+    await expect(teacherPage.locator('[data-teacher-formative-section] [role="alert"]')).toContainText(
+      'Firestore security rules are deployed'
+    );
+    await expect(teacherPage.locator('[data-teacher-formative-section]')).not.toContainText('Missing or insufficient permissions.');
+
+    await studentPage.reload();
+    await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
+    await expect(studentPage.locator('#student-formative-mount [role="alert"]')).toContainText(
+      'Could not check live formative tests right now because your account does not have active access for this class'
+    );
+
+    // Restoring rules clears the teacher & student error banners cleanly
+    harness.setFailFormativeQueryForUid('owner-uid', null);
+    harness.setFailFormativeQueryForUid(studentAUid, null);
+    await expect(teacherPage.locator('[data-teacher-formative-section] [role="alert"]')).toHaveCount(0);
+    await expect(studentPage.locator('#student-formative-mount [role="alert"]')).toHaveCount(0);
+  } finally {
+    await Promise.all([teacherPage.close(), studentPage.close()]);
+  }
+});
+
+test('Phase 4 teacher can load, preview, and launch the Lessons 1–4 sample formative test', async ({ browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  const harness = createVirtualFirebaseHarness();
+
+  const teacherPage = await browser.newPage({ baseURL });
+  const studentPage = await browser.newPage({ baseURL });
+
+  try {
+    await mountVirtualFirebase(teacherPage, harness);
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+    await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacherPage.locator('#pilot-email-submit').click();
+
+    await teacherPage.locator('#new-class-name').fill('8ADVSC');
+    await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await expect(teacherPage.locator('#active-class-heading')).toHaveText('8ADVSC');
+
+    await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
+    await teacherPage.locator('#invite-student-alias').fill('Alex K.');
+    await teacherPage.locator('#invite-student-form button[type="submit"]').click();
+
+    await mountVirtualFirebase(studentPage, harness);
+    await studentPage.goto('/my-classes.html');
+    await studentPage.locator('#pilot-auth-email').fill('student-a@pilot.test');
+    await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await studentPage.locator('#pilot-email-submit').click();
+    await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+
+    // Load the built-in Lessons 1–4 sample test
+    await teacherPage.locator('#ft-load-sample-btn').click();
+    await expect(teacherPage.locator('#ft-draft-title')).toHaveValue(
+      'Lessons 1–4 Check: Elements, Atoms, Origins & Radiation (Sample)'
+    );
+    await expect(teacherPage.locator('#ft-draft-duration')).toHaveValue('10');
+    await expect(teacherPage.locator('.ft-builder-card')).toHaveCount(8);
+
+    // Preview hides private marking notes while showing 8 questions / 12 marks
+    await teacherPage.locator('[data-ft-action="preview-draft"]').click();
+    await expect(teacherPage.locator('[data-teacher-formative-section]')).toContainText('8 questions · 12 marks');
+    await expect(teacherPage.locator('[data-teacher-formative-section]')).not.toContainText('Strong nuclear force (aided by neutrons)');
+
+    // Save & open waiting room -> student sees waiting room with 10 minutes / 8 questions / 12 marks
+    await teacherPage.locator('[data-ft-action="save-and-open-waiting"]').click();
+    await expect(teacherPage.locator('#ft-start-for-class-btn')).toBeVisible();
+    await expect(studentPage.locator('#student-formative-mount')).toContainText('Waiting room open');
+    await expect(studentPage.locator('#student-formative-mount')).toContainText('10 minutes · 8 questions (12 marks)');
+    await expect(studentPage.locator('#student-formative-mount')).not.toContainText('Uranium-238');
+  } finally {
+    await Promise.all([teacherPage.close(), studentPage.close()]);
+  }
+});
