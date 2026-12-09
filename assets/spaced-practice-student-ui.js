@@ -25,7 +25,7 @@ import {
   recordPracticeSessionSummary,
 } from './spaced-practice-service.js';
 import {
-  renderStimulusHtml,
+  renderInteractiveStimulus,
   wireStimulusFallbacks,
 } from './question-stimulus-renderer.js';
 
@@ -294,7 +294,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       turn.renderedKind === 'mcq'
         ? { selectedOption: sess.draftChoice }
         : turn.renderedKind === 'multi_blank'
-          ? { blanks: { ...(sess.draftBlanks || {}) } }
+          ? { fields: { ...(sess.draftBlanks || {}) } }
           : { text: sess.draftText };
 
     const evalResult = evaluatePracticeResponse({
@@ -335,11 +335,24 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       });
       state.progress = progress;
       notifyHost();
+      const rawFieldRes = evalResult.fieldResults;
+      const fieldResultsMap = {};
+      if (Array.isArray(rawFieldRes)) {
+        for (const r of rawFieldRes) {
+          if (r?.key) fieldResultsMap[r.key] = r;
+        }
+      } else if (rawFieldRes && typeof rawFieldRes === 'object') {
+        for (const [k, r] of Object.entries(rawFieldRes)) {
+          if (r && typeof r === 'object') {
+            fieldResultsMap[k] = { key: k, ...r };
+          }
+        }
+      }
       sess.feedback = {
         isCorrect,
         expectedDisplay: evalResult.expectedDisplay,
         explanation: evalResult.explanation || '',
-        fieldResults: Array.isArray(evalResult.fieldResults) ? evalResult.fieldResults : [],
+        fieldResults: fieldResultsMap,
         misconception: evalResult.misconception,
         nextReviewLabel: formatNextReviewLabel(nextCard, state.nowMs),
         pointsAwarded: ptsInfo.totalPoints,
@@ -704,8 +717,45 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
 
         ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>` : ''}
 
+        ${(() => {
+          const tableOpts =
+            turn.renderedKind === 'multi_blank'
+              ? {
+                  enabled: true,
+                  mode: 'multi_blank',
+                  fields: turn.fields || [],
+                  values: sess.draftBlanks || {},
+                  fieldResults: sess.feedback?.fieldResults || null,
+                  disabled: Boolean(sess.feedback),
+                  idPrefix: 'sp-blank-',
+                  inputAttr: 'data-sp-blank-key',
+                }
+              : turn.renderedKind === 'structured'
+                ? {
+                    enabled: true,
+                    mode: 'structured',
+                    value: sess.draftText,
+                    placeholder: turn.inputPlaceholder || 'Enter your answer',
+                    ariaLabel: turn.renderedPrompt || 'Your answer',
+                    inputId: 'sp-structured-input',
+                    disabled: Boolean(sess.feedback),
+                    structuredResult: sess.feedback
+                      ? {
+                          isCorrect: sess.feedback.isCorrect,
+                          expectedDisplay: sess.feedback.expectedDisplay || '',
+                        }
+                      : null,
+                  }
+                : null;
+          const stimRendered = renderInteractiveStimulus(turn.stimulus, tableOpts);
+          const remainingFields =
+            turn.renderedKind === 'multi_blank'
+              ? (turn.fields || []).filter((f) => !stimRendered.renderedKeys.has(f.key))
+              : [];
+
+          return `
         <article class="ft-question-card" style="margin-top: 14px;">
-          ${renderStimulusHtml(turn.stimulus)}
+          ${stimRendered.html}
           <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
           ${
             turn.renderedKind === 'mcq'
@@ -726,42 +776,49 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
                     .join('')}
                 </div>`
               : turn.renderedKind === 'multi_blank'
-                ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
-                    ${(turn.fields || [])
-                      .map((f, fIdx) => {
-                        const val = sess.draftBlanks?.[f.key] ?? '';
-                        const fRes = (sess.feedback?.fieldResults || []).find((r) => r.key === f.key) || null;
-                        const stateCls = fRes ? (fRes.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
-                        return `
-                          <div class="pilot-field sp-blank-field ${stateCls}">
-                            <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
-                            <input
-                              id="sp-blank-${escapeHtml(f.key)}"
-                              type="text"
-                              class="ft-structured-input"
-                              maxlength="120"
-                              data-sp-blank-key="${escapeHtml(f.key)}"
-                              data-sp-blank-index="${fIdx}"
-                              value="${escapeHtml(val)}"
-                              placeholder="${escapeHtml(f.placeholder || 'Enter answer')}"
-                              ${sess.feedback ? 'disabled' : ''}
-                            />
-                            ${
-                              fRes
-                                ? `<span class="sp-blank-result ${fRes.isCorrect ? 'is-ok' : 'is-err'}">${fRes.isCorrect ? '✓ Correct' : `✗ Expected: ${escapeHtml(fRes.expectedDisplay || '')}`}</span>`
-                                : ''
-                            }
-                          </div>
-                        `;
-                      })
-                      .join('')}
-                  </div>`
-                : `<div class="pilot-field" style="margin-top: 8px;">
-                    <label for="sp-structured-input">Your answer</label>
-                    <input id="sp-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(sess.draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${sess.feedback ? 'disabled' : ''} />
-                    ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
-                  </div>`
-          }
+                ? remainingFields.length > 0
+                  ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
+                      ${remainingFields
+                        .map((f, fIdx) => {
+                          const val = sess.draftBlanks?.[f.key] ?? '';
+                          const fRes = sess.feedback?.fieldResults?.[f.key] || null;
+                          const stateCls = fRes ? (fRes.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
+                          return `
+                            <div class="pilot-field sp-blank-field ${stateCls}">
+                              <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
+                              <input
+                                id="sp-blank-${escapeHtml(f.key)}"
+                                type="text"
+                                class="ft-structured-input"
+                                maxlength="120"
+                                data-sp-blank-key="${escapeHtml(f.key)}"
+                                data-sp-blank-index="${fIdx}"
+                                value="${escapeHtml(val)}"
+                                placeholder="${escapeHtml(f.placeholder || 'Enter answer')}"
+                                ${sess.feedback ? 'disabled' : ''}
+                              />
+                              ${
+                                fRes
+                                  ? `<span class="sp-blank-result ${fRes.isCorrect ? 'is-ok' : 'is-err'}">${fRes.isCorrect ? '✓ Correct' : `✗ Expected: ${escapeHtml(fRes.expectedDisplay || '')}`}</span>`
+                                  : ''
+                              }
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>`
+                  : ''
+                : stimRendered.usedStructuredInput
+                  ? turn.inputHint
+                    ? `<p class="pilot-muted qb-table-structured-hint">${escapeHtml(turn.inputHint)}</p>`
+                    : ''
+                  : `<div class="pilot-field" style="margin-top: 8px;">
+                      <label for="sp-structured-input">Your answer</label>
+                      <input id="sp-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(sess.draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${sess.feedback ? 'disabled' : ''} />
+                      ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                    </div>`
+          }`;
+        })()}
 
           ${
             sess.feedback

@@ -173,6 +173,76 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-exit-session-btn').click();
     await sandbox.locator('#sp-back-overview-btn').click();
 
+    // 6b. Verify inline table inputs & accurate multi_blank grading in Sandbox (pure table + mixed table/below)
+    await sandbox.locator('[data-sandbox-pool="approved"]').click();
+    const l6Details = sandbox.locator('[data-sp-lesson-group="lesson-6"]');
+    if ((await l6Details.getAttribute('open')) === null) {
+      await l6Details.locator('summary').click();
+    }
+    await sandbox.locator('[data-sp-practice-sc="lesson-6::sc-1"]').click();
+    let sawPureTableCloze = false;
+    for (let step = 0; step < 3; step += 1) {
+      const id = await sandbox.locator('[data-sp-active-mode]').getAttribute('data-sp-item-id');
+      if (id === 'sp_l6_sc1_conservation_clozes') {
+        sawPureTableCloze = true;
+        // Both blanks render directly inside the data table with zero extra boxes below
+        const tableParentInput = sandbox.locator('.qb-stim-table [data-sp-blank-key="parent"]');
+        const tableDaughterInput = sandbox.locator('.qb-stim-table [data-sp-blank-key="daughter"]');
+        await expect(tableParentInput).toBeVisible();
+        await expect(tableDaughterInput).toBeVisible();
+        await expect(sandbox.locator('[data-sp-multi-blank]')).toHaveCount(0);
+        await tableParentInput.fill('100');
+        await tableParentInput.press('Enter');
+        await expect(tableDaughterInput).toBeFocused();
+        await tableDaughterInput.fill('300');
+        await tableDaughterInput.press('Enter');
+        await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Correct!');
+        await expect(sandbox.locator('.qb-stim-table .qb-table-cell-result.is-ok')).toHaveCount(2);
+        break;
+      }
+      if ((await sandbox.locator('[data-sp-mcq]').count()) > 0) {
+        await sandbox.locator('[data-sp-mcq="0"]').check();
+      }
+      await sandbox.locator('#sp-check-btn').click();
+      await sandbox.locator('#sp-next-btn').click();
+    }
+    expect(sawPureTableCloze).toBe(true);
+    await sandbox.locator('#sp-exit-session-btn').click();
+    await sandbox.locator('#sp-back-overview-btn').click();
+
+    // Mixed table + extra follow-up blank: Lesson 4 SC 1 (neutrons inside table, ratio below table)
+    const l4Details = sandbox.locator('[data-sp-lesson-group="lesson-4"]');
+    if ((await l4Details.getAttribute('open')) === null) {
+      await l4Details.locator('summary').click();
+    }
+    await sandbox.locator('[data-sp-practice-sc="lesson-4::sc-1"]').click();
+    let sawMixedTableCloze = false;
+    for (let step = 0; step < 3; step += 1) {
+      const id = await sandbox.locator('[data-sp-active-mode]').getAttribute('data-sp-item-id');
+      if (id === 'sp_l4_sc1_stability_clozes') {
+        sawMixedTableCloze = true;
+        const tableNeutronsInput = sandbox.locator('.qb-stim-table [data-sp-blank-key="neutrons"]');
+        const belowRatioInput = sandbox.locator('[data-sp-multi-blank] [data-sp-blank-key="ratio"]');
+        await expect(tableNeutronsInput).toBeVisible();
+        await expect(belowRatioInput).toBeVisible();
+        await expect(sandbox.locator('.qb-stim-table [data-sp-blank-key]')).toHaveCount(1);
+        await expect(sandbox.locator('[data-sp-multi-blank] [data-sp-blank-key]')).toHaveCount(1);
+        await tableNeutronsInput.fill('8');
+        await belowRatioInput.fill('greater than 1');
+        await sandbox.locator('#sp-check-btn').click();
+        await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Correct!');
+        break;
+      }
+      if ((await sandbox.locator('[data-sp-mcq]').count()) > 0) {
+        await sandbox.locator('[data-sp-mcq="0"]').check();
+      }
+      await sandbox.locator('#sp-check-btn').click();
+      await sandbox.locator('#sp-next-btn').click();
+    }
+    expect(sawMixedTableCloze).toBe(true);
+    await sandbox.locator('#sp-exit-session-btn').click();
+    await sandbox.locator('#sp-back-overview-btn').click();
+
     expect([...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'))).toEqual([]);
 
     // 7. Student role isolation: student-only account never sees Sandbox or Draft toggle

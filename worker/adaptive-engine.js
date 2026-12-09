@@ -426,7 +426,10 @@ function normalizeTextToken(raw, caseSensitive = false) {
   let s = String(raw || '')
     .trim()
     .replace(/[₀₁₂₃₄₅₆₇₈₉⁻−–—⁺]/g, (ch) => sub[ch] || ch)
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .replace(/(^|\s)([+-])\s+(\d)/g, '$1$2$3')
+    .replace(/[.,;]+$/g, '')
+    .trim();
   if (!caseSensitive) s = s.toLowerCase();
   return s;
 }
@@ -1270,7 +1273,12 @@ export function evaluateTurnResponse(turn, response) {
 
   if (meta.mode === 'multi_blank') {
     const fields = Array.isArray(meta.fields) ? meta.fields : [];
-    const submitted = response?.fields && typeof response.fields === 'object' ? response.fields : {};
+    const submitted =
+      response?.fields && typeof response.fields === 'object'
+        ? response.fields
+        : response?.blanks && typeof response.blanks === 'object'
+          ? response.blanks
+          : {};
     const fieldResults = {};
     let allCorrect = fields.length > 0;
     const displayParts = [];
@@ -1280,6 +1288,7 @@ export function evaluateTurnResponse(turn, response) {
       const ok = matchSingleFieldValue(val, f);
       if (!ok) allCorrect = false;
       fieldResults[f.key] = {
+        key: f.key,
         label: f.label,
         isCorrect: ok,
         studentValue: val,

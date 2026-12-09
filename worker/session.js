@@ -16,17 +16,30 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
       command.action === 'advance' &&
       last?.turnIndex === command.turnIndex &&
       last.response &&
-      last.response.text === command.response?.text &&
-      last.response.selectedOption === command.response?.selectedOption
+      JSON.stringify(last.response) === JSON.stringify(command.response)
     )
       return prior;
     if (!active || active.turnIndex !== command.turnIndex)
       throw new Error('Question changed. Refresh to resume.');
     const raw = command.response || {};
-    const response =
-      active.renderedKind === 'mcq'
-        ? { selectedOption: raw.selectedOption }
-        : { text: String(raw.text ?? '').slice(0, 2000) };
+    let response;
+    if (active.renderedKind === 'mcq') {
+      response = { selectedOption: raw.selectedOption };
+    } else if (active.renderedKind === 'multi_blank') {
+      const srcFields =
+        raw.fields && typeof raw.fields === 'object'
+          ? raw.fields
+          : raw.blanks && typeof raw.blanks === 'object'
+            ? raw.blanks
+            : {};
+      const cleanFields = {};
+      for (const f of active.fields || []) {
+        cleanFields[f.key] = String(srcFields[f.key] ?? '').slice(0, 200);
+      }
+      response = { fields: cleanFields };
+    } else {
+      response = { text: String(raw.text ?? '').slice(0, 2000) };
+    }
     if (
       active.renderedKind === 'mcq' &&
       (!Number.isInteger(response.selectedOption) ||
@@ -35,7 +48,12 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
     )
       throw new Error('Select a valid option.');
     if (command.action === 'draft') return { ...prior, activeTurn: { ...active, draftResponse: response } };
-    if (response.text !== undefined && !response.text.trim()) throw new Error('Enter your answer first.');
+    if (active.renderedKind === 'multi_blank') {
+      const missing = (active.fields || []).find((f) => !String(response.fields?.[f.key] || '').trim());
+      if (missing) throw new Error(`Fill in "${missing.label || missing.key}" first.`);
+    } else if (response.text !== undefined && !response.text.trim()) {
+      throw new Error('Enter your answer first.');
+    }
     const item = bank.items.find((i) => i.itemId === active.itemId);
     const turn = materializeAdaptiveTurn({
       item,
@@ -72,9 +90,11 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
       'skillId',
       'tier',
       'kind',
+      'variantKey',
       'renderedKind',
       'renderedPrompt',
       'renderedOptions',
+      'stimulus',
       'maxMarks',
       'inputPlaceholder',
       'inputHint',
@@ -82,6 +102,14 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
     active = Object.fromEntries(
       publicFields.filter((key) => Object.hasOwn(turn, key)).map((key) => [key, turn[key]]),
     );
+    if (Array.isArray(turn.fields)) {
+      active.fields = turn.fields.map((f) => ({
+        key: f.key,
+        label: f.label,
+        placeholder: f.placeholder || '',
+        hint: f.hint || '',
+      }));
+    }
     active.skillLabel = bank.microSkills.find((s) => s.skillId === turn.skillId)?.label || '';
   }
   return {

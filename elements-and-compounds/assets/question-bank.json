@@ -2541,8 +2541,8 @@
         "headers": ["Substance", "Conducts electricity?", "Mobile charge carriers"],
         "rows": [
           ["Solid copper (Cu)", "Yes", "Delocalised electrons"],
-          ["Solid NaCl crystal", "No", "Ions locked in fixed lattice"],
-          ["Dissolved NaCl(aq)", "Yes", "Free-moving Na⁺ and Cl⁻ ions"]
+          ["Solid NaCl crystal", "?", "Ions locked in fixed lattice"],
+          ["Dissolved NaCl(aq)", "Yes", "?"]
         ]
       },
       "fields": [
@@ -2556,7 +2556,7 @@
           "key": "aqCarriers",
           "label": "Carriers in dissolved NaCl",
           "placeholder": "Particle type",
-          "acceptedAnswers": ["ions", "mobile ions", "free ions", "charged ions"]
+          "acceptedAnswers": ["ions", "mobile ions", "free ions", "charged ions", "free-moving ions", "na+ and cl- ions"]
         }
       ],
       "explanation": "Solid ionic lattices cannot conduct because their ions are locked in place; dissolving or melting frees the ions to carry charge.",

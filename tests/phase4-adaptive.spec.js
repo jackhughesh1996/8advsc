@@ -227,3 +227,73 @@ test('marking includes an accepted written draft at cutoff and recalculates lega
   expect(sheet.items[1]).toMatchObject({type:'written',studentAnswerText:'My last saved sentence.',maxMarks:2});
   expect(sheet.items[1].prompt).toContain('Saved at cutoff');
 });
+
+test('adaptive worker session and cutoff marking support short_clozes multi_blank table items', async () => {
+  const { advanceSession } = await import('../worker/session.js');
+  const { buildStudentAdaptiveMarkingSheet } = await import('../assets/formative-test-service.js');
+  const clozeItem = {
+    itemId: 'sp_l6_sc1_conservation_clozes',
+    skillId: 'l6-sc1-random-conservation',
+    tier: 1,
+    kind: 'short_clozes',
+    prompt: 'Complete the missing row in the parent/daughter decay table after 2 half-lives.',
+    stimulus: {
+      kind: 'data_table',
+      headers: ['Half-lives', 'Parent nuclei', 'Daughter nuclei', 'Total nuclei'],
+      rows: [['0', '400', '0', '400'], ['1', '200', '200', '400'], ['2', '?', '?', '400']],
+    },
+    fields: [
+      { key: 'parent', label: 'Parent nuclei at n = 2', acceptedAnswers: ['100'], numericAnswer: 100 },
+      { key: 'daughter', label: 'Daughter nuclei at n = 2', acceptedAnswers: ['300'], numericAnswer: 300 },
+    ],
+  };
+  const bank = {
+    microSkills: [{ skillId: 'l6-sc1-random-conservation', label: 'Decay conservation' }],
+    items: [clozeItem],
+  };
+  const testObj = { testId: 'ad-cloze-1' };
+
+  const started = advanceSession({
+    test: testObj,
+    bank,
+    uid: 'stu-cloze',
+    attempt: null,
+    command: { action: 'start' },
+    remainingMs: 300_000,
+  });
+  expect(started.activeTurn.renderedKind).toBe('multi_blank');
+  expect(started.activeTurn.stimulus?.kind).toBe('data_table');
+  expect(started.activeTurn.fields).toHaveLength(2);
+  expect(started.activeTurn.fields[0].acceptedAnswers).toBeUndefined();
+
+  const drafted = advanceSession({
+    test: testObj,
+    bank,
+    uid: 'stu-cloze',
+    attempt: { adaptive: started },
+    command: { action: 'draft', turnIndex: 1, response: { fields: { parent: '100', daughter: '300' } } },
+    remainingMs: 290_000,
+  });
+  expect(drafted.activeTurn.draftResponse.fields).toEqual({ parent: '100', daughter: '300' });
+
+  // Verify cutoff marking preserves and marks the saved multi_blank draft
+  const cutoffSheet = buildStudentAdaptiveMarkingSheet({
+    test: testObj,
+    adaptiveBank: bank,
+    attempt: { studentUid: 'stu-cloze', adaptive: drafted },
+  });
+  expect(cutoffSheet.items[0].earnedMarks).toBe(1);
+  expect(cutoffSheet.items[0].prompt).toContain('Saved at cutoff');
+
+  const advanced = advanceSession({
+    test: testObj,
+    bank,
+    uid: 'stu-cloze',
+    attempt: { adaptive: drafted },
+    command: { action: 'advance', turnIndex: 1, response: { fields: { parent: '100', daughter: '300' } } },
+    remainingMs: 280_000,
+  });
+  expect(advanced.turnHistory[0].isCorrect).toBe(true);
+  expect(advanced.turnHistory[0].fieldResults.parent.isCorrect).toBe(true);
+  expect(advanced.turnHistory[0].fieldResults.daughter.isCorrect).toBe(true);
+});

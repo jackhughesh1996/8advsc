@@ -13,6 +13,7 @@ import {
 import {
   validateStimulus,
   renderStimulusHtml,
+  renderInteractiveStimulus,
   isSafeImageSrc,
 } from '../assets/question-stimulus-renderer.js';
 import { lintQuestionItem } from '../assets/question-quality-linter.js';
@@ -206,7 +207,7 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   expect(isSafeImageSrc('javascript:alert(1)')).toBe(false);
   expect(validateStimulus({ kind: 'image', src: 'http://insecure.example/x.png', alt: 'Short' }).length).toBeGreaterThan(0);
 
-  // 10. Multi-blank (short_clozes) grading marks every blank independently
+  // 10. Multi-blank (short_clozes) grading marks every blank independently & supports edge formatting
   const clozeItem = canonicalBank.items.find((i) => i.kind === 'short_clozes');
   expect(clozeItem).toBeTruthy();
   const clozeTurn = materializeUnifiedItemTurn({ item: clozeItem, studentUid: 'stu-1', reviewNumber: 1 });
@@ -223,6 +224,93 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   const clozeFail = evaluateUnifiedItemResponse({ turn: clozeTurn, response: { fields: partialAns }, bank: canonicalBank });
   expect(clozeFail.isCorrect).toBe(false);
   expect(clozeFail.fieldResults[firstKey].isCorrect).toBe(false);
+
+  // 11. Verify all 4 user-reported short_clozes items + whitespace/punctuation tolerance + legacy blanks fallback
+  const reportedCases = [
+    { itemId: 'sp_l6_sc1_conservation_clozes', ans: { parent: '100', daughter: '300' } },
+    { itemId: 'sp_l4_sc3_shielding_clozes', ans: { paperStopped: 'alpha.', thickLead: 'gamma' } },
+    { itemId: 'sp_l3_sc3_crust_clozes', ans: { universe: 'Hydrogen', crust: 'Oxygen' } },
+    { itemId: 'sp_l2_sc1_subatomic_clozes', ans: { proton: '+ 1', neutron: '0', electron: '- 1' } },
+  ];
+  for (const rc of reportedCases) {
+    const it = canonicalBank.items.find((i) => i.itemId === rc.itemId);
+    expect(it).toBeTruthy();
+    const t = materializeUnifiedItemTurn({ item: it, studentUid: 'stu-1', reviewNumber: 1 });
+    const resFields = evaluateUnifiedItemResponse({ turn: t, response: { fields: rc.ans }, bank: canonicalBank });
+    expect(resFields.isCorrect).toBe(true);
+    const resLegacy = evaluateUnifiedItemResponse({ turn: t, response: { blanks: rc.ans }, bank: canonicalBank });
+    expect(resLegacy.isCorrect).toBe(true);
+  }
+
+  // Case sensitivity must still be enforced for chemical symbols/formulas
+  const ionicItem = canonicalBank.items.find((i) => i.itemId === 'qb_l8_sc3_ionic_formula_short');
+  const ionicTurn = materializeUnifiedItemTurn({ item: ionicItem, studentUid: 'stu-1', reviewNumber: 1 });
+  expect(evaluateUnifiedItemResponse({ turn: ionicTurn, response: { text: 'mgcl2' }, bank: canonicalBank }).isCorrect).toBe(false);
+
+  // 12. Interactive data_table rendering: pure table, mixed table+below, inline sentence, conductivity no-spoiler, structured single-blank, and static MCQ
+  const consItem = canonicalBank.items.find((i) => i.itemId === 'sp_l6_sc1_conservation_clozes');
+  const consTurn = materializeUnifiedItemTurn({ item: consItem, studentUid: 'stu-1', reviewNumber: 1 });
+  const consTable = renderInteractiveStimulus(consTurn.stimulus, {
+    enabled: true,
+    mode: 'multi_blank',
+    fields: consTurn.fields,
+    values: { parent: '100', daughter: '300' },
+  });
+  expect(consTable.renderedKeys.has('parent')).toBe(true);
+  expect(consTable.renderedKeys.has('daughter')).toBe(true);
+  expect(consTable.html).toContain('data-sp-blank-key="parent"');
+  expect(consTable.html).toContain('data-sp-blank-key="daughter"');
+
+  const stabItem = canonicalBank.items.find((i) => i.itemId === 'sp_l4_sc1_stability_clozes');
+  const stabTurn = materializeUnifiedItemTurn({ item: stabItem, studentUid: 'stu-1', reviewNumber: 1 });
+  const stabTable = renderInteractiveStimulus(stabTurn.stimulus, {
+    enabled: true,
+    mode: 'multi_blank',
+    fields: stabTurn.fields,
+    values: {},
+  });
+  expect(stabTable.renderedKeys.has('neutrons')).toBe(true);
+  expect(stabTable.renderedKeys.has('ratio')).toBe(false);
+
+  const originsItem = canonicalBank.items.find((i) => i.itemId === 'sp_l3_sc1_origins_clozes');
+  const originsTurn = materializeUnifiedItemTurn({ item: originsItem, studentUid: 'stu-1', reviewNumber: 1 });
+  const originsTable = renderInteractiveStimulus(originsTurn.stimulus, {
+    enabled: true,
+    mode: 'multi_blank',
+    fields: originsTurn.fields,
+    values: {},
+  });
+  expect(originsTable.renderedKeys.has('fusionLimit')).toBe(true);
+  expect(originsTable.renderedKeys.has('heavyEvent')).toBe(true);
+  expect(originsTable.html).toContain('qb-table-input-inline');
+
+  const condItem = canonicalBank.items.find((i) => i.itemId === 'sp_l8_sc2_conductivity_clozes');
+  expect(JSON.stringify(condItem.stimulus.rows)).not.toContain('Free-moving Na');
+  const condTurn = materializeUnifiedItemTurn({ item: condItem, studentUid: 'stu-1', reviewNumber: 1 });
+  const condTable = renderInteractiveStimulus(condTurn.stimulus, {
+    enabled: true,
+    mode: 'multi_blank',
+    fields: condTurn.fields,
+    values: {},
+  });
+  expect(condTable.renderedKeys.has('solidSalt')).toBe(true);
+  expect(condTable.renderedKeys.has('aqCarriers')).toBe(true);
+
+  const hlAgeItem = canonicalBank.items.find((i) => i.itemId === 'qb_l6_sc2_age_draft_short');
+  const hlAgeTurn = materializeUnifiedItemTurn({ item: hlAgeItem, studentUid: 'stu-1', reviewNumber: 1 });
+  const hlAgeTable = renderInteractiveStimulus(hlAgeTurn.stimulus, {
+    enabled: true,
+    mode: 'structured',
+    value: '3',
+    inputId: 'sp-structured-input',
+  });
+  expect(hlAgeTable.usedStructuredInput).toBe(true);
+  expect(hlAgeTable.html).toContain('id="sp-structured-input"');
+
+  const mcqTableItem = canonicalBank.items.find((i) => i.itemId === 'qb_l6_sc1_random_conservation_mcq');
+  const mcqHtml = renderStimulusHtml(mcqTableItem.stimulus);
+  expect(mcqHtml).toContain('qb-blank-marker');
+  expect(mcqHtml).not.toContain('<input');
 });
 
 test('Slide deep-link (#slide=<slideId>) opens lesson deck directly on the referenced slide', async ({ page, baseURL }) => {

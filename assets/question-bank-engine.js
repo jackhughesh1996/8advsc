@@ -60,7 +60,10 @@ function normalizeShortAnswer(raw, caseSensitive = false) {
   let s = String(raw || '')
     .trim()
     .replace(/[₀₁₂₃₄₅₆₇₈₉⁻−–—⁺]/g, (ch) => subscriptMap[ch] || ch)
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .replace(/(^|\s)([+-])\s+(\d)/g, '$1$2$3')
+    .replace(/[.,;]+$/g, '')
+    .trim();
   if (!caseSensitive) s = s.toLowerCase();
   return s;
 }

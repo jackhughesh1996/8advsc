@@ -4358,13 +4358,13 @@ export const QUESTION_BANK = {
           ],
           [
             "Solid NaCl crystal",
-            "No",
+            "?",
             "Ions locked in fixed lattice"
           ],
           [
             "Dissolved NaCl(aq)",
             "Yes",
-            "Free-moving Na⁺ and Cl⁻ ions"
+            "?"
           ]
         ]
       },
@@ -4385,7 +4385,9 @@ export const QUESTION_BANK = {
             "ions",
             "mobile ions",
             "free ions",
-            "charged ions"
+            "charged ions",
+            "free-moving ions",
+            "na+ and cl- ions"
           ]
         }
       ],

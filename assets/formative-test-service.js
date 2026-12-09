@@ -1073,7 +1073,15 @@ export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey
   const adaptive = attempt?.adaptive || {};
   const records = [...(adaptive.turnHistory || [])];
   const active = adaptive.activeTurn;
-  if (active?.draftResponse && (Number.isInteger(active.draftResponse.selectedOption) || active.draftResponse.text?.trim())) {
+  const activeFieldDrafts = active?.draftResponse?.fields || active?.draftResponse?.blanks;
+  const hasFieldDraft =
+    activeFieldDrafts &&
+    typeof activeFieldDrafts === 'object' &&
+    Object.values(activeFieldDrafts).some((v) => String(v || '').trim());
+  if (
+    active?.draftResponse &&
+    (Number.isInteger(active.draftResponse.selectedOption) || active.draftResponse.text?.trim() || hasFieldDraft)
+  ) {
     records.push({ itemId: active.itemId, response: active.draftResponse, atCutoff: true });
   }
   const turnHistory = records.flatMap((record, index) => {

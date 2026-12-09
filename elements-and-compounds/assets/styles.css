@@ -10155,6 +10155,100 @@ body.my-classes-page .qb-bank-picker-row {
   font-size: 0.82rem;
 }
 
+.qb-stim-cell-interactive {
+  background: #f8fafc;
+  vertical-align: middle;
+}
+
+.qb-table-blank-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+}
+
+.qb-table-blank-wrap.is-inline-sentence {
+  min-width: 190px;
+}
+
+.qb-table-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qb-table-inline-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--text-body, #1e293b);
+  line-height: 1.45;
+}
+
+.qb-table-input {
+  width: 100%;
+  min-width: 88px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text-heading, #0f172a);
+  font-size: 0.88rem;
+  font-weight: 500;
+  font-family: inherit;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.qb-table-input-inline {
+  width: auto;
+  min-width: 112px;
+  max-width: 185px;
+  flex: 0 1 140px;
+}
+
+.qb-table-input:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 1px;
+  border-color: #0284c7;
+}
+
+.qb-table-input:disabled {
+  background: #f1f5f9;
+  color: var(--text-heading, #0f172a);
+  opacity: 1;
+}
+
+.qb-table-blank-wrap.is-blank-correct .qb-table-input {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.qb-table-blank-wrap.is-blank-wrong .qb-table-input {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.qb-table-unit {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-body, #334155);
+  white-space: nowrap;
+}
+
+.qb-table-cell-result {
+  display: inline-block;
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+
+.qb-table-structured-hint {
+  margin-top: 8px;
+  font-size: 0.82rem;
+}
+
 .qb-eq-stage {
   display: flex;
   flex-wrap: wrap;
@@ -10347,6 +10441,16 @@ body.my-classes-page .sp-blank-field input {
 body.my-classes-page .sp-blank-result {
   font-size: 0.78rem;
   font-weight: 600;
+}
+
+body.my-classes-page .sp-blank-field.is-blank-correct input {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+body.my-classes-page .sp-blank-field.is-blank-wrong input {
+  border-color: #dc2626;
+  background: #fef2f2;
 }
 
 body.my-classes-page .sp-blank-result.is-ok {

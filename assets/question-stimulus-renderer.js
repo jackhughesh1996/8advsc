@@ -198,13 +198,54 @@ function renderParticleBox(stimulus) {
   `;
 }
 
-function renderDataTable(stimulus) {
+function renderDataTableCellBlank({
+  inputHtml,
+  prefix = '',
+  suffix = '',
+  inlineSentence = false,
+  result = null,
+}) {
+  const stateCls = result ? (result.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
+  const resHtml = result
+    ? `<span class="sp-blank-result qb-table-cell-result ${result.isCorrect ? 'is-ok' : 'is-err'}">${
+        result.isCorrect ? '✓ Correct' : `✗ Expected: ${esc(result.expectedDisplay || '')}`
+      }</span>`
+    : '';
+  const bodyHtml = inlineSentence
+    ? `<span class="qb-table-inline-sentence">${prefix ? `${esc(prefix)}` : ''}${inputHtml}${suffix ? `${esc(suffix)}` : ''}</span>`
+    : `<div class="qb-table-input-row">${prefix ? `<span class="qb-table-unit">${esc(prefix)}</span>` : ''}${inputHtml}${suffix ? `<span class="qb-table-unit">${esc(suffix)}</span>` : ''}</div>`;
+
+  return `<div class="qb-table-blank-wrap ${inlineSentence ? 'is-inline-sentence' : ''} ${stateCls}">${bodyHtml}${resHtml}</div>`;
+}
+
+function splitInlineQuestionMarkCell(cell) {
+  if (typeof cell !== 'string') return null;
+  const m = /(?:^|[\s(])(\?)(?=$|[\s.,;:/)-])/.exec(cell);
+  if (!m) return null;
+  const qOffset = m[0].indexOf('?');
+  const qIndex = m.index + qOffset;
+  return {
+    before: cell.slice(0, qIndex),
+    after: cell.slice(qIndex + 1),
+  };
+}
+
+function renderDataTable(stimulus, interactiveOptions = null) {
   const headers = Array.isArray(stimulus.headers) ? stimulus.headers : [];
   const rows = Array.isArray(stimulus.rows) ? stimulus.rows : [];
   const numericCols = new Set(Array.isArray(stimulus.numericCols) ? stimulus.numericCols : []);
 
-  return `
-    <figure class="qb-stimulus qb-stimulus-table" data-stimulus-kind="data_table">
+  const isInteractive = Boolean(interactiveOptions?.enabled);
+  const mode = interactiveOptions?.mode || 'multi_blank';
+  const fields = Array.isArray(interactiveOptions?.fields) ? interactiveOptions.fields : [];
+  const fieldsByKey = new Map(fields.map((f) => [f.key, f]));
+  const renderedKeys = new Set();
+  let usedStructuredInput = false;
+
+  const takeNextPositionalField = () => fields.find((f) => !renderedKeys.has(f.key)) || null;
+
+  const html = `
+    <figure class="qb-stimulus qb-stimulus-table" data-stimulus-kind="data_table"${isInteractive ? ' data-qb-table-interactive="true"' : ''}>
       ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
       <div class="qb-stim-table-scroll">
         <table class="qb-stim-table">
@@ -222,15 +263,77 @@ function renderDataTable(stimulus) {
               <tr>
                 ${(Array.isArray(row) ? row : [])
                   .map((cell, idx) => {
-                    const isBlank = cell === '?' || (cell && typeof cell === 'object' && cell.blank);
-                    const label = isBlank ? (typeof cell === 'object' && cell.label ? cell.label : '?') : String(cell ?? '');
+                    const isExplicitBlank = cell === '?' || (cell && typeof cell === 'object' && cell.blank);
+                    const inlineSplit = !isExplicitBlank ? splitInlineQuestionMarkCell(cell) : null;
+                    const isNumCol = numericCols.has(idx);
+
+                    if (isInteractive && mode === 'multi_blank' && (isExplicitBlank || inlineSplit)) {
+                      const explicitKey =
+                        typeof cell === 'object' && cell?.key && fieldsByKey.has(cell.key) ? cell.key : null;
+                      const field = explicitKey ? fieldsByKey.get(explicitKey) : takeNextPositionalField();
+                      if (field) {
+                        renderedKeys.add(field.key);
+                        const idPrefix = interactiveOptions.idPrefix || 'sp-blank-';
+                        const inputAttr = interactiveOptions.inputAttr || 'data-sp-blank-key';
+                        const extraAttrs = interactiveOptions.extraAttrs ? ` ${interactiveOptions.extraAttrs}` : '';
+                        const val = interactiveOptions.values?.[field.key] ?? '';
+                        const disabledAttr = interactiveOptions.disabled ? ' disabled' : '';
+                        const fRes = interactiveOptions.fieldResults?.[field.key] || null;
+                        const ariaLabel = field.label || headers[idx] || field.key;
+                        const rawSuffix =
+                          typeof cell === 'object' && typeof cell.suffix === 'string'
+                            ? cell.suffix
+                            : typeof cell === 'object' && typeof cell.label === 'string' && /^\?\s+\S/.test(cell.label)
+                              ? cell.label.replace(/^\?\s*/, '')
+                              : '';
+                        const rawPrefix = typeof cell === 'object' && typeof cell.prefix === 'string' ? cell.prefix : '';
+                        const inputHtml = `<input id="${esc(idPrefix + field.key)}" type="text" class="qb-table-input ${inlineSplit ? 'qb-table-input-inline' : ''} ${isNumCol ? 'ft-tabular' : ''}" maxlength="120" ${esc(inputAttr)}="${esc(field.key)}" aria-label="${esc(ariaLabel)}" value="${esc(val)}" placeholder="${esc(field.placeholder || 'Enter answer')}"${disabledAttr}${extraAttrs} />`;
+                        const cellHtml = renderDataTableCellBlank({
+                          inputHtml,
+                          prefix: inlineSplit ? inlineSplit.before : rawPrefix,
+                          suffix: inlineSplit ? inlineSplit.after : rawSuffix,
+                          inlineSentence: Boolean(inlineSplit),
+                          result: fRes,
+                        });
+                        return `<td class="${[isNumCol ? 'ft-tabular qb-num' : '', 'qb-stim-cell-blank', 'qb-stim-cell-interactive'].filter(Boolean).join(' ')}">${cellHtml}</td>`;
+                      }
+                    }
+
+                    if (isInteractive && mode === 'structured' && !usedStructuredInput && (isExplicitBlank || inlineSplit)) {
+                      usedStructuredInput = true;
+                      const inputId = interactiveOptions.inputId || 'sp-structured-input';
+                      const extraAttrs = interactiveOptions.extraAttrs ? ` ${interactiveOptions.extraAttrs}` : '';
+                      const val = interactiveOptions.value ?? '';
+                      const disabledAttr = interactiveOptions.disabled ? ' disabled' : '';
+                      const ariaLabel = interactiveOptions.ariaLabel || headers[idx] || 'Your answer';
+                      const rawSuffix =
+                        typeof cell === 'object' && typeof cell.suffix === 'string'
+                          ? cell.suffix
+                          : typeof cell === 'object' && typeof cell.label === 'string' && /^\?\s+\S/.test(cell.label)
+                            ? cell.label.replace(/^\?\s*/, '')
+                            : '';
+                      const rawPrefix = typeof cell === 'object' && typeof cell.prefix === 'string' ? cell.prefix : '';
+                      const inputHtml = `<input id="${esc(inputId)}" type="text" class="qb-table-input ${inlineSplit ? 'qb-table-input-inline' : ''} ${isNumCol ? 'ft-tabular' : ''}" maxlength="120" aria-label="${esc(ariaLabel)}" value="${esc(val)}" placeholder="${esc(interactiveOptions.placeholder || 'Enter answer')}"${disabledAttr}${extraAttrs} />`;
+                      const cellHtml = renderDataTableCellBlank({
+                        inputHtml,
+                        prefix: inlineSplit ? inlineSplit.before : rawPrefix,
+                        suffix: inlineSplit ? inlineSplit.after : rawSuffix,
+                        inlineSentence: Boolean(inlineSplit),
+                        result: interactiveOptions.structuredResult || null,
+                      });
+                      return `<td class="${[isNumCol ? 'ft-tabular qb-num' : '', 'qb-stim-cell-blank', 'qb-stim-cell-interactive'].filter(Boolean).join(' ')}">${cellHtml}</td>`;
+                    }
+
+                    const label = isExplicitBlank
+                      ? (typeof cell === 'object' && cell.label ? cell.label : '?')
+                      : String(cell ?? '');
                     const cls = [
-                      numericCols.has(idx) ? 'ft-tabular qb-num' : '',
-                      isBlank ? 'qb-stim-cell-blank' : '',
+                      isNumCol ? 'ft-tabular qb-num' : '',
+                      isExplicitBlank ? 'qb-stim-cell-blank' : '',
                     ]
                       .filter(Boolean)
                       .join(' ');
-                    return `<td class="${cls}">${isBlank ? `<span class="qb-blank-marker">${esc(label)}</span>` : esc(label)}</td>`;
+                    return `<td class="${cls}">${isExplicitBlank ? `<span class="qb-blank-marker">${esc(label)}</span>` : esc(label)}</td>`;
                   })
                   .join('')}
               </tr>`
@@ -242,6 +345,8 @@ function renderDataTable(stimulus) {
       ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
     </figure>
   `;
+
+  return { html, renderedKeys, usedStructuredInput };
 }
 
 function renderNuclideTerm(term) {
@@ -589,27 +694,36 @@ function renderImageStimulus(stimulus) {
 }
 
 /**
+ * Render a validated stimulus object with optional interactive table cell inputs.
+ * Returns `{ html, renderedKeys, usedStructuredInput }`.
+ */
+export function renderInteractiveStimulus(stimulus, interactiveOptions = null) {
+  const empty = { html: '', renderedKeys: new Set(), usedStructuredInput: false };
+  if (!stimulus || typeof stimulus !== 'object') return empty;
+  switch (stimulus.kind) {
+    case 'particle_box':
+      return { ...empty, html: renderParticleBox(stimulus) };
+    case 'data_table':
+      return renderDataTable(stimulus, interactiveOptions);
+    case 'nuclide_equation':
+      return { ...empty, html: renderNuclideEquation(stimulus) };
+    case 'svg_graph':
+      return { ...empty, html: renderSvgGraph(stimulus) };
+    case 'periodic_snippet':
+      return { ...empty, html: renderPeriodicSnippet(stimulus) };
+    case 'image':
+      return { ...empty, html: renderImageStimulus(stimulus) };
+    default:
+      return empty;
+  }
+}
+
+/**
  * Render any validated declarative stimulus object to safe HTML/SVG markup.
  * Returns empty string if stimulus is absent or invalid.
  */
-export function renderStimulusHtml(stimulus) {
-  if (!stimulus || typeof stimulus !== 'object') return '';
-  switch (stimulus.kind) {
-    case 'particle_box':
-      return renderParticleBox(stimulus);
-    case 'data_table':
-      return renderDataTable(stimulus);
-    case 'nuclide_equation':
-      return renderNuclideEquation(stimulus);
-    case 'svg_graph':
-      return renderSvgGraph(stimulus);
-    case 'periodic_snippet':
-      return renderPeriodicSnippet(stimulus);
-    case 'image':
-      return renderImageStimulus(stimulus);
-    default:
-      return '';
-  }
+export function renderStimulusHtml(stimulus, interactiveOptions = null) {
+  return renderInteractiveStimulus(stimulus, interactiveOptions).html;
 }
 
 /**

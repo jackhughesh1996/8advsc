@@ -18,6 +18,7 @@ import {
 } from './formative-test-service.js';
 import {
   renderStimulusHtml,
+  renderInteractiveStimulus,
   wireStimulusFallbacks,
 } from './question-stimulus-renderer.js';
 
@@ -265,12 +266,48 @@ export function createStudentFormativeController() {
     return next;
   }
 
+  function extractAdaptiveFieldsMap(resp) {
+    const src = resp?.fields && typeof resp.fields === 'object'
+      ? resp.fields
+      : resp?.blanks && typeof resp.blanks === 'object'
+        ? resp.blanks
+        : {};
+    const out = {};
+    for (const [k, v] of Object.entries(src)) {
+      const trimmed = String(v ?? '').trim();
+      if (trimmed) out[k] = trimmed;
+    }
+    return out;
+  }
+
+  function formatAdaptiveDraftText(draft, turn) {
+    if (!draft || typeof draft !== 'object') return '';
+    if (draft.text) return String(draft.text);
+    if (Number.isInteger(draft.selectedOption)) {
+      return String(turn?.renderedOptions?.[draft.selectedOption] ?? '');
+    }
+    const fieldsMap = extractAdaptiveFieldsMap(draft);
+    const entries = Object.entries(fieldsMap);
+    if (entries.length > 0) {
+      return entries.map(([k, v]) => `${k}: ${v}`).join(' · ');
+    }
+    return '';
+  }
+
   function hasPendingAdaptiveDraft() {
-    const serverText = String(state.attempt?.adaptive?.activeTurn?.draftResponse?.text || '').trim();
-    const localText = String(state.adaptiveDraftResponse?.text || '').trim();
-    const serverOpt = state.attempt?.adaptive?.activeTurn?.draftResponse?.selectedOption ?? null;
-    const localOpt = state.adaptiveDraftResponse?.selectedOption ?? null;
-    return localText !== serverText || localOpt !== serverOpt;
+    const serverDraft = state.attempt?.adaptive?.activeTurn?.draftResponse;
+    const localDraft = state.adaptiveDraftResponse;
+    const serverText = String(serverDraft?.text || '').trim();
+    const localText = String(localDraft?.text || '').trim();
+    const serverOpt = serverDraft?.selectedOption ?? null;
+    const localOpt = localDraft?.selectedOption ?? null;
+    if (localText !== serverText || localOpt !== serverOpt) return true;
+    const serverFields = extractAdaptiveFieldsMap(serverDraft);
+    const localFields = extractAdaptiveFieldsMap(localDraft);
+    const sk = Object.keys(serverFields);
+    const lk = Object.keys(localFields);
+    if (sk.length !== lk.length) return true;
+    return lk.some((k) => localFields[k] !== serverFields[k]);
   }
 
   async function saveAttemptToServer({
@@ -758,14 +795,43 @@ export function createStudentFormativeController() {
         <div data-test-answer-area style="margin-top: 14px;">
           ${
             turn
-              ? `
+              ? (() => {
+                  const draftFields = draftResp.fields || draftResp.blanks || {};
+                  const tableOpts =
+                    turn.renderedKind === 'multi_blank'
+                      ? {
+                          enabled: true,
+                          mode: 'multi_blank',
+                          fields: turn.fields || [],
+                          values: draftFields,
+                          idPrefix: 'ft-ad-blank-',
+                          inputAttr: 'data-ft-ad-blank-key',
+                          extraAttrs: 'data-test-answer-control="true"',
+                        }
+                      : turn.renderedKind === 'structured'
+                        ? {
+                            enabled: true,
+                            mode: 'structured',
+                            value: draftResp.text || '',
+                            placeholder: turn.inputPlaceholder || 'Enter your answer',
+                            ariaLabel: turn.renderedPrompt || 'Your answer',
+                            inputId: 'ft-ad-structured-input',
+                            extraAttrs: 'data-ft-ad-text-input data-test-answer-control="true"',
+                          }
+                        : null;
+                  const stimRendered = renderInteractiveStimulus(turn.stimulus, tableOpts);
+                  const remainingFields =
+                    turn.renderedKind === 'multi_blank'
+                      ? (turn.fields || []).filter((f) => !stimRendered.renderedKeys.has(f.key))
+                      : [];
+                  return `
                 <article class="ft-question-card ft-adaptive-turn-card" data-ft-adaptive-turn="${escapeHtml(String(turn.turnIndex))}" data-ft-adaptive-item-id="${escapeHtml(turn.itemId)}" data-ft-adaptive-variant="${escapeHtml(turn.variantKey || 'static')}">
                   <div class="pilot-header-row">
                     <strong>Question ${escapeHtml(String(turn.turnIndex))}</strong>
                     <span class="pilot-muted ft-tabular">Tier ${escapeHtml(String(turn.tier))}${skillLabel ? ` · ${escapeHtml(skillLabel)}` : ''}</span>
                   </div>
 
-                  ${renderStimulusHtml(turn.stimulus)}
+                  ${stimRendered.html}
                   <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
 
                   ${
@@ -784,29 +850,34 @@ export function createStudentFormativeController() {
                             .join('')}
                         </div>`
                       : turn.renderedKind === 'multi_blank'
-                        ? `<div class="sp-multi-blank-grid" style="margin-top: 6px;">
-                            ${(turn.fields || [])
-                              .map(
-                                (f) => `
-                              <div class="pilot-field sp-blank-field">
-                                <label for="ft-ad-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
-                                <input id="ft-ad-blank-${escapeHtml(f.key)}" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.blanks?.[f.key] || '')}" placeholder="${escapeHtml(f.placeholder || 'Enter answer')}" data-ft-ad-blank-key="${escapeHtml(f.key)}" data-test-answer-control="true" />
-                              </div>`
-                              )
-                              .join('')}
-                          </div>`
-                        : turn.renderedKind === 'structured'
-                          ? `<div class="pilot-field" style="margin-top: 6px;">
-                              <label for="ft-ad-structured-input">Your answer</label>
-                              <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
-                              ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                        ? remainingFields.length > 0
+                          ? `<div class="sp-multi-blank-grid" style="margin-top: 6px;">
+                              ${remainingFields
+                                .map(
+                                  (f) => `
+                                <div class="pilot-field sp-blank-field">
+                                  <label for="ft-ad-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
+                                  <input id="ft-ad-blank-${escapeHtml(f.key)}" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftFields[f.key] || '')}" placeholder="${escapeHtml(f.placeholder || 'Enter answer')}" data-ft-ad-blank-key="${escapeHtml(f.key)}" data-test-answer-control="true" />
+                                </div>`
+                                )
+                                .join('')}
                             </div>`
+                          : ''
+                        : turn.renderedKind === 'structured'
+                          ? stimRendered.usedStructuredInput
+                            ? turn.inputHint
+                              ? `<p class="pilot-muted qb-table-structured-hint">${escapeHtml(turn.inputHint)}</p>`
+                              : ''
+                            : `<div class="pilot-field" style="margin-top: 6px;">
+                                <label for="ft-ad-structured-input">Your answer</label>
+                                <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
+                                ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                              </div>`
                           : `<div class="pilot-field" style="margin-top: 6px;">
                               <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
                               <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
                             </div>`
                   }
-
                   ${
                     state.adaptiveTurnHint
                       ? `<p class="pilot-status-msg" role="alert" data-tone="error">${escapeHtml(state.adaptiveTurnHint)}</p>`
@@ -818,7 +889,8 @@ export function createStudentFormativeController() {
                     <button type="button" class="pilot-btn pilot-btn-primary" id="ft-ad-next-btn" ${state.adaptiveSubmittingTurn ? 'disabled' : ''}>Submit answer &amp; next</button>
                   </div>
                 </article>
-              `
+              `;
+                })()
               : `<div class="pilot-subpanel"><p class="pilot-muted">${historyCount >= 100 ? 'All 100 responses are saved.' : 'Preparing next adaptive question…'}</p></div>`
           }
         </div>
@@ -1001,13 +1073,13 @@ export function createStudentFormativeController() {
         ${
           unsavedDraft && inFlightTurn
             ? `<div class="ft-cutoff-warning" role="alert" style="margin-top: 12px;">
-                <strong>Not saved to server before cut-off:</strong> You had an unsubmitted edit in progress on Turn ${escapeHtml(String(inFlightTurn.turnIndex))}: "${escapeHtml(unsavedDraft.text || (Number.isInteger(unsavedDraft.selectedOption) ? inFlightTurn.renderedOptions?.[unsavedDraft.selectedOption] : ''))}". Your teacher can also review the last draft saved before cutoff.
+                <strong>Not saved to server before cut-off:</strong> You had an unsubmitted edit in progress on Turn ${escapeHtml(String(inFlightTurn.turnIndex))}: "${escapeHtml(formatAdaptiveDraftText(unsavedDraft, inFlightTurn))}". Your teacher can also review the last draft saved before cutoff.
               </div>`
             : ''
         }
 
         ${savedDraft && inFlightTurn ? `<div class="ft-locked-answer"><strong>Saved at cutoff · Turn ${escapeHtml(String(inFlightTurn.turnIndex))}</strong>
-          <p>${escapeHtml(savedDraft.text ?? inFlightTurn.renderedOptions?.[savedDraft.selectedOption] ?? '')}</p></div>` : ''}
+          <p>${escapeHtml(formatAdaptiveDraftText(savedDraft, inFlightTurn))}</p></div>` : ''}
         ${showDiag && summary ? renderAdaptiveSummaryBlocks(summary) : ''}
 
         ${
@@ -1253,15 +1325,25 @@ export function createStudentFormativeController() {
         });
       }
 
-      state.mountEl.querySelectorAll('[data-ft-ad-blank-key]').forEach((blankInp) => {
+      const adBlankInputs = Array.from(state.mountEl.querySelectorAll('[data-ft-ad-blank-key]'));
+      adBlankInputs.forEach((blankInp, idx) => {
         blankInp.addEventListener('input', () => {
           const key = blankInp.dataset.ftAdBlankKey;
-          const prevBlanks = state.adaptiveDraftResponse?.blanks || {};
-          state.adaptiveDraftResponse = { blanks: { ...prevBlanks, [key]: blankInp.value } };
+          const prevFields = state.adaptiveDraftResponse?.fields || state.adaptiveDraftResponse?.blanks || {};
+          state.adaptiveDraftResponse = { fields: { ...prevFields, [key]: blankInp.value } };
           state.adaptiveTurnHint = '';
           state.saveState = 'saving';
           updateSaveStatusBadgeInPlace();
           scheduleAutosave(DEBOUNCE_SAVE_MS);
+        });
+        blankInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const next = adBlankInputs[idx + 1];
+            if (next) {
+              e.preventDefault();
+              next.focus();
+            }
+          }
         });
       });
 
@@ -1278,7 +1360,8 @@ export function createStudentFormativeController() {
           return;
         }
         if (turn.renderedKind === 'multi_blank') {
-          const missing = (turn.fields || []).find((f) => !String(resp.blanks?.[f.key] || '').trim());
+          const submittedFields = resp.fields || resp.blanks || {};
+          const missing = (turn.fields || []).find((f) => !String(submittedFields[f.key] || '').trim());
           if (missing) {
             state.adaptiveTurnHint = `Fill in "${missing.label || missing.key}" before submitting.`;
             render(true);

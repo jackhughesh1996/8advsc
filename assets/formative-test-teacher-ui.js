@@ -601,6 +601,21 @@ export function createTeacherFormativeController() {
         misconceptionId: null,
         studentAnswerDisplay: 'Sample full-sentence explanation referencing protons and electron loss/gain.',
       };
+    } else if (turn.evalMeta?.mode === 'multi_blank') {
+      const sampleFields = {};
+      for (const f of turn.evalMeta.fields || []) {
+        sampleFields[f.key] = simulateRight
+          ? (f.acceptedAnswers?.[0] ?? (f.numericAnswer != null ? String(f.numericAnswer) : f.expectedDisplay || 'answer'))
+          : 'incorrect';
+      }
+      const evalRes = evaluateTurnResponse(turn, { fields: sampleFields });
+      completed = { ...turn, ...evalRes };
+    } else if (turn.evalMeta?.mode === 'short-text') {
+      const sampleText = simulateRight
+        ? (turn.evalMeta.acceptedAnswers?.[0] ?? (turn.evalMeta.numericAnswer != null ? String(turn.evalMeta.numericAnswer) : turn.evalMeta.expectedDisplay || 'answer'))
+        : 'incorrect';
+      const evalRes = evaluateTurnResponse(turn, { text: sampleText });
+      completed = { ...turn, ...evalRes };
     } else if (turn.evalMeta?.mode === 'signed-charge') {
       const expected = turn.evalMeta.expectedCharge;
       const sampleText = simulateRight ? (expected > 0 ? `+${expected}` : String(expected)) : expected > 0 ? `-${expected}` : '+1';
