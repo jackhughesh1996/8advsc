@@ -35,11 +35,13 @@ import { createTeacherFormativeController } from './formative-test-teacher-ui.js
 import { createStudentFormativeController } from './formative-test-student-ui.js';
 import { createTeacherSpacedPracticeController } from './spaced-practice-teacher-ui.js';
 import { createStudentSpacedPracticeController } from './spaced-practice-student-ui.js';
+import { createQuestionBankReviewController } from './question-bank-review-ui.js';
 
 const teacherFormativeCtrl = createTeacherFormativeController();
 const studentFormativeCtrl = createStudentFormativeController();
 const teacherPracticeCtrl = createTeacherSpacedPracticeController();
 const studentPracticeCtrl = createStudentSpacedPracticeController();
+const questionBankCtrl = createQuestionBankReviewController();
 
 const rootEl = document.getElementById('pilot-app');
 const loginEntry = document.body.hasAttribute('data-login-entry');
@@ -1110,6 +1112,7 @@ function render() {
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    questionBankCtrl.destroy();
     renderUnverifiedView(ctx.user);
     return;
   }
@@ -1118,6 +1121,7 @@ function render() {
     ? `
       <div class="pilot-tabs" role="tablist" aria-label="Workspace sections">
         <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'teacher'}" data-pilot-tab="teacher">My Teaching Classes</button>
+        <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'bank'}" data-pilot-tab="bank">Question Bank &amp; Review</button>
         ${ctx.isAdmin ? `<button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'admin'}" data-pilot-tab="admin">Admin Access &amp; Private Lessons</button>` : ''}
         <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'student'}" data-pilot-tab="student">Student View</button>
       </div>
@@ -1127,6 +1131,8 @@ function render() {
   let bodyHtml = '';
   if (ui.activeTab === 'admin' && ctx.isAdmin) {
     bodyHtml = renderAdminWorkspace();
+  } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
+    bodyHtml = '<div id="teacher-question-bank-mount"></div>';
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     bodyHtml = renderTeacherWorkspace();
   } else {
@@ -1162,9 +1168,21 @@ function render() {
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    questionBankCtrl.destroy();
+  } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
+    teacherFormativeCtrl.destroy();
+    studentFormativeCtrl.destroy();
+    teacherPracticeCtrl.destroy();
+    studentPracticeCtrl.destroy();
+    questionBankCtrl.mount({
+      mountEl: rootEl.querySelector('#teacher-question-bank-mount'),
+      uid: ctx.user.uid,
+      email: ctx.emailLower,
+    });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    questionBankCtrl.destroy();
     const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
     teacherFormativeCtrl.mount({
       mountEl: rootEl.querySelector('#teacher-formative-mount'),
@@ -1182,6 +1200,7 @@ function render() {
   } else {
     teacherFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
+    questionBankCtrl.destroy();
     studentFormativeCtrl.mount({
       mountEl: rootEl.querySelector('#student-formative-mount'),
       uid: ctx.user.uid,

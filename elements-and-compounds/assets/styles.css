@@ -9590,3 +9590,452 @@ body.my-classes-page .sp-skill-check-grid {
   }
 }
 
+/* ==========================================================================
+   Teacher Question Bank & Slide-Grounded Review Studio (.qb-*)
+   ========================================================================== */
+
+body.my-classes-page .qb-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .qb-state-approved {
+  color: #15803d;
+  font-weight: 600;
+}
+
+body.my-classes-page .qb-state-draft,
+body.my-classes-page .qb-txt-draft {
+  color: #475569;
+  font-weight: 600;
+}
+
+body.my-classes-page .qb-state-recheck,
+body.my-classes-page .qb-txt-warn {
+  color: #b45309;
+  font-weight: 600;
+}
+
+body.my-classes-page .qb-state-archived {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+body.my-classes-page .qb-matrix-wrap {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .qb-matrix-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+body.my-classes-page .qb-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+body.my-classes-page .qb-matrix-table th,
+body.my-classes-page .qb-matrix-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+}
+
+body.my-classes-page .qb-matrix-table th.qb-num,
+body.my-classes-page .qb-matrix-table td.qb-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+body.my-classes-page .qb-matrix-table tr.is-selected {
+  background: #eff6ff;
+}
+
+body.my-classes-page .qb-matrix-table tr.qb-cell-warn {
+  background: #fffbeb;
+}
+
+body.my-classes-page .qb-matrix-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--text-heading);
+  cursor: pointer;
+  text-align: left;
+}
+
+body.my-classes-page .qb-matrix-link:hover {
+  color: var(--accent-accessible);
+  text-decoration: underline;
+}
+
+body.my-classes-page .qb-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .qb-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+}
+
+body.my-classes-page .qb-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.my-classes-page .qb-seg-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+body.my-classes-page .qb-filter-selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+body.my-classes-page .qb-filter-selects select,
+body.my-classes-page .qb-filter-selects input {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.84rem;
+}
+
+body.my-classes-page .qb-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+body.my-classes-page .qb-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 760px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+body.my-classes-page .qb-queue-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+body.my-classes-page .qb-queue-item:hover {
+  border-color: var(--border-strong);
+}
+
+body.my-classes-page .qb-queue-item.is-active {
+  border-color: var(--accent-accessible);
+  background: #f8fafc;
+}
+
+body.my-classes-page .qb-queue-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+body.my-classes-page .qb-queue-title {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-heading);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body.my-classes-page .qb-detail-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+body.my-classes-page .qb-inspector-pane,
+body.my-classes-page .qb-grounding-pane {
+  padding: 18px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+body.my-classes-page .qb-grounding-pane {
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .qb-pane-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .qb-item-id-title {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .qb-prompt-display {
+  margin-top: 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .qb-options-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.my-classes-page .qb-opt-row {
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .qb-opt-row.is-correct {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+body.my-classes-page .qb-opt-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+body.my-classes-page .qb-opt-marker {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  min-width: 18px;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .qb-opt-misc {
+  margin-top: 4px;
+  padding-left: 28px;
+  font-size: 0.78rem;
+  color: #92400e;
+}
+
+body.my-classes-page .qb-answer-block,
+body.my-classes-page .qb-explanation-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  font-size: 0.88rem;
+  display: grid;
+  gap: 6px;
+}
+
+body.my-classes-page .qb-param-bar {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  font-size: 0.85rem;
+}
+
+body.my-classes-page .qb-review-gate-bar {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .qb-field-kicker {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+body.my-classes-page .qb-sc-box {
+  margin-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+body.my-classes-page .qb-slides-stack {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .qb-slide-excerpt {
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+body.my-classes-page .qb-slide-excerpt.is-drift,
+body.my-classes-page .qb-drift-banner {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+
+body.my-classes-page .qb-drift-banner {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+
+body.my-classes-page .qb-slide-excerpt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.84rem;
+  margin-bottom: 6px;
+}
+
+body.my-classes-page .qb-slide-link {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-accessible);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+body.my-classes-page .qb-slide-link:hover {
+  text-decoration: underline;
+}
+
+body.my-classes-page .qb-excerpt-body {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-body);
+  white-space: pre-line;
+}
+
+body.my-classes-page .qb-options-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.my-classes-page .qb-opt-edit-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+body.my-classes-page .qb-empty-box {
+  padding: 24px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  text-align: center;
+  background: var(--bg-canvas);
+}
+
+/* Formative Test "Add from Approved Bank" Drawer */
+body.my-classes-page .qb-bank-drawer {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .qb-bank-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+
+body.my-classes-page .qb-bank-picker-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+@media (max-width: 1100px) {
+  body.my-classes-page .qb-workspace-grid,
+  body.my-classes-page .qb-detail-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+

@@ -694,6 +694,39 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["classId", "studentUid", "displayName", "cards", "misconceptionCounts", "scienceStats", "gameStats", "recentRuns", "updatedAt"]
+    },
+    "QuestionBankReview": {
+      "title": "QuestionBankReview",
+      "description": "Teacher/Admin-only per-item review status, content overrides, review notes, and approved slide hashes for slide-grounded unit questions.",
+      "type": "object",
+      "properties": {
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["draft", "approved", "archived"] },
+        "overrides": { "type": "object" },
+        "approvedSlideHashes": { "type": "object" },
+        "reviewNote": { "type": "string", "maxLength": 600 },
+        "reviewedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "reviewedByEmail": { "type": "string", "maxLength": 254 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["unitId", "itemId", "status", "overrides", "approvedSlideHashes", "reviewNote", "reviewedByUid", "reviewedByEmail", "reviewedAt", "updatedAt"]
+    },
+    "ApprovedQuestionBankItem": {
+      "title": "ApprovedQuestionBankItem",
+      "description": "Student-safe projection of teacher-approved auto-marked question bank overlays (or non-approved tombstones) with teacher notes and written marking guides stripped.",
+      "type": "object",
+      "properties": {
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "status": { "type": "string", "enum": ["draft", "approved", "archived"] },
+        "spacedPractice": { "type": "boolean" },
+        "itemPayload": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["unitId", "itemId", "status", "spacedPractice", "itemPayload", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -776,6 +809,14 @@
     "/privateLessons/{resourceId}": {
       "schema": { "$ref": "#/entities/PrivateLessonMaster" },
       "description": "Teacher/Admin-only master private lesson definitions."
+    },
+    "/units/{unitId}/questionReviews/{itemId}": {
+      "schema": { "$ref": "#/entities/QuestionBankReview" },
+      "description": "Teacher/Admin-only review gate status, slide-drift hashes, and edits for unit question bank items."
+    },
+    "/units/{unitId}/approvedBank/{itemId}": {
+      "schema": { "$ref": "#/entities/ApprovedQuestionBankItem" },
+      "description": "Student-safe approved auto-marked item projection used by Phase 5 Spaced Practice."
     }
   }
 }

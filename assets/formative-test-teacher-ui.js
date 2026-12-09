@@ -11,6 +11,12 @@ import {
   createLessons1To4AdaptiveSampleDraft,
 } from './adaptive-engine.js';
 import {
+  resolveUnifiedQuestionBank,
+  convertBankItemToFixedQuestion,
+  convertBankItemToAdaptiveItem,
+} from './question-bank-engine.js';
+import { loadUnitQuestionReviews } from './question-bank-service.js';
+import {
   calibrateServerClock,
   estimateServerNowMs,
   getTestDeadlineMs,
@@ -379,6 +385,13 @@ export function createTeacherFormativeController() {
     unsubRoster: null,
     unsubAttempts: null,
     tickTimer: null,
+    bankPickerOpen: false,
+    bankPickerLoading: false,
+    bankPickerError: null,
+    bankReviews: null,
+    bankLessonFilter: 'all',
+    bankFormatFilter: 'all',
+    bankSearch: '',
   };
 
   function cleanupSubscriptions() {
@@ -421,6 +434,125 @@ export function createTeacherFormativeController() {
 
   function getActiveTestFromList(testId) {
     return state.tests.find((t) => t.testId === testId || t.id === testId) || null;
+  }
+
+  async function refreshApprovedBankForPicker() {
+    state.bankPickerLoading = true;
+    state.bankPickerError = null;
+    render();
+    try {
+      state.bankReviews = await loadUnitQuestionReviews('elements-and-compounds');
+    } catch (err) {
+      state.bankPickerError = err?.message || 'Could not load approved question bank reviews.';
+    }
+    state.bankPickerLoading = false;
+    render();
+  }
+
+  function getResolvedApprovedBank() {
+    return resolveUnifiedQuestionBank({
+      unitId: 'elements-and-compounds',
+      reviewOverlays: Array.isArray(state.bankReviews) ? state.bankReviews : [],
+      includeUnapproved: false,
+    });
+  }
+
+  function formatBankKindShort(kind) {
+    if (kind === 'static_mcq') return 'MCQ';
+    if (kind === 'short_auto') return 'Short auto';
+    if (kind === 'parametric_mcq') return 'Parametric MCQ';
+    if (kind === 'parametric_structured') return 'Parametric input';
+    if (kind === 'written_synthesis') return 'Written';
+    return kind;
+  }
+
+  function renderApprovedBankDrawerHtml(mode) {
+    if (!state.bankPickerOpen) return '';
+    const bank = getResolvedApprovedBank();
+    const lessons = Object.values(bank.slideIndex || {})
+      .filter((l) => l.status === 'published')
+      .sort((a, b) => a.lessonNumber - b.lessonNumber);
+    const searchLower = state.bankSearch.trim().toLowerCase();
+
+    const approvedItems = (bank.items || []).filter((item) => {
+      if (item.eligibility?.formative === false) return false;
+      if (state.bankLessonFilter !== 'all' && item.lessonId !== state.bankLessonFilter) return false;
+      if (state.bankFormatFilter !== 'all') {
+        if (state.bankFormatFilter === 'parametric') {
+          if (item.kind !== 'parametric_mcq' && item.kind !== 'parametric_structured') return false;
+        } else if (item.kind !== state.bankFormatFilter) {
+          return false;
+        }
+      }
+      if (searchLower) {
+        const hay = `${item.itemId} ${item.prompt || ''} ${item.templateKey || ''} ${item.lessonId} ${item.scId} ${item.grounding?.groundingNote || ''}`.toLowerCase();
+        if (!hay.includes(searchLower)) return false;
+      }
+      return true;
+    });
+
+    return `
+      <div class="qb-bank-drawer" data-ft-bank-drawer>
+        <div class="pilot-header-row" style="margin-bottom: 10px;">
+          <div>
+            <strong>Add from Approved Slide-Grounded Bank</strong>
+            <p class="pilot-muted">Only teacher-approved items appear here (Draft and Archived items stay hidden until approved in Question Bank &amp; Review).</p>
+          </div>
+          <div class="pilot-btn-row">
+            <button type="button" class="pilot-btn pilot-btn-sm" id="ft-bank-refresh-btn" ${state.bankPickerLoading ? 'disabled' : ''}>${state.bankPickerLoading ? 'Loading…' : 'Refresh'}</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="ft-bank-close-btn">Close</button>
+          </div>
+        </div>
+
+        ${state.bankPickerError ? `<p class="pilot-status-msg" data-tone="error" style="margin-bottom: 8px;">${escapeHtml(state.bankPickerError)}</p>` : ''}
+
+        <div class="qb-filter-bar" style="margin-bottom: 10px;">
+          <select id="ft-bank-lesson-filter" aria-label="Filter approved bank by lesson">
+            <option value="all" ${state.bankLessonFilter === 'all' ? 'selected' : ''}>All lessons (${bank.items.length} approved)</option>
+            ${lessons
+              .map(
+                (l) =>
+                  `<option value="${escapeHtml(l.lessonId)}" ${state.bankLessonFilter === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber} · ${escapeHtml(l.title)}</option>`
+              )
+              .join('')}
+          </select>
+          <select id="ft-bank-format-filter" aria-label="Filter approved bank by format">
+            <option value="all" ${state.bankFormatFilter === 'all' ? 'selected' : ''}>All formats</option>
+            <option value="static_mcq" ${state.bankFormatFilter === 'static_mcq' ? 'selected' : ''}>Static MCQ</option>
+            <option value="short_auto" ${state.bankFormatFilter === 'short_auto' ? 'selected' : ''}>Short Auto-Mark</option>
+            <option value="parametric" ${state.bankFormatFilter === 'parametric' ? 'selected' : ''}>Parametric</option>
+            <option value="written_synthesis" ${state.bankFormatFilter === 'written_synthesis' ? 'selected' : ''}>Written Extended</option>
+          </select>
+          <input id="ft-bank-search-input" type="search" value="${escapeHtml(state.bankSearch)}" placeholder="Search approved questions…" aria-label="Search approved questions" />
+        </div>
+
+        <div class="qb-bank-drawer-list">
+          ${
+            approvedItems.length === 0
+              ? '<p class="pilot-muted">No approved items match this filter.</p>'
+              : approvedItems
+                  .map((item) => {
+                    const slideSummary = (item.groundingMeta?.linkedSlides || [])
+                      .map((s) => `Slide ${String(s.slideNumber).padStart(2, '0')}`)
+                      .join(', ');
+                    const titleText =
+                      item.prompt ||
+                      (item.templateKey ? `Parametric template: ${item.templateKey}` : item.itemId);
+                    return `
+                      <div class="qb-bank-drawer-item" data-ft-bank-item="${escapeHtml(item.itemId)}">
+                        <div>
+                          <div class="qb-queue-meta">Lesson ${item.groundingMeta?.lessonNumber || '?'} · ${escapeHtml(item.scId.toUpperCase())} · ${escapeHtml(formatBankKindShort(item.kind))} · Tier ${item.tier}${slideSummary ? ` · ${escapeHtml(slideSummary)}` : ''}</div>
+                          <div class="qb-queue-prompt">${escapeHtml(titleText)}</div>
+                        </div>
+                        <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-ft-bank-add="${escapeHtml(item.itemId)}" data-ft-bank-mode="${escapeHtml(mode)}">Add to test</button>
+                      </div>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      </div>
+    `;
   }
 
   function resetAdaptivePreviewSimulation() {
@@ -851,7 +983,9 @@ export function createTeacherFormativeController() {
             <button type="button" class="pilot-btn pilot-btn-sm" data-ft-ad-add="parametric_mcq">+ Add parametric generator</button>
             <button type="button" class="pilot-btn pilot-btn-sm" data-ft-ad-add="parametric_structured">+ Add structured input</button>
             <button type="button" class="pilot-btn pilot-btn-sm" data-ft-ad-add="written_synthesis">+ Add post-gate written</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="ft-toggle-bank-picker-btn">${state.bankPickerOpen ? 'Hide Approved Bank' : 'Add from Approved Bank'}</button>
           </div>
+          ${renderApprovedBankDrawerHtml('adaptive')}
         </section>
       </div>
     `;
@@ -984,7 +1118,9 @@ export function createTeacherFormativeController() {
                 <div class="pilot-btn-row">
                   <button type="button" class="pilot-btn pilot-btn-sm" data-ft-action="add-mcq">+ Add multiple choice</button>
                   <button type="button" class="pilot-btn pilot-btn-sm" data-ft-action="add-written">+ Add written question</button>
+                  <button type="button" class="pilot-btn pilot-btn-sm" id="ft-toggle-bank-picker-btn">${state.bankPickerOpen ? 'Hide Approved Bank' : 'Add from Approved Bank'}</button>
                 </div>
+                ${renderApprovedBankDrawerHtml('fixed')}
               `
           }
 
@@ -1980,6 +2116,7 @@ export function createTeacherFormativeController() {
       cleanupAttemptSubscription();
       stopTick();
       state.mode = 'list';
+      state.bankPickerOpen = false;
       state.confirmEndTestId = null;
       state.confirmReleaseTestId = null;
       setSectionStatus('');
@@ -2210,6 +2347,95 @@ export function createTeacherFormativeController() {
       syncDraftInputsFromDom();
       state.draft.questions.push(makeBlankQuestion('written', state.draft.questions.length + 1));
       render();
+    });
+
+    // Approved Slide-Grounded Bank Picker controls
+    state.mountEl.querySelector('#ft-toggle-bank-picker-btn')?.addEventListener('click', () => {
+      syncDraftInputsFromDom();
+      state.bankPickerOpen = !state.bankPickerOpen;
+      if (state.bankPickerOpen) {
+        refreshApprovedBankForPicker();
+      } else {
+        render();
+      }
+    });
+
+    state.mountEl.querySelector('#ft-bank-close-btn')?.addEventListener('click', () => {
+      syncDraftInputsFromDom();
+      state.bankPickerOpen = false;
+      render();
+    });
+
+    state.mountEl.querySelector('#ft-bank-refresh-btn')?.addEventListener('click', () => {
+      syncDraftInputsFromDom();
+      refreshApprovedBankForPicker();
+    });
+
+    state.mountEl.querySelector('#ft-bank-lesson-filter')?.addEventListener('change', (e) => {
+      syncDraftInputsFromDom();
+      state.bankLessonFilter = e.target.value;
+      render();
+    });
+
+    state.mountEl.querySelector('#ft-bank-format-filter')?.addEventListener('change', (e) => {
+      syncDraftInputsFromDom();
+      state.bankFormatFilter = e.target.value;
+      render();
+    });
+
+    state.mountEl.querySelector('#ft-bank-search-input')?.addEventListener('input', (e) => {
+      syncDraftInputsFromDom();
+      state.bankSearch = e.target.value;
+      render();
+      const inp = state.mountEl?.querySelector('#ft-bank-search-input');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-bank-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncDraftInputsFromDom();
+        const itemId = btn.dataset.ftBankAdd;
+        const bank = getResolvedApprovedBank();
+        const item = (bank.items || []).find((it) => it.itemId === itemId);
+        if (!item) return;
+
+        if (state.draft.mode === 'adaptive') {
+          const converted = convertBankItemToAdaptiveItem(item);
+          // Ensure micro-skill and misconceptions exist on draft
+          const bankSkill = (bank.microSkills || []).find((s) => s.skillId === converted.skillId);
+          if (bankSkill && !state.draft.microSkills.some((s) => s.skillId === bankSkill.skillId)) {
+            state.draft.microSkills.push({ ...bankSkill });
+          }
+          state.draft.misconceptions = { ...(bank.misconceptions || {}), ...(state.draft.misconceptions || {}) };
+          if (
+            state.draft.items.length === 1 &&
+            state.draft.items[0].kind === 'static_mcq' &&
+            !String(state.draft.items[0].prompt || '').trim()
+          ) {
+            state.draft.items[0] = converted;
+          } else {
+            state.draft.items.push(converted);
+          }
+        } else {
+          const order = state.draft.questions.length + 1;
+          const converted = convertBankItemToFixedQuestion(item, order);
+          if (
+            state.draft.questions.length === 1 &&
+            !String(state.draft.questions[0].prompt || '').trim()
+          ) {
+            converted.order = 1;
+            state.draft.questions[0] = converted;
+          } else {
+            state.draft.questions.push(converted);
+          }
+        }
+
+        setSectionStatus(`Added approved item ${item.itemId} (${item.lessonId}, ${item.scId.toUpperCase()}) to this test.`, 'ok');
+        render();
+      });
     });
 
     state.mountEl.querySelector('#ft-draft-form')?.addEventListener('submit', (e) => {
@@ -2486,6 +2712,7 @@ export function createTeacherFormativeController() {
         cleanupSubscriptions();
         state.tests = [];
         state.mode = 'list';
+        state.bankPickerOpen = false;
         state.editingTestId = null;
         state.activeTestId = null;
         state.activeTestDetails = null;

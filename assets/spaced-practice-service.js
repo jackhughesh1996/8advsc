@@ -12,6 +12,7 @@ import {
   scheduleCardReview,
   toDayKey,
 } from './spaced-practice-engine.js';
+import { loadUnitApprovedBankOverlays } from './question-bank-service.js';
 
 let storePromise = null;
 async function getPilotStore() {
@@ -373,10 +374,11 @@ export async function recordPracticeSessionSummary({
 }
 
 export async function loadPracticeWorkspaceForStudent(classId, studentUid) {
-  const [config, progress] = await Promise.all([
+  const [config, progress, approvedOverlays] = await Promise.all([
     loadClassPracticeConfig(classId),
     loadStudentPracticeProgress(classId, studentUid),
+    loadUnitApprovedBankOverlays('elements-and-compounds'),
   ]);
-  const bank = resolveClassPracticeBank(config);
+  const bank = resolveClassPracticeBank(config, { approvedOverlays });
   return { config, bank, progress };
 }

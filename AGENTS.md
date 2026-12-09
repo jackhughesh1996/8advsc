@@ -1,6 +1,6 @@
 # Repository Guide for AI Coding Agents
 
-This repository hosts a multi-page interactive classroom slideshow unit built with Vite and vanilla HTML/CSS/JavaScript under `elements-and-compounds/`. Whenever you generate or update lessons, always deliver a coordinated package: **interactive slideshow (`topic-slug.html`)**, **South Oakleigh College LEARN lesson plan (`lesson-N-plan.html`)**, and **printable double-sided A4 worksheet + teacher answer key (`lesson-N-worksheet.html`)** where requested.
+This repository hosts a multi-page interactive classroom slideshow unit built with Vite and vanilla HTML/CSS/JavaScript under `elements-and-compounds/`. Whenever you generate or update lessons, always deliver a coordinated package: **interactive slideshow (`topic-slug.html`)**, **South Oakleigh College LEARN lesson plan (`lesson-N-plan.html`)**, **printable double-sided A4 worksheet + teacher answer key (`lesson-N-worksheet.html`)** where requested, and a **Slide-Grounded Question Pack** in `<unit>/assets/question-bank.json`.
 
 ---
 
@@ -106,12 +106,32 @@ When generating a worksheet alongside a lesson (use `elements-and-compounds/less
 
 ---
 
-## 5. Verification Before Finishing
+## 5. Slide-Grounded Question Pack Contract (`<unit>/assets/question-bank.json`)
+
+Whenever you create or edit a published lesson, you MUST add or update corresponding question items in `<unit>/assets/question-bank.json` and run `bun run verify:question-bank` (automatically checked during `bun run build`):
+
+1. **Mandatory Slide Grounding (Enforced at Build Time)**:
+   - Every item MUST cite `lessonId`, `scId` (matching `LESSONS[].successCriteria[].id`), `skillId`, `tier` (`1` | `2` | `3`), and `grounding: { sourceSlideIds: [...], groundingNote: "..." }`.
+   - Every `sourceSlideIds` entry MUST match a real `data-slide-id` in the lesson's HTML file, and at least one linked slide must cover the item's `scId` (when the slide declares `data-sc-ids`).
+   - Every published lesson's Success Criterion MUST have at least one valid grounded item (100% SC coverage across all published lessons).
+2. **Supported Unified Formats**:
+   - `static_mcq`: `prompt`, `options` (2–6), `correctOptionIndex`, `optionMisconceptions`, `explanation`.
+   - `short_auto`: `prompt`, `acceptedAnswers` (and/or `numericAnswer` + `numericTolerance`), `caseSensitive`, `inputHint`, `misconceptionId`, `explanation`.
+   - `parametric_mcq` / `parametric_structured`: `templateKey` from `PARAMETRIC_TEMPLATE_CATALOG` (build validator executes `materializeAdaptiveTurn` to prove clean generation).
+   - `written_synthesis`: `prompt`, `maxMarks` (1–6), `markingGuide`. Must set `eligibility.spacedPractice: false`.
+3. **Draft → Approved Teacher Review Gate & Drift Detection**:
+   - New AI-authored questions MUST set `defaultReviewStatus: "draft"` so students never see them until a teacher inspects the side-by-side slide excerpt in **Question Bank & Review** and approves them.
+   - `bun run verify:question-bank` computes SHA-256 `textHash` fingerprints for every slide into `<unit>/assets/question-bank-data.js`. Whenever a lesson slide's text is edited later, any previously approved item citing that slide is automatically flagged **Needs Recheck** in the Teacher Review Studio.
+
+---
+
+## 6. Verification Before Finishing
 
 Install the committed dependencies with `bun install --frozen-lockfile` (Bun 1.4.5). Run `bun run playwright install chromium` once to set up the browser tests. After adding or modifying files, run:
-1. `bun run lint` (TypeScript check)
-2. `bun run build` (Vite multi-page production build)
-3. `bun run test` (Chromium smoke tests against the production output and the raw files served by GitHub Pages)
+1. `bun run verify:question-bank` (regenerates `<unit>/assets/question-bank-data.js` and validates slide grounding + 100% SC coverage)
+2. `bun run lint` (TypeScript check)
+3. `bun run build` (Vite multi-page production build + automatic `--check` on question bank)
+4. `bun run test` (Chromium smoke tests against the production output and the raw files served by GitHub Pages)
 
 ### Shared nucleus figures and simulations
 

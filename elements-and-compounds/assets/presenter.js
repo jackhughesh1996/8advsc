@@ -14,9 +14,15 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
   let revealEditOverride = false;
   let slideEditorController = null;
 
-  // Restore from URL hash (#slide-N) first, else localStorage
+  // Restore from URL slideId (#slide=<slideId> or ?slide=<slideId>), #slide-N, else localStorage
+  const querySlideId = new URLSearchParams(window.location.search).get('slide');
+  const hashSlideIdMatch = window.location.hash.match(/^#slide=([a-zA-Z0-9_-]+)$/);
+  const targetSlideId = hashSlideIdMatch?.[1] || querySlideId;
   const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
-  if (hashMatch) {
+  if (targetSlideId) {
+    const matchedIdx = slides.findIndex((s) => s.dataset.slideId === targetSlideId);
+    if (matchedIdx >= 0) currentIndex = matchedIdx;
+  } else if (hashMatch) {
     const parsed = Number.parseInt(hashMatch[1], 10) - 1;
     if (parsed >= 0 && parsed < slides.length) currentIndex = parsed;
   } else if (lessonId && typeof state.lessons?.[lessonId]?.activeSlideIndex === 'number') {

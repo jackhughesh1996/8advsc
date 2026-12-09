@@ -1,0 +1,425 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'parse5';
+import { UNITS } from '../assets/course.js';
+import {
+  PARAMETRIC_TEMPLATE_CATALOG,
+  materializeAdaptiveTurn,
+} from '../worker/adaptive-engine.js';
+
+const rootDir = fileURLToPath(new URL('../', import.meta.url));
+const VALID_TEMPLATE_KEYS = new Set(PARAMETRIC_TEMPLATE_CATALOG.map((t) => t.key));
+const VALID_KINDS = new Set([
+  'static_mcq',
+  'short_auto',
+  'parametric_mcq',
+  'parametric_structured',
+  'written_synthesis',
+]);
+const VALID_DEFAULT_STATUSES = new Set(['draft', 'approved']);
+
+function extractVisibleText(node) {
+  if (!node) return '';
+  if (node.nodeName === '#text') return node.value || '';
+  if (
+    node.tagName === 'script' ||
+    node.tagName === 'style' ||
+    node.tagName === 'template' ||
+    node.tagName === 'noscript'
+  ) {
+    return '';
+  }
+  if (node.tagName === 'svg') {
+    // Keep readable <text> captions inside diagrams while omitting path coordinates
+    const parts = [];
+    const walkSvg = (n) => {
+      if (!n) return;
+      if (n.tagName === 'text' || n.tagName === 'tspan') {
+        const t = (n.childNodes || [])
+          .filter((c) => c.nodeName === '#text')
+          .map((c) => c.value || '')
+          .join(' ')
+          .trim();
+        if (t) parts.push(t);
+      }
+      (n.childNodes || []).forEach(walkSvg);
+    };
+    walkSvg(node);
+    return parts.length ? ` ${parts.join(' ')} ` : '';
+  }
+  const blockTags = new Set([
+    'p', 'li', 'h1', 'h2', 'h3', 'h4', 'div', 'tr', 'td', 'th', 'figcaption', 'dt', 'dd', 'blockquote',
+  ]);
+  const inner = (node.childNodes || []).map(extractVisibleText).join('');
+  return blockTags.has(node.tagName) ? `\n${inner}\n` : inner;
+}
+
+function normalizeSlideText(raw) {
+  return String(raw || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function hashSlideText(normalizedText) {
+  return crypto.createHash('sha256').update(normalizedText, 'utf8').digest('hex').slice(0, 12);
+}
+
+/**
+ * Parse every published slideshow HTML deck in a unit and produce a deterministic Slide Grounding Index.
+ */
+export function extractUnitSlideIndex(unit, baseRootDir = rootDir) {
+  const unitDir = path.resolve(baseRootDir, unit.dir);
+  const lessonsIndex = {};
+
+  for (const lesson of unit.lessons || []) {
+    if (!lesson.href) continue;
+    const deckPath = path.resolve(unitDir, lesson.href);
+    if (!fs.existsSync(deckPath)) continue;
+
+    const doc = parse(fs.readFileSync(deckPath, 'utf8'));
+    const slides = [];
+    let slideNumber = 0;
+
+    function visit(node) {
+      if (node.tagName === 'section') {
+        const attrs = Object.fromEntries((node.attrs || []).map(({ name, value }) => [name, value]));
+        const classes = (attrs.class || '').split(/\s+/).filter(Boolean);
+        if (classes.includes('slide')) {
+          slideNumber += 1;
+          const slideId = String(attrs['data-slide-id'] || '').trim();
+          const title = String(attrs['data-slide-title'] || `Slide ${slideNumber}`).trim();
+          const scIds = String(attrs['data-sc-ids'] || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const scMode = String(attrs['data-sc-mode'] || '').trim();
+          const normalized = normalizeSlideText(extractVisibleText(node));
+          const textHash = hashSlideText(normalized);
+          const excerpt = normalized.length > 620 ? `${normalized.slice(0, 617).trimEnd()}…` : normalized;
+          slides.push({
+            slideId,
+            slideNumber,
+            title,
+            scIds,
+            scMode,
+            textHash,
+            excerpt,
+          });
+          return;
+        }
+      }
+      (node.childNodes || []).forEach(visit);
+    }
+
+    visit(doc);
+
+    lessonsIndex[lesson.id] = {
+      lessonId: lesson.id,
+      lessonNumber: lesson.number,
+      title: lesson.title,
+      status: lesson.status,
+      href: lesson.href,
+      successCriteria: (lesson.successCriteria || []).map((sc, i) =>
+        typeof sc === 'string'
+          ? { id: `sc-${i + 1}`, label: `SC ${i + 1}`, text: sc }
+          : { id: sc.id, label: sc.label, text: sc.text }
+      ),
+      slides,
+    };
+  }
+
+  return lessonsIndex;
+}
+
+/**
+ * Pure validation function for a unit question bank against the extracted slide index.
+ * Returns `{ ok, errors, warnings, normalizedBank }`.
+ */
+export function validateQuestionBank({ unit, bank, slideIndex }) {
+  const errors = [];
+  const warnings = [];
+
+  if (!bank || typeof bank !== 'object') {
+    return { ok: false, errors: ['Question bank JSON must be an object.'], warnings, normalizedBank: null };
+  }
+  if (bank.unitId !== unit.id) {
+    errors.push(`Bank unitId "${bank.unitId}" does not match unit "${unit.id}".`);
+  }
+  if (!Array.isArray(bank.microSkills) || bank.microSkills.length === 0) {
+    errors.push('Bank must define at least one microSkill.');
+  }
+  if (!Array.isArray(bank.items) || bank.items.length === 0) {
+    errors.push('Bank must define at least one question item.');
+  }
+
+  const skillIds = new Set();
+  for (const sk of bank.microSkills || []) {
+    if (!sk?.skillId || !/^[a-zA-Z0-9_-]{1,64}$/.test(sk.skillId)) {
+      errors.push(`Invalid microSkill skillId: "${sk?.skillId || ''}".`);
+      continue;
+    }
+    if (skillIds.has(sk.skillId)) {
+      errors.push(`Duplicate microSkill skillId: "${sk.skillId}".`);
+    }
+    skillIds.add(sk.skillId);
+    if (!sk.label || !sk.lessonId) {
+      errors.push(`microSkill "${sk.skillId}" must include lessonId and label.`);
+    }
+  }
+
+  const misconceptions = bank.misconceptions && typeof bank.misconceptions === 'object' ? bank.misconceptions : {};
+  const misconceptionIds = new Set(Object.keys(misconceptions));
+
+  const seenItemIds = new Set();
+  const scCoverage = new Map(); // `${lessonId}::${scId}` -> count
+
+  for (const [lessonId, lessonInfo] of Object.entries(slideIndex || {})) {
+    if (lessonInfo.status !== 'published') continue;
+    for (const sc of lessonInfo.successCriteria || []) {
+      scCoverage.set(`${lessonId}::${sc.id}`, 0);
+    }
+  }
+
+  for (const item of bank.items || []) {
+    const id = item?.itemId || '(missing-id)';
+    if (!item?.itemId || !/^[a-zA-Z0-9_-]{1,64}$/.test(item.itemId)) {
+      errors.push(`Item has missing or invalid itemId: "${id}".`);
+      continue;
+    }
+    if (seenItemIds.has(item.itemId)) {
+      errors.push(`Duplicate itemId "${item.itemId}".`);
+    }
+    seenItemIds.add(item.itemId);
+
+    if (!VALID_KINDS.has(item.kind)) {
+      errors.push(`Item "${id}" has unsupported kind "${item.kind}".`);
+    }
+    if (![1, 2, 3].includes(Number(item.tier))) {
+      errors.push(`Item "${id}" must have tier 1, 2, or 3.`);
+    }
+    if (!skillIds.has(item.skillId)) {
+      errors.push(`Item "${id}" references unknown skillId "${item.skillId}".`);
+    }
+    if (item.defaultReviewStatus && !VALID_DEFAULT_STATUSES.has(item.defaultReviewStatus)) {
+      errors.push(`Item "${id}" has invalid defaultReviewStatus "${item.defaultReviewStatus}".`);
+    }
+
+    // Lesson + Success Criterion grounding
+    const lessonInfo = slideIndex?.[item.lessonId];
+    if (!lessonInfo) {
+      errors.push(`Item "${id}" references unknown or missing lessonId "${item.lessonId}".`);
+    } else {
+      const validScIds = new Set((lessonInfo.successCriteria || []).map((sc) => sc.id));
+      if (!validScIds.has(item.scId)) {
+        errors.push(`Item "${id}" references unknown scId "${item.scId}" for ${item.lessonId}.`);
+      } else {
+        const key = `${item.lessonId}::${item.scId}`;
+        if (scCoverage.has(key)) scCoverage.set(key, scCoverage.get(key) + 1);
+      }
+
+      // Mandatory slide grounding check
+      const grounding = item.grounding;
+      if (!grounding || !Array.isArray(grounding.sourceSlideIds) || grounding.sourceSlideIds.length === 0) {
+        errors.push(`Item "${id}" must declare grounding.sourceSlideIds citing at least one slide in ${item.lessonId}.`);
+      } else {
+        const slidesById = new Map(lessonInfo.slides.map((s) => [s.slideId, s]));
+        let matchesItemSc = false;
+        let checkedTeachingSlide = false;
+
+        for (const sid of grounding.sourceSlideIds) {
+          const slide = slidesById.get(sid);
+          if (!slide) {
+            errors.push(`Item "${id}" cites slide "${sid}" which does not exist in ${item.lessonId} (${lessonInfo.href}).`);
+            continue;
+          }
+          if (slide.scIds.length > 0) {
+            checkedTeachingSlide = true;
+            if (slide.scIds.includes(item.scId)) {
+              matchesItemSc = true;
+            }
+          }
+        }
+
+        if (checkedTeachingSlide && !matchesItemSc) {
+          errors.push(
+            `Item "${id}" targets ${item.lessonId} ${item.scId}, but none of its cited slides (${grounding.sourceSlideIds.join(', ')}) are mapped to ${item.scId} in the slideshow.`
+          );
+        }
+      }
+
+      if (!grounding?.groundingNote || String(grounding.groundingNote).trim().length < 12) {
+        errors.push(`Item "${id}" must include a concise grounding.groundingNote (at least 12 characters) explaining how the slide supports the answer.`);
+      }
+    }
+
+    // Eligibility contract
+    const spEligible = item.eligibility?.spacedPractice;
+    if (item.kind === 'written_synthesis' && spEligible !== false) {
+      errors.push(`Item "${id}" is written_synthesis so eligibility.spacedPractice must be false.`);
+    }
+
+    // Format-specific validation
+    if (item.kind === 'static_mcq') {
+      if (!String(item.prompt || '').trim()) {
+        errors.push(`Item "${id}" (static_mcq) is missing prompt.`);
+      }
+      if (!Array.isArray(item.options) || item.options.length < 2) {
+        errors.push(`Item "${id}" (static_mcq) must have at least 2 options.`);
+      } else if (
+        !Number.isInteger(item.correctOptionIndex) ||
+        item.correctOptionIndex < 0 ||
+        item.correctOptionIndex >= item.options.length
+      ) {
+        errors.push(`Item "${id}" (static_mcq) has out-of-range correctOptionIndex.`);
+      }
+      if (Array.isArray(item.optionMisconceptions)) {
+        for (const mid of item.optionMisconceptions) {
+          if (mid && !misconceptionIds.has(mid)) {
+            errors.push(`Item "${id}" references unknown misconceptionId "${mid}".`);
+          }
+        }
+      }
+    } else if (item.kind === 'short_auto') {
+      if (!String(item.prompt || '').trim()) {
+        errors.push(`Item "${id}" (short_auto) is missing prompt.`);
+      }
+      const hasAccepted = Array.isArray(item.acceptedAnswers) && item.acceptedAnswers.some((a) => String(a || '').trim());
+      const hasNumeric = typeof item.numericAnswer === 'number' && Number.isFinite(item.numericAnswer);
+      if (!hasAccepted && !hasNumeric) {
+        errors.push(`Item "${id}" (short_auto) must define acceptedAnswers[] or numericAnswer.`);
+      }
+      if (item.misconceptionId && !misconceptionIds.has(item.misconceptionId)) {
+        errors.push(`Item "${id}" references unknown misconceptionId "${item.misconceptionId}".`);
+      }
+    } else if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
+      const hasTemplate = Boolean(item.templateKey && VALID_TEMPLATE_KEYS.has(item.templateKey));
+      const hasVariants = Array.isArray(item.customVariants) && item.customVariants.length > 0;
+      if (!hasTemplate && !hasVariants) {
+        errors.push(`Item "${id}" (${item.kind}) must specify a valid templateKey or customVariants[].`);
+      } else {
+        try {
+          const sample = materializeAdaptiveTurn({
+            item,
+            turnIndex: 1,
+            studentUid: 'validator',
+            testId: 'verify',
+          });
+          if (!sample?.renderedPrompt) {
+            errors.push(`Item "${id}" (${item.kind}) produced an empty renderedPrompt during generator test.`);
+          }
+        } catch (err) {
+          errors.push(`Item "${id}" (${item.kind}) generator failed: ${err?.message || err}`);
+        }
+      }
+    } else if (item.kind === 'written_synthesis') {
+      if (!String(item.prompt || '').trim()) {
+        errors.push(`Item "${id}" (written_synthesis) is missing prompt.`);
+      }
+      const marks = Number(item.maxMarks);
+      if (!Number.isInteger(marks) || marks < 1 || marks > 6) {
+        errors.push(`Item "${id}" (written_synthesis) maxMarks must be an integer 1..6.`);
+      }
+      if (!String(item.markingGuide || '').trim()) {
+        errors.push(`Item "${id}" (written_synthesis) must include a non-empty markingGuide.`);
+      }
+    }
+  }
+
+  // Enforce full published Success Criteria coverage!
+  for (const [key, count] of scCoverage.entries()) {
+    if (count === 0) {
+      const [lessonId, scId] = key.split('::');
+      errors.push(`Uncovered Success Criterion: ${lessonId} ${scId} has 0 grounded questions in the bank.`);
+    }
+  }
+
+  // Build normalized bank attaching live slide hashes for drift detection
+  const normalizedBank =
+    errors.length === 0
+      ? {
+          ...bank,
+          items: bank.items.map((item) => {
+            const lessonInfo = slideIndex[item.lessonId];
+            const slidesById = new Map((lessonInfo?.slides || []).map((s) => [s.slideId, s]));
+            const liveHashes = {};
+            for (const sid of item.grounding.sourceSlideIds) {
+              if (slidesById.has(sid)) {
+                liveHashes[sid] = slidesById.get(sid).textHash;
+              }
+            }
+            return {
+              ...item,
+              defaultReviewStatus: item.defaultReviewStatus || 'draft',
+              eligibility: {
+                formative: item.eligibility?.formative !== false,
+                spacedPractice: item.kind === 'written_synthesis' ? false : item.eligibility?.spacedPractice !== false,
+              },
+              grounding: {
+                ...item.grounding,
+                sourceSlideHashes: item.grounding.sourceSlideHashes || liveHashes,
+              },
+            };
+          }),
+        }
+      : null;
+
+  return { ok: errors.length === 0, errors, warnings, normalizedBank };
+}
+
+function generateUnitQuestionDataModule(unit) {
+  const unitDir = path.resolve(rootDir, unit.dir);
+  const bankJsonPath = path.join(unitDir, 'assets', 'question-bank.json');
+  if (!fs.existsSync(bankJsonPath)) return null;
+
+  const slideIndex = extractUnitSlideIndex(unit, rootDir);
+  const rawBank = JSON.parse(fs.readFileSync(bankJsonPath, 'utf8'));
+  const result = validateQuestionBank({ unit, bank: rawBank, slideIndex });
+
+  if (!result.ok) {
+    throw new Error(
+      `Question bank validation failed for unit "${unit.id}" (${path.relative(rootDir, bankJsonPath)}):\n- ${result.errors.join('\n- ')}`
+    );
+  }
+
+  const outPath = path.join(unitDir, 'assets', 'question-bank-data.js');
+  const content =
+    '// Generated by bun run verify:question-bank (from question-bank.json + slideshow HTML decks).\n' +
+    `export const QUESTION_BANK = ${JSON.stringify(result.normalizedBank, null, 2)};\n` +
+    `export const SLIDE_GROUNDING_INDEX = ${JSON.stringify(slideIndex, null, 2)};\n`;
+
+  return { outPath, content, itemCount: result.normalizedBank.items.length, slideCount: Object.values(slideIndex).reduce((n, l) => n + l.slides.length, 0) };
+}
+
+// Execute when run directly as CLI
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  const checkOnly = process.argv.includes('--check');
+  let verifiedUnits = 0;
+
+  for (const unit of UNITS) {
+    const generated = generateUnitQuestionDataModule(unit);
+    if (!generated) continue;
+    verifiedUnits += 1;
+
+    if (checkOnly) {
+      if (!fs.existsSync(generated.outPath) || fs.readFileSync(generated.outPath, 'utf8') !== generated.content) {
+        throw new Error(
+          `${path.relative(rootDir, generated.outPath)} is out of date with question-bank.json or lesson slideshows. Run "bun run verify:question-bank" and commit the updated file.`
+        );
+      }
+    } else {
+      fs.writeFileSync(generated.outPath, generated.content, 'utf8');
+    }
+  }
+
+  if (verifiedUnits === 0) {
+    throw new Error('No unit question-bank.json files were found to verify.');
+  }
+}

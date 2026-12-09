@@ -7,10 +7,10 @@
  */
 
 import {
-  createLessons1To4AdaptiveSampleDraft,
-  materializeAdaptiveTurn,
-  evaluateTurnResponse,
-} from './adaptive-engine.js';
+  resolveUnifiedQuestionBank,
+  materializeUnifiedItemTurn,
+  evaluateUnifiedItemResponse,
+} from './question-bank-engine.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const LAPSE_RETRY_MS = 10 * 60 * 1000;
@@ -21,121 +21,41 @@ export const DEFAULT_EASE = 2.3;
 
 /**
  * Shared course-level practice question bank for Elements & Compounds.
- * Combines the Phase 4 Lessons 1–4 micro-skills, misconceptions, and auto-marked items
- * with additional Lessons 5–8 retrieval items so the whole published unit is covered.
+ * Reads strictly approved, auto-marked, spaced-practice-eligible items from the
+ * canonical slide-grounded unit bank merged with Firestore approval overlays.
  */
-export function createSharedPracticeBank() {
-  const phase4Base = createLessons1To4AdaptiveSampleDraft();
-  const autoItems = (phase4Base.items || []).filter((item) => item.kind !== 'written_synthesis');
+export function createSharedPracticeBank({
+  unitId = 'elements-and-compounds',
+  approvedOverlays = null,
+  reviewOverlays = null,
+} = {}) {
+  const unified = resolveUnifiedQuestionBank({
+    unitId,
+    approvedOverlays,
+    reviewOverlays,
+    includeUnapproved: false,
+  });
 
-  const extraSkills = [
-    { skillId: 'l5-fission-fusion', lessonRef: 'Lesson 5', label: 'Nuclear fission vs. fusion', minChecks: 1 },
-    { skillId: 'l6-half-life', lessonRef: 'Lesson 6', label: 'Half-life & exponential decay', minChecks: 1 },
-    { skillId: 'l7-periodic-trends', lessonRef: 'Lesson 7', label: 'Periodic trends & valence electrons', minChecks: 1 },
-    { skillId: 'l8-bonding', lessonRef: 'Lesson 8', label: 'Metallic, ionic & covalent bonding', minChecks: 1 },
-  ];
-
-  const extraMisconceptions = {
-    'fission-fusion-reversed': {
-      title: 'Swapping nuclear fission and nuclear fusion',
-      explanation: 'Fission splits a heavy nucleus (like U-235) into lighter nuclei; fusion combines light nuclei (like hydrogen isotopes) into a heavier nucleus.',
-      tip: 'Remember: Fission = splitting apart; Fusion = fusing together.',
-    },
-    'linear-half-life-subtraction': {
-      title: 'Treating half-life as linear subtraction instead of repeated halving',
-      explanation: 'Each half-life halves whatever undecayed sample remains (100% → 50% → 25% → 12.5%), rather than subtracting the same amount every time.',
-      tip: 'After 2 half-lives, 25% remains (not 0%).',
-    },
-    'group-vs-period-swapped': {
-      title: 'Confusing Periodic Table groups (columns) with periods (rows)',
-      explanation: 'Elements in the same vertical group share valence electron counts and chemical reactivity; horizontal periods indicate the number of occupied electron shells.',
-      tip: 'Group = vertical column (valence e⁻); Period = horizontal row (shells).',
-    },
-    'ionic-vs-covalent-swap': {
-      title: 'Confusing electron transfer (ionic) with electron sharing (covalent)',
-      explanation: 'Ionic bonds form when metals transfer electrons to non-metals creating oppositely charged ions; covalent bonds form when non-metals share electron pairs.',
-      tip: 'Metal + non-metal → ionic transfer; non-metal + non-metal → covalent sharing.',
-    },
-  };
-
-  const extraItems = [
-    {
-      itemId: 'sp_l5_fission_vs_fusion',
-      skillId: 'l5-fission-fusion',
-      tier: 1,
-      kind: 'static_mcq',
-      prompt: 'Which nuclear process powers the Sun’s core by combining light hydrogen nuclei into helium?',
-      options: [
-        'Nuclear fusion',
-        'Nuclear fission',
-        'Alpha decay',
-        'Chemical combustion',
-      ],
-      correctOptionIndex: 0,
-      optionMisconceptions: [null, 'fission-fusion-reversed', 'alpha-confused-with-beta', null],
-    },
-    {
-      itemId: 'sp_l6_halflife_two',
-      skillId: 'l6-half-life',
-      tier: 2,
-      kind: 'static_mcq',
-      prompt: 'A 80 g radioactive sample has a half-life of 6 hours. How much of the original radioactive isotope remains after 12 hours?',
-      options: [
-        '20 g (two half-lives: 80 → 40 → 20 g)',
-        '0 g (all of it decays after two half-lives)',
-        '40 g (only one half-life has passed)',
-        '60 g (20 g decays every 12 hours)',
-      ],
-      correctOptionIndex: 0,
-      optionMisconceptions: [null, 'linear-half-life-subtraction', null, 'linear-half-life-subtraction'],
-    },
-    {
-      itemId: 'sp_l7_group_valence',
-      skillId: 'l7-periodic-trends',
-      tier: 2,
-      kind: 'static_mcq',
-      prompt: 'Why do lithium (Li), sodium (Na), and potassium (K) react similarly with water?',
-      options: [
-        'They are in the same vertical group and each has 1 valence electron',
-        'They are in the same horizontal period and have the same number of shells',
-        'They all have the exact same atomic mass',
-        'They are all noble gases with full outer shells',
-      ],
-      correctOptionIndex: 0,
-      optionMisconceptions: [null, 'group-vs-period-swapped', null, null],
-    },
-    {
-      itemId: 'sp_l8_ionic_vs_covalent',
-      skillId: 'l8-bonding',
-      tier: 2,
-      kind: 'static_mcq',
-      prompt: 'Sodium (a metal) reacts with chlorine (a non-metal) to form NaCl. What type of bonding holds NaCl together?',
-      options: [
-        'Ionic bonding via electron transfer and attraction between Na⁺ and Cl⁻ ions',
-        'Covalent bonding via equal sharing of electrons between two non-metals',
-        'Metallic bonding via a sea of delocalised electrons around metal cations only',
-        'Nuclear bonding inside a single combined nucleus',
-      ],
-      correctOptionIndex: 0,
-      optionMisconceptions: [null, 'ionic-vs-covalent-swap', 'ionic-vs-covalent-swap', null],
-    },
-  ];
+  const practiceItems = (unified.items || []).filter(
+    (item) => item.kind !== 'written_synthesis' && item.eligibility?.spacedPractice !== false
+  );
 
   return {
-    bankId: 'elements-and-compounds-shared-v1',
-    unitId: 'elements-and-compounds',
-    title: 'Elements & Compounds — Shared Spaced Practice Bank',
-    microSkills: [...phase4Base.microSkills, ...extraSkills],
-    misconceptions: { ...phase4Base.misconceptions, ...extraMisconceptions },
-    items: [...autoItems, ...extraItems],
+    bankId: unified.bankId || 'elements-and-compounds-shared-v1',
+    unitId: unified.unitId || unitId,
+    title: unified.title || 'Elements & Compounds — Shared Spaced Practice Bank',
+    microSkills: unified.microSkills || [],
+    misconceptions: unified.misconceptions || {},
+    items: practiceItems,
   };
 }
 
 /**
- * Merge the shared course bank with optional class-level config (enabled skills + custom MCQs).
+ * Merge the shared course bank with optional class-level config (enabled skills + custom MCQs)
+ * and Firestore teacher approval overlays.
  */
-export function resolveClassPracticeBank(classConfig = null) {
-  const shared = createSharedPracticeBank();
+export function resolveClassPracticeBank(classConfig = null, { approvedOverlays = null, reviewOverlays = null } = {}) {
+  const shared = createSharedPracticeBank({ approvedOverlays, reviewOverlays });
   const validSkillIds = new Set(shared.microSkills.map((s) => s.skillId));
 
   const customItems = Array.isArray(classConfig?.customItems)
@@ -333,47 +253,24 @@ export function buildDueQueue({ bank, cards = {}, nowMs = Date.now(), limit = 10
 }
 
 /**
- * Materialize a practice item into a concrete rendered question using the Phase 4 generator.
- * Uses the review count + day key in the seed so recurring reviews across days receive fresh
- * parametric variants (e.g. different elements/isotopes) while remaining deterministic per attempt.
+ * Materialize a practice item into a concrete rendered question using the unified engine.
+ * Supports static_mcq, short_auto, parametric_mcq, and parametric_structured formats.
  */
 export function materializePracticePrompt({ item, studentUid, reviewNumber = 1, dayKey = '' }) {
-  const turn = materializeAdaptiveTurn({
+  return materializeUnifiedItemTurn({
     item,
-    turnIndex: reviewNumber,
     studentUid: studentUid || 'student',
-    testId: `practice_${dayKey || 'session'}`,
+    reviewNumber,
+    dayKey: dayKey || 'session',
   });
-  return turn;
 }
 
 /**
- * Evaluate a student's response using the shared Phase 4 evaluator and enrich with
+ * Evaluate a student's response using the unified evaluator and enrich with
  * worked answer + misconception feedback from the bank.
  */
 export function evaluatePracticeResponse({ turn, response, bank }) {
-  const result = evaluateTurnResponse(turn, response);
-  const misconception =
-    !result.isCorrect && result.misconceptionId && bank?.misconceptions?.[result.misconceptionId]
-      ? {
-          id: result.misconceptionId,
-          ...bank.misconceptions[result.misconceptionId],
-        }
-      : null;
-
-  let expectedDisplay = '';
-  if (turn?.renderedKind === 'mcq') {
-    const idx = turn?.evalMeta?.correctIndex;
-    expectedDisplay = Number.isInteger(idx) ? turn.renderedOptions?.[idx] || '' : '';
-  } else if (turn?.evalMeta?.expectedDisplay) {
-    expectedDisplay = turn.evalMeta.expectedDisplay;
-  }
-
-  return {
-    ...result,
-    expectedDisplay,
-    misconception,
-  };
+  return evaluateUnifiedItemResponse({ turn, response, bank });
 }
 
 /**

@@ -587,6 +587,57 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidQuestionReview(data, unitId, itemId) {
+      return data.keys().hasAll([
+          'unitId', 'itemId', 'status', 'overrides', 'approvedSlideHashes',
+          'reviewNote', 'reviewedByUid', 'reviewedByEmail', 'reviewedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'unitId', 'itemId', 'status', 'overrides', 'approvedSlideHashes',
+          'reviewNote', 'reviewedByUid', 'reviewedByEmail', 'reviewedAt', 'updatedAt'
+        ])
+        && isValidLessonId(data.unitId)
+        && data.unitId == unitId
+        && isValidId(data.itemId)
+        && data.itemId == itemId
+        && data.status in ['draft', 'approved', 'archived']
+        && data.overrides is map
+        && data.overrides.size() <= 24
+        && data.approvedSlideHashes is map
+        && data.approvedSlideHashes.size() <= 12
+        && data.reviewNote is string
+        && data.reviewNote.size() <= 600
+        && isValidId(data.reviewedByUid)
+        && data.reviewedByUid == request.auth.uid
+        && data.reviewedByEmail is string
+        && data.reviewedByEmail.size() <= 254
+        && data.reviewedAt is timestamp
+        && data.reviewedAt == request.time
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidApprovedBankItem(data, unitId, itemId) {
+      return data.keys().hasAll([
+          'unitId', 'itemId', 'status', 'spacedPractice', 'itemPayload', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'unitId', 'itemId', 'status', 'spacedPractice', 'itemPayload', 'updatedByUid', 'updatedAt'
+        ])
+        && isValidLessonId(data.unitId)
+        && data.unitId == unitId
+        && isValidId(data.itemId)
+        && data.itemId == itemId
+        && data.status in ['draft', 'approved', 'archived']
+        && data.spacedPractice is bool
+        && (data.itemPayload == null || (data.itemPayload is map && data.itemPayload.size() <= 24 && !('markingGuide' in data.itemPayload)))
+        && (data.status == 'approved' || (data.spacedPractice == false && data.itemPayload == null))
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // Existing Phase 1 & Phase 2 Public Slideshow Overrides and Media (Admin/Owner Only)
     match /courseMedia/{unit}/decks/{deck}/slides/{slide} {
       allow read: if isValidLessonId(unit) && isValidLessonId(deck);
@@ -1378,6 +1429,35 @@ service cloud.firestore {
         && incoming().updatedByUid == request.auth.uid
         && incoming().updatedAt == request.time;
       allow delete: if isValidLessonId(resourceId) && isEditorAdmin();
+    }
+
+    // Unified Slide-Grounded Question Bank Reviews (Teacher/Admin Only) & Student-Safe Approved Overlays
+    match /units/{unitId} {
+      match /questionReviews/{itemId} {
+        allow get, list: if isValidLessonId(unitId) && isVerifiedUser() && isClassTeacherRole();
+        allow create, update: if isValidLessonId(unitId)
+          && isValidId(itemId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && isValidQuestionReview(incoming(), unitId, itemId);
+        allow delete: if isValidLessonId(unitId)
+          && isValidId(itemId)
+          && isVerifiedUser()
+          && isClassTeacherRole();
+      }
+
+      match /approvedBank/{itemId} {
+        allow get, list: if isValidLessonId(unitId) && isVerifiedUser();
+        allow create, update: if isValidLessonId(unitId)
+          && isValidId(itemId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && isValidApprovedBankItem(incoming(), unitId, itemId);
+        allow delete: if isValidLessonId(unitId)
+          && isValidId(itemId)
+          && isVerifiedUser()
+          && isClassTeacherRole();
+      }
     }
   }
 }

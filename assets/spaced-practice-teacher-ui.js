@@ -18,6 +18,7 @@ import {
   saveClassPracticeConfig,
   listClassPracticeProgress,
 } from './spaced-practice-service.js';
+import { loadUnitApprovedBankOverlays } from './question-bank-service.js';
 
 export function createTeacherSpacedPracticeController() {
   let mountEl = null;
@@ -35,6 +36,7 @@ export function createTeacherSpacedPracticeController() {
     selectedStudentUid: null,
     nowMs: Date.now(),
     config: null,
+    approvedOverlays: null,
     bank: createSharedPracticeBank(),
     progressRows: [],
   };
@@ -51,15 +53,17 @@ export function createTeacherSpacedPracticeController() {
     state.statusMsg = '';
     render();
     try {
-      const [nowMs, config, rows] = await Promise.all([
+      const [nowMs, config, rows, approvedOverlays] = await Promise.all([
         getPracticeNowMs(state.uid),
         loadClassPracticeConfig(state.classObj.id),
         listClassPracticeProgress(state.classObj.id),
+        loadUnitApprovedBankOverlays('elements-and-compounds'),
       ]);
       if (token !== loadToken) return;
       state.nowMs = nowMs;
       state.config = config;
-      state.bank = resolveClassPracticeBank(config);
+      state.approvedOverlays = approvedOverlays;
+      state.bank = resolveClassPracticeBank(config, { approvedOverlays });
       state.progressRows = rows;
       state.loading = false;
       render();
@@ -133,7 +137,7 @@ export function createTeacherSpacedPracticeController() {
   }
 
   function renderConfigPanel() {
-    const shared = createSharedPracticeBank();
+    const shared = createSharedPracticeBank({ approvedOverlays: state.approvedOverlays });
     const enabledSet = new Set(state.bank.enabledSkillIds || []);
     const customItems = Array.isArray(state.config?.customItems) ? state.config.customItems : [];
 
@@ -428,7 +432,7 @@ export function createTeacherSpacedPracticeController() {
           updatedByUid: state.uid,
         });
         state.config = saved;
-        state.bank = resolveClassPracticeBank(saved);
+        state.bank = resolveClassPracticeBank(saved, { approvedOverlays: state.approvedOverlays });
         state.statusMsg = 'Saved class spaced practice bank settings.';
         state.statusTone = 'ok';
       } catch (err) {
@@ -472,7 +476,7 @@ export function createTeacherSpacedPracticeController() {
           updatedByUid: state.uid,
         });
         state.config = saved;
-        state.bank = resolveClassPracticeBank(saved);
+        state.bank = resolveClassPracticeBank(saved, { approvedOverlays: state.approvedOverlays });
         state.statusMsg = 'Added custom question to the class practice bank.';
         state.statusTone = 'ok';
       } catch (err) {

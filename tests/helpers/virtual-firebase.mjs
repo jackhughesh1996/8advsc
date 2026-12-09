@@ -181,6 +181,17 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       return subDocs.get(pathStr) ?? null;
     }
 
+    // Unified slide-grounded question bank reviews (teacher/admin only) & student-safe approvedBank
+    if (parts.length === 4 && parts[0] === 'units' && parts[2] === 'questionReviews') {
+      if (!isVerified || !isTeacher) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
+    if (parts.length === 4 && parts[0] === 'units' && parts[2] === 'approvedBank') {
+      if (!isVerified) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
     // Phase 4 formative test subcollections
     if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'formativeTests') {
       const classId = parts[1];
@@ -309,6 +320,18 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
     } else if (parts.length === 3 && parts[0] === 'classes' && parts[2] === 'practiceProgress') {
       const classId = parts[1];
       if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
+      const prefix = `${colPath}/`;
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 3 && parts[0] === 'units' && parts[2] === 'questionReviews') {
+      if (!isTeacher) throw permError();
+      const prefix = `${colPath}/`;
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 3 && parts[0] === 'units' && parts[2] === 'approvedBank') {
+      if (!isVerified) throw permError();
       const prefix = `${colPath}/`;
       docs = [...subDocs.entries()]
         .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
@@ -460,6 +483,14 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         }
         if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
         subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
+        continue;
+      } else if (parts.length === 4 && parts[0] === 'units' && (parts[2] === 'questionReviews' || parts[2] === 'approvedBank')) {
+        if (!isTeacher) throw permError();
+        if (parts[2] === 'approvedBank' && op.data?.itemPayload && 'markingGuide' in op.data.itemPayload) {
+          throw permError('markingGuide is not allowed inside student-readable approvedBank.');
+        }
+        if (op.type === 'delete') subDocs.delete(op.path);
+        else subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
         continue;
       } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'formativeTests') {
         const classId = parts[1];

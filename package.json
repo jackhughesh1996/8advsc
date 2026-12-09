@@ -6,9 +6,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "node scripts/generate-lesson-activities.js --check && node scripts/embed-nucleus-toolkit.js --check && node scripts/embed-script-runs.js --check && vite build",
+    "build": "node scripts/generate-lesson-activities.js --check && node scripts/verify-question-bank.js --check && node scripts/embed-nucleus-toolkit.js --check && node scripts/embed-script-runs.js --check && vite build",
     "generate:nucleus-toolkit": "node scripts/embed-nucleus-toolkit.js",
     "generate:activity-manifest": "node scripts/generate-lesson-activities.js",
+    "verify:question-bank": "node scripts/verify-question-bank.js",
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "eslint assets fixtures elements-and-compounds/assets scripts tests worker vite.config.js firestore.rules && tsc --noEmit",
