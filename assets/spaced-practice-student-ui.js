@@ -10,6 +10,9 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import {
   buildDueQueue,
+  buildMissedRevisionQueue,
+  buildReviewedQuestionsList,
+  reconstructReviewedTurn,
   materializePracticePrompt,
   evaluatePracticeResponse,
   summarizeStudentPractice,
@@ -57,9 +60,13 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     nowMs: Date.now(),
     bank: null,
     progress: null,
-    view: 'overview', // 'overview' | 'plain' | 'game' | 'summary'
+    view: 'overview', // 'overview' | 'plain' | 'game' | 'revision' | 'summary'
     session: null,
     lastSummary: null,
+    reviewFilter: 'needs_revision', // 'needs_revision' | 'last_wrong' | 'all'
+    reviewLessonFilter: '',
+    reviewSearch: '',
+    expandedReviewIds: new Set(),
   };
 
   function clearGameTimer() {
@@ -142,7 +149,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   function setNowMs(nextNowMs, { resetView = false } = {}) {
     if (!Number.isFinite(Number(nextNowMs))) return;
     state.nowMs = Number(nextNowMs);
-    if (resetView && (state.view === 'plain' || state.view === 'game')) {
+    if (resetView && (state.view === 'plain' || state.view === 'game' || state.view === 'revision')) {
       clearGameTimer();
       state.view = 'overview';
       state.session = null;
@@ -208,6 +215,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       });
       return {
         ...entry,
+        reviewNumber,
+        dayKey,
         turn,
       };
     });
@@ -217,6 +226,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       mode,
       focusLabel,
       items,
+      sessionItems: [],
+      revisionSourceIds: [],
       index: 0,
       draftChoice: null,
       draftText: '',
@@ -255,6 +266,70 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         }
       }, 250);
     }
+  }
+
+  function startRevisionSession({ itemIds = null, lessonId = null, scId = null, focusLabel = '' } = {}) {
+    if (!state.bank || !state.uid) return;
+    clearGameTimer();
+    const cards = state.progress?.cards || {};
+    const built = buildMissedRevisionQueue({
+      bank: state.bank,
+      cards,
+      studentUid: state.uid,
+      itemIds,
+      lessonId,
+      scId,
+    });
+
+    if (built.queue.length === 0) {
+      state.error = 'No missed or lapsed questions are currently in your revision queue.';
+      render();
+      return;
+    }
+
+    const startedPerf = performance.now();
+    state.session = {
+      mode: 'revision',
+      focusLabel: focusLabel || 'Missed & lapsed questions (practice only)',
+      items: built.queue,
+      sessionItems: [],
+      revisionSourceIds: built.queue.map((q) => q.item.itemId),
+      index: 0,
+      draftChoice: null,
+      draftText: '',
+      draftBlanks: {},
+      feedback: null,
+      saving: false,
+      scienceAnswered: 0,
+      scienceCorrect: 0,
+      gameScore: 0,
+      bonusPoints: 0,
+      streak: 0,
+      bestStreak: 0,
+      responseTimesMs: [],
+      questionStartedPerf: startedPerf,
+      gameEndsPerf: null,
+      endedByTimer: false,
+    };
+    state.view = 'revision';
+    state.error = '';
+    render();
+  }
+
+  function normalizeFieldResultsMap(rawFieldRes) {
+    const fieldResultsMap = {};
+    if (Array.isArray(rawFieldRes)) {
+      for (const r of rawFieldRes) {
+        if (r?.key) fieldResultsMap[r.key] = r;
+      }
+    } else if (rawFieldRes && typeof rawFieldRes === 'object') {
+      for (const [k, r] of Object.entries(rawFieldRes)) {
+        if (r && typeof r === 'object') {
+          fieldResultsMap[k] = { key: k, ...r };
+        }
+      }
+    }
+    return fieldResultsMap;
   }
 
   async function submitCurrentAnswer() {
@@ -304,9 +379,17 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     });
 
     const isCorrect = Boolean(evalResult.isCorrect);
+    const isRevision = sess.mode === 'revision';
     sess.scienceAnswered += 1;
     if (isCorrect) sess.scienceCorrect += 1;
     sess.responseTimesMs.push(responseMs);
+
+    const fieldResultsMap = normalizeFieldResultsMap(evalResult.fieldResults);
+    const answerFields = turn.renderedKind === 'multi_blank' ? { ...(sess.draftBlanks || {}) } : null;
+    const fieldResultsBool =
+      turn.renderedKind === 'multi_blank'
+        ? Object.fromEntries(Object.entries(fieldResultsMap).map(([k, r]) => [k, Boolean(r?.isCorrect)]))
+        : null;
 
     let ptsInfo = { totalPoints: 0, basePoints: 0, speedBonus: 0, multiplier: 1 };
     if (sess.mode === 'game') {
@@ -322,39 +405,55 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     }
 
     try {
-      const { progress, nextCard } = await io.recordReview({
-        classId: getClassId(cls),
-        studentUid: state.uid,
-        displayName: cls.displayName,
-        existingProgress: state.progress,
-        item: current.item,
-        isCorrect,
-        misconceptionId: evalResult.misconceptionId,
-        mode: sess.mode,
-        nowMs: state.nowMs,
-      });
-      state.progress = progress;
-      notifyHost();
-      const rawFieldRes = evalResult.fieldResults;
-      const fieldResultsMap = {};
-      if (Array.isArray(rawFieldRes)) {
-        for (const r of rawFieldRes) {
-          if (r?.key) fieldResultsMap[r.key] = r;
-        }
-      } else if (rawFieldRes && typeof rawFieldRes === 'object') {
-        for (const [k, r] of Object.entries(rawFieldRes)) {
-          if (r && typeof r === 'object') {
-            fieldResultsMap[k] = { key: k, ...r };
-          }
-        }
+      let nextReviewLabel = 'Practice only · Due date unchanged';
+      if (!isRevision) {
+        const reviewSnapshot = {
+          lastPrompt: turn.renderedPrompt || current.item.prompt || '',
+          lastAnswerDisplay: evalResult.studentAnswerDisplay || '',
+          lastExpectedDisplay: evalResult.expectedDisplay || '',
+          lastAnswerFields: answerFields,
+          lastFieldResults: fieldResultsBool,
+          lastMisconceptionId: isCorrect ? null : (evalResult.misconceptionId || null),
+          lastReviewNumber: current.reviewNumber,
+          lastDayKey: current.dayKey,
+        };
+        const { progress, nextCard } = await io.recordReview({
+          classId: getClassId(cls),
+          studentUid: state.uid,
+          displayName: cls.displayName,
+          existingProgress: state.progress,
+          item: current.item,
+          isCorrect,
+          misconceptionId: evalResult.misconceptionId,
+          mode: sess.mode,
+          nowMs: state.nowMs,
+          reviewSnapshot,
+        });
+        state.progress = progress;
+        notifyHost();
+        nextReviewLabel = formatNextReviewLabel(nextCard, state.nowMs);
       }
+
+      sess.sessionItems.push({
+        item: current.item,
+        turn,
+        isCorrect,
+        studentAnswerDisplay: evalResult.studentAnswerDisplay || '',
+        expectedDisplay: evalResult.expectedDisplay || '',
+        explanation: evalResult.explanation || '',
+        misconception: evalResult.misconception || null,
+        fieldResults: fieldResultsMap,
+        answerFields,
+        responseText: turn.renderedKind === 'structured' ? String(sess.draftText || '') : '',
+      });
+
       sess.feedback = {
         isCorrect,
         expectedDisplay: evalResult.expectedDisplay,
         explanation: evalResult.explanation || '',
         fieldResults: fieldResultsMap,
         misconception: evalResult.misconception,
-        nextReviewLabel: formatNextReviewLabel(nextCard, state.nowMs),
+        nextReviewLabel,
         pointsAwarded: ptsInfo.totalPoints,
         speedBonus: ptsInfo.speedBonus,
         multiplier: ptsInfo.multiplier,
@@ -399,7 +498,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         ? Math.round(sess.responseTimesMs.reduce((a, b) => a + b, 0) / sess.responseTimesMs.length)
         : 0;
 
-    if (sess.scienceAnswered > 0) {
+    if (sess.mode !== 'revision' && sess.scienceAnswered > 0) {
       try {
         state.progress = await io.recordSessionSummary({
           classId: getClassId(cls),
@@ -421,8 +520,10 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       }
     }
 
+    const missedItemIds = sess.sessionItems.filter((x) => !x.isCorrect).map((x) => x.item.itemId);
     state.lastSummary = {
       mode: sess.mode,
+      focusLabel: sess.focusLabel || '',
       scienceAnswered: sess.scienceAnswered,
       scienceCorrect: sess.scienceCorrect,
       sciencePct: sess.scienceAnswered > 0 ? Math.round((sess.scienceCorrect / sess.scienceAnswered) * 100) : 0,
@@ -431,10 +532,286 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       bestStreak: sess.bestStreak,
       avgResponseMs,
       endedByTimer: sess.endedByTimer,
+      sessionItems: sess.sessionItems,
+      missedItemIds,
+      revisionSourceIds: sess.revisionSourceIds || [],
     };
     state.session = null;
     state.view = 'summary';
     render();
+  }
+
+  function buildReviewTableInteractiveOptions({ turn, answerFields, fieldResults, responseText, isCorrect, expectedDisplay, idSuffix }) {
+    if (!turn || turn.stimulus?.kind !== 'data_table') return null;
+    if (turn.renderedKind === 'multi_blank' && answerFields) {
+      const normalizedRes = {};
+      for (const f of turn.fields || []) {
+        const raw = fieldResults?.[f.key];
+        const ok = typeof raw === 'boolean' ? raw : Boolean(raw?.isCorrect);
+        const exp =
+          (typeof raw === 'object' && raw?.expectedDisplay) ||
+          turn.evalMeta?.fields?.find((mf) => mf.key === f.key)?.expectedDisplay ||
+          '';
+        normalizedRes[f.key] = {
+          key: f.key,
+          isCorrect: ok,
+          expectedDisplay: exp,
+        };
+      }
+      return {
+        enabled: true,
+        mode: 'multi_blank',
+        fields: turn.fields || [],
+        values: answerFields,
+        fieldResults: normalizedRes,
+        disabled: true,
+        idPrefix: `sp-rev-${idSuffix}-`,
+        inputAttr: 'data-sp-rev-blank',
+      };
+    }
+    if (turn.renderedKind === 'structured' && responseText) {
+      return {
+        enabled: true,
+        mode: 'structured',
+        value: responseText,
+        disabled: true,
+        inputId: `sp-rev-struct-${idSuffix}`,
+        structuredResult: {
+          isCorrect: Boolean(isCorrect),
+          expectedDisplay: expectedDisplay || '',
+        },
+      };
+    }
+    return null;
+  }
+
+  function renderReviewedEntryDetail({
+    item,
+    turn,
+    isCorrect,
+    studentAnswerDisplay,
+    expectedDisplay,
+    explanation,
+    misconception,
+    fieldResults = null,
+    answerFields = null,
+    responseText = '',
+    idSuffix = '0',
+    showReviseButton = true,
+  }) {
+    const resolvedTurn = turn || reconstructReviewedTurn({ item, studentUid: state.uid });
+    const tableOpts = buildReviewTableInteractiveOptions({
+      turn: resolvedTurn,
+      answerFields,
+      fieldResults,
+      responseText: responseText || (!answerFields ? studentAnswerDisplay : ''),
+      isCorrect,
+      expectedDisplay,
+      idSuffix,
+    });
+    const stim = renderInteractiveStimulus(resolvedTurn.stimulus, tableOpts);
+    const nonTableFields =
+      resolvedTurn.renderedKind === 'multi_blank'
+        ? (resolvedTurn.fields || []).filter((f) => !stim.renderedKeys.has(f.key))
+        : [];
+    const resolvedExplanation = explanation || resolvedTurn.evalMeta?.explanation || item.explanation || '';
+
+    return `
+      <div class="sp-rev-detail">
+        ${stim.html}
+        <p class="sp-rev-prompt">${escapeHtml(resolvedTurn.renderedPrompt || item.prompt || '')}</p>
+
+        ${
+          nonTableFields.length > 0 && answerFields
+            ? `<div class="sp-rev-field-grid">
+                ${nonTableFields
+                  .map((f) => {
+                    const rawVal = answerFields[f.key] ?? '';
+                    const rawRes = fieldResults?.[f.key];
+                    const ok = typeof rawRes === 'boolean' ? rawRes : Boolean(rawRes?.isCorrect);
+                    const exp =
+                      (typeof rawRes === 'object' && rawRes?.expectedDisplay) ||
+                      resolvedTurn.evalMeta?.fields?.find((mf) => mf.key === f.key)?.expectedDisplay ||
+                      '';
+                    return `
+                      <div class="sp-rev-field-chip ${ok ? 'is-ok' : 'is-err'}">
+                        <span class="sp-rev-field-label">${escapeHtml(f.label || f.key)}</span>
+                        <span class="sp-rev-field-val">${ok ? '✓' : '✗'} ${escapeHtml(rawVal || '—')}${!ok && exp ? ` · Expected: ${escapeHtml(exp)}` : ''}</span>
+                      </div>`;
+                  })
+                  .join('')}
+              </div>`
+            : `<div class="sp-rev-compare-grid">
+                <div class="sp-rev-answer-box ${isCorrect ? 'is-ok' : 'is-err'}">
+                  <span class="sp-rev-box-label">Your answer</span>
+                  <span class="sp-rev-box-val">${isCorrect ? '✓ ' : '✗ '}${escapeHtml(studentAnswerDisplay || 'Not recorded on earlier attempt')}</span>
+                </div>
+                <div class="sp-rev-answer-box is-expected">
+                  <span class="sp-rev-box-label">Expected answer</span>
+                  <span class="sp-rev-box-val">${escapeHtml(expectedDisplay || resolvedTurn.evalMeta?.expectedDisplay || '—')}</span>
+                </div>
+              </div>`
+        }
+
+        ${resolvedExplanation ? `<p class="sp-rev-explanation">${escapeHtml(resolvedExplanation)}</p>` : ''}
+
+        ${
+          misconception
+            ? `<div class="sp-rev-tip-box">
+                <p><strong>${escapeHtml(misconception.title)}:</strong> ${escapeHtml(misconception.explanation)}</p>
+                ${misconception.tip ? `<p class="pilot-muted" style="margin-top: 3px;"><strong>Tip:</strong> ${escapeHtml(misconception.tip)}</p>` : ''}
+              </div>`
+            : ''
+        }
+
+        ${
+          showReviseButton
+            ? `<div class="sp-rev-detail-actions">
+                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-revise-item="${escapeHtml(item.itemId)}">Revise this question (practice only)</button>
+              </div>`
+            : ''
+        }
+      </div>
+    `;
+  }
+
+  function renderReviewedListMarkup(reviewData) {
+    const { counts, entries } = reviewData;
+    if (counts.totalReviewed === 0) {
+      return `
+        <p class="pilot-muted sp-rev-empty" data-sp-reviewed-empty>
+          Questions you answer in Plain Practice or Isotope Surge will appear here so you can review your answers, tips, and revise missed questions anytime.
+        </p>
+      `;
+    }
+
+    if (entries.length === 0) {
+      return `
+        <p class="pilot-muted sp-rev-empty" data-sp-reviewed-empty>
+          ${
+            state.reviewFilter === 'needs_revision' && !state.reviewLessonFilter && !state.reviewSearch.trim()
+              ? 'No missed or lapsed questions right now — switch to All reviewed to look back over completed items.'
+              : 'No reviewed questions match the current filter or search.'
+          }
+        </p>
+      `;
+    }
+
+    return `
+      <div class="sp-rev-list" data-sp-reviewed-list>
+        ${entries
+          .map((entry, idx) => {
+            const isOpen = state.expandedReviewIds.has(entry.item.itemId);
+            const statusText = entry.isLastWrong
+              ? '✗ Last attempt wrong'
+              : entry.lapses > 0
+                ? `▲ Prior lapse (${entry.lapses}×)`
+                : '✓ Latest correct';
+            const statusCls = entry.isLastWrong ? 'is-wrong' : entry.lapses > 0 ? 'is-lapse' : 'is-correct';
+            const dateStr = entry.lastReviewedAtMs ? toDayKey(entry.lastReviewedAtMs) : '';
+            const turn = isOpen
+              ? reconstructReviewedTurn({ item: entry.item, card: entry.card, studentUid: state.uid })
+              : null;
+
+            return `
+              <details class="sp-rev-row" data-sp-reviewed-item="${escapeHtml(entry.item.itemId)}" data-sp-rev-status="${entry.isLastWrong ? 'last_wrong' : entry.lapses > 0 ? 'prior_lapse' : 'correct'}" ${isOpen ? 'open' : ''}>
+                <summary class="sp-rev-row-summary">
+                  <div class="sp-rev-row-main">
+                    <div class="sp-rev-row-meta">
+                      <span class="sp-rev-status ${statusCls}">${escapeHtml(statusText)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>${entry.lessonNumber ? `Lesson ${entry.lessonNumber}` : 'Unit'}</span>
+                      ${entry.scId ? `<span aria-hidden="true">·</span><span>${escapeHtml(entry.scId.toUpperCase())}</span>` : ''}
+                      ${entry.skill?.label ? `<span aria-hidden="true">·</span><span>${escapeHtml(entry.skill.label)}</span>` : ''}
+                    </div>
+                    <div class="sp-rev-row-title">${escapeHtml(entry.lastPrompt || entry.item.prompt || entry.item.itemId)}</div>
+                  </div>
+                  <div class="sp-rev-row-right ft-tabular">
+                    <span>${entry.correct}/${entry.attempts} (${entry.accuracyPct}%)</span>
+                    ${dateStr ? `<span aria-hidden="true">·</span><span>${escapeHtml(dateStr)}</span>` : ''}
+                  </div>
+                </summary>
+                ${
+                  isOpen
+                    ? renderReviewedEntryDetail({
+                        item: entry.item,
+                        turn,
+                        isCorrect: !entry.isLastWrong,
+                        studentAnswerDisplay: entry.lastAnswerDisplay,
+                        expectedDisplay: entry.lastExpectedDisplay,
+                        explanation: entry.item.explanation || '',
+                        misconception: entry.misconception,
+                        fieldResults: entry.lastFieldResults,
+                        answerFields: entry.lastAnswerFields,
+                        responseText: entry.lastAnswerDisplay,
+                        idSuffix: `hub-${idx}`,
+                        showReviseButton: true,
+                      })
+                    : '<div class="sp-rev-detail-placeholder"></div>'
+                }
+              </details>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  function renderReviewedQuestionsSection() {
+    const reviewData = buildReviewedQuestionsList({
+      bank: state.bank,
+      progressDoc: state.progress,
+      filter: state.reviewFilter,
+      lessonId: state.reviewLessonFilter || null,
+      search: state.reviewSearch,
+      nowMs: state.nowMs,
+    });
+    const { counts, lessons } = reviewData;
+
+    return `
+      <section class="sp-rev-section" data-sp-reviewed-section style="margin-top: 18px;" aria-label="Reviewed Questions and Mistake Revision">
+        <div class="pilot-header-row">
+          <div>
+            <h3>Reviewed Questions &amp; Mistakes</h3>
+            <p class="pilot-muted">Inspect what you answered, compare against the worked solution, and practise missed questions without changing due dates.</p>
+          </div>
+          ${
+            counts.needsRevisionCount > 0
+              ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-revise-missed-btn">Revise missed questions (${counts.needsRevisionCount})</button>`
+              : ''
+          }
+        </div>
+
+        <div class="sp-rev-toolbar">
+          <div class="qb-segmented" role="group" aria-label="Filter reviewed questions">
+            <button type="button" class="qb-seg-btn ${state.reviewFilter === 'needs_revision' ? 'is-active' : ''}" aria-pressed="${state.reviewFilter === 'needs_revision'}" data-sp-review-filter="needs_revision">Needs revision (${counts.needsRevisionCount})</button>
+            <button type="button" class="qb-seg-btn ${state.reviewFilter === 'last_wrong' ? 'is-active' : ''}" aria-pressed="${state.reviewFilter === 'last_wrong'}" data-sp-review-filter="last_wrong">Last wrong (${counts.lastWrongCount})</button>
+            <button type="button" class="qb-seg-btn ${state.reviewFilter === 'all' ? 'is-active' : ''}" aria-pressed="${state.reviewFilter === 'all'}" data-sp-review-filter="all">All reviewed (${counts.totalReviewed})</button>
+          </div>
+
+          ${
+            counts.totalReviewed > 0
+              ? `<div class="sp-rev-filters-right">
+                  <select id="sp-review-lesson-select" class="sp-sandbox-select" aria-label="Filter reviewed questions by lesson">
+                    <option value="">All lessons</option>
+                    ${lessons
+                      .map(
+                        (l) =>
+                          `<option value="${escapeHtml(l.lessonId)}" ${state.reviewLessonFilter === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber} · ${escapeHtml(l.title)}</option>`
+                      )
+                      .join('')}
+                  </select>
+                  <input id="sp-review-search" type="search" class="sp-rev-search-input" value="${escapeHtml(state.reviewSearch)}" placeholder="Search reviewed questions…" aria-label="Search reviewed questions" />
+                </div>`
+              : ''
+          }
+        </div>
+
+        <div data-sp-reviewed-list-wrap>
+          ${renderReviewedListMarkup(reviewData)}
+        </div>
+      </section>
+    `;
   }
 
   function renderOverview() {
@@ -549,6 +926,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       </div>
 
       ${renderScProgressionChecklist()}
+
+      ${renderReviewedQuestionsSection()}
 
       ${
         summary.science.topMisconceptions.length > 0
@@ -666,9 +1045,14 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     if (!current) return renderOverview();
     const turn = current.turn;
     const isGame = sess.mode === 'game';
+    const isRevision = sess.mode === 'revision';
     const skillObj = state.bank.microSkills.find((s) => s.skillId === current.item.skillId);
-    const reasonBadge =
-      current.queueReason === 'lapse'
+    const reasonBadge = isRevision
+      ? {
+          label: current.queueReason === 'last_wrong' ? 'Missed last try' : 'Prior lapse · Practice only',
+          cls: 'pilot-badge-warn',
+        }
+      : current.queueReason === 'lapse'
         ? { label: 'Retry missed item', cls: 'pilot-badge-warn' }
         : current.queueReason === 'due'
           ? { label: 'Due for review', cls: 'pilot-badge-private' }
@@ -683,12 +1067,18 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       io.isSandbox && current.item.reviewStatus && current.item.reviewStatus !== 'approved'
     );
 
+    const modeBadgeLabel = isRevision
+      ? 'Practice-Only Revision'
+      : isGame
+        ? 'Isotope Surge · Game'
+        : 'Plain Practice';
+
     return `
-      <div class="sp-session-wrap ${isGame ? 'sp-game-theme' : ''}" data-sp-active-mode="${escapeHtml(sess.mode)}" data-sp-item-id="${escapeHtml(current.item.itemId)}" data-sp-review-status="${escapeHtml(current.item.reviewStatus || 'approved')}">
+      <div class="sp-session-wrap ${isGame ? 'sp-game-theme' : ''} ${isRevision ? 'sp-revision-theme' : ''}" data-sp-active-mode="${escapeHtml(sess.mode)}" data-sp-item-id="${escapeHtml(current.item.itemId)}" data-sp-review-status="${escapeHtml(current.item.reviewStatus || 'approved')}">
         <div class="pilot-header-row">
           <div>
             <div class="pilot-role-row">
-              <span class="pilot-badge ${isGame ? 'pilot-badge-private' : 'pilot-badge-public'}">${isGame ? 'Isotope Surge · Game' : 'Plain Practice'}</span>
+              <span class="pilot-badge ${isRevision ? 'pilot-badge-warn' : isGame ? 'pilot-badge-private' : 'pilot-badge-public'}">${modeBadgeLabel}</span>
               <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(current.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
               <span class="pilot-muted ft-tabular">Item ${sess.index + 1} of ${sess.items.length}</span>
               ${isDraftPreviewItem ? '<span class="sp-sandbox-draft-inline" data-sp-draft-indicator>· Draft (unapproved)</span>' : ''}
@@ -701,9 +1091,11 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
                 ? `<span class="pilot-badge pilot-badge-warn ft-tabular" data-sp-game-timer>${remSec}s</span>
                    <span class="pilot-badge ft-tabular" data-sp-game-score>${sess.gameScore} pts</span>
                    <span class="pilot-badge ft-tabular" data-sp-game-streak>Streak ${sess.streak}×</span>`
-                : `<span class="pilot-badge ft-tabular">${sess.scienceCorrect}/${sess.scienceAnswered} correct</span>`
+                : isRevision
+                  ? `<span class="pilot-badge ft-tabular">Due dates unchanged · ${sess.scienceCorrect}/${sess.scienceAnswered} correct</span>`
+                  : `<span class="pilot-badge ft-tabular">${sess.scienceCorrect}/${sess.scienceAnswered} correct</span>`
             }
-            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-exit-session-btn">End session</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-exit-session-btn">${isRevision ? 'End revision' : 'End session'}</button>
           </div>
         </div>
 
@@ -855,7 +1247,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
           <div class="pilot-btn-row" style="margin-top: 14px; justify-content: flex-end;">
             ${
               sess.feedback
-                ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn">${sess.index + 1 >= sess.items.length ? 'Finish session' : 'Next question →'}</button>`
+                ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn">${sess.index + 1 >= sess.items.length ? (isRevision ? 'Finish revision' : 'Finish session') : 'Next question →'}</button>`
                 : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${sess.saving ? 'disabled' : ''}>${sess.saving ? 'Saving…' : 'Check answer'}</button>`
             }
           </div>
@@ -868,29 +1260,49 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     const s = state.lastSummary;
     if (!s) return renderOverview();
     const isGame = s.mode === 'game';
+    const isRevision = s.mode === 'revision';
+    const sessionItems = Array.isArray(s.sessionItems) ? s.sessionItems : [];
+    const missedEntries = sessionItems.filter((x) => !x.isCorrect);
+    const correctEntries = sessionItems.filter((x) => x.isCorrect);
+    const orderedEntries = [...missedEntries, ...correctEntries];
+    const skillsById = new Map((state.bank?.microSkills || []).map((sk) => [sk.skillId, sk]));
+
     return `
       <div class="pilot-subpanel" data-sp-session-summary="${escapeHtml(s.mode)}">
         <div class="pilot-header-row">
           <div>
-            <span class="pilot-badge ${isGame ? 'pilot-badge-private' : 'pilot-badge-public'}">${isGame ? 'Isotope Surge Complete' : 'Plain Practice Complete'}</span>
+            <span class="pilot-badge ${isRevision ? 'pilot-badge-warn' : isGame ? 'pilot-badge-private' : 'pilot-badge-public'}">${
+              isRevision ? 'Practice-Only Revision Complete' : isGame ? 'Isotope Surge Complete' : 'Plain Practice Complete'
+            }</span>
             <h3 style="margin-top: 8px;">${
-              s.endedByTimer
-                ? io.isSandbox
-                  ? 'Time up — Reactor cycle saved locally'
-                  : 'Time up — Reactor cycle saved'
-                : io.isSandbox
-                  ? 'Session complete (local sandbox)'
-                  : 'Session complete & synced'
+              isRevision
+                ? 'Practice-only revision complete'
+                : s.endedByTimer
+                  ? io.isSandbox
+                    ? 'Time up — Reactor cycle saved locally'
+                    : 'Time up — Reactor cycle saved'
+                  : io.isSandbox
+                    ? 'Session complete (local sandbox)'
+                    : 'Session complete & synced'
             }</h3>
           </div>
-          <button type="button" class="pilot-btn pilot-btn-primary" id="sp-back-overview-btn">Back to practice hub</button>
+          <div class="pilot-btn-row">
+            ${
+              isRevision && s.revisionSourceIds?.length > 0
+                ? `<button type="button" class="pilot-btn" id="sp-summary-revise-again-btn">Revise again (${s.revisionSourceIds.length})</button>`
+                : !isRevision && missedEntries.length > 0
+                  ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-summary-revise-missed-btn">Revise missed questions (${missedEntries.length})</button>`
+                  : ''
+            }
+            <button type="button" class="pilot-btn ${(!isRevision && missedEntries.length > 0) ? '' : 'pilot-btn-primary'}" id="sp-back-overview-btn">Back to practice hub</button>
+          </div>
         </div>
 
         <div class="sp-kpi-grid" style="margin-top: 14px;">
           <div class="sp-kpi-card">
-            <span class="sp-kpi-label">Science Performance</span>
+            <span class="sp-kpi-label">${isRevision ? 'Revision Practice' : 'Science Performance'}</span>
             <strong class="sp-kpi-val ft-tabular">${s.sciencePct}%</strong>
-            <span class="pilot-muted">${s.scienceCorrect}/${s.scienceAnswered} correct · Review dates updated</span>
+            <span class="pilot-muted">${s.scienceCorrect}/${s.scienceAnswered} correct · ${isRevision ? 'Due dates & stats unchanged' : 'Review dates updated'}</span>
           </div>
           ${
             isGame
@@ -902,17 +1314,103 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
               : `<div class="sp-kpi-card">
                   <span class="sp-kpi-label">Average pace</span>
                   <strong class="sp-kpi-val ft-tabular">${(s.avgResponseMs / 1000).toFixed(1)}s</strong>
-                  <span class="pilot-muted">Untimed retrieval mode</span>
+                  <span class="pilot-muted">${isRevision ? 'Practice-only mode' : 'Untimed retrieval mode'}</span>
                 </div>`
           }
         </div>
+
+        ${
+          orderedEntries.length > 0
+            ? `<section class="sp-summary-review" data-sp-summary-review-list style="margin-top: 18px;" aria-label="Questions reviewed this session">
+                <div class="pilot-header-row">
+                  <div>
+                    <h4>Questions Reviewed This Session</h4>
+                    <p class="pilot-muted ft-tabular">${missedEntries.length} ${missedEntries.length === 1 ? 'needs revision' : 'need revision'} · ${correctEntries.length} correct</p>
+                  </div>
+                </div>
+                <div class="sp-rev-list" style="margin-top: 10px;">
+                  ${orderedEntries
+                    .map((entry, idx) => {
+                      const sk = skillsById.get(entry.item.skillId);
+                      return `
+                        <div class="sp-summary-item-card ${entry.isCorrect ? 'is-correct' : 'is-wrong'}" data-sp-summary-item="${escapeHtml(entry.item.itemId)}" data-sp-summary-correct="${entry.isCorrect ? 'true' : 'false'}">
+                          <div class="sp-rev-row-meta" style="margin-bottom: 6px;">
+                            <span class="sp-rev-status ${entry.isCorrect ? 'is-correct' : 'is-wrong'}">${entry.isCorrect ? '✓ Correct' : '✗ Incorrect'}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>${escapeHtml(sk?.label || entry.item.skillId)}</span>
+                          </div>
+                          ${renderReviewedEntryDetail({
+                            item: entry.item,
+                            turn: entry.turn,
+                            isCorrect: entry.isCorrect,
+                            studentAnswerDisplay: entry.studentAnswerDisplay,
+                            expectedDisplay: entry.expectedDisplay,
+                            explanation: entry.explanation,
+                            misconception: entry.misconception,
+                            fieldResults: entry.fieldResults,
+                            answerFields: entry.answerFields,
+                            responseText: entry.responseText,
+                            idSuffix: `sum-${idx}`,
+                            showReviseButton: !entry.isCorrect,
+                          })}
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </section>`
+            : ''
+        }
       </div>
     `;
   }
 
+  function wireReviewedListEvents(containerEl) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll('[data-sp-reviewed-item]').forEach((detailsEl) => {
+      detailsEl.addEventListener('toggle', () => {
+        const itemId = detailsEl.dataset.spReviewedItem;
+        if (!itemId) return;
+        const wasOpen = state.expandedReviewIds.has(itemId);
+        if (detailsEl.open) {
+          state.expandedReviewIds.add(itemId);
+        } else {
+          state.expandedReviewIds.delete(itemId);
+        }
+        if (detailsEl.open && !wasOpen) {
+          refreshReviewedListDom();
+        }
+      });
+    });
+
+    containerEl.querySelectorAll('[data-sp-revise-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.spReviseItem;
+        if (!itemId) return;
+        startRevisionSession({ itemIds: [itemId], focusLabel: 'Single question revision' });
+      });
+    });
+  }
+
+  function refreshReviewedListDom() {
+    const wrap = mountEl?.querySelector('[data-sp-reviewed-list-wrap]');
+    if (!wrap || !state.bank) return;
+    const reviewData = buildReviewedQuestionsList({
+      bank: state.bank,
+      progressDoc: state.progress,
+      filter: state.reviewFilter,
+      lessonId: state.reviewLessonFilter || null,
+      search: state.reviewSearch,
+      nowMs: state.nowMs,
+    });
+    wrap.innerHTML = renderReviewedListMarkup(reviewData);
+    wireStimulusFallbacks(wrap);
+    wireReviewedListEvents(wrap);
+  }
+
   function render() {
     if (!mountEl) return;
-    if (state.view === 'plain' || state.view === 'game') {
+    if (state.view === 'plain' || state.view === 'game' || state.view === 'revision') {
       mountEl.innerHTML = renderActiveSession();
     } else if (state.view === 'summary') {
       mountEl.innerHTML = renderSummary();
@@ -944,6 +1442,52 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     mountEl.querySelector('#sp-start-game-btn')?.addEventListener('click', () => {
       startSession('game', { includeAhead: true });
     });
+
+    mountEl.querySelector('#sp-revise-missed-btn')?.addEventListener('click', () => {
+      startRevisionSession({
+        lessonId: state.reviewLessonFilter || null,
+        focusLabel: 'Missed & lapsed questions (practice only)',
+      });
+    });
+
+    mountEl.querySelector('#sp-summary-revise-missed-btn')?.addEventListener('click', () => {
+      const missedIds = state.lastSummary?.missedItemIds || [];
+      if (missedIds.length === 0) return;
+      startRevisionSession({
+        itemIds: missedIds,
+        focusLabel: 'Session missed questions (practice only)',
+      });
+    });
+
+    mountEl.querySelector('#sp-summary-revise-again-btn')?.addEventListener('click', () => {
+      const ids = state.lastSummary?.revisionSourceIds || [];
+      if (ids.length === 0) return;
+      startRevisionSession({
+        itemIds: ids,
+        focusLabel: state.lastSummary?.focusLabel || 'Practice-only revision',
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sp-review-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextFilter = btn.dataset.spReviewFilter;
+        if (!nextFilter || state.reviewFilter === nextFilter) return;
+        state.reviewFilter = nextFilter;
+        render();
+      });
+    });
+
+    mountEl.querySelector('#sp-review-lesson-select')?.addEventListener('change', (e) => {
+      state.reviewLessonFilter = e.target.value || '';
+      refreshReviewedListDom();
+    });
+
+    mountEl.querySelector('#sp-review-search')?.addEventListener('input', (e) => {
+      state.reviewSearch = e.target.value || '';
+      refreshReviewedListDom();
+    });
+
+    wireReviewedListEvents(mountEl);
 
     mountEl.querySelectorAll('[data-sp-practice-sc]').forEach((btn) => {
       btn.addEventListener('click', () => {

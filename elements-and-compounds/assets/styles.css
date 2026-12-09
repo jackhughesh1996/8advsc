@@ -10768,6 +10768,304 @@ body.my-classes-page .sp-sandbox-draft-inline {
   }
 }
 
+/* ==========================================================================
+   Reviewed Questions Log, Post-Session Review & Practice-Only Revision
+   ========================================================================== */
+body.my-classes-page .sp-rev-section {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-rev-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 12px;
+}
+
+body.my-classes-page .sp-rev-filters-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+body.my-classes-page .sp-rev-search-input {
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.84rem;
+  min-width: 200px;
+}
+
+body.my-classes-page .sp-rev-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+body.my-classes-page .sp-rev-row {
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+body.my-classes-page .sp-rev-row-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 11px 14px;
+  cursor: pointer;
+  background: var(--bg-canvas);
+  list-style: none;
+}
+
+body.my-classes-page .sp-rev-row-summary::-webkit-details-marker {
+  display: none;
+}
+
+body.my-classes-page .sp-rev-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+body.my-classes-page .sp-rev-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .sp-rev-status {
+  font-weight: 700;
+}
+
+body.my-classes-page .sp-rev-status.is-wrong {
+  color: #991b1b;
+}
+
+body.my-classes-page .sp-rev-status.is-lapse {
+  color: #b45309;
+}
+
+body.my-classes-page .sp-rev-status.is-correct {
+  color: #166534;
+}
+
+body.my-classes-page .sp-rev-row-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  line-height: 1.38;
+}
+
+body.my-classes-page .sp-rev-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+body.my-classes-page .sp-rev-detail {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .sp-rev-prompt {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  line-height: 1.45;
+}
+
+body.my-classes-page .sp-rev-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.my-classes-page .sp-rev-answer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .sp-rev-answer-box.is-ok {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+body.my-classes-page .sp-rev-answer-box.is-err {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+body.my-classes-page .sp-rev-answer-box.is-expected {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+body.my-classes-page .sp-rev-box-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .sp-rev-box-val {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  line-height: 1.35;
+}
+
+body.my-classes-page .sp-rev-answer-box.is-ok .sp-rev-box-val {
+  color: #166534;
+}
+
+body.my-classes-page .sp-rev-answer-box.is-err .sp-rev-box-val {
+  color: #991b1b;
+}
+
+body.my-classes-page .sp-rev-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+body.my-classes-page .sp-rev-field-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-rev-field-chip.is-ok {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+body.my-classes-page .sp-rev-field-chip.is-err {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+body.my-classes-page .sp-rev-field-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .sp-rev-field-val {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .sp-rev-explanation {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-body);
+  line-height: 1.48;
+}
+
+body.my-classes-page .sp-rev-tip-box {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  font-size: 0.84rem;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+body.my-classes-page .sp-rev-tip-box p {
+  margin: 0;
+}
+
+body.my-classes-page .sp-rev-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+body.my-classes-page .sp-rev-empty {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .sp-summary-review {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-summary-item-card {
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 12px 14px 4px;
+  background: var(--bg-surface);
+}
+
+body.my-classes-page .sp-summary-item-card.is-wrong {
+  border-color: #fca5a5;
+  background: #fffafa;
+}
+
+body.my-classes-page .sp-summary-item-card.is-correct {
+  border-color: #bbf7d0;
+}
+
+body.my-classes-page .sp-summary-item-card .sp-rev-detail {
+  padding: 8px 0 10px;
+  border-top: none;
+}
+
+body.my-classes-page .sp-revision-theme .ft-question-card {
+  border-color: #f59e0b;
+}
+
+@media (max-width: 720px) {
+  body.my-classes-page .sp-rev-compare-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.my-classes-page .sp-rev-search-input {
+    min-width: 160px;
+    flex: 1 1 180px;
+  }
+}
+
+
 
 
 

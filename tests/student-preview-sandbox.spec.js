@@ -243,6 +243,61 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-exit-session-btn').click();
     await sandbox.locator('#sp-back-overview-btn').click();
 
+    // 6c. Answer pure table item partially wrong, inspect in Summary & Hub Review Log, and practise in Revision mode
+    await sandbox.locator('[data-sandbox-reset-all]').click();
+    const l6RevDetails = sandbox.locator('[data-sp-lesson-group="lesson-6"]');
+    if ((await l6RevDetails.getAttribute('open')) === null) {
+      await l6RevDetails.locator('summary').click();
+    }
+    await sandbox.locator('[data-sp-practice-sc="lesson-6::sc-1"]').click();
+    let hitTableForMistake = false;
+    for (let step = 0; step < 3; step += 1) {
+      const id = await sandbox.locator('[data-sp-active-mode]').getAttribute('data-sp-item-id');
+      if (id === 'sp_l6_sc1_conservation_clozes') {
+        hitTableForMistake = true;
+        await sandbox.locator('.qb-stim-table [data-sp-blank-key="parent"]').fill('100');
+        await sandbox.locator('.qb-stim-table [data-sp-blank-key="daughter"]').fill('250');
+        await sandbox.locator('#sp-check-btn').click();
+        await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Not quite yet');
+        break;
+      }
+      if ((await sandbox.locator('[data-sp-mcq]').count()) > 0) {
+        await sandbox.locator('[data-sp-mcq="0"]').check();
+      }
+      await sandbox.locator('#sp-check-btn').click();
+      await sandbox.locator('#sp-next-btn').click();
+    }
+    expect(hitTableForMistake).toBe(true);
+
+    // Summary renders inline table cells (1 correct, 1 wrong) with disabled inputs
+    await sandbox.locator('#sp-exit-session-btn').click();
+    const summaryTableCard = sandbox.locator('[data-sp-summary-item="sp_l6_sc1_conservation_clozes"]');
+    await expect(summaryTableCard).toHaveAttribute('data-sp-summary-correct', 'false');
+    await expect(summaryTableCard.locator('.qb-stim-table .qb-table-blank-wrap.is-blank-correct input')).toHaveValue('100');
+    await expect(summaryTableCard.locator('.qb-stim-table .qb-table-blank-wrap.is-blank-wrong input')).toHaveValue('250');
+    await expect(summaryTableCard.locator('.qb-stim-table .qb-table-blank-wrap.is-blank-wrong input')).toBeDisabled();
+    await sandbox.locator('#sp-back-overview-btn').click();
+
+    // Hub Reviewed Questions & Mistakes section shows the table item under Needs revision
+    const sandboxRevSection = sandbox.locator('[data-sp-reviewed-section]');
+    await expect(sandboxRevSection).toContainText('Needs revision (1)');
+    const tableRevRow = sandboxRevSection.locator('[data-sp-reviewed-item="sp_l6_sc1_conservation_clozes"]');
+    await tableRevRow.locator('summary').click();
+    await expect(tableRevRow.locator('.qb-stim-table .qb-table-blank-wrap.is-blank-correct input')).toHaveValue('100');
+    await expect(tableRevRow.locator('.qb-stim-table .qb-table-blank-wrap.is-blank-wrong input')).toHaveValue('250');
+
+    // Single-question practice-only revision from the row does not mutate due dates or status
+    await tableRevRow.locator('[data-sp-revise-item="sp_l6_sc1_conservation_clozes"]').click();
+    await expect(sandbox.locator('[data-sp-active-mode="revision"]')).toBeVisible();
+    await sandbox.locator('.qb-stim-table [data-sp-blank-key="parent"]').fill('100');
+    await sandbox.locator('.qb-stim-table [data-sp-blank-key="daughter"]').fill('300');
+    await sandbox.locator('#sp-check-btn').click();
+    await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Correct!');
+    await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Practice only · Due date unchanged');
+    await sandbox.locator('#sp-next-btn').click();
+    await sandbox.locator('#sp-back-overview-btn').click();
+    await expect(sandbox.locator('[data-sp-reviewed-section]')).toContainText('Needs revision (1)');
+
     expect([...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'))).toEqual([]);
 
     // 7. Student role isolation: student-only account never sees Sandbox or Draft toggle

@@ -686,7 +686,10 @@
         "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "cards": { "type": "object" },
+        "cards": {
+          "type": "object",
+          "description": "Map of up to 200 per-item SM-2 schedule entries with bounded last-attempt review snapshots (lastPrompt, lastAnswerDisplay, lastExpectedDisplay, lastAnswerFields, lastFieldResults, lastMisconceptionId, lastReviewNumber, lastDayKey)."
+        },
         "misconceptionCounts": { "type": "object" },
         "scienceStats": { "type": "object" },
         "gameStats": { "type": "object" },

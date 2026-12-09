@@ -163,7 +163,7 @@ export function createTeacherStudentSandboxController() {
           progress: host.data.progress,
         };
       },
-      recordReview: async ({ item, isCorrect, misconceptionId, mode, nowMs }) => {
+      recordReview: async ({ item, isCorrect, misconceptionId, mode, nowMs, reviewSnapshot = null }) => {
         const res = applyPracticeReviewUpdate({
           classId: SANDBOX_CLASS_ID,
           studentUid: host.uid || 'sandbox-teacher',
@@ -174,6 +174,7 @@ export function createTeacherStudentSandboxController() {
           misconceptionId,
           mode,
           nowMs,
+          reviewSnapshot,
         });
         host.data.progress = res.progress;
         persistHostData();

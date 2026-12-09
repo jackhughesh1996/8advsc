@@ -162,6 +162,7 @@ export async function recordPracticeReview({
   misconceptionId = null,
   mode = 'plain',
   nowMs = Date.now(),
+  reviewSnapshot = null,
 }) {
   const store = await getPilotStore();
   const path = `classes/${classId}/practiceProgress/${studentUid}`;
@@ -175,6 +176,7 @@ export async function recordPracticeReview({
     misconceptionId,
     mode,
     nowMs,
+    reviewSnapshot,
   });
 
   const cleanPayload = {

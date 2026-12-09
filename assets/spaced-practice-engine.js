@@ -118,12 +118,64 @@ export function toDayKey(nowMs) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function sanitizeReviewSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const out = {};
+  if (typeof snapshot.lastPrompt === 'string' && snapshot.lastPrompt.trim()) {
+    out.lastPrompt = snapshot.lastPrompt.trim().slice(0, 360);
+  }
+  if (typeof snapshot.lastAnswerDisplay === 'string' && snapshot.lastAnswerDisplay.trim()) {
+    out.lastAnswerDisplay = snapshot.lastAnswerDisplay.trim().slice(0, 300);
+  }
+  if (typeof snapshot.lastExpectedDisplay === 'string' && snapshot.lastExpectedDisplay.trim()) {
+    out.lastExpectedDisplay = snapshot.lastExpectedDisplay.trim().slice(0, 300);
+  }
+  if (snapshot.lastAnswerFields && typeof snapshot.lastAnswerFields === 'object' && !Array.isArray(snapshot.lastAnswerFields)) {
+    const cleanFields = {};
+    for (const [k, v] of Object.entries(snapshot.lastAnswerFields).slice(0, 6)) {
+      const cleanKey = String(k || '').trim().slice(0, 40);
+      if (!cleanKey) continue;
+      cleanFields[cleanKey] = String(v ?? '').trim().slice(0, 100);
+    }
+    if (Object.keys(cleanFields).length > 0) {
+      out.lastAnswerFields = cleanFields;
+    }
+  }
+  if (snapshot.lastFieldResults && typeof snapshot.lastFieldResults === 'object' && !Array.isArray(snapshot.lastFieldResults)) {
+    const cleanRes = {};
+    for (const [k, v] of Object.entries(snapshot.lastFieldResults).slice(0, 6)) {
+      const cleanKey = String(k || '').trim().slice(0, 40);
+      if (!cleanKey) continue;
+      cleanRes[cleanKey] = Boolean(v);
+    }
+    if (Object.keys(cleanRes).length > 0) {
+      out.lastFieldResults = cleanRes;
+    }
+  }
+  if (typeof snapshot.lastMisconceptionId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(snapshot.lastMisconceptionId)) {
+    out.lastMisconceptionId = snapshot.lastMisconceptionId;
+  } else if ('lastMisconceptionId' in snapshot && snapshot.lastMisconceptionId === null) {
+    out.lastMisconceptionId = null;
+  }
+  const revNum = Number.parseInt(String(snapshot.lastReviewNumber ?? ''), 10);
+  if (Number.isInteger(revNum) && revNum >= 1 && revNum <= 100000) {
+    out.lastReviewNumber = revNum;
+  }
+  if (typeof snapshot.lastDayKey === 'string' && snapshot.lastDayKey.trim()) {
+    out.lastDayKey = snapshot.lastDayKey.trim().slice(0, 24);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /**
  * SM-2 / Leitner-hybrid spaced-repetition transition for a single item card.
  * Updates shared review history identically whether reviewed in plain practice or game mode,
  * while recording separate mode counters so teachers can distinguish plain vs. game science accuracy.
  */
-export function scheduleCardReview(prevCard, { itemId, skillId, isCorrect, nowMs = Date.now(), mode = 'plain' }) {
+export function scheduleCardReview(
+  prevCard,
+  { itemId, skillId, isCorrect, nowMs = Date.now(), mode = 'plain', reviewSnapshot = null }
+) {
   const cleanMode = mode === 'game' ? 'game' : 'plain';
   const prev = prevCard || {
     itemId,
@@ -169,7 +221,7 @@ export function scheduleCardReview(prevCard, { itemId, skillId, isCorrect, nowMs
     dueAtMs = nowMs + LAPSE_RETRY_MS;
   }
 
-  return {
+  const next = {
     itemId: prev.itemId || itemId,
     skillId: skillId || prev.skillId,
     reps,
@@ -187,6 +239,26 @@ export function scheduleCardReview(prevCard, { itemId, skillId, isCorrect, nowMs
     gameAttempts: Number(prev.gameAttempts || 0) + (cleanMode === 'game' ? 1 : 0),
     gameCorrect: Number(prev.gameCorrect || 0) + (cleanMode === 'game' && isCorrect ? 1 : 0),
   };
+
+  const cleanSnap = sanitizeReviewSnapshot(reviewSnapshot);
+  if (cleanSnap) {
+    Object.assign(next, cleanSnap);
+  } else {
+    for (const k of [
+      'lastPrompt',
+      'lastAnswerDisplay',
+      'lastExpectedDisplay',
+      'lastAnswerFields',
+      'lastFieldResults',
+      'lastMisconceptionId',
+      'lastReviewNumber',
+      'lastDayKey',
+    ]) {
+      if (prev[k] !== undefined) next[k] = prev[k];
+    }
+  }
+
+  return next;
 }
 
 /**
@@ -663,16 +735,26 @@ export function applyPracticeReviewUpdate({
   misconceptionId = null,
   mode = 'plain',
   nowMs = Date.now(),
+  reviewSnapshot = null,
 }) {
   const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
   const cleanMode = mode === 'game' ? 'game' : 'plain';
   const prevCard = base.cards[item.itemId] || null;
+  const dayKey = toDayKey(nowMs);
+  const enrichedSnapshot = reviewSnapshot
+    ? {
+        ...reviewSnapshot,
+        lastReviewNumber: reviewSnapshot.lastReviewNumber ?? Number(prevCard?.totalAttempts || 0) + 1,
+        lastDayKey: reviewSnapshot.lastDayKey || dayKey,
+      }
+    : null;
   const nextCard = scheduleCardReview(prevCard, {
     itemId: item.itemId,
     skillId: item.skillId,
     isCorrect,
     nowMs,
     mode: cleanMode,
+    reviewSnapshot: enrichedSnapshot,
   });
 
   base.cards[item.itemId] = nextCard;
@@ -691,7 +773,6 @@ export function applyPracticeReviewUpdate({
     }
   }
 
-  const dayKey = toDayKey(nowMs);
   const sci = base.scienceStats;
   sci.totalAnswered = Number(sci.totalAnswered || 0) + 1;
   sci.totalCorrect = Number(sci.totalCorrect || 0) + (isCorrect ? 1 : 0);
@@ -782,5 +863,228 @@ export function applyPracticeSessionSummaryUpdate({
     gameStats: base.gameStats,
     recentRuns: base.recentRuns,
   };
+}
+
+/**
+ * Re-materialize the exact turn a student last answered using stored seed coordinates
+ * (or deterministic fallback from totalAttempts/lastReviewedAtMs).
+ */
+export function reconstructReviewedTurn({ item, card = null, studentUid = 'student', fallbackDayKey = '' }) {
+  const reviewNumber = Math.max(1, Number(card?.lastReviewNumber || card?.totalAttempts || 1));
+  const dayKey = card?.lastDayKey || fallbackDayKey || toDayKey(card?.lastReviewedAtMs || Date.now());
+  return materializePracticePrompt({
+    item,
+    studentUid: studentUid || 'student',
+    reviewNumber,
+    dayKey,
+  });
+}
+
+function getCardExpectedFallback(item) {
+  if (item.kind === 'static_mcq') {
+    return item.options?.[Number(item.correctOptionIndex || 0)] || '';
+  }
+  if (item.kind === 'short_auto') {
+    return (item.acceptedAnswers || [])[0] || (item.numericAnswer != null ? String(item.numericAnswer) : '');
+  }
+  if (item.kind === 'short_clozes') {
+    return (item.fields || [])
+      .map((f) => `${f.label || f.key}: ${(f.acceptedAnswers || [])[0] ?? f.numericAnswer ?? ''}`)
+      .join(' · ');
+  }
+  return '';
+}
+
+/**
+ * Build filterable, mistake-prioritized review history list for the Spaced Practice hub.
+ * Missed criterion matches the confirmed rule: last attempt wrong OR any prior lapse.
+ */
+export function buildReviewedQuestionsList({
+  bank,
+  progressDoc = null,
+  filter = 'needs_revision',
+  lessonId = null,
+  scId = null,
+  search = '',
+  nowMs = Date.now(),
+}) {
+  const items = Array.isArray(bank?.items) ? bank.items : [];
+  const skillsById = new Map((bank?.microSkills || []).map((s) => [s.skillId, s]));
+  const slideIndex = bank?.slideIndex || {};
+  const cards = progressDoc?.cards && typeof progressDoc.cards === 'object' ? progressDoc.cards : {};
+  const query = String(search || '').trim().toLowerCase();
+
+  const allReviewed = [];
+  const lessonOptionsMap = new Map();
+
+  for (const item of items) {
+    const card = cards[item.itemId] || null;
+    if (!card || (Number(card.totalAttempts || 0) <= 0 && card.lastReviewedAtMs == null)) {
+      continue;
+    }
+
+    const skill = skillsById.get(item.skillId) || null;
+    const resolvedLessonId = item.lessonId || skill?.lessonId || '';
+    const resolvedScId = item.scId || skill?.scId || '';
+    const lessonMeta = slideIndex[resolvedLessonId] || null;
+    const scMeta = (lessonMeta?.successCriteria || []).find((sc) => sc.id === resolvedScId) || null;
+
+    if (lessonMeta && !lessonOptionsMap.has(resolvedLessonId)) {
+      lessonOptionsMap.set(resolvedLessonId, {
+        lessonId: resolvedLessonId,
+        lessonNumber: Number(lessonMeta.lessonNumber || 0),
+        title: lessonMeta.title || resolvedLessonId,
+      });
+    }
+
+    const lapses = Number(card.lapses || 0);
+    const isLastWrong = card.lastCorrect === false;
+    const needsRevision = isLastWrong || lapses > 0;
+    const attempts = Math.max(1, Number(card.totalAttempts || 0));
+    const correct = Number(card.totalCorrect || 0);
+    const accuracyPct = Math.round((correct / attempts) * 100);
+    const miscId = card.lastMisconceptionId || (isLastWrong ? item.misconceptionId : null);
+    const misconception =
+      miscId && bank?.misconceptions?.[miscId]
+        ? { id: miscId, ...bank.misconceptions[miscId] }
+        : null;
+
+    allReviewed.push({
+      item,
+      card,
+      skill,
+      lessonId: resolvedLessonId,
+      lessonNumber: Number(lessonMeta?.lessonNumber || 0),
+      lessonTitle: lessonMeta?.title || '',
+      scId: resolvedScId,
+      scLabel: scMeta?.label || '',
+      attempts,
+      correct,
+      accuracyPct,
+      lapses,
+      isLastWrong,
+      needsRevision,
+      lastReviewedAtMs: Number(card.lastReviewedAtMs || 0),
+      dueAtMs: Number(card.dueAtMs || 0),
+      nextReviewLabel: formatNextReviewLabel(card, nowMs),
+      lastPrompt: card.lastPrompt || item.prompt || '',
+      lastAnswerDisplay: card.lastAnswerDisplay || '',
+      lastExpectedDisplay: card.lastExpectedDisplay || getCardExpectedFallback(item),
+      lastAnswerFields: card.lastAnswerFields || null,
+      lastFieldResults: card.lastFieldResults || null,
+      misconception,
+    });
+  }
+
+  allReviewed.sort((a, b) => {
+    if (a.isLastWrong !== b.isLastWrong) return a.isLastWrong ? -1 : 1;
+    if ((a.lapses > 0) !== (b.lapses > 0)) return a.lapses > 0 ? -1 : 1;
+    if (b.lapses !== a.lapses) return b.lapses - a.lapses;
+    return b.lastReviewedAtMs - a.lastReviewedAtMs;
+  });
+
+  const totalReviewed = allReviewed.length;
+  const lastWrongCount = allReviewed.filter((e) => e.isLastWrong).length;
+  const needsRevisionCount = allReviewed.filter((e) => e.needsRevision).length;
+  const priorLapseOnlyCount = allReviewed.filter((e) => !e.isLastWrong && e.lapses > 0).length;
+
+  const filtered = allReviewed.filter((entry) => {
+    if (filter === 'needs_revision' && !entry.needsRevision) return false;
+    if (filter === 'last_wrong' && !entry.isLastWrong) return false;
+    if (lessonId && entry.lessonId !== lessonId) return false;
+    if (scId && entry.scId !== scId) return false;
+    if (query) {
+      const haystack = [
+        entry.lastPrompt,
+        entry.skill?.label,
+        entry.scLabel,
+        entry.lessonTitle,
+        entry.lastAnswerDisplay,
+        entry.lastExpectedDisplay,
+        entry.misconception?.title,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
+    return true;
+  });
+
+  const lessons = [...lessonOptionsMap.values()].sort((a, b) => a.lessonNumber - b.lessonNumber);
+
+  return {
+    counts: {
+      totalReviewed,
+      needsRevisionCount,
+      lastWrongCount,
+      priorLapseOnlyCount,
+    },
+    lessons,
+    entries: filtered,
+  };
+}
+
+/**
+ * Build a practice-only revision queue from missed/lapsed items (or explicit itemIds).
+ * Re-materializes each item's exact missed attempt turn when seed coordinates exist.
+ */
+export function buildMissedRevisionQueue({
+  bank,
+  cards = {},
+  studentUid = 'student',
+  itemIds = null,
+  lessonId = null,
+  scId = null,
+  limit = 24,
+}) {
+  const items = Array.isArray(bank?.items) ? bank.items : [];
+  const skillsById = new Map((bank?.microSkills || []).map((s) => [s.skillId, s]));
+  const itemsById = new Map(items.map((it) => [it.itemId, it]));
+
+  let selected = [];
+  if (Array.isArray(itemIds) && itemIds.length > 0) {
+    const seen = new Set();
+    for (const id of itemIds) {
+      if (seen.has(id)) continue;
+      const item = itemsById.get(id);
+      if (!item) continue;
+      seen.add(id);
+      const card = cards[id] || null;
+      selected.push({ item, card });
+    }
+  } else {
+    for (const item of items) {
+      const card = cards[item.itemId] || null;
+      if (!card) continue;
+      if (card.lastCorrect !== false && Number(card.lapses || 0) <= 0) continue;
+      if (lessonId || scId) {
+        const sk = skillsById.get(item.skillId);
+        const itemLesson = item.lessonId || sk?.lessonId || null;
+        const itemSc = item.scId || sk?.scId || null;
+        if (lessonId && itemLesson !== lessonId) continue;
+        if (scId && itemSc !== scId) continue;
+      }
+      selected.push({ item, card });
+    }
+    selected.sort((a, b) => {
+      const aWrong = a.card?.lastCorrect === false ? 0 : 1;
+      const bWrong = b.card?.lastCorrect === false ? 0 : 1;
+      if (aWrong !== bWrong) return aWrong - bWrong;
+      const lapseDiff = Number(b.card?.lapses || 0) - Number(a.card?.lapses || 0);
+      if (lapseDiff !== 0) return lapseDiff;
+      return Number(b.card?.lastReviewedAtMs || 0) - Number(a.card?.lastReviewedAtMs || 0);
+    });
+  }
+
+  const totalMissed = selected.length;
+  const queue = selected.slice(0, Math.max(1, limit)).map(({ item, card }) => ({
+    item,
+    card,
+    queueReason: card?.lastCorrect === false ? 'last_wrong' : 'prior_lapse',
+    turn: reconstructReviewedTurn({ item, card, studentUid }),
+  }));
+
+  return { totalMissed, queue };
 }
 

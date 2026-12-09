@@ -3,10 +3,14 @@ import {
   DAY_MS,
   createSharedPracticeBank,
   scheduleCardReview,
+  applyPracticeReviewUpdate,
   buildDueQueue,
   summarizeStudentPractice,
   computeScProgression,
   calculateGamePoints,
+  reconstructReviewedTurn,
+  buildReviewedQuestionsList,
+  buildMissedRevisionQueue,
 } from '../assets/spaced-practice-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
@@ -134,6 +138,94 @@ test('Phase 5 scheduler progresses intervals across days, resets lapses, and sep
     .find((sk) => sk.skillId === item.skillId);
   expect(subDay2).toBeTruthy();
   expect(subDay2.stage).toBe('mastered');
+
+  // Reviewed questions log & missed-question revision queue helpers
+  const tableItem = bank.items.find((it) => it.itemId === 'sp_l6_sc1_conservation_clozes') || bank.items[1];
+  let progressDoc = null;
+  progressDoc = applyPracticeReviewUpdate({
+    classId: 'c1',
+    studentUid: 'stu-1',
+    displayName: 'Maya',
+    existingProgress: progressDoc,
+    item,
+    isCorrect: true,
+    mode: 'plain',
+    nowMs: day1,
+    reviewSnapshot: {
+      lastPrompt: item.prompt || 'Prompt 1',
+      lastAnswerDisplay: 'Nuclear fusion',
+      lastExpectedDisplay: 'Nuclear fusion',
+    },
+  }).progress;
+  // Lapse on item -> now has 1 lapse even if answered right later
+  progressDoc = applyPracticeReviewUpdate({
+    classId: 'c1',
+    studentUid: 'stu-1',
+    displayName: 'Maya',
+    existingProgress: progressDoc,
+    item,
+    isCorrect: false,
+    mode: 'game',
+    nowMs: day1 + 60_000,
+    reviewSnapshot: {
+      lastPrompt: item.prompt || 'Prompt 1',
+      lastAnswerDisplay: 'Nuclear fission',
+      lastExpectedDisplay: 'Nuclear fusion',
+    },
+  }).progress;
+  progressDoc = applyPracticeReviewUpdate({
+    classId: 'c1',
+    studentUid: 'stu-1',
+    displayName: 'Maya',
+    existingProgress: progressDoc,
+    item,
+    isCorrect: true,
+    mode: 'plain',
+    nowMs: day1 + 120_000,
+    reviewSnapshot: {
+      lastPrompt: item.prompt || 'Prompt 1',
+      lastAnswerDisplay: 'Nuclear fusion',
+      lastExpectedDisplay: 'Nuclear fusion',
+    },
+  }).progress;
+  // Table item answered partially wrong (lastCorrect = false)
+  progressDoc = applyPracticeReviewUpdate({
+    classId: 'c1',
+    studentUid: 'stu-1',
+    displayName: 'Maya',
+    existingProgress: progressDoc,
+    item: tableItem,
+    isCorrect: false,
+    mode: 'plain',
+    nowMs: day1 + 180_000,
+    reviewSnapshot: {
+      lastPrompt: tableItem.prompt,
+      lastAnswerDisplay: 'Parent: 100 · Daughter: 250',
+      lastExpectedDisplay: 'Parent: 100 · Daughter: 300',
+      lastAnswerFields: { parent: '100', daughter: '250' },
+      lastFieldResults: { parent: true, daughter: false },
+    },
+  }).progress;
+
+  const needsRev = buildReviewedQuestionsList({ bank, progressDoc, filter: 'needs_revision', nowMs: day1 + 200_000 });
+  expect(needsRev.counts.totalReviewed).toBe(2);
+  expect(needsRev.counts.needsRevisionCount).toBe(2);
+  expect(needsRev.counts.lastWrongCount).toBe(1);
+  expect(needsRev.counts.priorLapseOnlyCount).toBe(1);
+  expect(needsRev.entries[0].item.itemId).toBe(tableItem.itemId);
+  expect(needsRev.entries[0].lastAnswerFields).toEqual({ parent: '100', daughter: '250' });
+  expect(needsRev.entries[0].lastFieldResults).toEqual({ parent: true, daughter: false });
+  expect(needsRev.entries[1].item.itemId).toBe(item.itemId);
+
+  const lastWrongOnly = buildReviewedQuestionsList({ bank, progressDoc, filter: 'last_wrong', nowMs: day1 + 200_000 });
+  expect(lastWrongOnly.entries.map((e) => e.item.itemId)).toEqual([tableItem.itemId]);
+
+  const revQueue = buildMissedRevisionQueue({ bank, cards: progressDoc.cards, studentUid: 'stu-1' });
+  expect(revQueue.totalMissed).toBe(2);
+  expect(revQueue.queue[0].queueReason).toBe('last_wrong');
+  expect(revQueue.queue[1].queueReason).toBe('prior_lapse');
+  const rebuilt = reconstructReviewedTurn({ item: tableItem, card: progressDoc.cards[tableItem.itemId], studentUid: 'stu-1' });
+  expect(rebuilt.renderedPrompt).toBeTruthy();
 });
 
 test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge shares review history, and teachers separate science vs game performance', async ({ browser, baseURL }) => {
@@ -271,6 +363,39 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('Science Performance');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('50%');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('Game Performance (separate)');
+
+    // Post-session summary shows all reviewed items (missed first) and practice-only revision CTA
+    const summaryCards = device2Page.locator('[data-sp-summary-review-list] [data-sp-summary-item]');
+    await expect(summaryCards).toHaveCount(2);
+    await expect(summaryCards.nth(0)).toHaveAttribute('data-sp-summary-correct', 'false');
+    await expect(summaryCards.nth(1)).toHaveAttribute('data-sp-summary-correct', 'true');
+    await expect(device2Page.locator('#sp-summary-revise-missed-btn')).toContainText('Revise missed questions (1)');
+
+    // Launch practice-only revision from summary — verify due dates & science stats remain untouched
+    await device2Page.locator('#sp-summary-revise-missed-btn').click();
+    await expect(device2Page.locator('[data-sp-active-mode="revision"]')).toBeVisible();
+    await answerActiveCard(device2Page, true);
+    await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Correct!');
+    await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Practice only · Due date unchanged');
+    await device2Page.locator('#sp-next-btn').click();
+    await expect(device2Page.locator('[data-sp-session-summary="revision"]')).toContainText('Due dates & stats unchanged');
+
+    await device2Page.locator('#sp-back-overview-btn').click();
+    // Due count stays 1 (the missed item from Game mode) and science accuracy stays 75% (3/4)
+    await expect(device2Page.locator('[data-sp-due-count]')).toContainText('1');
+    await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('75%');
+    await expect(device2Page.locator('#sp-revise-missed-btn')).toContainText('Revise missed questions (1)');
+
+    // Inspect reviewed questions & mistakes log in hub
+    const revSection = device2Page.locator('[data-sp-reviewed-section]');
+    await expect(revSection).toContainText('Needs revision (1)');
+    await expect(revSection).toContainText('All reviewed (2)');
+    const missedRow = revSection.locator('[data-sp-reviewed-item]').first();
+    await missedRow.locator('summary').click();
+    await expect(missedRow.locator('.sp-rev-compare-grid')).toBeVisible();
+    await expect(missedRow.locator('[data-sp-revise-item]')).toBeVisible();
+    await revSection.locator('[data-sp-review-filter="all"]').click();
+    await expect(revSection.locator('[data-sp-reviewed-item]')).toHaveCount(2);
 
     // 4. Teacher refreshes dashboard and sees Science Performance clearly separated from Game Performance
     await teacherPage.getByRole('button', { name: 'Refresh classes' }).click();
