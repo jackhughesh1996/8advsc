@@ -113,10 +113,21 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await expect(studentAPage.getByRole('status')).toContainText('Joined 8A Advanced Science');
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('No live or waiting formative tests right now');
 
-    // Verify Formative tests card appears BEFORE Available class work
-    const cardHeadings = await studentAPage.locator('#pilot-app > section.pilot-card h2').allTextContents();
-    expect(cardHeadings[0]).toBe('Formative tests');
-    expect(cardHeadings[1]).toBe('Available class work');
+    // Verify default Overview places Available class work & Spaced Practice BEFORE the quiet Formative bar when idle
+    const cardBoxes = await studentAPage.evaluate(() => {
+      const ids = ['#student-work-section', '#student-practice-mount', '#student-formative-mount'];
+      return ids.map((id) => {
+        const el = document.querySelector(id);
+        return el ? el.getBoundingClientRect().top : -1;
+      });
+    });
+    expect(cardBoxes[0]).toBeGreaterThan(0);
+    expect(cardBoxes[1]).toBeGreaterThan(cardBoxes[0]);
+    expect(cardBoxes[2]).toBeGreaterThan(cardBoxes[1]);
+
+    // Verify slim student header & sub-tabs exist
+    await expect(studentAPage.locator('[data-student-tab="overview"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(studentAPage.locator('[data-student-tab="tests"]')).toBeVisible();
 
     await mountVirtualFirebase(studentCPage, harness);
     await studentCPage.goto('/my-classes.html');
@@ -169,6 +180,13 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('Week 4 Atomic Check');
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('2 minutes');
     await expect(studentAPage.locator('#student-formative-mount')).not.toContainText('What does the atomic number represent?');
+    // When waiting room is open, Formative tests pins ABOVE Available class work & Practice
+    const pinnedBoxes = await studentAPage.evaluate(() => {
+      const f = document.querySelector('#student-formative-mount')?.getBoundingClientRect().top ?? 9999;
+      const w = document.querySelector('#student-work-section')?.getBoundingClientRect().top ?? -1;
+      return { f, w };
+    });
+    expect(pinnedBoxes.f).toBeLessThan(pinnedBoxes.w);
     await expect(studentBPage.locator('#student-formative-mount')).toContainText('No live or waiting formative tests right now');
     await expect(teacherPage.locator('#teacher-ft-roster')).toContainText('Alex K.');
     await expect(teacherPage.locator('#teacher-ft-roster')).toContainText('Waiting');
@@ -304,6 +322,25 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
 
     await expect(studentCPage.locator('[data-ft-released-result]')).toContainText('Score: 0 / 3');
     await expect(studentBPage.locator('[data-ft-released-result]')).toHaveCount(0);
+
+    // 10. Reloading after test has ended/released collapses past test behind quiet bar + "View answers" toggle
+    harness.setOfflineForUid(studentCUid, false);
+    await studentCPage.reload();
+    await expect(studentCPage.locator('#student-work-section')).toBeVisible();
+    await expect(studentCPage.locator('#student-practice-mount')).toBeVisible();
+    await expect(studentCPage.locator('#student-formative-mount .ft-quiet-strip')).toContainText('1 past formative test');
+    await expect(studentCPage.locator('[data-ft-released-result]')).toHaveCount(0);
+
+    // Clicking "View answers" opens Formative Tests tab with question answers expanded
+    await studentCPage.locator('[data-ft-open-tests-tab]').first().click();
+    await expect(studentCPage.locator('[data-student-tab="tests"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(studentCPage.locator('[data-ft-released-result]')).toBeVisible();
+    await expect(studentCPage.locator('[data-ft-released-result] .ft-question-card')).toHaveCount(2);
+
+    // "Hide answers" collapses the released question sheet cleanly while keeping score visible
+    await studentCPage.locator('[data-ft-toggle-answers]').click();
+    await expect(studentCPage.locator('[data-ft-released-result]')).toContainText('Score: 0 / 3');
+    await expect(studentCPage.locator('[data-ft-released-result] .ft-question-card')).toHaveCount(0);
   } finally {
     await Promise.all([
       teacherPage.close(),

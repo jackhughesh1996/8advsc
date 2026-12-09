@@ -11065,6 +11065,133 @@ body.my-classes-page .sp-revision-theme .ft-question-card {
   }
 }
 
+/* ==========================================================================
+   Student Workspace Layout Redesign (Slim Header, Sub-Tabs, Priority Stage)
+   ========================================================================== */
+body.my-classes-page .pilot-card-compact {
+  padding: 12px 20px;
+}
+
+body.my-classes-page .pilot-student-strip {
+  padding: 14px 22px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .pilot-student-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+}
+
+body.my-classes-page .pilot-student-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  min-width: 0;
+}
+
+body.my-classes-page .pilot-student-title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+body.my-classes-page .pilot-student-tabs {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  padding-top: 10px;
+  border-bottom: none;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .pilot-student-tabs .pilot-tab-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.my-classes-page .pilot-student-tabs .pilot-tab-btn.is-live-tab:not([aria-selected='true']) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+body.my-classes-page .pilot-student-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+body.my-classes-page .pilot-student-stage > [hidden] {
+  display: none;
+}
+
+body.my-classes-page .pilot-card.is-pinned-top {
+  border-color: #93c5fd;
+}
+
+body.my-classes-page .pilot-card.is-quiet-strip-card {
+  padding: 12px 18px;
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+body.my-classes-page .ft-quiet-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+body.my-classes-page .ft-quiet-strip-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+body.my-classes-page .ft-quiet-title {
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+body.my-classes-page #student-work-section.is-compact-overview .pilot-lessons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.my-classes-page .pilot-lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+body.my-classes-page #student-work-section.is-compact-overview .pilot-lesson-row {
+  align-items: flex-start;
+  padding: 11px 13px;
+}
+
+@media (max-width: 760px) {
+  body.my-classes-page .pilot-student-strip {
+    padding: 12px 14px;
+  }
+
+  body.my-classes-page #student-work-section.is-compact-overview .pilot-lessons-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 

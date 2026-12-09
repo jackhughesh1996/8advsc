@@ -72,6 +72,13 @@ const ui = {
   // Student data
   studentClasses: [],
   studentAssignments: [],
+  studentTab: 'overview', // 'overview' | 'practice' | 'lessons' | 'tests' | 'classes'
+  formativeSummary: {
+    totalTests: 0,
+    hasLiveOrWaiting: false,
+    hasError: false,
+    shouldPinTop: false,
+  },
   // Teacher Sandbox shortcut scope
   sandboxPreferredScope: null,
 };
@@ -349,6 +356,105 @@ function renderPendingInvitesSection(ctx) {
   `;
 }
 
+function renderStudentSubTabs() {
+  const sum = ui.formativeSummary || {};
+  const lessonCount = ui.studentAssignments.length;
+  const testBadge = sum.hasLiveOrWaiting
+    ? ' · Live'
+    : sum.totalTests > 0
+      ? ` (${sum.totalTests})`
+      : '';
+  const classCount = ui.studentClasses.length;
+  const tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'practice', label: 'Spaced Practice' },
+    { id: 'lessons', label: lessonCount > 0 ? `Class Lessons (${lessonCount})` : 'Class Lessons' },
+    { id: 'tests', label: `Formative Tests${testBadge}`, isLive: Boolean(sum.hasLiveOrWaiting) },
+    { id: 'classes', label: classCount > 0 ? `My Classes (${classCount})` : 'My Classes' },
+  ];
+
+  return `
+    <div class="pilot-tabs pilot-student-tabs" role="tablist" aria-label="Student workspace sections">
+      ${tabs
+        .map(
+          (t) => `
+        <button
+          type="button"
+          class="pilot-btn pilot-btn-sm pilot-tab-btn ${t.isLive ? 'is-live-tab' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === t.id ? 'true' : 'false'}"
+          data-student-tab="${t.id}"
+        >${escapeHtml(t.label)}</button>`
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+function applyStudentTabLayout() {
+  if (!rootEl) return;
+  const stage = rootEl.querySelector('.pilot-student-stage');
+  if (!stage) return;
+
+  const tab = ui.studentTab || 'overview';
+  const sum = ui.formativeSummary || {};
+  const pinnedTop = Boolean(sum.shouldPinTop);
+
+  rootEl.querySelectorAll('[data-student-tab]').forEach((btn) => {
+    const id = btn.dataset.studentTab;
+    btn.setAttribute('aria-selected', id === tab ? 'true' : 'false');
+    if (id === 'tests') {
+      const testBadge = sum.hasLiveOrWaiting
+        ? ' · Live'
+        : sum.totalTests > 0
+          ? ` (${sum.totalTests})`
+          : '';
+      btn.textContent = `Formative Tests${testBadge}`;
+      btn.classList.toggle('is-live-tab', Boolean(sum.hasLiveOrWaiting));
+    }
+  });
+
+  const formativeEl = stage.querySelector('#student-formative-mount');
+  const practiceEl = stage.querySelector('#student-practice-mount');
+  const lessonsEl = stage.querySelector('#student-work-section');
+  const classesEl = stage.querySelector('#student-classes-section');
+  const showAllLessonsBtn = stage.querySelector('#student-show-all-lessons-btn');
+
+  if (formativeEl) {
+    const showFormative = tab === 'tests' || tab === 'overview' || pinnedTop;
+    formativeEl.hidden = !showFormative;
+    formativeEl.classList.toggle('is-pinned-top', pinnedTop && tab !== 'tests');
+    formativeEl.classList.toggle('is-quiet-strip-card', !pinnedTop && tab === 'overview');
+    formativeEl.style.order = tab === 'tests' || pinnedTop ? '1' : '4';
+    studentFormativeCtrl.setDisplayMode(tab === 'tests' || pinnedTop ? 'full' : 'pinned');
+  }
+
+  if (lessonsEl) {
+    const showLessons = tab === 'overview' || tab === 'lessons';
+    lessonsEl.hidden = !showLessons;
+    lessonsEl.classList.toggle('is-compact-overview', tab === 'overview');
+    lessonsEl.style.order = '2';
+    const overflowItems = lessonsEl.querySelectorAll('[data-student-assignment-overflow="true"]');
+    overflowItems.forEach((el) => {
+      el.hidden = tab === 'overview';
+    });
+    if (showAllLessonsBtn) {
+      showAllLessonsBtn.hidden = tab !== 'overview' || overflowItems.length === 0;
+    }
+  }
+
+  if (practiceEl) {
+    const showPractice = tab === 'overview' || tab === 'practice';
+    practiceEl.hidden = !showPractice;
+    practiceEl.style.order = '3';
+  }
+
+  if (classesEl) {
+    classesEl.hidden = tab !== 'classes';
+    classesEl.style.order = '5';
+  }
+}
+
 function renderStudentWorkspace(ctx) {
   const isTeacher = Boolean(ctx?.isTeacher);
   const sandboxHtml = isTeacher
@@ -379,9 +485,9 @@ function renderStudentWorkspace(ctx) {
 
   const assignmentsHtml =
     ui.studentAssignments.length > 0
-      ? `<ul class="pilot-list" style="margin-top: 10px;">
+      ? `<ul class="pilot-list pilot-lessons-grid" style="margin-top: 10px;">
           ${ui.studentAssignments
-            .map((a) => {
+            .map((a, idx) => {
               const isPrivate = a.resourceVisibility === 'private';
               const query = new URLSearchParams({ classId: a.classId, assignmentId: a.assignmentId });
               const href = './class-lesson.html?' + query;
@@ -390,15 +496,15 @@ function renderStudentWorkspace(ctx) {
                 ? `Released ${escapeHtml(formatMelbourneDateTime(a.releaseAt))}`
                 : 'Available now';
               const renamedNote =
-                a.classTitle !== a.canonicalTitle ? ` · Course lesson: ${escapeHtml(a.canonicalTitle)}` : '';
+                a.classTitle !== a.canonicalTitle ? ` · ${escapeHtml(a.canonicalTitle)}` : '';
+              const isOverflow = idx >= 4;
               return `
-                <li class="pilot-row" data-student-assignment="${escapeHtml(a.assignmentId)}">
+                <li class="pilot-row pilot-lesson-row" data-student-assignment="${escapeHtml(a.assignmentId)}" ${isOverflow ? 'data-student-assignment-overflow="true"' : ''}>
                   <div class="pilot-row-main">
-                    <div class="pilot-role-row">
-                      <span class="pilot-badge">${escapeHtml(a.className)}</span>
-                      <span class="pilot-badge ${isPrivate ? 'pilot-badge-private' : 'pilot-badge-public'}">
-                        ${isPrivate ? 'Private class lesson' : 'Course lesson'}
-                      </span>
+                    <div class="pilot-lesson-meta">
+                      <span>${escapeHtml(a.className)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>${isPrivate ? 'Private class lesson' : 'Course lesson'}</span>
                     </div>
                     <span class="pilot-row-title">${escapeHtml(a.classTitle)}</span>
                     <span class="pilot-muted">${scheduleNote}${renamedNote}</span>
@@ -414,18 +520,32 @@ function renderStudentWorkspace(ctx) {
         </ul>`
       : '<p class="pilot-muted" style="margin-top: 8px;">No assignments are currently available. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
 
+  const teacherSubTabsHtml = isTeacher
+    ? `<section class="pilot-card pilot-card-compact">${renderStudentSubTabs()}</section>`
+    : '';
+
   return `
     ${sandboxHtml}
-    <section class="pilot-card" id="student-formative-mount" aria-labelledby="student-formative-heading"></section>
-    <section class="pilot-card" aria-labelledby="student-work-heading">
-      <h2 id="student-work-heading">Available class work</h2>
-      ${assignmentsHtml}
-    </section>
-    <section class="pilot-card" id="student-practice-mount" aria-labelledby="student-practice-heading"></section>
-    <section class="pilot-card" aria-labelledby="student-classes-heading">
-      <h2 id="student-classes-heading">My enrolled classes</h2>
-      ${classesHtml}
-    </section>
+    ${teacherSubTabsHtml}
+    <div class="pilot-student-stage">
+      <section class="pilot-card" id="student-formative-mount" data-student-panel="formative" aria-labelledby="student-formative-heading"></section>
+      <section class="pilot-card" id="student-work-section" data-student-panel="lessons" aria-labelledby="student-work-heading">
+        <div class="pilot-header-row">
+          <h2 id="student-work-heading">Available class work</h2>
+          ${
+            ui.studentAssignments.length > 4
+              ? `<button type="button" class="pilot-btn pilot-btn-sm" id="student-show-all-lessons-btn">All ${ui.studentAssignments.length} lessons →</button>`
+              : ''
+          }
+        </div>
+        ${assignmentsHtml}
+      </section>
+      <section class="pilot-card" id="student-practice-mount" data-student-panel="practice" aria-labelledby="student-practice-heading"></section>
+      <section class="pilot-card" id="student-classes-section" data-student-panel="classes" aria-labelledby="student-classes-heading">
+        <h2 id="student-classes-heading">My enrolled classes</h2>
+        ${classesHtml}
+      </section>
+    </div>
   `;
 }
 
@@ -796,6 +916,18 @@ function wireWorkspaceEvents(ctx) {
       ui.activeTab = btn.dataset.pilotTab;
       render();
     });
+  });
+
+  rootEl.querySelectorAll('[data-student-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = btn.dataset.studentTab || 'overview';
+      applyStudentTabLayout();
+    });
+  });
+
+  rootEl.querySelector('#student-show-all-lessons-btn')?.addEventListener('click', () => {
+    ui.studentTab = 'lessons';
+    applyStudentTabLayout();
   });
 
   rootEl.querySelectorAll('[data-claim-teacher]').forEach((btn) => {
@@ -1169,24 +1301,48 @@ function render() {
     bodyHtml = renderStudentWorkspace(ctx);
   }
 
+  const studentClassNames = ui.studentClasses.map((c) => c.name).filter(Boolean).join(', ');
+  const headerHtml = ctx.isTeacher
+    ? `
+      <section class="pilot-card pilot-card-accent">
+        <div class="pilot-header-row">
+          <div>
+            <p class="course-eyebrow">Year 8 Advanced Science · Private Pilot</p>
+            <h1>My classes</h1>
+            <p class="pilot-muted">Signed in as <strong>${escapeHtml(ctx.user.displayName || ctx.emailLower)}</strong> (${escapeHtml(ctx.emailLower)})</p>
+          </div>
+          <div class="pilot-role-row">
+            <span class="pilot-badge">${escapeHtml(ctx.roleLabel)}</span>
+            <a class="pilot-btn pilot-btn-sm" href="./course.html">Course catalogue</a>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-refresh-classes">Refresh classes</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
+          </div>
+        </div>
+        ${renderStatusBanner()}
+        ${tabsHtml}
+      </section>
+    `
+    : `
+      <section class="pilot-card pilot-card-accent pilot-student-strip">
+        <div class="pilot-student-strip-top">
+          <div class="pilot-student-identity">
+            <h1 class="pilot-student-title">My classes</h1>
+            <span class="pilot-muted">
+              Signed in as <strong>${escapeHtml(ctx.user.displayName || ctx.emailLower)}</strong> (${escapeHtml(ctx.emailLower)})${studentClassNames ? ` · ${escapeHtml(studentClassNames)}` : ''}
+            </span>
+          </div>
+          <div class="pilot-btn-row">
+            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-refresh-classes">Refresh classes</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
+          </div>
+        </div>
+        ${renderStatusBanner()}
+        ${renderStudentSubTabs()}
+      </section>
+    `;
+
   rootEl.innerHTML = `
-    <section class="pilot-card pilot-card-accent">
-      <div class="pilot-header-row">
-        <div>
-          <p class="course-eyebrow">Year 8 Advanced Science · Private Pilot</p>
-          <h1>My classes</h1>
-          <p class="pilot-muted">Signed in as <strong>${escapeHtml(ctx.user.displayName || ctx.emailLower)}</strong> (${escapeHtml(ctx.emailLower)})</p>
-        </div>
-        <div class="pilot-role-row">
-          <span class="pilot-badge">${escapeHtml(ctx.roleLabel)}</span>
-          ${ctx.isTeacher ? '<a class="pilot-btn pilot-btn-sm" href="./course.html">Course catalogue</a>' : ''}
-          <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-refresh-classes">Refresh classes</button>
-          <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
-        </div>
-      </div>
-      ${renderStatusBanner()}
-      ${tabsHtml}
-    </section>
+    ${headerHtml}
     ${renderPendingInvitesSection(ctx)}
     ${bodyHtml}
   `;
@@ -1255,6 +1411,21 @@ function render() {
         mountEl: formativeMount,
         uid: ctx.user.uid,
         classes: ui.studentClasses,
+        displayMode: ui.studentTab === 'tests' || ui.formativeSummary?.shouldPinTop ? 'full' : 'pinned',
+        onSummaryChange: (summaryState) => {
+          const prev = ui.formativeSummary || {};
+          const changed =
+            prev.totalTests !== summaryState.totalTests ||
+            prev.hasLiveOrWaiting !== summaryState.hasLiveOrWaiting ||
+            prev.hasError !== summaryState.hasError ||
+            prev.shouldPinTop !== summaryState.shouldPinTop;
+          ui.formativeSummary = summaryState;
+          if (changed) applyStudentTabLayout();
+        },
+        onOpenTestsTab: () => {
+          ui.studentTab = 'tests';
+          applyStudentTabLayout();
+        },
       });
     } else {
       studentFormativeCtrl.destroy();
@@ -1268,6 +1439,7 @@ function render() {
     } else {
       studentPracticeCtrl.destroy();
     }
+    applyStudentTabLayout();
   }
 }
 
@@ -1284,6 +1456,13 @@ async function openWorkspace(user) {
     ui.catalog = { publicLessons: [], privateLessons: [] };
     ui.studentClasses = [];
     ui.studentAssignments = [];
+    ui.studentTab = 'overview';
+    ui.formativeSummary = {
+      totalTests: 0,
+      hasLiveOrWaiting: false,
+      hasError: false,
+      shouldPinTop: false,
+    };
   }
   ui.ctx = await resolveUserContext(user);
   if (loginEntry && ui.ctx.verified) {

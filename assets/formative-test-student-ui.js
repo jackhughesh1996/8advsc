@@ -119,6 +119,13 @@ export function createStudentFormativeController() {
     saveChain: Promise.resolve(),
     isLoadingSelection: false,
     selectionToken: 0,
+    displayMode: 'full', // 'pinned' | 'full'
+    inSessionLiveKeys: new Set(),
+    lastKnownPhaseByKey: new Map(),
+    autoExpandedResultKeys: new Set(),
+    expandedAnswerKeys: new Set(),
+    onSummaryChange: null,
+    onOpenTestsTab: null,
     visibilityHandler: null,
     onlineHandler: null,
     offlineHandler: null,
@@ -207,6 +214,64 @@ export function createStudentFormativeController() {
     if (isTestEndedByClock(test, nowMs)) return 'ended-locked';
     if (test.status === 'live') return 'live';
     return 'ended-locked';
+  }
+
+  function hasUnsavedDraftChanges(test, phase) {
+    if (!test) return false;
+    if (test.mode === 'adaptive') {
+      return phase === 'ended-locked' && hasPendingAdaptiveDraft();
+    }
+    return phase === 'ended-locked' && !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
+  }
+
+  function isDetailsExpanded(test, phase) {
+    if (!test) return false;
+    if (phase === 'waiting' || phase === 'live') return true;
+    if (state.expandedAnswerKeys.has(test._key)) return true;
+    if (state.inSessionLiveKeys.has(test._key)) return true;
+    if (phase === 'released' && state.autoExpandedResultKeys.has(test._key)) return true;
+    if (hasUnsavedDraftChanges(test, phase)) return true;
+    return false;
+  }
+
+  function computeSummaryState(allTests, selected, phase) {
+    const nowMs = estimateServerNowMs(state.clockState);
+    const hasLiveOrWaiting = allTests.some((t) => {
+      if (t.status === 'waiting') return true;
+      if (t.status === 'live' && !isTestEndedByClock(t, nowMs)) return true;
+      return false;
+    });
+    const inSessionSelected = Boolean(
+      selected &&
+        (state.inSessionLiveKeys.has(selected._key) ||
+          (phase === 'released' && state.autoExpandedResultKeys.has(selected._key)) ||
+          hasUnsavedDraftChanges(selected, phase))
+    );
+    const shouldPinTop = Boolean(state.error || hasLiveOrWaiting || inSessionSelected);
+    return {
+      totalTests: allTests.length,
+      hasLiveOrWaiting,
+      hasError: Boolean(state.error),
+      shouldPinTop,
+      selectedPhase: phase,
+      selectedTitle: selected?.title || '',
+    };
+  }
+
+  function trackTestTransitions(selected, phase) {
+    if (!selected) return;
+    const prevPhase = state.lastKnownPhaseByKey.get(selected._key);
+    if (phase === 'waiting' || phase === 'live') {
+      state.inSessionLiveKeys.add(selected._key);
+    }
+    if (
+      phase === 'released' &&
+      prevPhase &&
+      prevPhase !== 'released'
+    ) {
+      state.autoExpandedResultKeys.add(selected._key);
+    }
+    state.lastKnownPhaseByKey.set(selected._key, phase);
   }
 
   function updateSaveStatusBadgeInPlace() {
@@ -1051,25 +1116,39 @@ export function createStudentFormativeController() {
     `;
   }
 
-  function renderLockedAdaptiveEnded(test) {
+  function renderLockedAdaptiveEnded(test, phase) {
     const history = state.attempt?.adaptive?.turnHistory || [];
     const summary = state.attempt?.adaptive?.summary;
     const showDiag = test.adaptiveConfig?.showDiagnosticAtEnd !== false;
     const unsavedDraft = hasPendingAdaptiveDraft() ? state.adaptiveDraftResponse : null;
     const savedDraft = state.attempt?.adaptive?.activeTurn?.draftResponse;
     const inFlightTurn = state.attempt?.adaptive?.activeTurn || state.adaptiveState?.activeTurn;
+    const expanded = isDetailsExpanded(test, phase);
 
     return `
-      <div class="pilot-subpanel ft-locked-panel">
+      <div class="pilot-subpanel ft-locked-panel" data-ft-collapsed="${expanded ? 'false' : 'true'}">
         <div class="pilot-header-row">
           <div>
             <span class="pilot-badge pilot-badge-withdrawn">Session ended — Locked</span>
             <h3 style="margin-top: 8px;">${escapeHtml(test.title)}</h3>
-            <p class="pilot-muted">The timed adaptive session has closed. All completed turns saved before the cut-off are recorded below.</p>
+            <p class="pilot-muted">${
+              expanded
+                ? 'The timed adaptive session has closed. All completed turns saved before the cut-off are recorded below.'
+                : `${escapeHtml(test.className)} · ${history.length} completed ${history.length === 1 ? 'turn' : 'turns'} saved before cut-off.`
+            }</p>
           </div>
-          <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>00:00</span>
+          <div class="pilot-btn-row">
+            <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>00:00</span>
+            <button type="button" class="pilot-btn pilot-btn-sm" data-ft-toggle-answers="${escapeHtml(test._key)}" aria-expanded="${expanded ? 'true' : 'false'}">
+              ${expanded ? 'Hide answers' : 'View answers'}
+            </button>
+          </div>
         </div>
 
+        ${
+          !expanded
+            ? ''
+            : `
         ${
           unsavedDraft && inFlightTurn
             ? `<div class="ft-cutoff-warning" role="alert" style="margin-top: 12px;">
@@ -1114,20 +1193,24 @@ export function createStudentFormativeController() {
               </div>`
             : `<p class="pilot-muted" style="margin-top: 12px;">No completed adaptive turns were recorded before the session closed.</p>`
         }
+        `
+        }
       </div>
     `;
   }
 
   function renderLockedEndedOrSubmitted(test, phase) {
     if (test.mode === 'adaptive') {
-      return renderLockedAdaptiveEnded(test);
+      return renderLockedAdaptiveEnded(test, phase);
     }
 
     const isSubmitted = phase === 'submitted';
     const hasUnsavedCutOffEdits = !isSubmitted && !answersEqual(state.draftAnswers, state.serverAcceptedAnswers);
+    const expanded = isDetailsExpanded(test, phase);
+    const savedCount = Object.keys(state.serverAcceptedAnswers || {}).length;
 
     return `
-      <div class="pilot-subpanel ft-locked-panel">
+      <div class="pilot-subpanel ft-locked-panel" data-ft-collapsed="${expanded ? 'false' : 'true'}">
         <div class="pilot-header-row">
           <div>
             <span class="pilot-badge ${isSubmitted ? 'pilot-badge-public' : 'pilot-badge-withdrawn'}">${
@@ -1135,14 +1218,25 @@ export function createStudentFormativeController() {
             }</span>
             <h3 style="margin-top: 8px;">${escapeHtml(test.title)}</h3>
             <p class="pilot-muted">${
-              isSubmitted
-                ? `Submitted${state.attempt?.submittedAt ? ` at ${formatMelbourneDateTime(state.attempt.submittedAt)}` : ''}. Answers are locked while your teacher reviews and releases results.`
-                : 'The test cut-off has passed. Answers are now read-only; any responses accepted by the server before cut-off remain saved for marking.'
+              expanded
+                ? isSubmitted
+                  ? `Submitted${state.attempt?.submittedAt ? ` at ${formatMelbourneDateTime(state.attempt.submittedAt)}` : ''}. Answers are locked while your teacher reviews and releases results.`
+                  : 'The test cut-off has passed. Answers are now read-only; any responses accepted by the server before cut-off remain saved for marking.'
+                : `${escapeHtml(test.className)} · ${savedCount} of ${state.questions.length || test.questionCount || 0} answers saved on server.`
             }</p>
           </div>
-          <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>00:00</span>
+          <div class="pilot-btn-row">
+            <span class="ft-countdown-pill ft-tabular" data-ft-student-countdown>00:00</span>
+            <button type="button" class="pilot-btn pilot-btn-sm" data-ft-toggle-answers="${escapeHtml(test._key)}" aria-expanded="${expanded ? 'true' : 'false'}">
+              ${expanded ? 'Hide answers' : 'View answers'}
+            </button>
+          </div>
         </div>
 
+        ${
+          !expanded
+            ? ''
+            : `
         ${
           hasUnsavedCutOffEdits
             ? `<div class="ft-cutoff-warning" role="alert" style="margin-top: 12px;">
@@ -1183,6 +1277,8 @@ export function createStudentFormativeController() {
             })
             .join('')}
         </ol>
+        `
+        }
       </div>
     `;
   }
@@ -1198,19 +1294,30 @@ export function createStudentFormativeController() {
       `;
     }
 
+    const expanded = isDetailsExpanded(test, 'released');
+
     return `
-      <div class="pilot-subpanel ft-results-panel" data-ft-released-result="${escapeHtml(test.testId)}">
+      <div class="pilot-subpanel ft-results-panel" data-ft-released-result="${escapeHtml(test.testId)}" data-ft-collapsed="${expanded ? 'false' : 'true'}">
         <div class="pilot-header-row">
           <div>
             <span class="pilot-badge pilot-badge-public">Results released</span>
             <h3 style="margin-top: 8px;">${escapeHtml(res.testTitle || test.title)}</h3>
-            <p class="pilot-muted">${escapeHtml(test.className)}</p>
+            <p class="pilot-muted">${escapeHtml(test.className)}${!expanded && res.overallFeedback ? ` · ${escapeHtml(res.overallFeedback)}` : ''}</p>
           </div>
-          <div class="ft-total-score-pill ft-tabular">
-            Score: ${escapeHtml(String(res.totalEarnedMarks))} / ${escapeHtml(String(res.totalMaxMarks))}
+          <div class="pilot-btn-row">
+            <div class="ft-total-score-pill ft-tabular">
+              Score: ${escapeHtml(String(res.totalEarnedMarks))} / ${escapeHtml(String(res.totalMaxMarks))}
+            </div>
+            <button type="button" class="pilot-btn pilot-btn-sm" data-ft-toggle-answers="${escapeHtml(test._key)}" aria-expanded="${expanded ? 'true' : 'false'}">
+              ${expanded ? 'Hide answers' : 'View answers'}
+            </button>
           </div>
         </div>
 
+        ${
+          !expanded
+            ? ''
+            : `
         ${res.adaptiveSummary ? renderAdaptiveSummaryBlocks(res.adaptiveSummary) : ''}
 
         ${
@@ -1249,6 +1356,8 @@ export function createStudentFormativeController() {
             )
             .join('')}
         </ol>
+        `
+        }
       </div>
     `;
   }
@@ -1263,6 +1372,29 @@ export function createStudentFormativeController() {
       btn.addEventListener('click', () => {
         state.selectedKey = btn.dataset.ftSelectStudentTest;
         syncSelectedTestResources(true);
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-toggle-answers]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.ftToggleAnswers;
+        if (!key) return;
+        if (state.expandedAnswerKeys.has(key)) {
+          state.expandedAnswerKeys.delete(key);
+        } else {
+          state.expandedAnswerKeys.add(key);
+        }
+        render(true);
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-open-tests-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const expandKey = btn.dataset.ftExpandKey || '';
+        if (expandKey) state.expandedAnswerKeys.add(expandKey);
+        if (typeof state.onOpenTestsTab === 'function') {
+          state.onOpenTestsTab();
+        }
       });
     });
 
@@ -1443,20 +1575,69 @@ export function createStudentFormativeController() {
     });
   }
 
+  function renderQuietCompactStrip(allTests, selected, summaryState) {
+    if (!state.mountEl) return;
+    if (allTests.length === 0) {
+      state.mountEl.innerHTML = `
+        <div id="student-formative-card" class="ft-quiet-strip">
+          <div class="ft-quiet-strip-main">
+            <span class="ft-quiet-title">Formative tests</span>
+            <span aria-hidden="true">·</span>
+            <span class="pilot-muted">No live or waiting formative tests right now.</span>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const meta = phaseBadge(selected, state.attempt, estimateServerNowMs(state.clockState));
+    const countText =
+      allTests.length === 1
+        ? '1 past formative test'
+        : `${allTests.length} past formative tests`;
+    state.mountEl.innerHTML = `
+      <div id="student-formative-card" class="ft-quiet-strip">
+        <div class="ft-quiet-strip-main">
+          <span class="ft-quiet-title">Formative tests</span>
+          <span aria-hidden="true">·</span>
+          <span class="pilot-muted">${escapeHtml(countText)} · Latest: <strong>${escapeHtml(selected.title)}</strong> (${escapeHtml(meta.label)})</span>
+        </div>
+        <div class="pilot-btn-row">
+          <button type="button" class="pilot-btn pilot-btn-sm" data-ft-open-tests-tab data-ft-expand-key="${escapeHtml(selected._key)}">View answers</button>
+          ${allTests.length > 1 ? '<button type="button" class="pilot-btn pilot-btn-sm" data-ft-open-tests-tab>All tests</button>' : ''}
+        </div>
+      </div>
+    `;
+    wireEvents(selected, summaryState.selectedPhase);
+  }
+
   function render(force = false) {
     if (!state.mountEl) return;
     const allTests = getAllTests();
     const selected = getSelectedTest();
     if (selected) state.selectedKey = selected._key;
     const phase = computePhase(selected);
+    trackTestTransitions(selected, phase);
+    const summaryState = computeSummaryState(allTests, selected, phase);
+    const expanded = isDetailsExpanded(selected, phase);
+
     const adaptiveTurnKey =
       selected?.mode === 'adaptive' ? `:t${state.adaptiveState?.activeTurn?.turnIndex || 0}` : '';
-    const nextPhaseKey = `${selected?._key || 'none'}:${phase}${adaptiveTurnKey}:${state.isLoadingSelection ? 'load' : 'ready'}:${state.confirmSubmit ? 'c' : 'n'}`;
+    const nextPhaseKey = `${selected?._key || 'none'}:${phase}${adaptiveTurnKey}:${state.isLoadingSelection ? 'load' : 'ready'}:${state.confirmSubmit ? 'c' : 'n'}:${state.displayMode}:${expanded ? 'exp' : 'col'}:${summaryState.shouldPinTop ? 'pin' : 'quiet'}`;
+
+    if (typeof state.onSummaryChange === 'function') {
+      state.onSummaryChange(summaryState);
+    }
 
     if (!force && state.renderedPhaseKey === nextPhaseKey) {
       return;
     }
     state.renderedPhaseKey = nextPhaseKey;
+
+    if (state.displayMode === 'pinned' && !summaryState.shouldPinTop) {
+      renderQuietCompactStrip(allTests, selected, summaryState);
+      return;
+    }
 
     let bodyHtml = '';
     if (state.classes.length === 0 || allTests.length === 0) {
@@ -1504,12 +1685,14 @@ export function createStudentFormativeController() {
   }
 
   return {
-    mount({ mountEl, uid, classes }) {
+    mount({ mountEl, uid, classes, displayMode = 'full', onSummaryChange = null, onOpenTestsTab = null }) {
       if (!mountEl || !uid) {
         stopLiveTimersAndListeners();
         unsubscribeAllClasses();
         state.mountEl = null;
         state.uid = null;
+        state.onSummaryChange = null;
+        state.onOpenTestsTab = null;
         return;
       }
 
@@ -1525,6 +1708,16 @@ export function createStudentFormativeController() {
       state.mountEl = mountEl;
       state.uid = uid;
       state.classes = nextClasses;
+      state.displayMode = displayMode === 'pinned' ? 'pinned' : 'full';
+      state.onSummaryChange = onSummaryChange;
+      state.onOpenTestsTab = onOpenTestsTab;
+
+      if (userChanged) {
+        state.inSessionLiveKeys.clear();
+        state.lastKnownPhaseByKey.clear();
+        state.autoExpandedResultKeys.clear();
+        state.expandedAnswerKeys.clear();
+      }
 
       if (classesChanged) {
         stopLiveTimersAndListeners();
@@ -1568,11 +1761,19 @@ export function createStudentFormativeController() {
 
       render(true);
     },
+    setDisplayMode(mode) {
+      const next = mode === 'pinned' ? 'pinned' : 'full';
+      if (state.displayMode === next) return;
+      state.displayMode = next;
+      render(true);
+    },
     destroy() {
       stopLiveTimersAndListeners();
       unsubscribeAllClasses();
       state.mountEl = null;
       state.renderedPhaseKey = null;
+      state.onSummaryChange = null;
+      state.onOpenTestsTab = null;
     },
   };
 }
