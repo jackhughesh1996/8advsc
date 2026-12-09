@@ -9,10 +9,13 @@
 import { syncServerClock } from './pilot-service.js';
 import {
   resolveClassPracticeBank,
-  scheduleCardReview,
-  toDayKey,
+  createEmptyPracticeProgress,
+  applyPracticeReviewUpdate,
+  applyPracticeSessionSummaryUpdate,
 } from './spaced-practice-engine.js';
 import { loadUnitApprovedBankOverlays } from './question-bank-service.js';
+
+export { createEmptyPracticeProgress };
 
 let storePromise = null;
 async function getPilotStore() {
@@ -51,36 +54,6 @@ export async function getPracticeNowMs(uid) {
     // Fall back to local clock if clockSync is momentarily unavailable
   }
   return Date.now();
-}
-
-export function createEmptyPracticeProgress({ classId, studentUid, displayName = 'Student' }) {
-  return {
-    classId,
-    studentUid,
-    displayName: String(displayName || 'Student').trim().slice(0, 120) || 'Student',
-    cards: {},
-    misconceptionCounts: {},
-    scienceStats: {
-      totalAnswered: 0,
-      totalCorrect: 0,
-      plainAnswered: 0,
-      plainCorrect: 0,
-      gameAnswered: 0,
-      gameCorrect: 0,
-      activeDaysCount: 0,
-      lastActiveDayKey: '',
-    },
-    gameStats: {
-      gamesPlayed: 0,
-      bestScore: 0,
-      lastScore: 0,
-      bestStreak: 0,
-      totalBonusPoints: 0,
-      avgResponseMs: 0,
-      lastGameAtMs: null,
-    },
-    recentRuns: [],
-  };
 }
 
 export async function loadClassPracticeConfig(classId) {
@@ -192,76 +165,20 @@ export async function recordPracticeReview({
 }) {
   const store = await getPilotStore();
   const path = `classes/${classId}/practiceProgress/${studentUid}`;
-  const base = existingProgress
-    ? {
-        ...createEmptyPracticeProgress({ classId, studentUid, displayName }),
-        ...existingProgress,
-        cards: { ...(existingProgress.cards || {}) },
-        misconceptionCounts: { ...(existingProgress.misconceptionCounts || {}) },
-        scienceStats: {
-          ...createEmptyPracticeProgress({ classId, studentUid, displayName }).scienceStats,
-          ...(existingProgress.scienceStats || {}),
-        },
-        gameStats: {
-          ...createEmptyPracticeProgress({ classId, studentUid, displayName }).gameStats,
-          ...(existingProgress.gameStats || {}),
-        },
-        recentRuns: Array.isArray(existingProgress.recentRuns) ? [...existingProgress.recentRuns] : [],
-      }
-    : createEmptyPracticeProgress({ classId, studentUid, displayName });
-
-  const cleanMode = mode === 'game' ? 'game' : 'plain';
-  const prevCard = base.cards[item.itemId] || null;
-  const nextCard = scheduleCardReview(prevCard, {
-    itemId: item.itemId,
-    skillId: item.skillId,
-    isCorrect,
-    nowMs,
-    mode: cleanMode,
-  });
-
-  base.cards[item.itemId] = nextCard;
-  // Enforce bounded card map (<= 200)
-  const cardKeys = Object.keys(base.cards);
-  if (cardKeys.length > 200) {
-    const oldest = cardKeys
-      .sort((a, b) => Number(base.cards[a]?.lastReviewedAtMs || 0) - Number(base.cards[b]?.lastReviewedAtMs || 0))
-      .slice(0, cardKeys.length - 200);
-    for (const k of oldest) delete base.cards[k];
-  }
-
-  if (!isCorrect && misconceptionId && /^[a-zA-Z0-9_-]{1,64}$/.test(misconceptionId)) {
-    const cur = Number(base.misconceptionCounts[misconceptionId] || 0);
-    if (Object.keys(base.misconceptionCounts).length < 60 || misconceptionId in base.misconceptionCounts) {
-      base.misconceptionCounts[misconceptionId] = Math.min(1000, cur + 1);
-    }
-  }
-
-  const dayKey = toDayKey(nowMs);
-  const sci = base.scienceStats;
-  sci.totalAnswered = Number(sci.totalAnswered || 0) + 1;
-  sci.totalCorrect = Number(sci.totalCorrect || 0) + (isCorrect ? 1 : 0);
-  if (cleanMode === 'game') {
-    sci.gameAnswered = Number(sci.gameAnswered || 0) + 1;
-    sci.gameCorrect = Number(sci.gameCorrect || 0) + (isCorrect ? 1 : 0);
-  } else {
-    sci.plainAnswered = Number(sci.plainAnswered || 0) + 1;
-    sci.plainCorrect = Number(sci.plainCorrect || 0) + (isCorrect ? 1 : 0);
-  }
-  if (sci.lastActiveDayKey !== dayKey) {
-    sci.activeDaysCount = Number(sci.activeDaysCount || 0) + 1;
-    sci.lastActiveDayKey = dayKey;
-  }
-
-  const cleanPayload = {
+  const { progress, nextCard } = applyPracticeReviewUpdate({
     classId,
     studentUid,
-    displayName: String(displayName || base.displayName || 'Student').trim().slice(0, 120) || 'Student',
-    cards: base.cards,
-    misconceptionCounts: base.misconceptionCounts,
-    scienceStats: sci,
-    gameStats: base.gameStats,
-    recentRuns: base.recentRuns.slice(0, 15),
+    displayName,
+    existingProgress,
+    item,
+    isCorrect,
+    misconceptionId,
+    mode,
+    nowMs,
+  });
+
+  const cleanPayload = {
+    ...progress,
     updatedAt: store.serverTimestamp(),
   };
 
@@ -297,67 +214,23 @@ export async function recordPracticeSessionSummary({
 }) {
   const store = await getPilotStore();
   const path = `classes/${classId}/practiceProgress/${studentUid}`;
-  const base = existingProgress
-    ? {
-        ...createEmptyPracticeProgress({ classId, studentUid, displayName }),
-        ...existingProgress,
-        cards: { ...(existingProgress.cards || {}) },
-        misconceptionCounts: { ...(existingProgress.misconceptionCounts || {}) },
-        scienceStats: {
-          ...createEmptyPracticeProgress({ classId, studentUid, displayName }).scienceStats,
-          ...(existingProgress.scienceStats || {}),
-        },
-        gameStats: {
-          ...createEmptyPracticeProgress({ classId, studentUid, displayName }).gameStats,
-          ...(existingProgress.gameStats || {}),
-        },
-        recentRuns: Array.isArray(existingProgress.recentRuns) ? [...existingProgress.recentRuns] : [],
-      }
-    : createEmptyPracticeProgress({ classId, studentUid, displayName });
-
-  const cleanMode = mode === 'game' ? 'game' : 'plain';
-  const cleanScore = Math.max(0, Math.min(100000, Math.round(Number(gameScore || 0))));
-  const cleanBonus = Math.max(0, Math.min(100000, Math.round(Number(bonusPoints || 0))));
-  const cleanStreak = Math.max(0, Math.min(200, Math.round(Number(bestStreak || 0))));
-  const cleanAvgMs = Math.max(0, Math.min(600000, Math.round(Number(avgResponseMs || 0))));
-
-  if (cleanMode === 'game') {
-    const g = base.gameStats;
-    const prevGames = Number(g.gamesPlayed || 0);
-    const prevAvg = Number(g.avgResponseMs || 0);
-    g.gamesPlayed = prevGames + 1;
-    g.lastScore = cleanScore;
-    g.bestScore = Math.max(Number(g.bestScore || 0), cleanScore);
-    g.bestStreak = Math.max(Number(g.bestStreak || 0), cleanStreak);
-    g.totalBonusPoints = Number(g.totalBonusPoints || 0) + cleanBonus;
-    g.avgResponseMs = cleanAvgMs > 0
-      ? Math.round((prevAvg * prevGames + cleanAvgMs) / (prevGames + 1))
-      : prevAvg;
-    g.lastGameAtMs = nowMs;
-  }
-
-  const runEntry = {
-    runId: `run_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
-    mode: cleanMode,
-    finishedAtMs: nowMs,
-    scienceAnswered: Math.max(0, Math.min(200, Math.round(Number(scienceAnswered || 0)))),
-    scienceCorrect: Math.max(0, Math.min(200, Math.round(Number(scienceCorrect || 0)))),
-    gameScore: cleanMode === 'game' ? cleanScore : 0,
-    bestStreak: cleanMode === 'game' ? cleanStreak : 0,
-    avgResponseMs: cleanAvgMs,
-  };
-
-  base.recentRuns = [runEntry, ...base.recentRuns].slice(0, 15);
-
-  const cleanPayload = {
+  const progress = applyPracticeSessionSummaryUpdate({
     classId,
     studentUid,
-    displayName: String(displayName || base.displayName || 'Student').trim().slice(0, 120) || 'Student',
-    cards: base.cards,
-    misconceptionCounts: base.misconceptionCounts,
-    scienceStats: base.scienceStats,
-    gameStats: base.gameStats,
-    recentRuns: base.recentRuns,
+    displayName,
+    existingProgress,
+    mode,
+    scienceAnswered,
+    scienceCorrect,
+    gameScore,
+    bonusPoints,
+    bestStreak,
+    avgResponseMs,
+    nowMs,
+  });
+
+  const cleanPayload = {
+    ...progress,
     updatedAt: store.serverTimestamp(),
   };
 

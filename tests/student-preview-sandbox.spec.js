@@ -1,0 +1,192 @@
+import { test, expect } from '@playwright/test';
+import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
+
+test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, Approved vs Drafts toggle, Isotope Surge, Reset, and student isolation', async ({ browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+
+  const initialNowMs = Date.UTC(2026, 4, 10, 9, 0, 0);
+  const harness = createVirtualFirebaseHarness({ initialNowMs });
+
+  const teacherCtx = await browser.newContext({ baseURL });
+  const studentCtx = await browser.newContext({ baseURL });
+  const teacherPage = await teacherCtx.newPage();
+  const studentPage = await studentCtx.newPage();
+
+  try {
+    for (const p of [teacherPage, studentPage]) {
+      p.setDefaultTimeout(10_000);
+      await mountVirtualFirebase(p, harness);
+    }
+
+    // 1. Teacher signs in (with zero classes and zero student enrollments)
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+    await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacherPage.locator('#pilot-email-submit').click();
+    await expect(teacherPage.locator('#create-class-form')).toBeVisible();
+
+    // Create a class & invite a student (to verify student isolation later + class scope selector)
+    await teacherPage.locator('#new-class-name').fill('10S Sandbox Pilot');
+    await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await expect(teacherPage.locator('#active-class-heading')).toHaveText('10S Sandbox Pilot');
+
+    await teacherPage.locator('#invite-student-email').fill('student-sandbox@pilot.test');
+    await teacherPage.locator('#invite-student-alias').fill('Sam T.');
+    await teacherPage.locator('#invite-student-form button[type="submit"]').click();
+
+    // 2. Jump from Question Bank & Review Studio via "Preview as Student" shortcut
+    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    await expect(teacherPage.locator('#qb-preview-student-btn')).toBeVisible();
+    await teacherPage.locator('#qb-preview-student-btn').click();
+
+    const sandbox = teacherPage.locator('[data-student-preview-sandbox]');
+    await expect(sandbox).toBeVisible();
+    await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
+    await expect(sandbox.locator('[data-sandbox-pool-readout]')).toContainText('approved items');
+    await expect(sandbox.locator('[data-sp-sc-checklist]')).toBeVisible();
+
+    // Scope dropdown includes All Unit Sub-Skills + the teacher's class
+    await expect(sandbox.locator('[data-sandbox-scope]')).toContainText('All Unit Sub-Skills (L1–L8)');
+    await expect(sandbox.locator('[data-sandbox-scope]')).toContainText('Class: 10S Sandbox Pilot');
+
+    // 3. Open Lesson 5 details & launch "Practise this SC" for Lesson 5 SC 3 (Approved-only mode)
+    const l5Details = sandbox.locator('[data-sp-lesson-group="lesson-5"]');
+    if ((await l5Details.getAttribute('open')) === null) {
+      await l5Details.locator('summary').click();
+    }
+    const l5Sc3Btn = sandbox.locator('[data-sp-practice-sc="lesson-5::sc-3"]');
+    await expect(l5Sc3Btn).toBeVisible();
+    await l5Sc3Btn.click();
+
+    // Should be on an approved L5 SC3 item (never the draft item in Approved-only mode)
+    const activeSession = sandbox.locator('[data-sp-active-mode="plain"]');
+    await expect(activeSession).toBeVisible();
+    await expect(activeSession).not.toHaveAttribute('data-sp-item-id', 'qb_l5_sc3_balance_fission_draft');
+    await expect(activeSession.locator('[data-sp-draft-indicator]')).toHaveCount(0);
+
+    // Helper to answer the currently rendered item correctly (handles multi_blank, structured, and mcq)
+    const answerCurrentCorrectly = async () => {
+      const itemId = await sandbox.locator('[data-sp-active-mode]').getAttribute('data-sp-item-id');
+      if (itemId === 'sp_l5_fission_vs_fusion') {
+        await expect(sandbox.locator('[data-stimulus-kind="nuclide_equation"]')).toBeVisible();
+        await sandbox.locator('#sp-structured-input').fill('fusion');
+      } else if (itemId === 'qb_l5_sc3_balance_fission_draft') {
+        await sandbox.locator('#sp-structured-input').fill('3');
+      } else if (await sandbox.locator('[data-sp-mcq]').count() > 0) {
+        await sandbox.locator('[data-sp-mcq="0"]').check();
+      } else if (await sandbox.locator('#sp-structured-input').count() > 0) {
+        await sandbox.locator('#sp-structured-input').fill('fusion');
+      }
+      await sandbox.locator('#sp-check-btn').click();
+      await expect(sandbox.locator('[data-sp-feedback]')).toBeVisible();
+    };
+
+    await answerCurrentCorrectly();
+    await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Correct!');
+    await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Due again in 1 day');
+
+    // End session cleanly and return to overview
+    await sandbox.locator('#sp-exit-session-btn').click();
+    await expect(sandbox.locator('[data-sp-session-summary="plain"]')).toContainText('local sandbox');
+    await sandbox.locator('#sp-back-overview-btn').click();
+
+    // Verify ZERO Firestore writes occurred to any practiceProgress collection!
+    const firestoreProgressDocs = [...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'));
+    expect(firestoreProgressDocs).toEqual([]);
+
+    // Verify KPI & SC checklist updated locally
+    await expect(sandbox.locator('[data-sp-science-accuracy]')).toContainText('100%');
+    await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('0');
+    await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'building');
+
+    // 4. Simulate +1 day passing -> card becomes Due for review immediately!
+    await sandbox.locator('[data-sandbox-advance-days="1"]').click();
+    await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +1');
+    await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('1');
+    await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'due');
+
+    // Answer the due card correctly again on Day +1 -> extends interval to 3 days (Mastered!)
+    const l5DetailsDay1 = sandbox.locator('[data-sp-lesson-group="lesson-5"]');
+    if ((await l5DetailsDay1.getAttribute('open')) === null) {
+      await l5DetailsDay1.locator('summary').click();
+    }
+    await sandbox.locator('[data-sp-practice-sc="lesson-5::sc-3"]').click();
+    await expect(sandbox.locator('[data-sp-queue-reason="due"]')).toBeVisible();
+    await answerCurrentCorrectly();
+    await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Due again in 3 days');
+    await sandbox.locator('#sp-exit-session-btn').click();
+    await sandbox.locator('#sp-back-overview-btn').click();
+
+    await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'mastered');
+    await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('0');
+
+    // Advance +3 days -> Day +4, card becomes due again!
+    await sandbox.locator('[data-sandbox-advance-days="3"]').click();
+    await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +4');
+    await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('1');
+
+    // 5. Toggle "Include Drafts" -> draft item appears with inline Draft marker
+    await sandbox.locator('[data-sandbox-pool="drafts"]').click();
+    await expect(sandbox.locator('[data-sandbox-pool-readout]')).toContainText('draft');
+    await expect(sandbox.locator('[data-sandbox-pool="drafts"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // Reset progress first so all L5 SC3 cards are fresh, then step through L5 SC3 to confirm draft item is in queue
+    await sandbox.locator('[data-sandbox-reset-all]').click();
+    await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
+    await expect(sandbox.locator('[data-sp-science-accuracy]')).toContainText('—');
+    await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'not_started');
+
+    const l5DetailsDraft = sandbox.locator('[data-sp-lesson-group="lesson-5"]');
+    if ((await l5DetailsDraft.getAttribute('open')) === null) {
+      await l5DetailsDraft.locator('summary').click();
+    }
+    await sandbox.locator('[data-sp-practice-sc="lesson-5::sc-3"]').click();
+
+    // Find the draft item within this SC session (2 items in L5 SC3 when drafts are enabled)
+    let sawDraftItem = false;
+    for (let step = 0; step < 3; step += 1) {
+      const id = await sandbox.locator('[data-sp-active-mode]').getAttribute('data-sp-item-id');
+      if (id === 'qb_l5_sc3_balance_fission_draft') {
+        sawDraftItem = true;
+        await expect(sandbox.locator('[data-sp-draft-indicator]')).toContainText('Draft');
+        await answerCurrentCorrectly();
+        await expect(sandbox.locator('[data-sp-feedback]')).toContainText('Correct!');
+        break;
+      }
+      await answerCurrentCorrectly();
+      const nextBtn = sandbox.locator('#sp-next-btn');
+      if (await nextBtn.isVisible()) {
+        await nextBtn.click();
+      } else {
+        break;
+      }
+    }
+    expect(sawDraftItem).toBe(true);
+    await sandbox.locator('#sp-exit-session-btn').click();
+    await sandbox.locator('#sp-back-overview-btn').click();
+
+    // 6. Test Isotope Surge in Sandbox + verify zero Firestore writes
+    await sandbox.locator('#sp-start-game-btn').click();
+    await expect(sandbox.locator('[data-sp-active-mode="game"]')).toBeVisible();
+    await expect(sandbox.locator('[data-sp-game-timer]')).toBeVisible();
+    await sandbox.locator('#sp-exit-session-btn').click();
+    await sandbox.locator('#sp-back-overview-btn').click();
+
+    expect([...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'))).toEqual([]);
+
+    // 7. Student role isolation: student-only account never sees Sandbox or Draft toggle
+    await studentPage.goto('/my-classes.html');
+    await studentPage.locator('#pilot-auth-email').fill('student-sandbox@pilot.test');
+    await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await studentPage.locator('#pilot-email-submit').click();
+    await expect(studentPage.locator('[data-claim-class]')).toBeVisible();
+    await studentPage.locator('[data-claim-class]').click();
+    await expect(studentPage.locator('#student-practice-mount')).toContainText('Spaced Practice');
+    await expect(studentPage.locator('[data-student-preview-sandbox]')).toHaveCount(0);
+    await expect(studentPage.locator('[data-sandbox-pool="drafts"]')).toHaveCount(0);
+  } finally {
+    await teacherCtx.close();
+    await studentCtx.close();
+  }
+});

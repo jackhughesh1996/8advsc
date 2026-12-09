@@ -28,16 +28,20 @@ export function createSharedPracticeBank({
   unitId = 'elements-and-compounds',
   approvedOverlays = null,
   reviewOverlays = null,
+  includeUnapproved = false,
 } = {}) {
   const unified = resolveUnifiedQuestionBank({
     unitId,
     approvedOverlays,
     reviewOverlays,
-    includeUnapproved: false,
+    includeUnapproved: Boolean(includeUnapproved),
   });
 
   const practiceItems = (unified.items || []).filter(
-    (item) => item.kind !== 'written_synthesis' && item.eligibility?.spacedPractice !== false
+    (item) =>
+      item.kind !== 'written_synthesis' &&
+      item.eligibility?.spacedPractice !== false &&
+      item.reviewStatus !== 'archived'
   );
 
   return {
@@ -48,6 +52,7 @@ export function createSharedPracticeBank({
     misconceptions: unified.misconceptions || {},
     slideIndex: unified.slideIndex || {},
     items: practiceItems,
+    includeUnapproved: Boolean(includeUnapproved),
   };
 }
 
@@ -55,8 +60,15 @@ export function createSharedPracticeBank({
  * Merge the shared course bank with optional class-level config (enabled skills + custom MCQs)
  * and Firestore teacher approval overlays.
  */
-export function resolveClassPracticeBank(classConfig = null, { approvedOverlays = null, reviewOverlays = null } = {}) {
-  const shared = createSharedPracticeBank({ approvedOverlays, reviewOverlays });
+export function resolveClassPracticeBank(
+  classConfig = null,
+  { approvedOverlays = null, reviewOverlays = null, includeUnapproved = false } = {}
+) {
+  const shared = createSharedPracticeBank({
+    approvedOverlays,
+    reviewOverlays,
+    includeUnapproved: Boolean(includeUnapproved),
+  });
   const validSkillIds = new Set(shared.microSkills.map((s) => s.skillId));
 
   const customItems = Array.isArray(classConfig?.customItems)
@@ -586,3 +598,189 @@ export function computeScProgression({ bank, slideIndex = null, progressDoc = nu
     };
   }).filter((l) => l.totalSubSkills > 0);
 }
+
+/**
+ * Create a clean empty student practice progress document shape.
+ * Shared by Firestore student persistence and the local Teacher Student Preview Sandbox.
+ */
+export function createEmptyPracticeProgress({ classId, studentUid, displayName = 'Student' }) {
+  return {
+    classId,
+    studentUid,
+    displayName: String(displayName || 'Student').trim().slice(0, 120) || 'Student',
+    cards: {},
+    misconceptionCounts: {},
+    scienceStats: {
+      totalAnswered: 0,
+      totalCorrect: 0,
+      plainAnswered: 0,
+      plainCorrect: 0,
+      gameAnswered: 0,
+      gameCorrect: 0,
+      activeDaysCount: 0,
+      lastActiveDayKey: '',
+    },
+    gameStats: {
+      gamesPlayed: 0,
+      bestScore: 0,
+      lastScore: 0,
+      bestStreak: 0,
+      totalBonusPoints: 0,
+      avgResponseMs: 0,
+      lastGameAtMs: null,
+    },
+    recentRuns: [],
+  };
+}
+
+function clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress }) {
+  const empty = createEmptyPracticeProgress({ classId, studentUid, displayName });
+  if (!existingProgress || typeof existingProgress !== 'object') return empty;
+  return {
+    ...empty,
+    ...existingProgress,
+    classId,
+    studentUid,
+    displayName: String(displayName || existingProgress.displayName || 'Student').trim().slice(0, 120) || 'Student',
+    cards: { ...(existingProgress.cards || {}) },
+    misconceptionCounts: { ...(existingProgress.misconceptionCounts || {}) },
+    scienceStats: { ...empty.scienceStats, ...(existingProgress.scienceStats || {}) },
+    gameStats: { ...empty.gameStats, ...(existingProgress.gameStats || {}) },
+    recentRuns: Array.isArray(existingProgress.recentRuns) ? [...existingProgress.recentRuns] : [],
+  };
+}
+
+/**
+ * Pure deterministic transition applying one answered spaced-practice item to a progress document.
+ */
+export function applyPracticeReviewUpdate({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  item,
+  isCorrect,
+  misconceptionId = null,
+  mode = 'plain',
+  nowMs = Date.now(),
+}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const cleanMode = mode === 'game' ? 'game' : 'plain';
+  const prevCard = base.cards[item.itemId] || null;
+  const nextCard = scheduleCardReview(prevCard, {
+    itemId: item.itemId,
+    skillId: item.skillId,
+    isCorrect,
+    nowMs,
+    mode: cleanMode,
+  });
+
+  base.cards[item.itemId] = nextCard;
+  const cardKeys = Object.keys(base.cards);
+  if (cardKeys.length > 200) {
+    const oldest = cardKeys
+      .sort((a, b) => Number(base.cards[a]?.lastReviewedAtMs || 0) - Number(base.cards[b]?.lastReviewedAtMs || 0))
+      .slice(0, cardKeys.length - 200);
+    for (const k of oldest) delete base.cards[k];
+  }
+
+  if (!isCorrect && misconceptionId && /^[a-zA-Z0-9_-]{1,64}$/.test(misconceptionId)) {
+    const cur = Number(base.misconceptionCounts[misconceptionId] || 0);
+    if (Object.keys(base.misconceptionCounts).length < 60 || misconceptionId in base.misconceptionCounts) {
+      base.misconceptionCounts[misconceptionId] = Math.min(1000, cur + 1);
+    }
+  }
+
+  const dayKey = toDayKey(nowMs);
+  const sci = base.scienceStats;
+  sci.totalAnswered = Number(sci.totalAnswered || 0) + 1;
+  sci.totalCorrect = Number(sci.totalCorrect || 0) + (isCorrect ? 1 : 0);
+  if (cleanMode === 'game') {
+    sci.gameAnswered = Number(sci.gameAnswered || 0) + 1;
+    sci.gameCorrect = Number(sci.gameCorrect || 0) + (isCorrect ? 1 : 0);
+  } else {
+    sci.plainAnswered = Number(sci.plainAnswered || 0) + 1;
+    sci.plainCorrect = Number(sci.plainCorrect || 0) + (isCorrect ? 1 : 0);
+  }
+  if (sci.lastActiveDayKey !== dayKey) {
+    sci.activeDaysCount = Number(sci.activeDaysCount || 0) + 1;
+    sci.lastActiveDayKey = dayKey;
+  }
+
+  return {
+    progress: {
+      classId,
+      studentUid,
+      displayName: base.displayName,
+      cards: base.cards,
+      misconceptionCounts: base.misconceptionCounts,
+      scienceStats: sci,
+      gameStats: base.gameStats,
+      recentRuns: base.recentRuns.slice(0, 15),
+    },
+    nextCard,
+  };
+}
+
+/**
+ * Pure deterministic transition applying a finished plain or game session summary.
+ */
+export function applyPracticeSessionSummaryUpdate({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  mode = 'plain',
+  scienceAnswered = 0,
+  scienceCorrect = 0,
+  gameScore = 0,
+  bonusPoints = 0,
+  bestStreak = 0,
+  avgResponseMs = 0,
+  nowMs = Date.now(),
+}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const cleanMode = mode === 'game' ? 'game' : 'plain';
+  const cleanScore = Math.max(0, Math.min(100000, Math.round(Number(gameScore || 0))));
+  const cleanBonus = Math.max(0, Math.min(100000, Math.round(Number(bonusPoints || 0))));
+  const cleanStreak = Math.max(0, Math.min(200, Math.round(Number(bestStreak || 0))));
+  const cleanAvgMs = Math.max(0, Math.min(600000, Math.round(Number(avgResponseMs || 0))));
+
+  if (cleanMode === 'game') {
+    const g = base.gameStats;
+    const prevGames = Number(g.gamesPlayed || 0);
+    const prevAvg = Number(g.avgResponseMs || 0);
+    g.gamesPlayed = prevGames + 1;
+    g.lastScore = cleanScore;
+    g.bestScore = Math.max(Number(g.bestScore || 0), cleanScore);
+    g.bestStreak = Math.max(Number(g.bestStreak || 0), cleanStreak);
+    g.totalBonusPoints = Number(g.totalBonusPoints || 0) + cleanBonus;
+    g.avgResponseMs = cleanAvgMs > 0 ? Math.round((prevAvg * prevGames + cleanAvgMs) / (prevGames + 1)) : prevAvg;
+    g.lastGameAtMs = nowMs;
+  }
+
+  const runEntry = {
+    runId: `run_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
+    mode: cleanMode,
+    finishedAtMs: nowMs,
+    scienceAnswered: Math.max(0, Math.min(200, Math.round(Number(scienceAnswered || 0)))),
+    scienceCorrect: Math.max(0, Math.min(200, Math.round(Number(scienceCorrect || 0)))),
+    gameScore: cleanMode === 'game' ? cleanScore : 0,
+    bestStreak: cleanMode === 'game' ? cleanStreak : 0,
+    avgResponseMs: cleanAvgMs,
+  };
+
+  base.recentRuns = [runEntry, ...base.recentRuns].slice(0, 15);
+
+  return {
+    classId,
+    studentUid,
+    displayName: base.displayName,
+    cards: base.cards,
+    misconceptionCounts: base.misconceptionCounts,
+    scienceStats: base.scienceStats,
+    gameStats: base.gameStats,
+    recentRuns: base.recentRuns,
+  };
+}
+

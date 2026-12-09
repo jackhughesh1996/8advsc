@@ -35,12 +35,14 @@ import { createTeacherFormativeController } from './formative-test-teacher-ui.js
 import { createStudentFormativeController } from './formative-test-student-ui.js';
 import { createTeacherSpacedPracticeController } from './spaced-practice-teacher-ui.js';
 import { createStudentSpacedPracticeController } from './spaced-practice-student-ui.js';
+import { createTeacherStudentSandboxController } from './spaced-practice-sandbox-ui.js';
 import { createQuestionBankReviewController } from './question-bank-review-ui.js';
 
 const teacherFormativeCtrl = createTeacherFormativeController();
 const studentFormativeCtrl = createStudentFormativeController();
 const teacherPracticeCtrl = createTeacherSpacedPracticeController();
 const studentPracticeCtrl = createStudentSpacedPracticeController();
+const teacherSandboxCtrl = createTeacherStudentSandboxController();
 const questionBankCtrl = createQuestionBankReviewController();
 
 const rootEl = document.getElementById('pilot-app');
@@ -70,7 +72,20 @@ const ui = {
   // Student data
   studentClasses: [],
   studentAssignments: [],
+  // Teacher Sandbox shortcut scope
+  sandboxPreferredScope: null,
 };
+
+function openStudentPreviewSandbox(preferredScope = null) {
+  if (!ui.ctx?.isTeacher) return;
+  ui.sandboxPreferredScope = preferredScope || null;
+  ui.activeTab = 'student';
+  render();
+  const el = rootEl?.querySelector('#teacher-student-sandbox-mount');
+  if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
 
 function setStatus(text, tone = 'info') {
   ui.status = text ? { text, tone } : null;
@@ -334,7 +349,16 @@ function renderPendingInvitesSection(ctx) {
   `;
 }
 
-function renderStudentWorkspace() {
+function renderStudentWorkspace(ctx) {
+  const isTeacher = Boolean(ctx?.isTeacher);
+  const sandboxHtml = isTeacher
+    ? '<section class="pilot-card sp-sandbox-card" id="teacher-student-sandbox-mount" aria-label="Student Preview Sandbox"></section>'
+    : '';
+
+  if (isTeacher && ui.studentClasses.length === 0 && ui.studentAssignments.length === 0) {
+    return sandboxHtml;
+  }
+
   const classesHtml =
     ui.studentClasses.length > 0
       ? `<ul class="pilot-list" style="margin-top: 10px;">
@@ -391,6 +415,7 @@ function renderStudentWorkspace() {
       : '<p class="pilot-muted" style="margin-top: 8px;">No assignments are currently available. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
 
   return `
+    ${sandboxHtml}
     <section class="pilot-card" id="student-formative-mount" aria-labelledby="student-formative-heading"></section>
     <section class="pilot-card" aria-labelledby="student-work-heading">
       <h2 id="student-work-heading">Available class work</h2>
@@ -1104,6 +1129,10 @@ function render() {
   if (!ctx || !ctx.user) {
     teacherFormativeCtrl.destroy();
     studentFormativeCtrl.destroy();
+    teacherPracticeCtrl.destroy();
+    studentPracticeCtrl.destroy();
+    teacherSandboxCtrl.destroy();
+    questionBankCtrl.destroy();
     renderSignedOutView();
     return;
   }
@@ -1112,6 +1141,7 @@ function render() {
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    teacherSandboxCtrl.destroy();
     questionBankCtrl.destroy();
     renderUnverifiedView(ctx.user);
     return;
@@ -1136,7 +1166,7 @@ function render() {
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     bodyHtml = renderTeacherWorkspace();
   } else {
-    bodyHtml = renderStudentWorkspace();
+    bodyHtml = renderStudentWorkspace(ctx);
   }
 
   rootEl.innerHTML = `
@@ -1168,20 +1198,24 @@ function render() {
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    teacherSandboxCtrl.destroy();
     questionBankCtrl.destroy();
   } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
     teacherFormativeCtrl.destroy();
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    teacherSandboxCtrl.destroy();
     questionBankCtrl.mount({
       mountEl: rootEl.querySelector('#teacher-question-bank-mount'),
       uid: ctx.user.uid,
       email: ctx.emailLower,
+      onPreviewAsStudent: () => openStudentPreviewSandbox(null),
     });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl.destroy();
     studentPracticeCtrl.destroy();
+    teacherSandboxCtrl.destroy();
     questionBankCtrl.destroy();
     const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
     teacherFormativeCtrl.mount({
@@ -1196,21 +1230,44 @@ function render() {
       uid: ctx.user.uid,
       classObj: activeClass,
       rosterMemberships: ui.rosterMemberships,
+      onPreviewAsStudent: () => openStudentPreviewSandbox(activeClass?.id || null),
     });
   } else {
     teacherFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
     questionBankCtrl.destroy();
-    studentFormativeCtrl.mount({
-      mountEl: rootEl.querySelector('#student-formative-mount'),
-      uid: ctx.user.uid,
-      classes: ui.studentClasses,
-    });
-    studentPracticeCtrl.mount({
-      mountEl: rootEl.querySelector('#student-practice-mount'),
-      uid: ctx.user.uid,
-      classes: ui.studentClasses,
-    });
+    if (ctx.isTeacher) {
+      const preferredScope = ui.sandboxPreferredScope;
+      ui.sandboxPreferredScope = null;
+      teacherSandboxCtrl.mount({
+        mountEl: rootEl.querySelector('#teacher-student-sandbox-mount'),
+        uid: ctx.user.uid,
+        teacherClasses: ui.teacherClasses,
+        preferredScope,
+      });
+    } else {
+      teacherSandboxCtrl.destroy();
+    }
+    const formativeMount = rootEl.querySelector('#student-formative-mount');
+    const practiceMount = rootEl.querySelector('#student-practice-mount');
+    if (formativeMount) {
+      studentFormativeCtrl.mount({
+        mountEl: formativeMount,
+        uid: ctx.user.uid,
+        classes: ui.studentClasses,
+      });
+    } else {
+      studentFormativeCtrl.destroy();
+    }
+    if (practiceMount) {
+      studentPracticeCtrl.mount({
+        mountEl: practiceMount,
+        uid: ctx.user.uid,
+        classes: ui.studentClasses,
+      });
+    } else {
+      studentPracticeCtrl.destroy();
+    }
   }
 }
 

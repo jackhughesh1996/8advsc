@@ -153,6 +153,7 @@ export function createQuestionBankReviewController() {
     isCreatingNew: false,
     reviewNoteDraft: '',
     onBankChanged: null,
+    onPreviewAsStudent: null,
   };
 
   function destroy() {
@@ -192,9 +193,10 @@ export function createQuestionBankReviewController() {
     }
   }
 
-  function mount({ mountEl: el, uid, email, onBankChanged }) {
+  function mount({ mountEl: el, uid, email, onBankChanged, onPreviewAsStudent }) {
     mountEl = el;
     state.onBankChanged = typeof onBankChanged === 'function' ? onBankChanged : null;
+    state.onPreviewAsStudent = typeof onPreviewAsStudent === 'function' ? onPreviewAsStudent : null;
     if (!mountEl) return;
     const userChanged = state.uid !== uid;
     state.uid = uid;
@@ -1070,6 +1072,7 @@ export function createQuestionBankReviewController() {
             </p>
           </div>
           <div class="pilot-btn-row">
+            ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-preview-student-btn">Preview as Student</button>' : ''}
             <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="qb-new-item-btn">+ Add grounded question</button>
             <button type="button" class="pilot-btn pilot-btn-sm" id="qb-toggle-matrix-btn">${state.showMatrix ? 'Hide coverage matrix' : 'Show coverage matrix'}</button>
             <button type="button" class="pilot-btn pilot-btn-sm" id="qb-refresh-btn">Refresh</button>
@@ -1296,6 +1299,9 @@ export function createQuestionBankReviewController() {
   function wireEvents() {
     if (!mountEl) return;
 
+    mountEl.querySelector('#qb-preview-student-btn')?.addEventListener('click', () => {
+      state.onPreviewAsStudent?.();
+    });
     mountEl.querySelector('#qb-refresh-btn')?.addEventListener('click', () => refresh());
     mountEl.querySelector('#qb-toggle-matrix-btn')?.addEventListener('click', () => {
       state.showMatrix = !state.showMatrix;

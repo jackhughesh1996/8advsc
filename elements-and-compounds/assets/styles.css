@@ -10551,5 +10551,119 @@ body.my-classes-page .qb-cloze-edit-row {
   gap: 8px;
 }
 
+/* Teacher Student Preview Sandbox (Local-only Dogfooding Bar) */
+body.my-classes-page .sp-sandbox-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+body.my-classes-page .sp-sandbox-bar {
+  background: #f8fafc;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .sp-sandbox-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+body.my-classes-page .sp-sandbox-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 0.84rem;
+}
+
+body.my-classes-page .sp-sandbox-flag {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #0369a1;
+  white-space: nowrap;
+}
+
+body.my-classes-page .sp-sandbox-telemetry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .sp-sandbox-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-sandbox-control-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.my-classes-page .sp-sandbox-control-actions {
+  margin-left: auto;
+}
+
+body.my-classes-page .sp-sandbox-ctrl-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+body.my-classes-page .sp-sandbox-select {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--text-heading);
+  font-size: 0.82rem;
+  font-weight: 600;
+  max-width: 240px;
+}
+
+body.my-classes-page .sp-sandbox-notice {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0369a1;
+}
+
+body.my-classes-page .sp-sandbox-draft-inline {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  body.my-classes-page .sp-sandbox-control-actions {
+    margin-left: 0;
+  }
+}
+
+
 
 

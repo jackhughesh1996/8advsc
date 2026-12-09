@@ -40,6 +40,7 @@ export function createTeacherSpacedPracticeController() {
     approvedOverlays: null,
     bank: createSharedPracticeBank(),
     progressRows: [],
+    onPreviewAsStudent: null,
   };
 
   function destroy() {
@@ -77,8 +78,9 @@ export function createTeacherSpacedPracticeController() {
     }
   }
 
-  function mount({ mountEl: el, uid, classObj, rosterMemberships }) {
+  function mount({ mountEl: el, uid, classObj, rosterMemberships, onPreviewAsStudent }) {
     mountEl = el;
+    state.onPreviewAsStudent = typeof onPreviewAsStudent === 'function' ? onPreviewAsStudent : null;
     if (!mountEl) return;
     const classChanged = state.classObj?.id !== classObj?.id;
     state.uid = uid;
@@ -316,6 +318,7 @@ export function createTeacherSpacedPracticeController() {
             <p class="pilot-muted">Science understanding (accuracy, retention, misconceptions) is reported separately from game metrics (score, streak, speed).</p>
           </div>
           <div class="pilot-btn-row">
+            ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="sp-preview-student-btn">Preview as Student</button>' : ''}
             <button type="button" class="pilot-btn pilot-btn-sm" id="sp-toggle-config-btn">${state.showConfig ? 'Hide bank settings' : 'Configure bank & skills'}</button>
             <button type="button" class="pilot-btn pilot-btn-sm" id="sp-teacher-refresh-btn">Refresh</button>
           </div>
@@ -415,6 +418,10 @@ export function createTeacherSpacedPracticeController() {
     mountEl.querySelector('#sp-toggle-config-btn')?.addEventListener('click', () => {
       state.showConfig = !state.showConfig;
       render();
+    });
+
+    mountEl.querySelector('#sp-preview-student-btn')?.addEventListener('click', () => {
+      state.onPreviewAsStudent?.();
     });
 
     mountEl.querySelector('#sp-teacher-refresh-btn')?.addEventListener('click', () => {

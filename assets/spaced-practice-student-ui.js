@@ -33,7 +33,17 @@ const GAME_DURATION_MS = 60_000;
 const PLAIN_SESSION_LIMIT = 8;
 const GAME_SESSION_LIMIT = 8;
 
-export function createStudentSpacedPracticeController() {
+const DEFAULT_ADAPTER = {
+  isSandbox: false,
+  getNowMs: (uid) => getPracticeNowMs(uid),
+  loadWorkspace: (classId, uid) => loadPracticeWorkspaceForStudent(classId, uid),
+  recordReview: (args) => recordPracticeReview(args),
+  recordSessionSummary: (args) => recordPracticeSessionSummary(args),
+  onStateChange: null,
+};
+
+export function createStudentSpacedPracticeController({ adapter = null } = {}) {
+  const io = { ...DEFAULT_ADAPTER, ...(adapter || {}) };
   let mountEl = null;
   let loadToken = 0;
   let gameTimerHandle = null;
@@ -73,12 +83,24 @@ export function createStudentSpacedPracticeController() {
     return state.classes.find((c) => getClassId(c) === state.selectedClassId) || state.classes[0] || null;
   }
 
+  function notifyHost() {
+    if (typeof io.onStateChange === 'function') {
+      io.onStateChange({
+        bank: state.bank,
+        progress: state.progress,
+        nowMs: state.nowMs,
+        view: state.view,
+      });
+    }
+  }
+
   async function refreshClassData() {
     const cls = currentClassObj();
     const classId = getClassId(cls);
     if (!cls || !classId || !state.uid) {
       state.bank = null;
       state.progress = null;
+      notifyHost();
       render();
       return;
     }
@@ -88,24 +110,48 @@ export function createStudentSpacedPracticeController() {
     render();
     try {
       const [nowMs, workspace] = await Promise.all([
-        getPracticeNowMs(state.uid),
-        loadPracticeWorkspaceForStudent(classId, state.uid),
+        io.getNowMs(state.uid),
+        io.loadWorkspace(classId, state.uid),
       ]);
       if (token !== loadToken) return;
       state.nowMs = nowMs;
       state.bank = workspace.bank;
       state.progress = workspace.progress;
       state.loading = false;
+      notifyHost();
       render();
     } catch (err) {
       if (token !== loadToken) return;
       state.loading = false;
       state.error = err?.message || 'Could not load spaced practice progress.';
+      notifyHost();
       render();
     }
   }
 
-  function mount({ mountEl: el, uid, classes }) {
+  function reload({ resetView = true } = {}) {
+    if (resetView) {
+      clearGameTimer();
+      state.view = 'overview';
+      state.session = null;
+      state.lastSummary = null;
+    }
+    return refreshClassData();
+  }
+
+  function setNowMs(nextNowMs, { resetView = false } = {}) {
+    if (!Number.isFinite(Number(nextNowMs))) return;
+    state.nowMs = Number(nextNowMs);
+    if (resetView && (state.view === 'plain' || state.view === 'game')) {
+      clearGameTimer();
+      state.view = 'overview';
+      state.session = null;
+    }
+    notifyHost();
+    render();
+  }
+
+  function mount({ mountEl: el, uid, classes, forceReload = false }) {
     mountEl = el;
     if (!mountEl) return;
     const prevKey = `${state.uid}:${state.classes.map((c) => getClassId(c)).join(',')}`;
@@ -115,12 +161,14 @@ export function createStudentSpacedPracticeController() {
       state.selectedClassId = getClassId(state.classes[0]);
     }
     const nextKey = `${state.uid}:${state.classes.map((c) => getClassId(c)).join(',')}`;
-    if (prevKey !== nextKey || !state.bank) {
+    if (forceReload || prevKey !== nextKey || !state.bank) {
       state.view = 'overview';
       state.session = null;
+      state.lastSummary = null;
       clearGameTimer();
       refreshClassData();
     } else {
+      notifyHost();
       render();
     }
   }
@@ -274,7 +322,7 @@ export function createStudentSpacedPracticeController() {
     }
 
     try {
-      const { progress, nextCard } = await recordPracticeReview({
+      const { progress, nextCard } = await io.recordReview({
         classId: getClassId(cls),
         studentUid: state.uid,
         displayName: cls.displayName,
@@ -286,6 +334,7 @@ export function createStudentSpacedPracticeController() {
         nowMs: state.nowMs,
       });
       state.progress = progress;
+      notifyHost();
       sess.feedback = {
         isCorrect,
         expectedDisplay: evalResult.expectedDisplay,
@@ -339,7 +388,7 @@ export function createStudentSpacedPracticeController() {
 
     if (sess.scienceAnswered > 0) {
       try {
-        state.progress = await recordPracticeSessionSummary({
+        state.progress = await io.recordSessionSummary({
           classId: getClassId(cls),
           studentUid: state.uid,
           displayName: cls.displayName,
@@ -353,6 +402,7 @@ export function createStudentSpacedPracticeController() {
           avgResponseMs,
           nowMs: state.nowMs,
         });
+        notifyHost();
       } catch (err) {
         state.error = err?.message || 'Could not save session summary.';
       }
@@ -426,11 +476,15 @@ export function createStudentSpacedPracticeController() {
     return `
       <div class="pilot-header-row">
         <div>
-          <p class="course-eyebrow">Cross-Device Review Scheduler</p>
-          <h2 id="student-practice-heading">Spaced Practice &amp; Isotope Surge</h2>
-          <p class="pilot-muted">Due questions recur automatically across days and devices. Both modes update the same review history.</p>
+          <p class="course-eyebrow">${io.isSandbox ? 'Student Preview Sandbox · Local Mode' : 'Cross-Device Review Scheduler'}</p>
+          <h2 id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Spaced Practice &amp; Isotope Surge</h2>
+          <p class="pilot-muted">${
+            io.isSandbox
+              ? 'Exact student review queue, visual stimuli, fill-in-the-blank grading, and SC checklist. Progress stays in your browser only.'
+              : 'Due questions recur automatically across days and devices. Both modes update the same review history.'
+          }</p>
         </div>
-        ${classSelector}
+        ${io.isSandbox ? '' : classSelector}
       </div>
 
       ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>` : ''}
@@ -612,14 +666,19 @@ export function createStudentSpacedPracticeController() {
     const remSec = isGame ? Math.ceil(Math.max(0, sess.gameEndsPerf - performance.now()) / 1000) : null;
     const chargePct = isGame ? Math.min(100, Math.round((sess.scienceCorrect / Math.max(1, sess.items.length)) * 100)) : 0;
 
+    const isDraftPreviewItem = Boolean(
+      io.isSandbox && current.item.reviewStatus && current.item.reviewStatus !== 'approved'
+    );
+
     return `
-      <div class="sp-session-wrap ${isGame ? 'sp-game-theme' : ''}" data-sp-active-mode="${escapeHtml(sess.mode)}" data-sp-item-id="${escapeHtml(current.item.itemId)}">
+      <div class="sp-session-wrap ${isGame ? 'sp-game-theme' : ''}" data-sp-active-mode="${escapeHtml(sess.mode)}" data-sp-item-id="${escapeHtml(current.item.itemId)}" data-sp-review-status="${escapeHtml(current.item.reviewStatus || 'approved')}">
         <div class="pilot-header-row">
           <div>
             <div class="pilot-role-row">
               <span class="pilot-badge ${isGame ? 'pilot-badge-private' : 'pilot-badge-public'}">${isGame ? 'Isotope Surge · Game' : 'Plain Practice'}</span>
               <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(current.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
               <span class="pilot-muted ft-tabular">Item ${sess.index + 1} of ${sess.items.length}</span>
+              ${isDraftPreviewItem ? '<span class="sp-sandbox-draft-inline" data-sp-draft-indicator>· Draft (unapproved)</span>' : ''}
             </div>
             <h3 style="margin-top: 6px;">${escapeHtml(skillObj?.label || current.item.skillId)}${sess.focusLabel ? ` <span class="pilot-muted" style="font-weight:400;font-size:0.86rem;">· ${escapeHtml(sess.focusLabel)}</span>` : ''}</h3>
           </div>
@@ -757,7 +816,15 @@ export function createStudentSpacedPracticeController() {
         <div class="pilot-header-row">
           <div>
             <span class="pilot-badge ${isGame ? 'pilot-badge-private' : 'pilot-badge-public'}">${isGame ? 'Isotope Surge Complete' : 'Plain Practice Complete'}</span>
-            <h3 style="margin-top: 8px;">${s.endedByTimer ? 'Time up — Reactor cycle saved' : 'Session complete & synced'}</h3>
+            <h3 style="margin-top: 8px;">${
+              s.endedByTimer
+                ? io.isSandbox
+                  ? 'Time up — Reactor cycle saved locally'
+                  : 'Time up — Reactor cycle saved'
+                : io.isSandbox
+                  ? 'Session complete (local sandbox)'
+                  : 'Session complete & synced'
+            }</h3>
           </div>
           <button type="button" class="pilot-btn pilot-btn-primary" id="sp-back-overview-btn">Back to practice hub</button>
         </div>
@@ -888,5 +955,5 @@ export function createStudentSpacedPracticeController() {
     });
   }
 
-  return { mount, destroy };
+  return { mount, destroy, reload, setNowMs };
 }
