@@ -11,6 +11,7 @@ import {
   reconstructReviewedTurn,
   buildReviewedQuestionsList,
   buildMissedRevisionQueue,
+  computePracticeActivityHeatmap,
 } from '../assets/spaced-practice-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
@@ -226,6 +227,33 @@ test('Phase 5 scheduler progresses intervals across days, resets lapses, and sep
   expect(revQueue.queue[1].queueReason).toBe('prior_lapse');
   const rebuilt = reconstructReviewedTurn({ item: tableItem, card: progressDoc.cards[tableItem.itemId], studentUid: 'stu-1' });
   expect(rebuilt.renderedPrompt).toBeTruthy();
+
+  // Practice activity heatmap & real consecutive active-day streak
+  const emptyMap = computePracticeActivityHeatmap({ progressDoc: null, nowMs: day2, days: 21 });
+  expect(emptyMap.streakDays).toBe(0);
+  expect(emptyMap.activeDaysInWindow).toBe(0);
+  expect(emptyMap.cells).toHaveLength(21);
+
+  const day3 = day1 + 2 * DAY_MS;
+  const twoDayProgress = {
+    cards: {
+      c1: { lastDayKey: '2026-05-01', lastReviewedAtMs: day1 },
+      c2: { lastDayKey: '2026-05-02', lastReviewedAtMs: day2 },
+    },
+    recentRuns: [{ finishedAtMs: day2, scienceAnswered: 3 }],
+  };
+  // Active today (May 2) + yesterday (May 1) -> 2-day streak
+  const streakToday = computePracticeActivityHeatmap({ progressDoc: twoDayProgress, nowMs: day2, days: 21 });
+  expect(streakToday.streakDays).toBe(2);
+  expect(streakToday.activeDaysInWindow).toBe(2);
+  expect(streakToday.todayActive).toBe(true);
+  // Active yesterday (May 2) and day before (May 1), not yet today (May 3) -> still 2-day streak
+  const streakYesterday = computePracticeActivityHeatmap({ progressDoc: twoDayProgress, nowMs: day3, days: 21 });
+  expect(streakYesterday.streakDays).toBe(2);
+  expect(streakYesterday.todayActive).toBe(false);
+  // Gap day (May 4 with no May 3 activity) resets streak to 0
+  const streakReset = computePracticeActivityHeatmap({ progressDoc: twoDayProgress, nowMs: day1 + 3 * DAY_MS, days: 21 });
+  expect(streakReset.streakDays).toBe(0);
 });
 
 test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge shares review history, and teachers separate science vs game performance', async ({ browser, baseURL }) => {
@@ -286,19 +314,23 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await teacherPage.locator('#sp-add-custom-item-form button[type="submit"]').click();
     await expect(teacherPage.locator('[data-teacher-spaced-practice] [role="status"]')).toContainText('Added custom question');
 
-    // 2. Device 1 (Day 1): Student A accepts invite and completes Plain Practice
+    // 2. Device 1 (Day 1): Signed-out view shows centered welcome card, then Student A accepts invite
     await device1Page.goto('/my-classes.html');
+    await expect(device1Page.locator('.pilot-auth-card-center')).toBeVisible();
     await device1Page.locator('#pilot-auth-email').fill('student-sp@pilot.test');
     await device1Page.locator('#pilot-auth-password').fill('pilot-pass');
     await device1Page.locator('#pilot-email-submit').click();
     await device1Page.getByRole('button', { name: 'Accept invite' }).click();
     await expect(device1Page.locator('#student-practice-mount')).toContainText('Spaced Practice');
+    await expect(device1Page.locator('[data-portal-streak-widget]')).toContainText('0 Days');
+    await expect(device1Page.locator('[data-focus-lesson]')).toBeVisible();
+    await expect(device1Page.locator('[data-focus-practice]')).toBeVisible();
 
     // Verify Student SC Sub-Skill Progress Checklist is visible with "Practise this SC" button
     await expect(device1Page.locator('[data-sp-sc-checklist]')).toBeVisible();
     await expect(device1Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Not started');
 
-    await device1Page.locator('#sp-start-plain-btn').click();
+    await device1Page.locator('[data-focus-start-plain]').click();
     await expect(device1Page.locator('[data-sp-active-mode="plain"]')).toBeVisible();
     const firstItemId = await device1Page.locator('[data-sp-active-mode="plain"]').getAttribute('data-sp-item-id');
     expect(firstItemId).toBeTruthy();
@@ -329,9 +361,10 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await device1Page.locator('#sp-next-btn').click();
     await expect(device1Page.locator('[data-sp-session-summary="plain"]')).toContainText('100%');
 
-    // Return to overview and verify SC checklist stage updated from "Not started" to "Building"
+    // Return to overview and verify SC checklist stage updated & sidebar streak incremented to 1 Day
     await device1Page.locator('#sp-back-overview-btn').click();
     await expect(device1Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Building');
+    await expect(device1Page.locator('[data-portal-streak-widget]')).toContainText('1 Day');
 
     // 3. Advance clock by 25 hours (Day 2) and sign in on Device 2 (completely separate context/storage!)
     harness.advanceTime(25 * 3600_000);
@@ -341,10 +374,12 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await device2Page.locator('#pilot-auth-password').fill('pilot-pass');
     await device2Page.locator('#pilot-email-submit').click();
 
-    // Both Day-1 items are now due again on Device 2!
+    // Both Day-1 items are now due again on Device 2! Focus card + streak reflect Day 1
     await expect(device2Page.locator('[data-sp-due-count]')).toContainText('2');
     await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('100%');
     await expect(device2Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Due for review');
+    await expect(device2Page.locator('[data-focus-practice]')).toContainText('2 questions due today');
+    await expect(device2Page.locator('[data-portal-streak-widget]')).toContainText('1 Day');
 
     // Launch Isotope Surge (Game Mode) on Device 2 — draws the exact same due queue!
     await device2Page.locator('#sp-start-game-btn').click();
@@ -381,10 +416,23 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await expect(device2Page.locator('[data-sp-session-summary="revision"]')).toContainText('Due dates & stats unchanged');
 
     await device2Page.locator('#sp-back-overview-btn').click();
-    // Due count stays 1 (the missed item from Game mode) and science accuracy stays 75% (3/4)
+    // Return to overview: due count stays 1, science accuracy stays 75%, consecutive streak is now 2 Days
     await expect(device2Page.locator('[data-sp-due-count]')).toContainText('1');
     await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('75%');
     await expect(device2Page.locator('#sp-revise-missed-btn')).toContainText('Revise missed questions (1)');
+    await expect(device2Page.locator('[data-portal-streak-widget]')).toContainText('2 Days');
+
+    // Mobile drawer toggles cleanly on Student portal without horizontal overflow
+    await device2Page.setViewportSize({ width: 390, height: 844 });
+    const mobileMenuBtn = device2Page.locator('[data-portal-drawer-open]');
+    await expect(mobileMenuBtn).toBeVisible();
+    await mobileMenuBtn.click();
+    await expect(device2Page.locator('[data-portal-sidebar]')).toHaveClass(/is-open/);
+    await device2Page.locator('[data-portal-drawer-close]').click();
+    await expect(device2Page.locator('[data-portal-sidebar]')).not.toHaveClass(/is-open/);
+    const studentMobileOverflow = await device2Page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(studentMobileOverflow).toBe(false);
+    await device2Page.setViewportSize({ width: 1280, height: 800 });
 
     // Inspect reviewed questions & mistakes log in hub
     const revSection = device2Page.locator('[data-sp-reviewed-section]');

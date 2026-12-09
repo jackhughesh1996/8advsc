@@ -1088,3 +1088,81 @@ export function buildMissedRevisionQueue({
   return { totalMissed, queue };
 }
 
+/**
+ * Compute a real N-day activity consistency heatmap and consecutive active-day streak
+ * strictly from persisted practiceProgress card timestamps and session run logs.
+ */
+export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Date.now(), days = 21 } = {}) {
+  const safeDays = Math.max(7, Math.min(42, Number.parseInt(String(days || 21), 10) || 21));
+  const countsByDay = new Map();
+  const cards = progressDoc?.cards && typeof progressDoc.cards === 'object' ? progressDoc.cards : {};
+  const recentRuns = Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [];
+
+  const cardHitsByDay = new Map();
+  for (const card of Object.values(cards)) {
+    if (!card || typeof card !== 'object') continue;
+    const key =
+      (typeof card.lastDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.lastDayKey) && card.lastDayKey) ||
+      (card.lastReviewedAtMs ? toDayKey(card.lastReviewedAtMs) : '');
+    if (!key) continue;
+    cardHitsByDay.set(key, (cardHitsByDay.get(key) || 0) + 1);
+  }
+
+  const runHitsByDay = new Map();
+  for (const run of recentRuns) {
+    if (!run || !run.finishedAtMs) continue;
+    const key = toDayKey(run.finishedAtMs);
+    const weight = Math.max(1, Number(run.scienceAnswered || 0) || 1);
+    runHitsByDay.set(key, (runHitsByDay.get(key) || 0) + weight);
+  }
+
+  const allKeys = new Set([...cardHitsByDay.keys(), ...runHitsByDay.keys()]);
+  const lastActiveDayKey = progressDoc?.scienceStats?.lastActiveDayKey;
+  if (typeof lastActiveDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastActiveDayKey)) {
+    allKeys.add(lastActiveDayKey);
+  }
+
+  for (const key of allKeys) {
+    const count = Math.max(cardHitsByDay.get(key) || 0, runHitsByDay.get(key) || 0, 1);
+    countsByDay.set(key, count);
+  }
+
+  const todayKey = toDayKey(nowMs);
+  const cells = [];
+  for (let offset = safeDays - 1; offset >= 0; offset -= 1) {
+    const dayKey = toDayKey(Number(nowMs) - offset * DAY_MS);
+    const count = countsByDay.get(dayKey) || 0;
+    const level = count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 10 ? 3 : 4;
+    cells.push({
+      dayKey,
+      count,
+      level,
+      isToday: dayKey === todayKey,
+    });
+  }
+
+  // Consecutive active days ending today (or yesterday if today hasn't started yet)
+  let streakDays = 0;
+  const startOffset = (countsByDay.get(todayKey) || 0) > 0 ? 0 : 1;
+  for (let offset = startOffset; offset < 90; offset += 1) {
+    const key = toDayKey(Number(nowMs) - offset * DAY_MS);
+    if ((countsByDay.get(key) || 0) > 0) {
+      streakDays += 1;
+    } else {
+      break;
+    }
+  }
+
+  const activeDaysInWindow = cells.filter((c) => c.count > 0).length;
+
+  return {
+    days: safeDays,
+    todayKey,
+    streakDays,
+    activeDaysInWindow,
+    todayActive: (countsByDay.get(todayKey) || 0) > 0,
+    cells,
+  };
+}
+
+

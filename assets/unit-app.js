@@ -5,6 +5,7 @@ import { startPresenter } from '../elements-and-compounds/assets/presenter.js';
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
 import { ensureCompassExportModal, downloadLessonCompassHtml } from '../elements-and-compounds/assets/compass-export.js';
 import { initSimSlot } from '../elements-and-compounds/assets/sim-slot.js';
+import { wirePortalSidebarDrawer } from './portal-shell.js';
 
 export function getActiveUnit() {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -670,6 +671,7 @@ export async function bootstrapUnitApp(extensions = {}) {
   updateLessonProgressBar(lessonId, unit);
   renderUnitHubCards(unit, activityIdsByLesson);
   wireWorksheetModeToggle();
+  wirePortalSidebarDrawer(document);
 
   if (canShowPeriodicTable) {
     document.querySelectorAll('[data-open-periodic-table]').forEach((btn) => {

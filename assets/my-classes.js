@@ -37,11 +37,20 @@ import { createTeacherSpacedPracticeController } from './spaced-practice-teacher
 import { createStudentSpacedPracticeController } from './spaced-practice-student-ui.js';
 import { createTeacherStudentSandboxController } from './spaced-practice-sandbox-ui.js';
 import { createQuestionBankReviewController } from './question-bank-review-ui.js';
+import { computePracticeActivityHeatmap } from './spaced-practice-engine.js';
+import { getInitials, renderStreakHeatmapWidget, wirePortalSidebarDrawer } from './portal-shell.js';
 
 const teacherFormativeCtrl = createTeacherFormativeController();
 const studentFormativeCtrl = createStudentFormativeController();
 const teacherPracticeCtrl = createTeacherSpacedPracticeController();
-const studentPracticeCtrl = createStudentSpacedPracticeController();
+const studentPracticeCtrl = createStudentSpacedPracticeController({
+  adapter: {
+    onStateChange: (snapshot) => {
+      ui.practiceSnapshot = snapshot;
+      updatePracticeSidebarAndFocus();
+    },
+  },
+});
 const teacherSandboxCtrl = createTeacherStudentSandboxController();
 const questionBankCtrl = createQuestionBankReviewController();
 
@@ -79,6 +88,7 @@ const ui = {
     hasError: false,
     shouldPinTop: false,
   },
+  practiceSnapshot: null,
   // Teacher Sandbox shortcut scope
   sandboxPreferredScope: null,
 };
@@ -196,45 +206,59 @@ function renderStatusBanner() {
 function renderSignedOutView() {
   const isReg = ui.authMode === 'register';
   rootEl.innerHTML = `
-    <section class="pilot-card pilot-card-accent">
-      <p class="course-eyebrow">Private Class Pilot</p>
-      <h1>Sign in to Year 8 Advanced Science</h1>
-      <p class="pilot-muted">Sign in to view your classes, claim invitations and open assigned resources.</p>
-      ${renderStatusBanner()}
-      <div class="pilot-auth-grid">
-        <div class="pilot-subpanel">
-          <h2>School Google Account</h2>
-          <p class="pilot-muted" style="margin-block: 6px 14px;">Use Google sign-in for school or admin accounts.</p>
-          <button type="button" class="pilot-btn pilot-btn-primary" id="pilot-google-signin">Sign in with Google</button>
+    <div class="pilot-auth-stage">
+      <section class="pilot-auth-card-center">
+        <div class="pilot-auth-logo-wrap">
+          <img
+            class="course-school-logo"
+            alt="South Oakleigh College"
+            src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
+            referrerpolicy="no-referrer"
+          />
+          <p class="pilot-auth-kicker">Year 8 Advanced Science</p>
         </div>
 
-        <div class="pilot-subpanel">
-          <h2>${isReg ? 'Create Email Account' : 'Email &amp; Password'}</h2>
-          <form class="pilot-form" id="pilot-email-form" style="margin-top: 8px;">
-            ${
-              isReg
-                ? `<div class="pilot-field">
-                <label for="pilot-auth-name">Full name</label>
-                <input id="pilot-auth-name" name="displayName" type="text" required maxlength="120" autocomplete="name" />
-              </div>`
-                : ''
-            }
-            <div class="pilot-field">
-              <label for="pilot-auth-email">Email address</label>
-              <input id="pilot-auth-email" name="email" type="email" required maxlength="254" autocomplete="email" />
-            </div>
-            <div class="pilot-field">
-              <label for="pilot-auth-password">Password</label>
-              <input id="pilot-auth-password" name="password" type="password" required minlength="6" autocomplete="${isReg ? 'new-password' : 'current-password'}" />
-            </div>
-            <div class="pilot-btn-row">
-              <button type="submit" class="pilot-btn pilot-btn-primary" id="pilot-email-submit">${isReg ? 'Create account' : 'Sign in'}</button>
-              <button type="button" class="pilot-btn" id="pilot-auth-mode-toggle">${isReg ? 'Back to sign in' : 'Create account'}</button>
-            </div>
-          </form>
+        <div class="pilot-auth-intro">
+          <h1>${isReg ? 'Create your account' : 'Welcome back'}</h1>
+          <p class="pilot-muted">Sign in to view your classes, claim invitations, and start daily spaced practice.</p>
         </div>
-      </div>
-    </section>
+
+        ${renderStatusBanner()}
+
+        <button type="button" class="pilot-btn pilot-btn-google" id="pilot-google-signin">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.73-2.46 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.03 21.14 7.19 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.03 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.02A11.98 11.98 0 0 0 0 11.7c0 1.93.46 3.76 1.02 5.45l4.01-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.03 2.86 1.02 6.85l4.01 3.14c.98-2.95 3.73-5.24 6.97-5.24Z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+
+        <div class="pilot-auth-divider"><span>Or continue with email</span></div>
+
+        <form class="pilot-form" id="pilot-email-form">
+          ${
+            isReg
+              ? `<div class="pilot-field">
+              <label for="pilot-auth-name">Full name</label>
+              <input id="pilot-auth-name" name="displayName" type="text" required maxlength="120" autocomplete="name" placeholder="Jordan Taylor" />
+            </div>`
+              : ''
+          }
+          <div class="pilot-field">
+            <label for="pilot-auth-email">Email address</label>
+            <input id="pilot-auth-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="student@school.edu.au" />
+          </div>
+          <div class="pilot-field">
+            <label for="pilot-auth-password">Password</label>
+            <input id="pilot-auth-password" name="password" type="password" required minlength="6" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="••••••••" />
+          </div>
+          <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-full" id="pilot-email-submit">${isReg ? 'Create account' : 'Sign in'}</button>
+          <button type="button" class="pilot-btn pilot-btn-ghost-link" id="pilot-auth-mode-toggle">${isReg ? 'Already have an account? Back to sign in' : 'Create account'}</button>
+        </form>
+      </section>
+    </div>
   `;
 
   rootEl.querySelector('#pilot-google-signin')?.addEventListener('click', async () => {
@@ -278,17 +302,29 @@ function renderSignedOutView() {
 
 function renderUnverifiedView(user) {
   rootEl.innerHTML = `
-    <section class="pilot-card pilot-card-accent">
-      <p class="course-eyebrow">Email Verification Required</p>
-      <h1>Verify ${escapeHtml(user.email || 'your account')}</h1>
-      <p class="pilot-muted">Class memberships, invitations, and protected lessons require a verified email address so forwarded invitations cannot enrol the wrong account.</p>
-      ${renderStatusBanner()}
-      <div class="pilot-btn-row" style="margin-top: 14px;">
-        <button type="button" class="pilot-btn pilot-btn-primary" id="pilot-refresh-verify">I have verified — Refresh</button>
-        <button type="button" class="pilot-btn" id="pilot-resend-verify">Resend verification email</button>
-        <button type="button" class="pilot-btn" id="pilot-signout">Sign out</button>
-      </div>
-    </section>
+    <div class="pilot-auth-stage">
+      <section class="pilot-auth-card-center">
+        <div class="pilot-auth-logo-wrap">
+          <img
+            class="course-school-logo"
+            alt="South Oakleigh College"
+            src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
+            referrerpolicy="no-referrer"
+          />
+          <p class="pilot-auth-kicker">Email Verification Required</p>
+        </div>
+        <div class="pilot-auth-intro">
+          <h1>Verify ${escapeHtml(user.email || 'your account')}</h1>
+          <p class="pilot-muted">Class memberships, invitations, and protected lessons require a verified email address so forwarded invitations cannot enrol the wrong account.</p>
+        </div>
+        ${renderStatusBanner()}
+        <div class="pilot-btn-stack">
+          <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-full" id="pilot-refresh-verify">I have verified — Refresh</button>
+          <button type="button" class="pilot-btn pilot-btn-full" id="pilot-resend-verify">Resend verification email</button>
+          <button type="button" class="pilot-btn pilot-btn-ghost-link" id="pilot-signout">Sign out</button>
+        </div>
+      </section>
+    </div>
   `;
 
   rootEl.querySelector('#pilot-refresh-verify')?.addEventListener('click', async () => {
@@ -366,21 +402,22 @@ function renderStudentSubTabs() {
       : '';
   const classCount = ui.studentClasses.length;
   const tabs = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'practice', label: 'Spaced Practice' },
+    { id: 'overview', label: "Today's Focus" },
     { id: 'lessons', label: lessonCount > 0 ? `Class Lessons (${lessonCount})` : 'Class Lessons' },
+    { id: 'practice', label: 'Spaced Practice' },
     { id: 'tests', label: `Formative Tests${testBadge}`, isLive: Boolean(sum.hasLiveOrWaiting) },
     { id: 'classes', label: classCount > 0 ? `My Classes (${classCount})` : 'My Classes' },
   ];
 
   return `
-    <div class="pilot-tabs pilot-student-tabs" role="tablist" aria-label="Student workspace sections">
+    <div class="portal-nav-section pilot-student-tabs" role="tablist" aria-label="Student workspace sections">
+      <p class="portal-nav-label">Student Learning</p>
       ${tabs
         .map(
           (t) => `
         <button
           type="button"
-          class="pilot-btn pilot-btn-sm pilot-tab-btn ${t.isLive ? 'is-live-tab' : ''}"
+          class="portal-nav-btn pilot-tab-btn ${t.isLive ? 'is-live-tab' : ''}"
           role="tab"
           aria-selected="${ui.studentTab === t.id ? 'true' : 'false'}"
           data-student-tab="${t.id}"
@@ -389,6 +426,150 @@ function renderStudentSubTabs() {
         .join('')}
     </div>
   `;
+}
+
+function renderFocusLessonCard() {
+  if (ui.studentAssignments.length === 0) {
+    return `
+      <article class="sp-focus-card sp-focus-lesson" data-focus-lesson>
+        <div class="sp-focus-eyebrow">Up Next · Class Lesson</div>
+        <h3>Browse Unit Slideshows</h3>
+        <p class="pilot-muted">No class lessons are assigned yet. Explore published lessons anytime in the Course Catalogue.</p>
+        <div class="sp-focus-actions">
+          <a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="./course.html">Open Course Catalogue →</a>
+        </div>
+      </article>
+    `;
+  }
+
+  const nextLesson = ui.studentAssignments[0];
+  const isPrivate = nextLesson.resourceVisibility === 'private';
+  const query = new URLSearchParams({ classId: nextLesson.classId, assignmentId: nextLesson.assignmentId });
+  const href = './class-lesson.html?' + query;
+  const worksheet = !isPrivate && publicLessonHref(nextLesson.unitId, nextLesson.resourceId, 'worksheetHref');
+  const scheduleNote = nextLesson.releaseAt
+    ? `Released ${formatMelbourneDateTime(nextLesson.releaseAt)}`
+    : 'Available now';
+
+  return `
+    <article class="sp-focus-card sp-focus-lesson" data-focus-lesson>
+      <div class="sp-focus-top">
+        <span class="sp-focus-eyebrow">Up Next · Class Lesson</span>
+        <span class="sp-focus-meta">${escapeHtml(nextLesson.className)}</span>
+      </div>
+      <h3>${escapeHtml(nextLesson.classTitle)}</h3>
+      <p class="pilot-muted">${isPrivate ? 'Private class lesson' : 'Course lesson'} · ${escapeHtml(scheduleNote)}</p>
+      <div class="sp-focus-actions">
+        <a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(href)}">Open lesson →</a>
+        ${worksheet ? `<a class="pilot-btn pilot-btn-sm" href="${escapeHtml(href + '&resource=worksheet')}">Worksheet</a>` : ''}
+        ${
+          ui.studentAssignments.length > 1
+            ? `<button type="button" class="pilot-btn pilot-btn-sm" data-focus-open-lessons>All ${ui.studentAssignments.length} lessons</button>`
+            : ''
+        }
+      </div>
+    </article>
+  `;
+}
+
+function renderFocusPracticeInner() {
+  const snap = ui.practiceSnapshot;
+  if (ui.studentClasses.length === 0) {
+    return `
+      <div class="sp-focus-eyebrow">Daily Retrieval · Spaced Practice</div>
+      <h3>Join a class to start</h3>
+      <p class="pilot-muted">Accept a class invitation to unlock daily spaced repetition and Isotope Surge.</p>
+    `;
+  }
+  if (!snap || (snap.loading && !snap.bank)) {
+    return `
+      <div class="sp-focus-eyebrow">Daily Retrieval · Spaced Practice</div>
+      <h3>Loading due queue…</h3>
+      <p class="pilot-muted">Checking your review schedule and missed-question queue.</p>
+    `;
+  }
+  if (!snap.bankEnabled) {
+    return `
+      <div class="sp-focus-eyebrow">Daily Retrieval · Spaced Practice</div>
+      <h3>Practice paused</h3>
+      <p class="pilot-muted">Your teacher has currently paused spaced practice for this class.</p>
+    `;
+  }
+
+  const sci = snap.summary?.science || {};
+  const accText = sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}% accuracy`;
+  const dueText =
+    snap.dueCount > 0
+      ? `${snap.dueCount} due now`
+      : snap.newCount > 0
+        ? `${snap.newCount} new ready`
+        : 'All due items caught up';
+  const headline =
+    snap.dueCount > 0
+      ? `${snap.dueCount} ${snap.dueCount === 1 ? 'question' : 'questions'} due today`
+      : snap.needsRevisionCount > 0
+        ? `${snap.needsRevisionCount} missed to revise`
+        : snap.newCount > 0
+          ? `${snap.newCount} new cards ready`
+          : 'Schedule up to date';
+
+  return `
+    <div class="sp-focus-top">
+      <span class="sp-focus-eyebrow">Daily Retrieval · Spaced Practice</span>
+      <span class="sp-focus-meta tabular-nums">${escapeHtml(accText)}</span>
+    </div>
+    <h3>${escapeHtml(headline)}</h3>
+    <p class="pilot-muted tabular-nums">${escapeHtml(dueText)} · ${sci.masteredCount || 0} mastered · ${snap.needsRevisionCount || 0} missed or lapsed</p>
+    <div class="sp-focus-actions">
+      <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-focus-start-plain>Start Practice →</button>
+      <button type="button" class="pilot-btn pilot-btn-sm" data-focus-start-game>Isotope Surge</button>
+      ${
+        snap.needsRevisionCount > 0
+          ? `<button type="button" class="pilot-btn pilot-btn-sm" data-focus-start-revision>Revise Missed (${snap.needsRevisionCount})</button>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+function wireFocusCardActions() {
+  rootEl?.querySelector('[data-focus-open-lessons]')?.addEventListener('click', () => {
+    ui.studentTab = 'lessons';
+    applyStudentTabLayout();
+  });
+  rootEl?.querySelector('[data-focus-start-plain]')?.addEventListener('click', () => {
+    ui.studentTab = 'practice';
+    applyStudentTabLayout();
+    studentPracticeCtrl.startPlain();
+  });
+  rootEl?.querySelector('[data-focus-start-game]')?.addEventListener('click', () => {
+    ui.studentTab = 'practice';
+    applyStudentTabLayout();
+    studentPracticeCtrl.startGame();
+  });
+  rootEl?.querySelector('[data-focus-start-revision]')?.addEventListener('click', () => {
+    ui.studentTab = 'practice';
+    applyStudentTabLayout();
+    studentPracticeCtrl.startRevision();
+  });
+}
+
+function updatePracticeSidebarAndFocus() {
+  if (!rootEl) return;
+  const streakHost = rootEl.querySelector('[data-portal-streak-host]');
+  if (streakHost) {
+    const heatmap = computePracticeActivityHeatmap({
+      progressDoc: ui.practiceSnapshot?.progress || null,
+      nowMs: ui.practiceSnapshot?.nowMs || Date.now(),
+      days: 21,
+    });
+    streakHost.innerHTML = renderStreakHeatmapWidget(heatmap, { title: 'Consistency' });
+  }
+  const focusPracticeSlot = rootEl.querySelector('#student-focus-practice-slot');
+  if (focusPracticeSlot) {
+    focusPracticeSlot.innerHTML = renderFocusPracticeInner();
+    wireFocusCardActions();
+  }
 }
 
 function applyStudentTabLayout() {
@@ -414,44 +595,65 @@ function applyStudentTabLayout() {
     }
   });
 
+  const focusHeaderEl = stage.querySelector('#student-focus-header');
+  const focusGridEl = stage.querySelector('#student-focus-grid');
   const formativeEl = stage.querySelector('#student-formative-mount');
   const practiceEl = stage.querySelector('#student-practice-mount');
   const lessonsEl = stage.querySelector('#student-work-section');
   const classesEl = stage.querySelector('#student-classes-section');
   const showAllLessonsBtn = stage.querySelector('#student-show-all-lessons-btn');
 
+  const isOverview = tab === 'overview';
+  if (focusHeaderEl) {
+    focusHeaderEl.hidden = !isOverview;
+    focusHeaderEl.style.order = pinnedTop ? '2' : '1';
+  }
+  if (focusGridEl) {
+    focusGridEl.hidden = !isOverview;
+    focusGridEl.style.order = pinnedTop ? '3' : '2';
+  }
+
   if (formativeEl) {
-    const showFormative = tab === 'tests' || tab === 'overview' || pinnedTop;
+    const showFormative = tab === 'tests' || isOverview || pinnedTop;
     formativeEl.hidden = !showFormative;
     formativeEl.classList.toggle('is-pinned-top', pinnedTop && tab !== 'tests');
-    formativeEl.classList.toggle('is-quiet-strip-card', !pinnedTop && tab === 'overview');
-    formativeEl.style.order = tab === 'tests' || pinnedTop ? '1' : '4';
+    formativeEl.classList.toggle('is-quiet-strip-card', !pinnedTop && isOverview);
+    formativeEl.style.order = tab === 'tests' || pinnedTop ? '1' : '5';
     studentFormativeCtrl.setDisplayMode(tab === 'tests' || pinnedTop ? 'full' : 'pinned');
   }
 
   if (lessonsEl) {
-    const showLessons = tab === 'overview' || tab === 'lessons';
+    const showLessons = isOverview || tab === 'lessons';
     lessonsEl.hidden = !showLessons;
-    lessonsEl.classList.toggle('is-compact-overview', tab === 'overview');
-    lessonsEl.style.order = '2';
+    lessonsEl.classList.toggle('is-compact-overview', isOverview);
+    lessonsEl.style.order = '4';
     const overflowItems = lessonsEl.querySelectorAll('[data-student-assignment-overflow="true"]');
     overflowItems.forEach((el) => {
-      el.hidden = tab === 'overview';
+      el.hidden = isOverview;
     });
     if (showAllLessonsBtn) {
-      showAllLessonsBtn.hidden = tab !== 'overview' || overflowItems.length === 0;
+      showAllLessonsBtn.hidden = !isOverview || overflowItems.length === 0;
     }
   }
 
   if (practiceEl) {
-    const showPractice = tab === 'overview' || tab === 'practice';
+    const showPractice = isOverview || tab === 'practice';
     practiceEl.hidden = !showPractice;
-    practiceEl.style.order = '3';
+    practiceEl.style.order = '4';
   }
 
   if (classesEl) {
     classesEl.hidden = tab !== 'classes';
-    classesEl.style.order = '5';
+    classesEl.style.order = '6';
+  }
+
+  // Keep Overview order crisp: focus(1,2) -> lessons(3) -> practice(4) -> quiet formative(5)
+  if (isOverview && !pinnedTop) {
+    if (lessonsEl) lessonsEl.style.order = '3';
+    if (practiceEl) practiceEl.style.order = '4';
+  } else if (isOverview && pinnedTop) {
+    if (lessonsEl) lessonsEl.style.order = '4';
+    if (practiceEl) practiceEl.style.order = '5';
   }
 }
 
@@ -464,6 +666,10 @@ function renderStudentWorkspace(ctx) {
   if (isTeacher && ui.studentClasses.length === 0 && ui.studentAssignments.length === 0) {
     return sandboxHtml;
   }
+
+  const rawName = String(ctx?.user?.displayName || ctx?.emailLower?.split('@')[0] || 'Student').trim();
+  const firstName = rawName.split(/\s+/)[0] || rawName;
+  const studentClassNames = ui.studentClasses.map((c) => c.name).filter(Boolean).join(' · ');
 
   const classesHtml =
     ui.studentClasses.length > 0
@@ -520,14 +726,22 @@ function renderStudentWorkspace(ctx) {
         </ul>`
       : '<p class="pilot-muted" style="margin-top: 8px;">No assignments are currently available. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
 
-  const teacherSubTabsHtml = isTeacher
-    ? `<section class="pilot-card pilot-card-compact">${renderStudentSubTabs()}</section>`
-    : '';
-
   return `
     ${sandboxHtml}
-    ${teacherSubTabsHtml}
     <div class="pilot-student-stage">
+      <header class="sp-focus-hero" id="student-focus-header" data-student-panel="focus-header">
+        <div>
+          <p class="course-eyebrow">Year 8 Advanced Science</p>
+          <h1>Today's Focus</h1>
+          <p class="pilot-muted">Welcome back, ${escapeHtml(firstName)}${studentClassNames ? ` · ${escapeHtml(studentClassNames)}` : ''}</p>
+        </div>
+      </header>
+      <section class="sp-focus-grid" id="student-focus-grid" data-student-panel="focus-grid" aria-label="Today's Focus spotlight cards">
+        ${renderFocusLessonCard()}
+        <article class="sp-focus-card sp-focus-practice" id="student-focus-practice-slot" data-focus-practice aria-label="Spaced practice focus">
+          ${renderFocusPracticeInner()}
+        </article>
+      </section>
       <section class="pilot-card" id="student-formative-mount" data-student-panel="formative" aria-labelledby="student-formative-heading"></section>
       <section class="pilot-card" id="student-work-section" data-student-panel="lessons" aria-labelledby="student-work-heading">
         <div class="pilot-header-row">
@@ -907,6 +1121,9 @@ function renderAdminWorkspace() {
 }
 
 function wireWorkspaceEvents(ctx) {
+  wirePortalSidebarDrawer(rootEl);
+  wireFocusCardActions();
+
   rootEl.querySelector('#pilot-refresh-classes')?.addEventListener('click', () => loadWorkspace(ctx.user));
 
   rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => signOutPilot());
@@ -1279,72 +1496,120 @@ function render() {
     return;
   }
 
-  const tabsHtml = ctx.isTeacher
+  const displayName = ctx.user.displayName || ctx.emailLower;
+  const initials = getInitials(ctx.user.displayName, ctx.emailLower);
+  const studentClassNames = ui.studentClasses.map((c) => c.name).filter(Boolean).join(', ');
+  const hasStudentData = ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+  const showStudentStreak = !ctx.isTeacher || (ui.activeTab === 'student' && hasStudentData);
+  const showStudentNav = !ctx.isTeacher || (ui.activeTab === 'student' && hasStudentData);
+
+  const staffTabsHtml = ctx.isTeacher
     ? `
-      <div class="pilot-tabs" role="tablist" aria-label="Workspace sections">
-        <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'teacher'}" data-pilot-tab="teacher">My Teaching Classes</button>
-        <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'bank'}" data-pilot-tab="bank">Question Bank &amp; Review</button>
-        ${ctx.isAdmin ? `<button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'admin'}" data-pilot-tab="admin">Admin Access &amp; Private Lessons</button>` : ''}
-        <button type="button" class="pilot-btn pilot-btn-sm pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'student'}" data-pilot-tab="student">Student View</button>
+      <div class="portal-nav-section" role="tablist" aria-label="Workspace sections">
+        <p class="portal-nav-label">Staff Workspace</p>
+        <button type="button" class="portal-nav-btn pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'teacher'}" data-pilot-tab="teacher">My Teaching Classes</button>
+        <button type="button" class="portal-nav-btn pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'bank'}" data-pilot-tab="bank">Question Bank &amp; Review</button>
+        ${ctx.isAdmin ? `<button type="button" class="portal-nav-btn pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'admin'}" data-pilot-tab="admin">Admin Access &amp; Private Lessons</button>` : ''}
+        <button type="button" class="portal-nav-btn pilot-tab-btn" role="tab" aria-selected="${ui.activeTab === 'student'}" data-pilot-tab="student">Student View</button>
       </div>
     `
     : '';
 
+  const heatmap = showStudentStreak
+    ? computePracticeActivityHeatmap({
+        progressDoc: ui.practiceSnapshot?.progress || null,
+        nowMs: ui.practiceSnapshot?.nowMs || Date.now(),
+        days: 21,
+      })
+    : null;
+
   let bodyHtml = '';
   if (ui.activeTab === 'admin' && ctx.isAdmin) {
-    bodyHtml = renderAdminWorkspace();
+    bodyHtml = `
+      <header class="portal-page-header">
+        <div>
+          <p class="course-eyebrow">Staff Administration</p>
+          <h1>Admin Access &amp; Private Lessons</h1>
+        </div>
+      </header>
+      ${renderAdminWorkspace()}
+    `;
   } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
     bodyHtml = '<div id="teacher-question-bank-mount"></div>';
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
-    bodyHtml = renderTeacherWorkspace();
+    bodyHtml = `
+      <header class="portal-page-header">
+        <div>
+          <p class="course-eyebrow">Staff Console · Year 8 Advanced Science</p>
+          <h1>My Teaching Classes</h1>
+        </div>
+      </header>
+      ${renderTeacherWorkspace()}
+    `;
   } else {
     bodyHtml = renderStudentWorkspace(ctx);
   }
 
-  const studentClassNames = ui.studentClasses.map((c) => c.name).filter(Boolean).join(', ');
-  const headerHtml = ctx.isTeacher
-    ? `
-      <section class="pilot-card pilot-card-accent">
-        <div class="pilot-header-row">
-          <div>
-            <p class="course-eyebrow">Year 8 Advanced Science · Private Pilot</p>
-            <h1>My classes</h1>
-            <p class="pilot-muted">Signed in as <strong>${escapeHtml(ctx.user.displayName || ctx.emailLower)}</strong> (${escapeHtml(ctx.emailLower)})</p>
-          </div>
-          <div class="pilot-role-row">
-            <span class="pilot-badge">${escapeHtml(ctx.roleLabel)}</span>
-            <a class="pilot-btn pilot-btn-sm" href="./course.html">Course catalogue</a>
-            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-refresh-classes">Refresh classes</button>
-            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
-          </div>
-        </div>
-        ${renderStatusBanner()}
-        ${tabsHtml}
-      </section>
-    `
-    : `
-      <section class="pilot-card pilot-card-accent pilot-student-strip">
-        <div class="pilot-student-strip-top">
-          <div class="pilot-student-identity">
-            <h1 class="pilot-student-title">My classes</h1>
-            <span class="pilot-muted">
-              Signed in as <strong>${escapeHtml(ctx.user.displayName || ctx.emailLower)}</strong> (${escapeHtml(ctx.emailLower)})${studentClassNames ? ` · ${escapeHtml(studentClassNames)}` : ''}
-            </span>
-          </div>
-          <div class="pilot-btn-row">
-            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-refresh-classes">Refresh classes</button>
-            <button type="button" class="pilot-btn pilot-btn-sm" id="pilot-signout">Sign out</button>
-          </div>
-        </div>
-        ${renderStatusBanner()}
-        ${renderStudentSubTabs()}
-      </section>
-    `;
-
   rootEl.innerHTML = `
-    ${headerHtml}
-    ${renderPendingInvitesSection(ctx)}
-    ${bodyHtml}
+    <div class="portal-app-layout">
+      <div class="portal-sidebar-backdrop" data-portal-backdrop hidden></div>
+      <aside class="portal-sidebar" data-portal-sidebar aria-label="Portal navigation">
+        <div class="portal-brand-row">
+          <a class="portal-brand-link" href="./course.html" aria-label="Year 8 Science home">
+            <img
+              class="course-school-logo"
+              alt="South Oakleigh College"
+              src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
+              referrerpolicy="no-referrer"
+            />
+            <span class="portal-brand-text">Year 8 Science</span>
+          </a>
+          <button type="button" class="portal-drawer-close" data-portal-drawer-close aria-label="Close navigation menu">✕</button>
+        </div>
+
+        <div class="portal-profile-card">
+          <div class="portal-avatar" aria-hidden="true">${escapeHtml(initials)}</div>
+          <div class="portal-profile-meta">
+            <div class="portal-profile-name">${escapeHtml(displayName)}</div>
+            <div class="portal-profile-sub">
+              <span>${escapeHtml(ctx.roleLabel)}</span>${studentClassNames ? ` <span aria-hidden="true">·</span> <span>${escapeHtml(studentClassNames)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+
+        ${showStudentStreak ? `<div data-portal-streak-host>${renderStreakHeatmapWidget(heatmap, { title: 'Consistency' })}</div>` : ''}
+
+        <nav class="portal-nav" aria-label="Dashboard sections">
+          ${staffTabsHtml}
+          ${showStudentNav ? renderStudentSubTabs() : ''}
+          <div class="portal-nav-section">
+            <p class="portal-nav-label">Resources</p>
+            <a class="portal-nav-link" href="./course.html">Course catalogue</a>
+          </div>
+        </nav>
+
+        <div class="portal-sidebar-footer">
+          <button type="button" class="pilot-btn pilot-btn-sm portal-sidebar-action" id="pilot-refresh-classes">Refresh classes</button>
+          <button type="button" class="pilot-btn pilot-btn-sm portal-sidebar-action" id="pilot-signout">Sign out</button>
+        </div>
+      </aside>
+
+      <div class="portal-main-column">
+        <header class="portal-mobile-bar">
+          <button type="button" class="portal-mobile-menu-btn" data-portal-drawer-open aria-expanded="false" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span class="portal-mobile-title">My classes</span>
+          <span class="portal-mobile-role">${escapeHtml(ctx.roleLabel)}</span>
+        </header>
+
+        <div class="portal-main-canvas">
+          ${renderStatusBanner()}
+          ${renderPendingInvitesSection(ctx)}
+          ${bodyHtml}
+        </div>
+      </div>
+    </div>
   `;
 
   wireWorkspaceEvents(ctx);
@@ -1440,6 +1705,7 @@ function render() {
       studentPracticeCtrl.destroy();
     }
     applyStudentTabLayout();
+    updatePracticeSidebarAndFocus();
   }
 }
 
@@ -1457,6 +1723,7 @@ async function openWorkspace(user) {
     ui.studentClasses = [];
     ui.studentAssignments = [];
     ui.studentTab = 'overview';
+    ui.practiceSnapshot = null;
     ui.formativeSummary = {
       totalTests: 0,
       hasLiveOrWaiting: false,

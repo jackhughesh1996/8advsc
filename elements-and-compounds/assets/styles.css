@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
   --bg-canvas: #f8fafc;
@@ -11190,6 +11190,687 @@ body.my-classes-page #student-work-section.is-compact-overview .pilot-lesson-row
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Portal Shell Redesign (Cobalt/Indigo Theme, Centered Login, Sidebar, Streak)
+   Scoped strictly to .portal-shell-page so slideshows, plans, and A4 worksheets
+   keep their original classroom palette and layout intact.
+   ========================================================================== */
+
+body.portal-shell-page {
+  --accent: #2563eb;
+  --accent-accessible: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
+  --accent-border: #bfdbfe;
+  --accent-indigo: #4f46e5;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.03);
+  --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+  background-color: #f8fafc;
+}
+
+/* Centered Welcome & Sign-In Card */
+body.portal-shell-page .pilot-auth-stage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at top center, rgba(37, 99, 235, 0.07), transparent 52%),
+    #f8fafc;
+}
+
+body.portal-shell-page .pilot-auth-card-center {
+  width: 100%;
+  max-width: 448px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 26px;
+  padding: 34px 32px;
+  box-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.1);
+  display: grid;
+  gap: 18px;
+}
+
+body.portal-shell-page .pilot-auth-logo-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+body.portal-shell-page .pilot-auth-logo-wrap .course-school-logo {
+  height: 44px;
+  width: auto;
+}
+
+body.portal-shell-page .pilot-auth-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-indigo);
+}
+
+body.portal-shell-page .pilot-auth-intro {
+  text-align: center;
+  display: grid;
+  gap: 6px;
+}
+
+body.portal-shell-page .pilot-auth-intro h1 {
+  font-size: clamp(1.55rem, 3vw, 1.85rem);
+  color: #0f172a;
+}
+
+body.portal-shell-page .pilot-btn-google {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+body.portal-shell-page .pilot-btn-google:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+body.portal-shell-page .pilot-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+body.portal-shell-page .pilot-auth-divider::before,
+body.portal-shell-page .pilot-auth-divider::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+body.portal-shell-page .pilot-btn-full {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+body.portal-shell-page .pilot-btn-ghost-link {
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-accessible);
+  font-weight: 600;
+}
+
+body.portal-shell-page .pilot-btn-ghost-link:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+body.portal-shell-page .pilot-btn-stack {
+  display: grid;
+  gap: 10px;
+}
+
+/* Left Sidebar Portal Architecture */
+body.portal-shell-page .portal-app-layout {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+body.portal-shell-page .portal-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body.portal-shell-page .portal-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+body.portal-shell-page .portal-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  color: #0f172a;
+}
+
+body.portal-shell-page .portal-brand-row .course-school-logo {
+  height: 34px;
+  width: auto;
+  flex: none;
+}
+
+body.portal-shell-page .portal-brand-text {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+body.portal-shell-page .portal-drawer-close,
+body.portal-shell-page .portal-mobile-bar,
+body.portal-shell-page .portal-sidebar-backdrop {
+  display: none;
+}
+
+body.portal-shell-page .portal-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+body.portal-shell-page .portal-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+body.portal-shell-page .portal-profile-meta {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+body.portal-shell-page .portal-profile-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.portal-shell-page .portal-profile-sub {
+  font-size: 0.76rem;
+  color: #64748b;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  line-height: 1.3;
+}
+
+/* 21-Day Consistency Streak Heatmap */
+body.portal-shell-page .sp-streak-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+body.portal-shell-page .sp-streak-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+body.portal-shell-page .sp-streak-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+body.portal-shell-page .sp-streak-count {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent-accessible);
+}
+
+body.portal-shell-page .sp-streak-heatmap {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+body.portal-shell-page .sp-streak-cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: #e2e8f0;
+}
+
+body.portal-shell-page .sp-streak-cell.level-1 {
+  background: #bfdbfe;
+}
+
+body.portal-shell-page .sp-streak-cell.level-2 {
+  background: #60a5fa;
+}
+
+body.portal-shell-page .sp-streak-cell.level-3 {
+  background: #2563eb;
+}
+
+body.portal-shell-page .sp-streak-cell.level-4 {
+  background: #4f46e5;
+}
+
+body.portal-shell-page .sp-streak-cell.is-today {
+  outline: 2px solid #0f172a;
+  outline-offset: 1px;
+}
+
+body.portal-shell-page .sp-streak-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+/* Sidebar Nav Links & Tab Items */
+body.portal-shell-page .portal-nav {
+  display: grid;
+  gap: 14px;
+  flex: 1 1 auto;
+  align-content: start;
+}
+
+body.portal-shell-page .portal-nav-section {
+  display: grid;
+  gap: 4px;
+}
+
+body.portal-shell-page .portal-nav-label {
+  margin: 0 0 2px;
+  padding-inline: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+body.portal-shell-page .portal-nav-btn,
+body.portal-shell-page .portal-nav-link {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+body.portal-shell-page .portal-nav-btn:hover,
+body.portal-shell-page .portal-nav-link:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+body.portal-shell-page .portal-nav-btn[aria-selected='true'],
+body.portal-shell-page .portal-nav-link.is-active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+body.portal-shell-page .portal-nav-btn.is-live-tab:not([aria-selected='true']) {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+body.portal-shell-page .portal-sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  display: grid;
+  gap: 8px;
+}
+
+body.portal-shell-page .portal-sidebar-action {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Main Workspace Canvas */
+body.portal-shell-page .portal-main-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.portal-shell-page .portal-main-canvas {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 26px 32px 56px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+body.portal-shell-page .portal-page-header h1 {
+  font-size: clamp(1.65rem, 2.8vw, 2.15rem);
+  margin-top: 2px;
+}
+
+/* Rounded Card & Focus Spotlight Refinements */
+body.portal-shell-page.my-classes-page .pilot-card {
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn {
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn-primary {
+  background: var(--accent-accessible);
+  border-color: var(--accent-accessible);
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+body.portal-shell-page .sp-focus-hero h1 {
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  margin: 2px 0 4px;
+}
+
+body.portal-shell-page .sp-focus-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+body.portal-shell-page .sp-focus-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.portal-shell-page .sp-focus-card h3 {
+  font-size: 1.15rem;
+  color: #0f172a;
+}
+
+body.portal-shell-page .sp-focus-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+body.portal-shell-page .sp-focus-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-accessible);
+}
+
+body.portal-shell-page .sp-focus-meta {
+  font-size: 0.8rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .sp-focus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* Course Hub Sidebar Adjustments (Keep 1366x768 Above-the-Fold Fit) */
+body.course-home-page.portal-shell-page .course-main {
+  padding: 20px 28px 34px;
+  gap: 14px;
+}
+
+body.course-home-page.portal-shell-page .course-intro-compact {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+body.course-home-page.portal-shell-page .course-intro-compact h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+}
+
+body.course-home-page.portal-shell-page .course-subtitle {
+  color: var(--text-body);
+  font-size: 0.95rem;
+}
+
+body.course-home-page.portal-shell-page .course-units {
+  margin-top: 0;
+}
+
+body.course-home-page.portal-shell-page .course-unit-card {
+  border-radius: 22px;
+  border: 1px solid #e2e8f0;
+  box-shadow: var(--shadow-card);
+}
+
+body.course-home-page.portal-shell-page .course-unit-header {
+  padding: 16px 22px;
+}
+
+body.course-home-page.portal-shell-page .course-primary {
+  border-radius: 12px;
+}
+
+body.course-home-page.portal-shell-page .course-unit-index {
+  padding: 12px 22px 18px;
+}
+
+body.course-home-page.portal-shell-page .course-lesson-link {
+  border-radius: 11px;
+  min-height: 42px;
+  padding: 6px 11px;
+}
+
+/* Unit Hub Sidebar Adjustments */
+body.unit-hub-page.portal-shell-page .page-shell {
+  padding: 24px 28px 52px;
+}
+
+body.unit-hub-page.portal-shell-page .hub-hero {
+  border-top: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 28px;
+  margin-bottom: 10px;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-panel {
+  border-radius: 16px;
+}
+
+body.unit-hub-page.portal-shell-page .lesson-card {
+  border-radius: 20px;
+}
+
+body.unit-hub-page.portal-shell-page .btn {
+  border-radius: 10px;
+}
+
+@media (max-width: 880px) {
+  body.portal-shell-page .portal-app-layout {
+    display: block;
+    min-height: 100vh;
+  }
+
+  body.portal-shell-page .portal-mobile-bar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    height: 54px;
+    padding: 0 14px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #e2e8f0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  body.portal-shell-page .portal-mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    flex: none;
+  }
+
+  body.portal-shell-page .portal-mobile-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.portal-shell-page .portal-mobile-role {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
+  body.portal-shell-page .portal-sidebar {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: 60;
+    width: min(296px, 86vw);
+    height: 100vh;
+    transform: translateX(-100%);
+    transition: transform 180ms var(--ease-out);
+  }
+
+  body.portal-shell-page .portal-sidebar.is-open {
+    transform: translateX(0);
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
+  }
+
+  body.portal-shell-page .portal-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    cursor: pointer;
+  }
+
+  body.portal-shell-page .portal-sidebar-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(15, 23, 42, 0.36);
+  }
+
+  body.portal-shell-page .portal-main-canvas,
+  body.course-home-page.portal-shell-page .course-main,
+  body.unit-hub-page.portal-shell-page .page-shell {
+    padding: 18px 14px 40px;
+  }
+
+  body.portal-shell-page .sp-focus-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.unit-hub-page.portal-shell-page .hub-hero {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  body.portal-shell-page .pilot-auth-card-center {
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+}
+
 
 
 

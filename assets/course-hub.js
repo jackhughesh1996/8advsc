@@ -1,6 +1,7 @@
 import { initClassLessonManager } from './quick-assignments.js';
 import { LIVE_UNITS, groupUnitsByTerm } from './course.js';
 import { escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
+import { wirePortalSidebarDrawer } from './portal-shell.js';
 
 function resolveUnitUrl(unit, relativeHref) {
   const cleanRel = String(relativeHref || '').replace(/^\.\//, '');
@@ -82,6 +83,7 @@ export function renderCourseHub(container, units = LIVE_UNITS) {
 }
 
 function initCourseHomepage() {
+  wirePortalSidebarDrawer(document);
   const container = document.getElementById('course-units-container');
   if (container) {
     renderCourseHub(container, LIVE_UNITS);

@@ -94,6 +94,22 @@ test('course homepage fits above the fold at 1366x768, wraps at 390px, resolves 
   expect(mobileMetrics.secondTop).toBeGreaterThanOrEqual(mobileMetrics.firstBottom);
   expect(mobileMetrics.names.find(n => n.text.includes('Nuclear Fission')).height).toBeGreaterThan(22);
 
+  // Course Hub sidebar drawer works on mobile
+  await page.locator('[data-portal-drawer-open]').click();
+  await expect(page.locator('[data-portal-sidebar]')).toHaveClass(/is-open/);
+  await page.locator('[data-portal-drawer-close]').click();
+  await expect(page.locator('[data-portal-sidebar]')).not.toHaveClass(/is-open/);
+
+  // Unit Hub mobile drawer & zero horizontal overflow
+  await page.goto('/elements-and-compounds/');
+  await page.locator('[data-portal-drawer-open]').click();
+  await expect(page.locator('[data-portal-sidebar]')).toHaveClass(/is-open/);
+  await page.locator('[data-portal-drawer-close]').click();
+  await expect(page.locator('[data-portal-sidebar]')).not.toHaveClass(/is-open/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await page.goto('/course.html');
+  await page.setViewportSize({width:1366,height:768});
+
   await page.evaluate(() => {
     const container = document.getElementById('course-units-container');
     window.CourseHub.renderCourseHub(container, [

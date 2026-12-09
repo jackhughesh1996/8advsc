@@ -10,25 +10,23 @@
     />
     <link rel="stylesheet" href="./elements-and-compounds/assets/styles.css" />
   </head>
-  <body class="course-home-page my-classes-page" data-login-entry>
-    <header class="course-header">
-      <div class="course-wrap">
-        <a href="./index.html" aria-label="Year 8 Advanced Science sign-in">
-          <img
-            class="course-school-logo"
-            alt="South Oakleigh College"
-            src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
-            referrerpolicy="no-referrer"
-          />
-        </a>
+  <body class="course-home-page my-classes-page portal-shell-page" data-login-entry>
+    <main class="pilot-app-host" id="pilot-app">
+      <div class="pilot-auth-stage">
+        <section class="pilot-auth-card-center">
+          <div class="pilot-auth-logo-wrap">
+            <img
+              class="course-school-logo"
+              alt="South Oakleigh College"
+              src="./elements-and-compounds/assets/images/south-oakleigh-logo.png"
+              referrerpolicy="no-referrer"
+            />
+            <p class="pilot-auth-kicker">Year 8 Advanced Science</p>
+          </div>
+          <h1>My classes</h1>
+          <p class="pilot-muted">Loading account and class access…</p>
+        </section>
       </div>
-    </header>
-
-    <main class="course-wrap pilot-main" id="pilot-app">
-      <section class="pilot-card pilot-card-accent">
-        <h1>My classes</h1>
-        <p class="pilot-muted">Loading account and class access…</p>
-      </section>
     </main>
 
     <script type="module" src="./assets/my-classes.js"></script>

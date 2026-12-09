@@ -305,6 +305,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
 
     // Still hidden before release
     await studentAPage.reload();
+    await expect(studentAPage.locator('#student-formative-mount')).toContainText('Submitted');
     await expect(studentAPage.locator('[data-ft-released-result]')).toHaveCount(0);
 
     // Release results

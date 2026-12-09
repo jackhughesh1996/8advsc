@@ -90,14 +90,60 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     return state.classes.find((c) => getClassId(c) === state.selectedClassId) || state.classes[0] || null;
   }
 
-  function notifyHost() {
-    if (typeof io.onStateChange === 'function') {
-      io.onStateChange({
+  function buildSnapshot() {
+    const bankEnabled = Boolean(state.bank?.enabled);
+    if (!state.bank || !bankEnabled) {
+      return {
         bank: state.bank,
         progress: state.progress,
         nowMs: state.nowMs,
         view: state.view,
-      });
+        loading: state.loading,
+        bankEnabled,
+        hasClass: Boolean(currentClassObj()),
+        summary: null,
+        dueCount: 0,
+        newCount: 0,
+        readyCount: 0,
+        needsRevisionCount: 0,
+      };
+    }
+    const summary = summarizeStudentPractice({
+      bank: state.bank,
+      progressDoc: state.progress,
+      nowMs: state.nowMs,
+    });
+    const dueInfo = buildDueQueue({
+      bank: state.bank,
+      cards: state.progress?.cards || {},
+      nowMs: state.nowMs,
+      limit: PLAIN_SESSION_LIMIT,
+    });
+    const revInfo = buildReviewedQuestionsList({
+      bank: state.bank,
+      progressDoc: state.progress,
+      filter: 'needs_revision',
+      nowMs: state.nowMs,
+    });
+    return {
+      bank: state.bank,
+      progress: state.progress,
+      nowMs: state.nowMs,
+      view: state.view,
+      loading: state.loading,
+      bankEnabled: true,
+      hasClass: Boolean(currentClassObj()),
+      summary,
+      dueCount: dueInfo.dueCount,
+      newCount: dueInfo.newCount,
+      readyCount: dueInfo.dueCount + dueInfo.newCount,
+      needsRevisionCount: revInfo.counts.needsRevisionCount,
+    };
+  }
+
+  function notifyHost() {
+    if (typeof io.onStateChange === 'function') {
+      io.onStateChange(buildSnapshot());
     }
   }
 
@@ -1556,5 +1602,38 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     });
   }
 
-  return { mount, destroy, reload, setNowMs };
+  function startPlain() {
+    if (!state.bank || !state.bank.enabled) return;
+    const dueInfo = buildDueQueue({
+      bank: state.bank,
+      cards: state.progress?.cards || {},
+      nowMs: state.nowMs,
+      limit: PLAIN_SESSION_LIMIT,
+    });
+    startSession('plain', { includeAhead: dueInfo.dueCount + dueInfo.newCount === 0 });
+  }
+
+  function startGame() {
+    if (!state.bank || !state.bank.enabled) return;
+    startSession('game', { includeAhead: true });
+  }
+
+  function startRevision() {
+    if (!state.bank || !state.bank.enabled) return;
+    startRevisionSession({
+      lessonId: state.reviewLessonFilter || null,
+      focusLabel: 'Missed & lapsed questions (practice only)',
+    });
+  }
+
+  return {
+    mount,
+    destroy,
+    reload,
+    setNowMs,
+    startPlain,
+    startGame,
+    startRevision,
+    getSnapshot: buildSnapshot,
+  };
 }
