@@ -178,6 +178,12 @@ function applyOverridesToItem(baseItem, overrides) {
       spacedPractice: next.kind === 'written_synthesis' ? false : overrides.eligibility.spacedPractice !== false,
     };
   }
+  if ('stimulus' in overrides) {
+    next.stimulus = overrides.stimulus && typeof overrides.stimulus === 'object' ? overrides.stimulus : null;
+  }
+  if (Array.isArray(overrides.fields) && overrides.fields.length > 0) {
+    next.fields = overrides.fields;
+  }
   return next;
 }
 
@@ -267,6 +273,8 @@ export function resolveUnifiedQuestionBank({
       maxMarks: payload.maxMarks,
       markingGuide: payload.markingGuide,
       explanation: payload.explanation || '',
+      stimulus: payload.stimulus && typeof payload.stimulus === 'object' ? payload.stimulus : null,
+      fields: Array.isArray(payload.fields) ? payload.fields : undefined,
       eligibility: {
         formative: payload.eligibility?.formative !== false,
         spacedPractice: payload.kind === 'written_synthesis' ? false : payload.eligibility?.spacedPractice !== false,
@@ -379,6 +387,7 @@ export function materializeUnifiedItemTurn({ item, studentUid = 'student', revie
       variantKey: 'short_auto',
       renderedPrompt: String(item.prompt || ''),
       renderedOptions: [],
+      stimulus: item.stimulus || null,
       inputPlaceholder: item.inputHint || 'Type your short answer',
       inputHint: item.inputHint || '',
       evalMeta: {
@@ -480,6 +489,7 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
       order,
       type: 'mcq',
       prompt: item.prompt,
+      stimulus: item.stimulus || null,
       maxMarks: 1,
       options: [...(item.options || [])],
       correctOptionIndex: Number(item.correctOptionIndex || 0),
@@ -494,6 +504,7 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
       order,
       type: 'mcq',
       prompt: sample.renderedPrompt,
+      stimulus: sample.stimulus || item.stimulus || null,
       maxMarks: 1,
       options: [...(sample.renderedOptions || [])],
       correctOptionIndex: Number(sample.evalMeta?.correctIndex || 0),
@@ -508,10 +519,28 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
       order,
       type: 'written',
       prompt: item.prompt,
+      stimulus: item.stimulus || null,
       maxMarks: 1,
       options: [],
       correctOptionIndex: 0,
       markingGuide: `Expected: ${expected}.${item.explanation ? ` ${item.explanation}` : ''}`,
+      sourceBankItemId: item.itemId,
+    };
+  }
+  if (item.kind === 'short_clozes') {
+    const expectedSummary = (item.fields || [])
+      .map((f) => `${f.label || f.key}: ${(f.acceptedAnswers || [])[0] ?? f.numericAnswer ?? ''}`)
+      .join(' · ');
+    return {
+      id: `${item.itemId}_${order}`,
+      order,
+      type: 'written',
+      prompt: item.prompt,
+      stimulus: item.stimulus || null,
+      maxMarks: Math.max(1, Math.min(4, (item.fields || []).length || 1)),
+      options: [],
+      correctOptionIndex: 0,
+      markingGuide: `Expected: ${expectedSummary}.${item.explanation ? ` ${item.explanation}` : ''}`,
       sourceBankItemId: item.itemId,
     };
   }
@@ -522,6 +551,7 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
       order,
       type: 'written',
       prompt: sample.renderedPrompt,
+      stimulus: sample.stimulus || item.stimulus || null,
       maxMarks: 1,
       options: [],
       correctOptionIndex: 0,
@@ -535,6 +565,7 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
     order,
     type: 'written',
     prompt: item.prompt,
+    stimulus: item.stimulus || null,
     maxMarks: Number(item.maxMarks || 2),
     options: [],
     correctOptionIndex: 0,
@@ -548,8 +579,6 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
  */
 export function convertBankItemToAdaptiveItem(item) {
   if (item.kind === 'short_auto') {
-    // Adaptive engine natively supports static_mcq, parametric_*, and written_synthesis;
-    // map short_auto into a 1-mark written/short check with exact expected answer guide
     const expected = (item.acceptedAnswers || [])[0] || String(item.numericAnswer ?? '');
     return {
       itemId: item.itemId,
@@ -558,7 +587,21 @@ export function convertBankItemToAdaptiveItem(item) {
       kind: 'written_synthesis',
       maxMarks: 1,
       prompt: item.prompt,
+      stimulus: item.stimulus || null,
       markingGuide: `Exact answer: ${expected}.${item.explanation ? ` ${item.explanation}` : ''}`,
+    };
+  }
+  if (item.kind === 'short_clozes') {
+    return {
+      itemId: item.itemId,
+      skillId: item.skillId,
+      tier: Number(item.tier || 2),
+      kind: 'short_clozes',
+      prompt: item.prompt,
+      fields: Array.isArray(item.fields) ? item.fields : [],
+      stimulus: item.stimulus || null,
+      misconceptionId: item.misconceptionId || null,
+      explanation: item.explanation || '',
     };
   }
   if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
@@ -568,6 +611,7 @@ export function convertBankItemToAdaptiveItem(item) {
       tier: Number(item.tier || 1),
       kind: item.kind,
       templateKey: item.templateKey,
+      stimulus: item.stimulus || null,
     };
   }
   if (item.kind === 'written_synthesis') {
@@ -578,6 +622,7 @@ export function convertBankItemToAdaptiveItem(item) {
       kind: 'written_synthesis',
       maxMarks: Number(item.maxMarks || 2),
       prompt: item.prompt,
+      stimulus: item.stimulus || null,
       markingGuide: item.markingGuide || '',
     };
   }
@@ -587,6 +632,7 @@ export function convertBankItemToAdaptiveItem(item) {
     tier: Number(item.tier || 1),
     kind: 'static_mcq',
     prompt: item.prompt,
+    stimulus: item.stimulus || null,
     options: [...(item.options || [])],
     correctOptionIndex: Number(item.correctOptionIndex || 0),
     optionMisconceptions: Array.isArray(item.optionMisconceptions) ? [...item.optionMisconceptions] : [],

@@ -7,6 +7,17 @@ import {
   materializeAdaptiveTurn,
   evaluateTurnResponse,
 } from './adaptive-engine.js';
+import { validateStimulus } from './question-stimulus-renderer.js';
+
+function cleanOptionalStimulus(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (validateStimulus(raw).length > 0) return null;
+  try {
+    return JSON.parse(JSON.stringify(raw));
+  } catch {
+    return null;
+  }
+}
 
 let storePromise = null;
 async function getStore() {
@@ -176,11 +187,13 @@ export function normalizeAndSplitQuestions(rawQuestions) {
     const markingGuide = String(raw?.markingGuide || '').trim().slice(0, 500);
     totalMarks += maxMarks;
 
+    const cleanStimulus = cleanOptionalStimulus(raw?.stimulus);
     sanitizedQuestions.push({
       id,
       order,
       type,
       prompt,
+      ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
       maxMarks,
       options,
     });
@@ -230,7 +243,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
   if (!Array.isArray(microSkills) || microSkills.length === 0) {
     throw new Error('Define at least one micro-skill before saving an adaptive test.');
   }
-  const cleanSkills = microSkills.slice(0, 20).map((sk, idx) => {
+  const cleanSkills = microSkills.slice(0, 60).map((sk, idx) => {
     const rawId = String(sk?.skillId || `skill-${idx + 1}`).trim();
     const skillId = /^[a-zA-Z0-9_-]{1,40}$/.test(rawId) ? rawId : `skill-${idx + 1}`;
     const label = String(sk?.label || '').trim().slice(0, 120);
@@ -247,8 +260,8 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error('Add at least one adaptive question or parametric template before saving.');
   }
-  if (items.length > 80) {
-    throw new Error('Adaptive banks support up to 80 items.');
+  if (items.length > 120) {
+    throw new Error('Adaptive banks support up to 120 items.');
   }
 
   const sanitizedItems = [];
@@ -262,9 +275,10 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
     const itemId = /^[a-zA-Z0-9_-]{1,40}$/.test(rawId) ? rawId : `item_${order}`;
     const skillId = validSkillIds.has(raw?.skillId) ? raw.skillId : cleanSkills[0].skillId;
     const tier = Math.max(1, Math.min(3, Number.parseInt(String(raw?.tier ?? 1), 10) || 1));
-    const kind = ['static_mcq', 'parametric_mcq', 'parametric_structured', 'written_synthesis'].includes(raw?.kind)
+    const kind = ['static_mcq', 'short_clozes', 'parametric_mcq', 'parametric_structured', 'written_synthesis'].includes(raw?.kind)
       ? raw.kind
       : 'static_mcq';
+    const cleanStimulus = cleanOptionalStimulus(raw?.stimulus);
 
     if (kind === 'written_synthesis') {
       const prompt = String(raw?.prompt || '').trim().slice(0, 1000);
@@ -278,6 +292,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
         tier,
         kind,
         prompt,
+        ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
         maxMarks,
       });
       writtenAnswerKeys.push({
@@ -292,6 +307,26 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
     }
 
     autoItemCount += 1;
+
+    if (kind === 'short_clozes') {
+      const prompt = String(raw?.prompt || '').trim().slice(0, 1000);
+      const fields = Array.isArray(raw?.fields) ? raw.fields.slice(0, 6).filter((f) => f && f.key) : [];
+      if (!prompt || fields.length === 0) {
+        throw new Error(`Adaptive item ${order} (short_clozes) requires prompt text and at least one blank field.`);
+      }
+      sanitizedItems.push({
+        itemId,
+        skillId,
+        tier,
+        kind: 'short_clozes',
+        prompt,
+        fields,
+        ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
+        misconceptionId: raw?.misconceptionId ? String(raw.misconceptionId).trim().slice(0, 64) : null,
+        explanation: String(raw?.explanation || '').trim().slice(0, 800),
+      });
+      return;
+    }
 
     if (kind === 'parametric_mcq' || kind === 'parametric_structured') {
       const templateKey = String(raw?.templateKey || '').trim().slice(0, 64);
@@ -315,6 +350,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
         tier,
         kind,
         templateKey,
+        ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
         ...(customVariants.length > 0 ? { customVariants } : {}),
       });
       return;
@@ -344,6 +380,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
       tier,
       kind: 'static_mcq',
       prompt,
+      ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
       options: cleanedOpts,
       correctOptionIndex: chosen,
       optionMisconceptions,

@@ -105,94 +105,292 @@ const HALIDE_NONMETALS = [
   { name: 'chlorine', symbol: 'Cl', ionName: 'chloride', z: 17, gained: 1 },
 ];
 
-const SHELL_ATOMS = [
+const SHELL_ATOMS_BASIC = [
   { name: 'boron', symbol: 'B', z: 5, shells: '2, 3', wrongOverflow: '5', wrongReversed: '3, 2', wrongExtra: '2, 8, 5' },
   { name: 'nitrogen', symbol: 'N', z: 7, shells: '2, 5', wrongOverflow: '7', wrongReversed: '5, 2', wrongExtra: '2, 8, 7' },
   { name: 'sodium', symbol: 'Na', z: 11, shells: '2, 8, 1', wrongOverflow: '2, 9', wrongReversed: '1, 8, 2', wrongExtra: '2, 7, 2' },
   { name: 'magnesium', symbol: 'Mg', z: 12, shells: '2, 8, 2', wrongOverflow: '2, 10', wrongReversed: '2, 2, 8', wrongExtra: '2, 8, 1' },
   { name: 'phosphorus', symbol: 'P', z: 15, shells: '2, 8, 5', wrongOverflow: '2, 13', wrongReversed: '5, 8, 2', wrongExtra: '2, 8, 8, 5' },
   { name: 'chlorine', symbol: 'Cl', z: 17, shells: '2, 8, 7', wrongOverflow: '2, 15', wrongReversed: '7, 8, 2', wrongExtra: '2, 7, 8' },
+];
+
+const SHELL_ATOMS_FOURTH = [
   { name: 'potassium', symbol: 'K', z: 19, shells: '2, 8, 8, 1', wrongOverflow: '2, 8, 9', wrongReversed: '2, 9, 8', wrongExtra: '2, 8, 1' },
   { name: 'calcium', symbol: 'Ca', z: 20, shells: '2, 8, 8, 2', wrongOverflow: '2, 8, 10', wrongReversed: '2, 10, 8', wrongExtra: '2, 8, 8, 1' },
 ];
 
-const FIRST_20_SYMBOLS = [
-  { name: 'potassium', symbol: 'K', wrong: ['P', 'Po', 'Pt'], hintMisconception: 'symbol-latin-confusion' },
-  { name: 'sodium', symbol: 'Na', wrong: ['S', 'So', 'Sd'], hintMisconception: 'symbol-latin-confusion' },
+const SHELL_ATOMS = [...SHELL_ATOMS_BASIC, ...SHELL_ATOMS_FOURTH];
+
+const STANDARD_SYMBOLS = [
   { name: 'magnesium', symbol: 'Mg', wrong: ['Ma', 'Mn', 'M'], hintMisconception: 'symbol-near-match' },
   { name: 'phosphorus', symbol: 'P', wrong: ['Ph', 'Po', 'Ps'], hintMisconception: 'symbol-near-match' },
   { name: 'silicon', symbol: 'Si', wrong: ['S', 'Sc', 'Sn'], hintMisconception: 'symbol-near-match' },
   { name: 'sulfur', symbol: 'S', wrong: ['Su', 'Sf', 'Si'], hintMisconception: 'symbol-near-match' },
+  { name: 'chlorine', symbol: 'Cl', wrong: ['Ch', 'C', 'Cr'], hintMisconception: 'symbol-near-match' },
+  { name: 'calcium', symbol: 'Ca', wrong: ['C', 'Cl', 'Cm'], hintMisconception: 'symbol-near-match' },
 ];
 
+const LATIN_SYMBOLS = [
+  { name: 'potassium', symbol: 'K', wrong: ['P', 'Po', 'Pt'], hintMisconception: 'symbol-latin-confusion' },
+  { name: 'sodium', symbol: 'Na', wrong: ['S', 'So', 'Sd'], hintMisconception: 'symbol-latin-confusion' },
+];
+
+const FIRST_20_SYMBOLS = [...LATIN_SYMBOLS, ...STANDARD_SYMBOLS.slice(0, 4)];
+
 const ALPHA_PARENTS = [
-  { parent: 'Uranium-238', a: 238, z: 92, daughterName: 'Thorium-234', dA: 234, dZ: 90 },
-  { parent: 'Radium-226', a: 226, z: 88, daughterName: 'Radon-222', dA: 222, dZ: 86 },
-  { parent: 'Polonium-210', a: 210, z: 84, daughterName: 'Lead-206', dA: 206, dZ: 82 },
-  { parent: 'Thorium-232', a: 232, z: 90, daughterName: 'Radium-228', dA: 228, dZ: 88 },
+  { parent: 'Uranium-238', sym: 'U', a: 238, z: 92, daughterName: 'Thorium-234', dSym: 'Th', dA: 234, dZ: 90 },
+  { parent: 'Radium-226', sym: 'Ra', a: 226, z: 88, daughterName: 'Radon-222', dSym: 'Rn', dA: 222, dZ: 86 },
+  { parent: 'Polonium-210', sym: 'Po', a: 210, z: 84, daughterName: 'Lead-206', dSym: 'Pb', dA: 206, dZ: 82 },
+  { parent: 'Thorium-232', sym: 'Th', a: 232, z: 90, daughterName: 'Radium-228', dSym: 'Ra', dA: 228, dZ: 88 },
 ];
 
 const BETA_PARENTS = [
-  { parent: 'Carbon-14', a: 14, z: 6, daughterName: 'Nitrogen-14', dA: 14, dZ: 7 },
-  { parent: 'Phosphorus-32', a: 32, z: 15, daughterName: 'Sulfur-32', dA: 32, dZ: 16 },
-  { parent: 'Iodine-131', a: 131, z: 53, daughterName: 'Xenon-131', dA: 131, dZ: 54 },
-  { parent: 'Cobalt-60', a: 60, z: 27, daughterName: 'Nickel-60', dA: 60, dZ: 28 },
+  { parent: 'Carbon-14', sym: 'C', a: 14, z: 6, daughterName: 'Nitrogen-14', dSym: 'N', dA: 14, dZ: 7 },
+  { parent: 'Phosphorus-32', sym: 'P', a: 32, z: 15, daughterName: 'Sulfur-32', dSym: 'S', dA: 32, dZ: 16 },
+  { parent: 'Iodine-131', sym: 'I', a: 131, z: 53, daughterName: 'Xenon-131', dSym: 'Xe', dA: 131, dZ: 54 },
+  { parent: 'Cobalt-60', sym: 'Co', a: 60, z: 27, daughterName: 'Nickel-60', dSym: 'Ni', dA: 60, dZ: 28 },
+];
+
+const PARTICLE_ELEMENT_SCENARIOS = [
+  {
+    id: 'he_monatomic',
+    title: 'Sample A — Sealed Gas Container',
+    classification: 'element',
+    accepted: ['element', 'pure element', 'monatomic element'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure monatomic element made of unbonded identical atoms',
+    distractors: [
+      { text: 'A mixture of gases because several separate atoms fill the box', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A pure molecular compound made of single-atom particles', misconceptionId: 'compound-confused-with-element' },
+      { text: 'A repeating ionic lattice held together by electrostatic forces', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample A — Particle Diagram',
+      ariaLabel: 'Particle box showing six identical single unbonded blue spheres labelled He',
+      species: [{ id: 'he', label: 'Helium atom', symbol: 'He', color: 'blue', radius: 12 }],
+      particles: [
+        { x: 65, y: 52, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 155, y: 46, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 268, y: 58, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 102, y: 124, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 212, y: 118, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 306, y: 128, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+      ],
+    },
+  },
+  {
+    id: 'o2_diatomic',
+    title: 'Sample B — Sealed Gas Container',
+    classification: 'element',
+    accepted: ['element', 'pure element', 'molecular element', 'diatomic element'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure molecular element made of identical diatomic pairs',
+    distractors: [
+      { text: 'A pure molecular compound because two atoms are bonded together', misconceptionId: 'compound-confused-with-element' },
+      { text: 'A mixture of two gases because multiple pairs move independently', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A continuous covalent lattice spanning the entire container', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample B — Particle Diagram',
+      ariaLabel: 'Particle box showing five identical pairs of bonded red oxygen atoms',
+      species: [{ id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 11 }],
+      particles: [
+        { x: 74, y: 54, atoms: [{ species: 'o', dx: -11, dy: -2 }, { species: 'o', dx: 11, dy: 2 }], bonds: [[0, 1]] },
+        { x: 194, y: 48, atoms: [{ species: 'o', dx: -10, dy: 5 }, { species: 'o', dx: 10, dy: -5 }], bonds: [[0, 1]] },
+        { x: 294, y: 66, atoms: [{ species: 'o', dx: -8, dy: -8 }, { species: 'o', dx: 8, dy: 8 }], bonds: [[0, 1]] },
+        { x: 120, y: 126, atoms: [{ species: 'o', dx: -11, dy: 0 }, { species: 'o', dx: 11, dy: 0 }], bonds: [[0, 1]] },
+        { x: 248, y: 128, atoms: [{ species: 'o', dx: -9, dy: 6 }, { species: 'o', dx: 9, dy: -6 }], bonds: [[0, 1]] },
+      ],
+    },
+  },
+];
+
+const PARTICLE_COMPOUND_SCENARIOS = [
+  {
+    id: 'h2o_compound',
+    title: 'Sample C — Pure Liquid Vessel',
+    classification: 'compound',
+    accepted: ['compound', 'pure compound', 'molecular compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure molecular compound made of identical bonded clusters',
+    distractors: [
+      { text: 'A mixture of two elements because two colours of atoms appear', misconceptionId: 'compound-confused-with-mixture' },
+      { text: 'A pure element because every molecule in the box is identical', misconceptionId: 'compound-confused-with-element' },
+      { text: 'Separate unbonded atoms floating randomly throughout the box', misconceptionId: 'molecule-vs-atom-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample C — Particle Diagram',
+      ariaLabel: 'Particle box showing four identical water molecules each with one red oxygen atom bonded to two white hydrogen atoms',
+      species: [
+        { id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 12 },
+        { id: 'h', label: 'Hydrogen atom', symbol: 'H', color: 'white', radius: 8 },
+      ],
+      particles: [
+        { x: 84, y: 58, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: 11 }, { species: 'h', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2]] },
+        { x: 204, y: 52, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: -11 }, { species: 'h', dx: 14, dy: -11 }], bonds: [[0, 1], [0, 2]] },
+        { x: 138, y: 126, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: 11 }, { species: 'h', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2]] },
+        { x: 282, y: 116, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -13, dy: -11 }, { species: 'h', dx: 14, dy: -10 }], bonds: [[0, 1], [0, 2]] },
+      ],
+    },
+  },
+  {
+    id: 'co2_compound',
+    title: 'Sample D — Sealed Gas Vessel',
+    classification: 'compound',
+    accepted: ['compound', 'pure compound', 'molecular compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure molecular compound made of chemically bonded atoms',
+    distractors: [
+      { text: 'A mixture of carbon and oxygen because two atom types appear', misconceptionId: 'compound-confused-with-mixture' },
+      { text: 'A pure element because all molecules have the exact same shape', misconceptionId: 'compound-confused-with-element' },
+      { text: 'An ionic crystal lattice made of alternating positive and negative ions', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample D — Particle Diagram',
+      ariaLabel: 'Particle box showing four identical linear molecules each with one dark carbon atom bonded to two red oxygen atoms',
+      species: [
+        { id: 'c', label: 'Carbon atom', symbol: 'C', color: 'slate', radius: 11 },
+        { id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 10 },
+      ],
+      particles: [
+        { x: 90, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -20, dy: 0 }, { species: 'o', dx: 20, dy: 0 }], bonds: [[0, 1], [0, 2]] },
+        { x: 256, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -19, dy: -6 }, { species: 'o', dx: 19, dy: 6 }], bonds: [[0, 1], [0, 2]] },
+        { x: 118, y: 126, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -19, dy: 6 }, { species: 'o', dx: 19, dy: -6 }], bonds: [[0, 1], [0, 2]] },
+        { x: 266, y: 124, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -20, dy: 0 }, { species: 'o', dx: 20, dy: 0 }], bonds: [[0, 1], [0, 2]] },
+      ],
+    },
+  },
+];
+
+const PARTICLE_MIXTURE_SCENARIOS = [
+  {
+    id: 'o2_h2o_mixture',
+    title: 'Sample E — Sealed Gas Jar',
+    classification: 'mixture',
+    accepted: ['mixture', 'a mixture', 'mixture of an element and a compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A mixture of two different unbonded molecular substances',
+    distractors: [
+      { text: 'A pure compound because the water clusters contain bonded atoms', misconceptionId: 'mixture-confused-with-compound' },
+      { text: 'A pure element because oxygen appears in every particle shown', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A single metallic lattice formed by oxygen and hydrogen atoms', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample E — Particle Diagram',
+      ariaLabel: 'Particle box containing two blue diatomic molecules alongside two red-and-white triatomic water molecules with no bonds between different molecules',
+      species: [
+        { id: 'n', label: 'Nitrogen atom', symbol: 'N', color: 'blue', radius: 10 },
+        { id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 11 },
+        { id: 'h', label: 'Hydrogen atom', symbol: 'H', color: 'white', radius: 7.5 },
+      ],
+      particles: [
+        { x: 76, y: 52, atoms: [{ species: 'n', dx: -10, dy: 0 }, { species: 'n', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+        { x: 204, y: 54, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -13, dy: 10 }, { species: 'h', dx: 13, dy: 10 }], bonds: [[0, 1], [0, 2]] },
+        { x: 300, y: 66, atoms: [{ species: 'n', dx: -8, dy: -7 }, { species: 'n', dx: 8, dy: 7 }], bonds: [[0, 1]] },
+        { x: 104, y: 124, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -13, dy: -10 }, { species: 'h', dx: 13, dy: -10 }], bonds: [[0, 1], [0, 2]] },
+        { x: 248, y: 128, atoms: [{ species: 'n', dx: -10, dy: 2 }, { species: 'n', dx: 10, dy: -2 }], bonds: [[0, 1]] },
+      ],
+    },
+  },
+  {
+    id: 'he_co2_mixture',
+    title: 'Sample F — Gas Cylinder',
+    classification: 'mixture',
+    accepted: ['mixture', 'a mixture', 'mixture of an element and a compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A mixture of single element atoms and compound molecules',
+    distractors: [
+      { text: 'A new compound because carbon, oxygen, and helium share one box', misconceptionId: 'mixture-confused-with-compound' },
+      { text: 'A pure element because the single atoms are not chemically bonded', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A pure covalent lattice extending across the entire cylinder', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample F — Particle Diagram',
+      ariaLabel: 'Particle box containing three single amber helium atoms mixed with two linear carbon-and-oxygen molecules',
+      species: [
+        { id: 'he', label: 'Helium atom', symbol: 'He', color: 'amber', radius: 10 },
+        { id: 'c', label: 'Carbon atom', symbol: 'C', color: 'slate', radius: 10 },
+        { id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 9.5 },
+      ],
+      particles: [
+        { x: 64, y: 48, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 196, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -19, dy: 0 }, { species: 'o', dx: 19, dy: 0 }], bonds: [[0, 1], [0, 2]] },
+        { x: 308, y: 52, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+        { x: 118, y: 124, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -18, dy: 6 }, { species: 'o', dx: 18, dy: -6 }], bonds: [[0, 1], [0, 2]] },
+        { x: 266, y: 126, atoms: [{ species: 'he', dx: 0, dy: 0 }] },
+      ],
+    },
+  },
 ];
 
 const PARTICLE_SCENARIOS = [
-  {
-    prompt: 'A sealed jar contains separate O₂ molecules and H₂O molecules with no chemical bonds joining them together.',
-    correct: 'A mixture of two different molecular substances',
-    distractors: [
-      { text: 'A pure compound because H₂O contains bonded atoms', misconceptionId: 'mixture-confused-with-compound' },
-      { text: 'A pure element because oxygen is in both molecules', misconceptionId: 'element-confused-with-mixture' },
-      { text: 'A single metallic lattice of oxygen and hydrogen', misconceptionId: 'lattice-vs-molecule-confusion' },
-    ],
-  },
-  {
-    prompt: 'A vessel holds only identical CH₄ molecules, each made of 1 carbon atom chemically bonded to 4 hydrogen atoms.',
-    correct: 'A pure molecular compound',
-    distractors: [
-      { text: 'A mixture of carbon and hydrogen elements', misconceptionId: 'compound-confused-with-mixture' },
-      { text: 'A pure element made of five-atom molecules', misconceptionId: 'compound-confused-with-element' },
-      { text: 'Separate single atoms floating unbonded', misconceptionId: 'molecule-vs-atom-confusion' },
-    ],
-  },
-  {
-    prompt: 'A balloon contains only single helium (He) atoms moving independently without bonds to other atoms.',
-    correct: 'A pure monatomic element',
-    distractors: [
-      { text: 'A mixture because multiple atoms are present', misconceptionId: 'element-confused-with-mixture' },
-      { text: 'A compound made of helium molecules', misconceptionId: 'compound-confused-with-element' },
-      { text: 'An ionic lattice of helium ions', misconceptionId: 'lattice-vs-molecule-confusion' },
-    ],
-  },
-  {
-    prompt: 'A beaker contains dissolved CO₂ molecules and N₂ molecules mixed throughout each other without bonding.',
-    correct: 'A mixture containing two different compounds/elements',
-    distractors: [
-      { text: 'A new compound with formula CO₂N₂', misconceptionId: 'mixture-confused-with-compound' },
-      { text: 'A pure element because both are gases', misconceptionId: 'element-confused-with-mixture' },
-      { text: 'A continuous covalent crystal lattice', misconceptionId: 'lattice-vs-molecule-confusion' },
-    ],
-  },
+  ...PARTICLE_MIXTURE_SCENARIOS,
+  ...PARTICLE_COMPOUND_SCENARIOS,
+  ...PARTICLE_ELEMENT_SCENARIOS,
+];
+
+const HALF_LIFE_REMAINING_CASES = [
+  { isotope: 'Technetium-99m', n0: 80, halfLife: 6, timeUnit: 'hours', n: 2, remaining: 20 },
+  { isotope: 'Iodine-131', n0: 120, halfLife: 8, timeUnit: 'days', n: 3, remaining: 15 },
+  { isotope: 'Sodium-24', n0: 96, halfLife: 15, timeUnit: 'hours', n: 3, remaining: 12 },
+  { isotope: 'Phosphorus-32', n0: 64, halfLife: 14, timeUnit: 'days', n: 4, remaining: 4 },
+  { isotope: 'Cobalt-60', n0: 160, halfLife: 5, timeUnit: 'years', n: 2, remaining: 40 },
+];
+
+const HALF_LIFE_FIND_N_CASES = [
+  { isotope: 'Iodine-131', n0: 80, remaining: 10, n: 3 },
+  { isotope: 'Carbon-14', n0: 64, remaining: 16, n: 2 },
+  { isotope: 'Fluorine-18', n0: 160, remaining: 10, n: 4 },
+  { isotope: 'Technetium-99m', n0: 48, remaining: 6, n: 3 },
+];
+
+const HALF_LIFE_AGE_CASES = [
+  { isotope: 'Carbon-14', n0: 100, remaining: 25, halfLife: 5730, timeUnit: 'years', n: 2, age: 11460 },
+  { isotope: 'Iodine-131', n0: 80, remaining: 10, halfLife: 8, timeUnit: 'days', n: 3, age: 24 },
+  { isotope: 'Technetium-99m', n0: 64, remaining: 8, halfLife: 6, timeUnit: 'hours', n: 3, age: 18 },
+  { isotope: 'Phosphorus-32', n0: 40, remaining: 10, halfLife: 14, timeUnit: 'days', n: 2, age: 28 },
+];
+
+const IONIC_FORMULA_CASES = [
+  { cationName: 'Magnesium', cationFormula: 'Mg²⁺', cationCharge: '+2', anionName: 'Chloride', anionFormula: 'Cl⁻', anionCharge: '−1', accepted: ['MgCl2', 'MgCl₂'], display: 'MgCl₂' },
+  { cationName: 'Calcium', cationFormula: 'Ca²⁺', cationCharge: '+2', anionName: 'Fluoride', anionFormula: 'F⁻', anionCharge: '−1', accepted: ['CaF2', 'CaF₂'], display: 'CaF₂' },
+  { cationName: 'Sodium', cationFormula: 'Na⁺', cationCharge: '+1', anionName: 'Oxide', anionFormula: 'O²⁻', anionCharge: '−2', accepted: ['Na2O', 'Na₂O'], display: 'Na₂O' },
+  { cationName: 'Potassium', cationFormula: 'K⁺', cationCharge: '+1', anionName: 'Sulfide', anionFormula: 'S²⁻', anionCharge: '−2', accepted: ['K2S', 'K₂S'], display: 'K₂S' },
+  { cationName: 'Aluminium', cationFormula: 'Al³⁺', cationCharge: '+3', anionName: 'Chloride', anionFormula: 'Cl⁻', anionCharge: '−1', accepted: ['AlCl3', 'AlCl₃'], display: 'AlCl₃' },
+  { cationName: 'Magnesium', cationFormula: 'Mg²⁺', cationCharge: '+2', anionName: 'Oxide', anionFormula: 'O²⁻', anionCharge: '−2', accepted: ['MgO'], display: 'MgO' },
 ];
 
 export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'ion-loss-1e', label: 'Group 1 ion (+1 after losing 1 e⁻)', defaultSkillId: 'l2-ion-loss-1e', defaultTier: 1 },
   { key: 'ion-loss-2e', label: 'Group 2 ion (+2 after losing 2 e⁻)', defaultSkillId: 'l2-ion-loss-2e', defaultTier: 2 },
   { key: 'ion-gain-1e', label: 'Halide ion (−1 after gaining 1 e⁻)', defaultSkillId: 'l2-ion-gain-1e', defaultTier: 2 },
-  { key: 'shell-config-20', label: 'Electron shell pattern (first 20 elements)', defaultSkillId: 'l2-shells', defaultTier: 2 },
-  { key: 'element-symbol-20', label: 'First 20 element symbol check', defaultSkillId: 'l1-symbols', defaultTier: 1 },
-  { key: 'mixture-classification', label: 'Element vs. compound vs. mixture scenario', defaultSkillId: 'l1-particles', defaultTier: 1 },
-  { key: 'alpha-decay-az', label: 'Alpha (α) decay daughter A and Z', defaultSkillId: 'l4-decay-alpha', defaultTier: 2 },
-  { key: 'beta-minus-az', label: 'Beta-minus (β⁻) decay daughter A and Z', defaultSkillId: 'l4-decay-beta', defaultTier: 3 },
+  { key: 'shell-config-basic', label: 'Electron shell pattern (2–3 shells, Z = 5–17)', defaultSkillId: 'l2-shells-basic', defaultTier: 1 },
+  { key: 'shell-config-fourth-shell', label: 'Electron shell 4th-shell rule (K, Ca)', defaultSkillId: 'l2-shells-fourth-shell', defaultTier: 2 },
+  { key: 'shell-config-20', label: 'Electron shell pattern (first 20 elements)', defaultSkillId: 'l2-shells-basic', defaultTier: 2 },
+  { key: 'element-symbol-standard', label: 'Standard element symbols (fill-in-the-blank / MCQ)', defaultSkillId: 'l1-symbols-standard', defaultTier: 1 },
+  { key: 'element-symbol-latin', label: 'Latin-root element symbols (Na, K)', defaultSkillId: 'l1-symbols-latin', defaultTier: 1 },
+  { key: 'element-symbol-20', label: 'First 20 element symbol check', defaultSkillId: 'l1-symbols-standard', defaultTier: 1 },
+  { key: 'particle-classify-element', label: 'Particle diagram: pure elements', defaultSkillId: 'l1-classify-elements', defaultTier: 1 },
+  { key: 'particle-classify-compound', label: 'Particle diagram: pure compounds', defaultSkillId: 'l1-classify-compounds', defaultTier: 1 },
+  { key: 'particle-classify-mixture', label: 'Particle diagram: mixtures', defaultSkillId: 'l1-classify-mixtures', defaultTier: 2 },
+  { key: 'mixture-classification', label: 'Element vs. compound vs. mixture diagram', defaultSkillId: 'l1-classify-mixtures', defaultTier: 1 },
+  { key: 'alpha-decay-az', label: 'Alpha (α) decay nuclide equation (A and Z)', defaultSkillId: 'l4-decay-alpha', defaultTier: 2 },
+  { key: 'beta-minus-az', label: 'Beta-minus (β⁻) decay nuclide equation (A and Z)', defaultSkillId: 'l4-decay-beta', defaultTier: 2 },
+  { key: 'half-life-remaining-blank', label: 'Half-life: remaining mass N after n half-lives', defaultSkillId: 'l6-halflife-remaining', defaultTier: 1 },
+  { key: 'half-life-find-n-blank', label: 'Half-life: find number of half-lives n', defaultSkillId: 'l6-halflife-find-n', defaultTier: 2 },
+  { key: 'half-life-age-blank', label: 'Half-life: calculate elapsed age t', defaultSkillId: 'l6-halflife-age-t12', defaultTier: 2 },
+  { key: 'ionic-formula-blank', label: 'Neutral ionic formula balancing', defaultSkillId: 'l8-ionic-formulas', defaultTier: 2 },
 ];
 
 export function normalizeSignedCharge(raw) {
   const cleaned = String(raw || '').trim().replace(/\u2212/g, '-').replace(/\s+/g, '');
   if (!cleaned) return null;
-  // Support "+1", "1+", "-2", "2-", "0"
   const mPrefix = /^([+-]?)(\d+)$/.exec(cleaned);
   if (mPrefix) {
     const sign = mPrefix[1] === '-' ? -1 : 1;
@@ -219,20 +417,197 @@ export function normalizeShellInput(raw) {
   return nums.map((n) => String(Number.parseInt(n, 10))).join(', ');
 }
 
+function normalizeTextToken(raw, caseSensitive = false) {
+  const sub = {
+    '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
+    '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+    '⁻': '-', '−': '-', '–': '-', '—': '-', '⁺': '+',
+  };
+  let s = String(raw || '')
+    .trim()
+    .replace(/[₀₁₂₃₄₅₆₇₈₉⁻−–—⁺]/g, (ch) => sub[ch] || ch)
+    .replace(/\s+/g, ' ');
+  if (!caseSensitive) s = s.toLowerCase();
+  return s;
+}
+
+function parseLeadingNum(raw) {
+  const cleaned = normalizeTextToken(raw, false).replace(/,/g, '');
+  const m = cleaned.match(/^([+-]?\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+
+function renderSymbolTemplate(pool, item, rng) {
+  const el = pool[Math.floor(rng() * pool.length)];
+  const cap = el.name.charAt(0).toUpperCase() + el.name.slice(1);
+  const stimulus = {
+    kind: 'data_table',
+    title: 'Element Symbol Recall',
+    headers: ['Element name', 'Chemical symbol'],
+    rows: [[cap, { blank: true, label: '?' }]],
+  };
+  if (item?.kind === 'parametric_structured') {
+    return {
+      variantKey: `sym_${el.symbol}_struct`,
+      renderedKind: 'structured',
+      renderedPrompt: `Type the exact chemical symbol for ${el.name}. Pay careful attention to capitalisation.`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: 'Enter chemical symbol',
+      inputHint: 'Use uppercase for the first letter and lowercase for any second letter.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [el.symbol],
+        caseSensitive: true,
+        expectedDisplay: el.symbol,
+        expectedSymbol: el.symbol,
+        misconceptionId: el.hintMisconception,
+      },
+    };
+  }
+  const choices = seededShuffle(
+    [
+      { text: el.symbol, isCorrect: true, misconceptionId: null },
+      ...el.wrong.map((w) => ({ text: w, isCorrect: false, misconceptionId: el.hintMisconception })),
+    ],
+    rng
+  );
+  return {
+    variantKey: `sym_${el.symbol}_mcq`,
+    renderedKind: 'mcq',
+    renderedPrompt: `Which chemical symbol correctly represents the element ${el.name}?`,
+    renderedOptions: choices.map((c) => c.text),
+    stimulus,
+    evalMeta: {
+      mode: 'mcq',
+      correctIndex: choices.findIndex((c) => c.isCorrect),
+      optionMisconceptions: choices.map((c) => c.misconceptionId),
+    },
+  };
+}
+
+function renderParticleTemplate(pool, item, rng) {
+  const scen = pool[Math.floor(rng() * pool.length)];
+  if (item?.kind === 'parametric_structured') {
+    return {
+      variantKey: `particle_${scen.id}_struct`,
+      renderedKind: 'structured',
+      renderedPrompt: scen.prompt,
+      renderedOptions: [],
+      stimulus: scen.stimulus,
+      inputPlaceholder: 'element, compound, or mixture',
+      inputHint: 'Enter one category word based on the particle diagram above.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: scen.accepted,
+        caseSensitive: false,
+        expectedDisplay: scen.classification,
+        misconceptionId:
+          scen.classification === 'mixture'
+            ? 'mixture-confused-with-compound'
+            : scen.classification === 'compound'
+              ? 'compound-confused-with-mixture'
+              : 'element-confused-with-mixture',
+      },
+    };
+  }
+  const choices = seededShuffle(
+    [
+      { text: scen.mcqCorrect, isCorrect: true, misconceptionId: null },
+      ...scen.distractors,
+    ],
+    rng
+  );
+  return {
+    variantKey: `particle_${scen.id}_mcq`,
+    renderedKind: 'mcq',
+    renderedPrompt: 'Inspect the particle diagram above. Which classification best describes what is inside the container?',
+    renderedOptions: choices.map((c) => c.text),
+    stimulus: scen.stimulus,
+    evalMeta: {
+      mode: 'mcq',
+      correctIndex: choices.findIndex((c) => c.isCorrect),
+      optionMisconceptions: choices.map((c) => c.misconceptionId),
+    },
+  };
+}
+
+function renderShellTemplate(pool, item, rng) {
+  const atom = pool[Math.floor(rng() * pool.length)];
+  const stimulus = {
+    kind: 'periodic_snippet',
+    title: 'Periodic Table Reference (Periods 1–4)',
+    highlightSymbols: [atom.symbol],
+    caption: `Highlighted: ${atom.name.charAt(0).toUpperCase() + atom.name.slice(1)} (${atom.symbol}, Z = ${atom.z}).`,
+  };
+  if (item?.kind === 'parametric_structured') {
+    return {
+      variantKey: `shell_${atom.symbol}_struct`,
+      renderedKind: 'structured',
+      renderedPrompt: `A neutral ${atom.name} (${atom.symbol}) atom has atomic number Z = ${atom.z}. Write its electron shell arrangement from innermost shell to outermost shell.`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: 'Inner to outer shell counts',
+      inputHint: 'Separate shell numbers with commas (innermost shell first).',
+      evalMeta: {
+        mode: 'shell-config',
+        expectedShells: atom.shells,
+        expectedDisplay: atom.shells,
+        wrongOverflow: atom.wrongOverflow,
+        wrongReversed: atom.wrongReversed,
+      },
+    };
+  }
+  const choices = seededShuffle(
+    [
+      { text: atom.shells, isCorrect: true, misconceptionId: null },
+      { text: atom.wrongOverflow, isCorrect: false, misconceptionId: 'shell-overflow-no-octet' },
+      { text: atom.wrongReversed, isCorrect: false, misconceptionId: 'shell-order-reversed' },
+      { text: atom.wrongExtra, isCorrect: false, misconceptionId: 'shell-total-electron-mismatch' },
+    ],
+    rng
+  );
+  return {
+    variantKey: `shell_${atom.symbol}_mcq`,
+    renderedKind: 'mcq',
+    renderedPrompt: `A neutral ${atom.name} (${atom.symbol}) atom has atomic number Z = ${atom.z}. What is its electron shell arrangement from innermost to outermost shell?`,
+    renderedOptions: choices.map((c) => c.text),
+    stimulus,
+    evalMeta: {
+      mode: 'mcq',
+      correctIndex: choices.findIndex((c) => c.isCorrect),
+      optionMisconceptions: choices.map((c) => c.misconceptionId),
+    },
+  };
+}
+
 function pickParametricVariant(templateKey, item, rng) {
   if (templateKey === 'ion-loss-1e') {
     const el = GROUP1_METALS[Math.floor(rng() * GROUP1_METALS.length)];
     const electrons = el.z - 1;
     const cap = el.name.charAt(0).toUpperCase() + el.name.slice(1);
-    const structured = item?.kind === 'parametric_structured';
-    if (structured) {
+    const stimulus = {
+      kind: 'data_table',
+      title: `${cap} Ion Particle Count`,
+      headers: ['Particle', 'Count in ion'],
+      numericCols: [1],
+      rows: [
+        ['Protons (+)', String(el.z)],
+        ['Electrons (−)', String(electrons)],
+        ['Net ion charge', { blank: true, label: '?' }],
+      ],
+    };
+    if (item?.kind === 'parametric_structured') {
       return {
         variantKey: `${el.symbol}_+1_struct`,
         renderedKind: 'structured',
-        renderedPrompt: `A ${el.name} (${el.symbol}) atom has ${el.z} protons and loses 1 electron to form an ion (${electrons} electrons remain). Enter the net charge of this ion (for example, +1 or -1).`,
+        renderedPrompt: `A ${el.name} (${el.symbol}) atom loses 1 outer electron to form an ion, leaving the particle counts shown in the table above. Enter the net charge of this ion.`,
         renderedOptions: [],
-        inputPlaceholder: 'e.g. +1',
-        inputHint: 'Include the + or − sign and number.',
+        stimulus,
+        inputPlaceholder: 'Sign and whole number',
+        inputHint: 'Include the + or − sign together with the number.',
         evalMeta: {
           mode: 'signed-charge',
           expectedCharge: 1,
@@ -253,15 +628,16 @@ function pickParametricVariant(templateKey, item, rng) {
         { text: '+1', isCorrect: true, misconceptionId: null },
         { text: '−1', isCorrect: false, misconceptionId: 'electron-loss-negative-sign' },
         { text: '+2', isCorrect: false, misconceptionId: 'wrong-group-valence-count' },
-        { text: '0 (neutral)', isCorrect: false, misconceptionId: 'ion-zero-charge-confusion' },
+        { text: '0', isCorrect: false, misconceptionId: 'ion-zero-charge-confusion' },
       ],
       rng
     );
     return {
       variantKey: `${el.symbol}_+1_mcq`,
       renderedKind: 'mcq',
-      renderedPrompt: `${cap} (${el.symbol}, ${el.z} protons) loses 1 electron to form a stable ion with ${electrons} electrons. What is the net charge on the ${el.name} ion?`,
+      renderedPrompt: `${cap} (${el.symbol}) loses 1 electron to form the ion summarised in the table above. What is the net charge on the ${el.name} ion?`,
       renderedOptions: choices.map((c) => c.text),
+      stimulus,
       evalMeta: {
         mode: 'mcq',
         correctIndex: choices.findIndex((c) => c.isCorrect),
@@ -274,14 +650,26 @@ function pickParametricVariant(templateKey, item, rng) {
     const el = GROUP2_METALS[Math.floor(rng() * GROUP2_METALS.length)];
     const electrons = el.z - 2;
     const cap = el.name.charAt(0).toUpperCase() + el.name.slice(1);
+    const stimulus = {
+      kind: 'data_table',
+      title: `${cap} Ion Particle Count`,
+      headers: ['Particle', 'Count in ion'],
+      numericCols: [1],
+      rows: [
+        ['Protons (+)', String(el.z)],
+        ['Electrons (−)', String(electrons)],
+        ['Net ion charge', { blank: true, label: '?' }],
+      ],
+    };
     if (item?.kind === 'parametric_structured') {
       return {
         variantKey: `${el.symbol}_+2_struct`,
         renderedKind: 'structured',
-        renderedPrompt: `A ${el.name} (${el.symbol}) atom has ${el.z} protons and loses 2 electrons to form an ion (${electrons} electrons remain). Enter the net charge of this ion (for example, +2 or -2).`,
+        renderedPrompt: `A ${el.name} (${el.symbol}) atom loses 2 outer electrons to form an ion, leaving the particle counts shown in the table above. Enter the net charge of this ion.`,
         renderedOptions: [],
-        inputPlaceholder: 'e.g. +2',
-        inputHint: 'Include the + or − sign and number.',
+        stimulus,
+        inputPlaceholder: 'Sign and whole number',
+        inputHint: 'Include the + or − sign together with the number.',
         evalMeta: {
           mode: 'signed-charge',
           expectedCharge: 2,
@@ -309,8 +697,9 @@ function pickParametricVariant(templateKey, item, rng) {
     return {
       variantKey: `${el.symbol}_+2_mcq`,
       renderedKind: 'mcq',
-      renderedPrompt: `${cap} (${el.symbol}, ${el.z} protons) loses 2 outer-shell electrons to form an ion with ${electrons} electrons. What is the net charge on the ${el.name} ion?`,
+      renderedPrompt: `${cap} (${el.symbol}) loses 2 outer-shell electrons to form the ion summarised in the table above. What is the net charge on the ${el.name} ion?`,
       renderedOptions: choices.map((c) => c.text),
+      stimulus,
       evalMeta: {
         mode: 'mcq',
         correctIndex: choices.findIndex((c) => c.isCorrect),
@@ -323,14 +712,26 @@ function pickParametricVariant(templateKey, item, rng) {
     const el = HALIDE_NONMETALS[Math.floor(rng() * HALIDE_NONMETALS.length)];
     const electrons = el.z + 1;
     const cap = el.name.charAt(0).toUpperCase() + el.name.slice(1);
+    const stimulus = {
+      kind: 'data_table',
+      title: `${el.ionName.charAt(0).toUpperCase() + el.ionName.slice(1)} Ion Particle Count`,
+      headers: ['Particle', 'Count in ion'],
+      numericCols: [1],
+      rows: [
+        ['Protons (+)', String(el.z)],
+        ['Electrons (−)', String(electrons)],
+        ['Net ion charge', { blank: true, label: '?' }],
+      ],
+    };
     if (item?.kind === 'parametric_structured') {
       return {
         variantKey: `${el.symbol}_-1_struct`,
         renderedKind: 'structured',
-        renderedPrompt: `A ${el.name} (${el.symbol}) atom has ${el.z} protons and gains 1 electron to form a ${el.ionName} ion (${electrons} electrons). Enter the net charge of this ion (for example, -1 or +1).`,
+        renderedPrompt: `A ${el.name} (${el.symbol}) atom gains 1 electron to form a ${el.ionName} ion with the particle counts shown in the table above. Enter the net charge of this ion.`,
         renderedOptions: [],
-        inputPlaceholder: 'e.g. -1',
-        inputHint: 'Include the + or − sign and number.',
+        stimulus,
+        inputPlaceholder: 'Sign and whole number',
+        inputHint: 'Include the + or − sign together with the number.',
         evalMeta: {
           mode: 'signed-charge',
           expectedCharge: -1,
@@ -351,15 +752,16 @@ function pickParametricVariant(templateKey, item, rng) {
         { text: '−1', isCorrect: true, misconceptionId: null },
         { text: '+1', isCorrect: false, misconceptionId: 'electron-gain-positive-sign' },
         { text: '−2', isCorrect: false, misconceptionId: 'wrong-group-valence-count' },
-        { text: '0 (neutral)', isCorrect: false, misconceptionId: 'ion-zero-charge-confusion' },
+        { text: '0', isCorrect: false, misconceptionId: 'ion-zero-charge-confusion' },
       ],
       rng
     );
     return {
       variantKey: `${el.symbol}_-1_mcq`,
       renderedKind: 'mcq',
-      renderedPrompt: `${cap} (${el.symbol}, ${el.z} protons) gains 1 electron to complete its outer shell (${electrons} electrons). What is the net charge of a ${el.ionName} ion?`,
+      renderedPrompt: `${cap} (${el.symbol}) gains 1 electron to complete its outer shell as shown in the table above. What is the net charge of a ${el.ionName} ion?`,
       renderedOptions: choices.map((c) => c.text),
+      stimulus,
       evalMeta: {
         mode: 'mcq',
         correctIndex: choices.findIndex((c) => c.isCorrect),
@@ -368,97 +770,95 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
+  if (templateKey === 'shell-config-basic') {
+    return renderShellTemplate(SHELL_ATOMS_BASIC, item, rng);
+  }
+  if (templateKey === 'shell-config-fourth-shell') {
+    return renderShellTemplate(SHELL_ATOMS_FOURTH, item, rng);
+  }
   if (templateKey === 'shell-config-20') {
     const pool = item?.tier >= 2 ? SHELL_ATOMS.filter((a) => a.z >= 11) : SHELL_ATOMS;
-    const atom = pool[Math.floor(rng() * pool.length)];
-    if (item?.kind === 'parametric_structured') {
-      return {
-        variantKey: `shell_${atom.symbol}_struct`,
-        renderedKind: 'structured',
-        renderedPrompt: `A neutral ${atom.name} (${atom.symbol}) atom has atomic number Z = ${atom.z}. Write its electron shell arrangement using the 2, 8, 8, 2 pattern (separate numbers with commas).`,
-        renderedOptions: [],
-        inputPlaceholder: 'e.g. 2, 8, 8, 1',
-        inputHint: 'Enter shell counts separated by commas (innermost shell first).',
-        evalMeta: {
-          mode: 'shell-config',
-          expectedShells: atom.shells,
-          wrongOverflow: atom.wrongOverflow,
-          wrongReversed: atom.wrongReversed,
-        },
-      };
-    }
-
-    const choices = seededShuffle(
-      [
-        { text: atom.shells, isCorrect: true, misconceptionId: null },
-        { text: atom.wrongOverflow, isCorrect: false, misconceptionId: 'shell-overflow-no-octet' },
-        { text: atom.wrongReversed, isCorrect: false, misconceptionId: 'shell-order-reversed' },
-        { text: atom.wrongExtra, isCorrect: false, misconceptionId: 'shell-total-electron-mismatch' },
-      ],
-      rng
-    );
-    return {
-      variantKey: `shell_${atom.symbol}_mcq`,
-      renderedKind: 'mcq',
-      renderedPrompt: `A neutral ${atom.name} (${atom.symbol}) atom has atomic number Z = ${atom.z}. Using the 2, 8, 8, 2 pattern for the first 20 elements, what is its electron arrangement?`,
-      renderedOptions: choices.map((c) => c.text),
-      evalMeta: {
-        mode: 'mcq',
-        correctIndex: choices.findIndex((c) => c.isCorrect),
-        optionMisconceptions: choices.map((c) => c.misconceptionId),
-      },
-    };
+    return renderShellTemplate(pool, item, rng);
   }
 
+  if (templateKey === 'element-symbol-standard') {
+    return renderSymbolTemplate(STANDARD_SYMBOLS, item, rng);
+  }
+  if (templateKey === 'element-symbol-latin') {
+    return renderSymbolTemplate(LATIN_SYMBOLS, item, rng);
+  }
   if (templateKey === 'element-symbol-20') {
-    const el = FIRST_20_SYMBOLS[Math.floor(rng() * FIRST_20_SYMBOLS.length)];
-    const choices = seededShuffle(
-      [
-        { text: el.symbol, isCorrect: true, misconceptionId: null },
-        ...el.wrong.map((w) => ({ text: w, isCorrect: false, misconceptionId: el.hintMisconception })),
-      ],
-      rng
-    );
-    return {
-      variantKey: `sym_${el.symbol}`,
-      renderedKind: 'mcq',
-      renderedPrompt: `Which chemical symbol correctly represents the element ${el.name}?`,
-      renderedOptions: choices.map((c) => c.text),
-      evalMeta: {
-        mode: 'mcq',
-        correctIndex: choices.findIndex((c) => c.isCorrect),
-        optionMisconceptions: choices.map((c) => c.misconceptionId),
-      },
-    };
+    return renderSymbolTemplate(FIRST_20_SYMBOLS, item, rng);
   }
 
+  if (templateKey === 'particle-classify-element') {
+    return renderParticleTemplate(PARTICLE_ELEMENT_SCENARIOS, item, rng);
+  }
+  if (templateKey === 'particle-classify-compound') {
+    return renderParticleTemplate(PARTICLE_COMPOUND_SCENARIOS, item, rng);
+  }
+  if (templateKey === 'particle-classify-mixture') {
+    return renderParticleTemplate(PARTICLE_MIXTURE_SCENARIOS, item, rng);
+  }
   if (templateKey === 'mixture-classification') {
-    const scen = PARTICLE_SCENARIOS[Math.floor(rng() * PARTICLE_SCENARIOS.length)];
-    const choices = seededShuffle(
-      [
-        { text: scen.correct, isCorrect: true, misconceptionId: null },
-        ...scen.distractors,
-      ],
-      rng
-    );
-    return {
-      variantKey: `mix_${hashSeed(scen.prompt) % 1000}`,
-      renderedKind: 'mcq',
-      renderedPrompt: `${scen.prompt} Which classification best describes what is inside?`,
-      renderedOptions: choices.map((c) => c.text),
-      evalMeta: {
-        mode: 'mcq',
-        correctIndex: choices.findIndex((c) => c.isCorrect),
-        optionMisconceptions: choices.map((c) => c.misconceptionId),
-      },
-    };
+    return renderParticleTemplate(PARTICLE_SCENARIOS, item, rng);
   }
 
   if (templateKey === 'alpha-decay-az') {
     const iso = ALPHA_PARENTS[Math.floor(rng() * ALPHA_PARENTS.length)];
+    const stimulus = {
+      kind: 'nuclide_equation',
+      title: 'Alpha (α) Decay Equation',
+      ariaLabel: `${iso.parent} (mass number ${iso.a}, atomic number ${iso.z}) decays into an unknown daughter nuclide plus an alpha particle`,
+      arrowLabel: 'α decay',
+      reactants: [{ a: iso.a, z: iso.z, sym: iso.sym }],
+      products: [
+        { aBlank: true, aLabel: 'A?', zBlank: true, zLabel: 'Z?', sym: iso.dSym },
+        { text: 'α' },
+      ],
+    };
+
+    if (item?.kind === 'parametric_structured') {
+      const fields = [
+        {
+          key: 'massA',
+          label: 'Daughter mass number (A)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dA,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dA)],
+          expectedDisplay: String(iso.dA),
+        },
+        {
+          key: 'atomicZ',
+          label: 'Daughter atomic number (Z)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dZ,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dZ)],
+          expectedDisplay: String(iso.dZ),
+        },
+      ];
+      return {
+        variantKey: `alpha_${iso.parent}_fields`,
+        renderedKind: 'multi_blank',
+        renderedPrompt: `${iso.parent} undergoes alpha (α) decay in the equation above. Fill in the missing mass number (A) and atomic number (Z) of the daughter nucleus (${iso.dSym}).`,
+        renderedOptions: [],
+        stimulus,
+        fields,
+        evalMeta: {
+          mode: 'multi_blank',
+          fields,
+          expectedDisplay: `A = ${iso.dA}, Z = ${iso.dZ}`,
+          misconceptionId: 'alpha-wrong-subtraction',
+        },
+      };
+    }
+
+    // Symmetrical MCQ formatting — zero parenthetical giveaways
     const choices = seededShuffle(
       [
-        { text: `A = ${iso.dA}, Z = ${iso.dZ} (${iso.daughterName})`, isCorrect: true, misconceptionId: null },
+        { text: `A = ${iso.dA}, Z = ${iso.dZ}`, isCorrect: true, misconceptionId: null },
         { text: `A = ${iso.a}, Z = ${iso.z + 1}`, isCorrect: false, misconceptionId: 'alpha-confused-with-beta' },
         { text: `A = ${iso.dA}, Z = ${iso.z}`, isCorrect: false, misconceptionId: 'alpha-forgot-z-drop' },
         { text: `A = ${iso.a - 2}, Z = ${iso.dZ}`, isCorrect: false, misconceptionId: 'alpha-wrong-subtraction' },
@@ -466,10 +866,11 @@ function pickParametricVariant(templateKey, item, rng) {
       rng
     );
     return {
-      variantKey: `alpha_${iso.parent}`,
+      variantKey: `alpha_${iso.parent}_mcq`,
       renderedKind: 'mcq',
-      renderedPrompt: `${iso.parent} (A = ${iso.a}, Z = ${iso.z}) undergoes alpha (α) decay by emitting a helium-4 nucleus (A = 4, Z = 2). What are the mass number A and atomic number Z of the daughter nucleus?`,
+      renderedPrompt: `${iso.parent} undergoes alpha (α) decay as shown in the equation above. What are the mass number A and atomic number Z of the daughter nucleus?`,
       renderedOptions: choices.map((c) => c.text),
+      stimulus,
       evalMeta: {
         mode: 'mcq',
         correctIndex: choices.findIndex((c) => c.isCorrect),
@@ -480,9 +881,59 @@ function pickParametricVariant(templateKey, item, rng) {
 
   if (templateKey === 'beta-minus-az') {
     const iso = BETA_PARENTS[Math.floor(rng() * BETA_PARENTS.length)];
+    const stimulus = {
+      kind: 'nuclide_equation',
+      title: 'Beta-Minus (β⁻) Decay Equation',
+      ariaLabel: `${iso.parent} (mass number ${iso.a}, atomic number ${iso.z}) decays into an unknown daughter nuclide plus a beta-minus particle`,
+      arrowLabel: 'β⁻ decay',
+      reactants: [{ a: iso.a, z: iso.z, sym: iso.sym }],
+      products: [
+        { aBlank: true, aLabel: 'A?', zBlank: true, zLabel: 'Z?', sym: iso.dSym },
+        { text: 'β⁻' },
+      ],
+    };
+
+    if (item?.kind === 'parametric_structured') {
+      const fields = [
+        {
+          key: 'massA',
+          label: 'Daughter mass number (A)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dA,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dA)],
+          expectedDisplay: String(iso.dA),
+        },
+        {
+          key: 'atomicZ',
+          label: 'Daughter atomic number (Z)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dZ,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dZ)],
+          expectedDisplay: String(iso.dZ),
+        },
+      ];
+      return {
+        variantKey: `beta_${iso.parent}_fields`,
+        renderedKind: 'multi_blank',
+        renderedPrompt: `${iso.parent} undergoes beta-minus (β⁻) decay in the equation above. Fill in the missing mass number (A) and atomic number (Z) of the daughter nucleus (${iso.dSym}).`,
+        renderedOptions: [],
+        stimulus,
+        fields,
+        evalMeta: {
+          mode: 'multi_blank',
+          fields,
+          expectedDisplay: `A = ${iso.dA}, Z = ${iso.dZ}`,
+          misconceptionId: 'beta-minus-decreases-z',
+        },
+      };
+    }
+
+    // Symmetrical MCQ formatting — zero parenthetical giveaways
     const choices = seededShuffle(
       [
-        { text: `A = ${iso.dA}, Z = ${iso.dZ} (${iso.daughterName})`, isCorrect: true, misconceptionId: null },
+        { text: `A = ${iso.dA}, Z = ${iso.dZ}`, isCorrect: true, misconceptionId: null },
         { text: `A = ${iso.a}, Z = ${iso.z - 1}`, isCorrect: false, misconceptionId: 'beta-minus-decreases-z' },
         { text: `A = ${iso.a - 1}, Z = ${iso.dZ}`, isCorrect: false, misconceptionId: 'beta-changes-mass-number' },
         { text: `A = ${iso.a - 4}, Z = ${iso.z - 2}`, isCorrect: false, misconceptionId: 'beta-confused-with-alpha' },
@@ -490,14 +941,148 @@ function pickParametricVariant(templateKey, item, rng) {
       rng
     );
     return {
-      variantKey: `beta_${iso.parent}`,
+      variantKey: `beta_${iso.parent}_mcq`,
       renderedKind: 'mcq',
-      renderedPrompt: `When ${iso.parent} (A = ${iso.a}, Z = ${iso.z}) undergoes beta-minus (β⁻) decay, a neutron changes into a proton and emits an electron. What are the mass number A and atomic number Z of the daughter nucleus?`,
+      renderedPrompt: `${iso.parent} undergoes beta-minus (β⁻) decay as shown in the equation above. What are the mass number A and atomic number Z of the daughter nucleus?`,
       renderedOptions: choices.map((c) => c.text),
+      stimulus,
       evalMeta: {
         mode: 'mcq',
         correctIndex: choices.findIndex((c) => c.isCorrect),
         optionMisconceptions: choices.map((c) => c.misconceptionId),
+      },
+    };
+  }
+
+  if (templateKey === 'half-life-remaining-blank') {
+    const c = HALF_LIFE_REMAINING_CASES[Math.floor(rng() * HALF_LIFE_REMAINING_CASES.length)];
+    const elapsed = c.halfLife * c.n;
+    const stimulus = {
+      kind: 'data_table',
+      title: `${c.isotope} Decay Data`,
+      headers: ['Quantity', 'Value'],
+      numericCols: [1],
+      rows: [
+        ['Initial mass (N₀)', `${c.n0} g`],
+        ['Half-life (T½)', `${c.halfLife} ${c.timeUnit}`],
+        ['Elapsed time (t)', `${elapsed} ${c.timeUnit}`],
+        ['Remaining mass (N)', { blank: true, label: '? g' }],
+      ],
+    };
+    return {
+      variantKey: `hl_rem_${c.n0}_${c.n}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Use the decay data in the table above to calculate the mass of undecayed ${c.isotope} remaining (in grams).`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: 'Mass in grams',
+      inputHint: 'Enter the number of grams remaining.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.remaining), `${c.remaining} g`, `${c.remaining}g`],
+        numericAnswer: c.remaining,
+        numericTolerance: 0.01,
+        caseSensitive: false,
+        expectedDisplay: `${c.remaining} g`,
+        misconceptionId: 'halflife-linear-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'half-life-find-n-blank') {
+    const c = HALF_LIFE_FIND_N_CASES[Math.floor(rng() * HALF_LIFE_FIND_N_CASES.length)];
+    const stimulus = {
+      kind: 'data_table',
+      title: `${c.isotope} Sample Measurement`,
+      headers: ['Quantity', 'Value'],
+      numericCols: [1],
+      rows: [
+        ['Initial mass (N₀)', `${c.n0} g`],
+        ['Remaining mass (N)', `${c.remaining} g`],
+        ['Half-lives elapsed (n)', { blank: true, label: '?' }],
+      ],
+    };
+    return {
+      variantKey: `hl_n_${c.n0}_${c.remaining}`,
+      renderedKind: 'structured',
+      renderedPrompt: `A sample of ${c.isotope} decays from ${c.n0} g down to ${c.remaining} g as recorded in the table above. How many half-lives have elapsed?`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: 'Whole number of half-lives',
+      inputHint: 'Count how many times the sample has halved.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.n), `${c.n} half-lives`],
+        numericAnswer: c.n,
+        numericTolerance: 0,
+        caseSensitive: false,
+        expectedDisplay: `${c.n} half-lives`,
+        misconceptionId: 'halflife-linear-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'half-life-age-blank') {
+    const c = HALF_LIFE_AGE_CASES[Math.floor(rng() * HALF_LIFE_AGE_CASES.length)];
+    const stimulus = {
+      kind: 'data_table',
+      title: `${c.isotope} Dating Measurement`,
+      headers: ['Quantity', 'Value'],
+      numericCols: [1],
+      rows: [
+        ['Initial amount (N₀)', `${c.n0} g`],
+        ['Remaining amount (N)', `${c.remaining} g`],
+        ['Half-life (T½)', `${c.halfLife} ${c.timeUnit}`],
+        ['Total elapsed time (t)', { blank: true, label: `? ${c.timeUnit}` }],
+      ],
+    };
+    return {
+      variantKey: `hl_age_${c.isotope}_${c.age}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Using the measurements in the table above, calculate the total elapsed time (in ${c.timeUnit}) since decay began.`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: `Time in ${c.timeUnit}`,
+      inputHint: `Enter the total time in ${c.timeUnit}.`,
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.age), `${c.age} ${c.timeUnit}`],
+        numericAnswer: c.age,
+        numericTolerance: 0.01,
+        caseSensitive: false,
+        expectedDisplay: `${c.age} ${c.timeUnit}`,
+        misconceptionId: 'halflife-linear-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'ionic-formula-blank') {
+    const c = IONIC_FORMULA_CASES[Math.floor(rng() * IONIC_FORMULA_CASES.length)];
+    const stimulus = {
+      kind: 'data_table',
+      title: 'Ions Forming a Neutral Compound',
+      headers: ['Ion role', 'Ion symbol', 'Charge'],
+      numericCols: [2],
+      rows: [
+        ['Cation (+)', c.cationFormula, c.cationCharge],
+        ['Anion (−)', c.anionFormula, c.anionCharge],
+        ['Neutral formula', { blank: true, label: '?' }, '0'],
+      ],
+    };
+    return {
+      variantKey: `ionic_${c.accepted[0]}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Write the simplest neutral chemical formula formed between the ${c.cationName.toLowerCase()} and ${c.anionName.toLowerCase()} ions shown in the table above.`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: 'Chemical formula',
+      inputHint: 'Use standard element capitalisation and plain digits for subscripts.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: c.accepted,
+        caseSensitive: true,
+        expectedDisplay: c.display,
+        misconceptionId: 'wrong-group-valence-count',
       },
     };
   }
@@ -525,14 +1110,54 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
       variantKey: 'written',
       renderedPrompt: String(item.prompt || ''),
       renderedOptions: [],
+      stimulus: item.stimulus || null,
       maxMarks: Number(item.maxMarks || 2),
       markingGuide: String(item.markingGuide || ''),
       evalMeta: { mode: 'written' },
     };
   }
 
+  if (item.kind === 'short_clozes') {
+    const fields = Array.isArray(item.fields)
+      ? item.fields.map((f) => ({
+          key: String(f.key),
+          label: String(f.label || f.key),
+          placeholder: String(f.placeholder || 'Type answer'),
+          hint: String(f.hint || ''),
+          acceptedAnswers: Array.isArray(f.acceptedAnswers) ? f.acceptedAnswers : [],
+          numericAnswer: typeof f.numericAnswer === 'number' && Number.isFinite(f.numericAnswer) ? f.numericAnswer : null,
+          numericTolerance: typeof f.numericTolerance === 'number' && Number.isFinite(f.numericTolerance) ? f.numericTolerance : 0,
+          caseSensitive: Boolean(f.caseSensitive),
+          expectedDisplay:
+            f.expectedDisplay ||
+            (Array.isArray(f.acceptedAnswers) && f.acceptedAnswers[0]) ||
+            (f.numericAnswer != null ? String(f.numericAnswer) : ''),
+        }))
+      : [];
+    return {
+      turnIndex,
+      itemId: item.itemId,
+      skillId: item.skillId,
+      tier: Number(item.tier || 1),
+      kind: 'short_clozes',
+      renderedKind: 'multi_blank',
+      seed,
+      variantKey: 'short_clozes',
+      renderedPrompt: String(item.prompt || ''),
+      renderedOptions: [],
+      stimulus: item.stimulus || null,
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: fields.map((f) => `${f.label}: ${f.expectedDisplay}`).join(' · '),
+        misconceptionId: item.misconceptionId || null,
+        explanation: item.explanation || '',
+      },
+    };
+  }
+
   if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
-    // Support custom authored variants array if teacher provided custom variants, else use built-in generator
     if (Array.isArray(item.customVariants) && item.customVariants.length > 0) {
       const picked = item.customVariants[Math.floor(rng() * item.customVariants.length)];
       const tagged = (picked.options || []).map((opt, idx) => ({
@@ -554,6 +1179,7 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
         variantKey: String(picked.variantKey || `custom_${Math.floor(rng() * 1e4)}`),
         renderedPrompt: String(picked.prompt || item.prompt || ''),
         renderedOptions: shuffled.map((c) => c.text),
+        stimulus: picked.stimulus || item.stimulus || null,
         evalMeta: {
           mode: 'mcq',
           correctIndex: shuffled.findIndex((c) => c.isCorrect),
@@ -571,12 +1197,13 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
         tier: Number(item.tier || 1),
         kind: item.kind,
         seed,
+        stimulus: generated.stimulus || item.stimulus || null,
         ...generated,
       };
     }
   }
 
-  // Static MCQ (shuffled deterministically when flagged, or preserved order)
+  // Static MCQ (deterministically shuffled unless explicitly disabled)
   const opts = Array.isArray(item.options) ? item.options : ['Option A', 'Option B'];
   const tagged = opts.map((text, idx) => ({
     text: String(text),
@@ -596,12 +1223,33 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
     variantKey: 'static',
     renderedPrompt: String(item.prompt || ''),
     renderedOptions: ordered.map((c) => c.text),
+    stimulus: item.stimulus || null,
     evalMeta: {
       mode: 'mcq',
       correctIndex: ordered.findIndex((c) => c.isCorrect),
       optionMisconceptions: ordered.map((c) => c.misconceptionId),
     },
   };
+}
+
+function matchSingleFieldValue(rawValue, fieldMeta) {
+  const rawText = String(rawValue ?? '').trim();
+  if (!rawText) return false;
+  const normStudent = normalizeTextToken(rawText, Boolean(fieldMeta.caseSensitive));
+  if (Array.isArray(fieldMeta.acceptedAnswers)) {
+    for (const ans of fieldMeta.acceptedAnswers) {
+      if (normalizeTextToken(ans, Boolean(fieldMeta.caseSensitive)) === normStudent) {
+        return true;
+      }
+    }
+  }
+  if (typeof fieldMeta.numericAnswer === 'number' && Number.isFinite(fieldMeta.numericAnswer)) {
+    const parsedNum = parseLeadingNum(rawText);
+    if (parsedNum !== null && Math.abs(parsedNum - fieldMeta.numericAnswer) <= Number(fieldMeta.numericTolerance || 0)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -617,6 +1265,46 @@ export function evaluateTurnResponse(turn, response) {
       isCorrect: null,
       misconceptionId: null,
       studentAnswerDisplay: text || 'No written answer entered',
+    };
+  }
+
+  if (meta.mode === 'multi_blank') {
+    const fields = Array.isArray(meta.fields) ? meta.fields : [];
+    const submitted = response?.fields && typeof response.fields === 'object' ? response.fields : {};
+    const fieldResults = {};
+    let allCorrect = fields.length > 0;
+    const displayParts = [];
+
+    for (const f of fields) {
+      const val = String(submitted[f.key] ?? '').trim();
+      const ok = matchSingleFieldValue(val, f);
+      if (!ok) allCorrect = false;
+      fieldResults[f.key] = {
+        label: f.label,
+        isCorrect: ok,
+        studentValue: val,
+        expectedDisplay: f.expectedDisplay || '',
+      };
+      displayParts.push(`${f.label}: ${val || '—'}`);
+    }
+
+    return {
+      isAutoMarked: true,
+      isCorrect: allCorrect,
+      misconceptionId: allCorrect ? null : (meta.misconceptionId || null),
+      studentAnswerDisplay: displayParts.join(' · ') || 'No answer entered',
+      fieldResults,
+    };
+  }
+
+  if (meta.mode === 'short-text') {
+    const rawText = String(response?.text || '').trim();
+    const isCorrect = matchSingleFieldValue(rawText, meta);
+    return {
+      isAutoMarked: true,
+      isCorrect,
+      misconceptionId: isCorrect ? null : (meta.misconceptionId || null),
+      studentAnswerDisplay: rawText || 'No answer entered',
     };
   }
 

@@ -404,11 +404,11 @@ service cloud.firestore {
         && data.classId == classId
         && data.microSkills is list
         && data.microSkills.size() >= 1
-        && data.microSkills.size() <= 20
+        && data.microSkills.size() <= 60
         && data.microSkills[0] is map
         && data.items is list
         && data.items.size() >= 1
-        && data.items.size() <= 80
+        && data.items.size() <= 120
         && data.items[0] is map
         && data.misconceptions is map
         && data.updatedAt is timestamp;
@@ -554,7 +554,7 @@ service cloud.firestore {
         && data.classId == classId
         && data.enabled is bool
         && data.enabledSkillIds is list
-        && data.enabledSkillIds.size() <= 30
+        && data.enabledSkillIds.size() <= 80
         && (data.enabledSkillIds.size() == 0 || data.enabledSkillIds[0] is string)
         && data.customItems is list
         && data.customItems.size() <= 40
@@ -574,7 +574,7 @@ service cloud.firestore {
         && data.displayName.size() >= 1
         && data.displayName.size() <= 120
         && data.cards is map
-        && data.cards.size() <= 120
+        && data.cards.size() <= 200
         && data.misconceptionCounts is map
         && data.misconceptionCounts.size() <= 60
         && data.scienceStats is map
@@ -602,7 +602,7 @@ service cloud.firestore {
         && data.itemId == itemId
         && data.status in ['draft', 'approved', 'archived']
         && data.overrides is map
-        && data.overrides.size() <= 24
+        && data.overrides.size() <= 32
         && data.approvedSlideHashes is map
         && data.approvedSlideHashes.size() <= 12
         && data.reviewNote is string
@@ -630,7 +630,7 @@ service cloud.firestore {
         && data.itemId == itemId
         && data.status in ['draft', 'approved', 'archived']
         && data.spacedPractice is bool
-        && (data.itemPayload == null || (data.itemPayload is map && data.itemPayload.size() <= 24 && !('markingGuide' in data.itemPayload)))
+        && (data.itemPayload == null || (data.itemPayload is map && data.itemPayload.size() <= 32 && !('markingGuide' in data.itemPayload)))
         && (data.status == 'approved' || (data.spacedPractice == false && data.itemPayload == null))
         && isValidId(data.updatedByUid)
         && data.updatedByUid == request.auth.uid

@@ -5,6 +5,7 @@ import {
   scheduleCardReview,
   buildDueQueue,
   summarizeStudentPractice,
+  computeScProgression,
   calculateGamePoints,
 } from '../assets/spaced-practice-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
@@ -105,6 +106,34 @@ test('Phase 5 scheduler progresses intervals across days, resets lapses, and sep
   expect(summary.science.gameScienceAccuracyPct).toBe(50);
   expect(summary.game.bestScore).toBe(840);
   expect(summary.game.bestStreak).toBe(3);
+
+  // SC Sub-Skill Progression groups granular single-SC sub-skills with mastery stages
+  const progDay1 = computeScProgression({
+    bank,
+    slideIndex: bank.slideIndex,
+    progressDoc: { cards: { [item.itemId]: card1 } },
+    nowMs: day1 + 1000,
+  });
+  const subDay1 = progDay1
+    .flatMap((l) => l.criteria)
+    .flatMap((c) => c.subSkills)
+    .find((sk) => sk.skillId === item.skillId);
+  expect(subDay1).toBeTruthy();
+  expect(subDay1.stage).toBe('building');
+
+  const progDay2 = computeScProgression({
+    bank,
+    slideIndex: bank.slideIndex,
+    progressDoc: { cards: { [item.itemId]: card2 } },
+    nowMs: day2 + 1000,
+  });
+  expect(progDay2.length).toBeGreaterThanOrEqual(8);
+  const subDay2 = progDay2
+    .flatMap((l) => l.criteria)
+    .flatMap((c) => c.subSkills)
+    .find((sk) => sk.skillId === item.skillId);
+  expect(subDay2).toBeTruthy();
+  expect(subDay2.stage).toBe('mastered');
 });
 
 test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge shares review history, and teachers separate science vs game performance', async ({ browser, baseURL }) => {
@@ -173,27 +202,44 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await device1Page.getByRole('button', { name: 'Accept invite' }).click();
     await expect(device1Page.locator('#student-practice-mount')).toContainText('Spaced Practice');
 
+    // Verify Student SC Sub-Skill Progress Checklist is visible with "Practise this SC" button
+    await expect(device1Page.locator('[data-sp-sc-checklist]')).toBeVisible();
+    await expect(device1Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Not started');
+
     await device1Page.locator('#sp-start-plain-btn').click();
     await expect(device1Page.locator('[data-sp-active-mode="plain"]')).toBeVisible();
     const firstItemId = await device1Page.locator('[data-sp-active-mode="plain"]').getAttribute('data-sp-item-id');
     expect(firstItemId).toBeTruthy();
 
-    // Answer item 1 correctly ("Nuclear fusion" or "Nuclear fission" depending on which item is first)
-    const prompt1 = await device1Page.locator('.ft-question-prompt').textContent();
-    const correctText1 = prompt1?.includes('Sun') ? 'Nuclear fusion' : 'Nuclear fission';
-    await device1Page.locator('.ft-mcq-option', { hasText: correctText1 }).first().click();
-    await device1Page.locator('#sp-check-btn').click();
+    async function answerActiveCard(page, wantCorrect) {
+      const prompt = (await page.locator('.ft-question-prompt').textContent()) || '';
+      const isFusion = /Sun|fusion|combin/i.test(prompt);
+      const targetText = wantCorrect
+        ? (isFusion ? 'Nuclear fusion' : 'Nuclear fission')
+        : (isFusion ? 'Nuclear fission' : 'Nuclear fusion');
+      const structInput = page.locator('#sp-structured-input');
+      if (await structInput.isVisible()) {
+        await structInput.fill(targetText);
+      } else {
+        await page.locator('.ft-mcq-option', { hasText: targetText }).first().click();
+      }
+      await page.locator('#sp-check-btn').click();
+    }
+
+    // Answer item 1 correctly (handles both fill-in-the-blank canonical item and custom MCQ)
+    await answerActiveCard(device1Page, true);
     await expect(device1Page.locator('[data-sp-feedback]')).toContainText('Due again in 1 day');
 
     // Advance to item 2 and answer it correctly too
     await device1Page.locator('#sp-next-btn').click();
-    const prompt2 = await device1Page.locator('.ft-question-prompt').textContent();
-    const correctText2 = prompt2?.includes('Sun') ? 'Nuclear fusion' : 'Nuclear fission';
-    await device1Page.locator('.ft-mcq-option', { hasText: correctText2 }).first().click();
-    await device1Page.locator('#sp-check-btn').click();
+    await answerActiveCard(device1Page, true);
     await expect(device1Page.locator('[data-sp-feedback]')).toContainText('Due again in 1 day');
     await device1Page.locator('#sp-next-btn').click();
     await expect(device1Page.locator('[data-sp-session-summary="plain"]')).toContainText('100%');
+
+    // Return to overview and verify SC checklist stage updated from "Not started" to "Building"
+    await device1Page.locator('#sp-back-overview-btn').click();
+    await expect(device1Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Building');
 
     // 3. Advance clock by 25 hours (Day 2) and sign in on Device 2 (completely separate context/storage!)
     harness.advanceTime(25 * 3600_000);
@@ -206,6 +252,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     // Both Day-1 items are now due again on Device 2!
     await expect(device2Page.locator('[data-sp-due-count]')).toContainText('2');
     await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('100%');
+    await expect(device2Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Due for review');
 
     // Launch Isotope Surge (Game Mode) on Device 2 — draws the exact same due queue!
     await device2Page.locator('#sp-start-game-btn').click();
@@ -213,17 +260,11 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await expect(device2Page.locator('[data-sp-queue-reason="due"]')).toBeVisible();
 
     // Answer item 1 right in Game Mode, and answer item 2 WRONG (so teacher sees science accuracy drop vs game score!)
-    const gPrompt1 = await device2Page.locator('.ft-question-prompt').textContent();
-    const gCorrect1 = gPrompt1?.includes('Sun') ? 'Nuclear fusion' : 'Nuclear fission';
-    await device2Page.locator('.ft-mcq-option', { hasText: gCorrect1 }).first().click();
-    await device2Page.locator('#sp-check-btn').click();
+    await answerActiveCard(device2Page, true);
     await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Due again in 3 days');
     await device2Page.locator('#sp-next-btn').click();
 
-    const gPrompt2 = await device2Page.locator('.ft-question-prompt').textContent();
-    const gWrong2 = gPrompt2?.includes('Sun') ? 'Nuclear fission' : 'Nuclear fusion';
-    await device2Page.locator('.ft-mcq-option', { hasText: gWrong2 }).first().click();
-    await device2Page.locator('#sp-check-btn').click();
+    await answerActiveCard(device2Page, false);
     await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Review again in 10 min');
     await device2Page.locator('#sp-next-btn').click();
 

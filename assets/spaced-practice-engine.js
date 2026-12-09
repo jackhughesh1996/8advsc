@@ -46,6 +46,7 @@ export function createSharedPracticeBank({
     title: unified.title || 'Elements & Compounds — Shared Spaced Practice Bank',
     microSkills: unified.microSkills || [],
     misconceptions: unified.misconceptions || {},
+    slideIndex: unified.slideIndex || {},
     items: practiceItems,
   };
 }
@@ -195,8 +196,29 @@ export function formatNextReviewLabel(card, nowMs = Date.now()) {
  *  2. Unseen items (no card yet), ordered Tier 1 -> 2 -> 3 across diverse skills
  *  3. Optional ahead-of-schedule items (card.dueAtMs > nowMs), soonest due first
  */
-export function buildDueQueue({ bank, cards = {}, nowMs = Date.now(), limit = 10, includeAhead = false }) {
-  const items = Array.isArray(bank?.items) ? bank.items : [];
+export function buildDueQueue({
+  bank,
+  cards = {},
+  nowMs = Date.now(),
+  limit = 10,
+  includeAhead = false,
+  lessonId = null,
+  scId = null,
+  skillId = null,
+}) {
+  const skillMap = new Map((bank?.microSkills || []).map((s) => [s.skillId, s]));
+  const rawItems = Array.isArray(bank?.items) ? bank.items : [];
+  const items = rawItems.filter((item) => {
+    if (skillId && item.skillId !== skillId) return false;
+    if (lessonId || scId) {
+      const sk = skillMap.get(item.skillId);
+      const itemLesson = item.lessonId || sk?.lessonId || null;
+      const itemSc = item.scId || sk?.scId || null;
+      if (lessonId && itemLesson !== lessonId) return false;
+      if (scId && itemSc !== scId) return false;
+    }
+    return true;
+  });
   const dueEntries = [];
   const newEntries = [];
   const aheadEntries = [];
@@ -421,4 +443,146 @@ export function calculateGamePoints({ isCorrect, nextStreak, responseMs }) {
     speedBonus,
     multiplier,
   };
+}
+
+const STAGE_META = {
+  due: { label: 'Due for review', order: 0 },
+  practising: { label: 'Practising', order: 1 },
+  not_started: { label: 'Not started', order: 2 },
+  building: { label: 'Building', order: 3 },
+  mastered: { label: 'Mastered', order: 4 },
+};
+
+/**
+ * Compute student progression broken down by Lesson -> Success Criterion -> Granular Sub-Skill,
+ * assigning a clear mastery stage to each sub-skill so students see exactly what they have
+ * mastered and what to practise next within every SC.
+ */
+export function computeScProgression({ bank, slideIndex = null, progressDoc = null, nowMs = Date.now() }) {
+  const resolvedSlideIndex = slideIndex || bank?.slideIndex || {};
+  const skills = Array.isArray(bank?.microSkills) ? bank.microSkills : [];
+  const items = Array.isArray(bank?.items) ? bank.items : [];
+  const enabledSet = new Set(
+    Array.isArray(bank?.enabledSkillIds) && bank.enabledSkillIds.length > 0
+      ? bank.enabledSkillIds
+      : skills.map((s) => s.skillId)
+  );
+  const cards = progressDoc?.cards && typeof progressDoc.cards === 'object' ? progressDoc.cards : {};
+
+  const itemsBySkill = new Map();
+  for (const item of items) {
+    if (!itemsBySkill.has(item.skillId)) itemsBySkill.set(item.skillId, []);
+    itemsBySkill.get(item.skillId).push(item);
+  }
+
+  const lessons = Object.values(resolvedSlideIndex)
+    .filter((l) => l && l.status === 'published')
+    .sort((a, b) => Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0));
+
+  return lessons.map((lesson) => {
+    const criteria = (lesson.successCriteria || []).map((sc) => {
+      const scSkills = skills
+        .filter((sk) => sk.lessonId === lesson.lessonId && sk.scId === sc.id && enabledSet.has(sk.skillId))
+        .sort((a, b) => Number(a.stageOrder || 99) - Number(b.stageOrder || 99) || String(a.label).localeCompare(String(b.label)));
+
+      const subSkills = scSkills.map((sk) => {
+        const skItems = itemsBySkill.get(sk.skillId) || [];
+        let attempts = 0;
+        let correct = 0;
+        let dueCount = 0;
+        let masteredCount = 0;
+        let buildingCount = 0;
+        let practisingCount = 0;
+        let unseenCount = 0;
+
+        for (const it of skItems) {
+          const card = cards[it.itemId] || null;
+          if (!card) {
+            unseenCount += 1;
+            continue;
+          }
+          attempts += Number(card.totalAttempts || 0);
+          correct += Number(card.totalCorrect || 0);
+          const isDue = Number(card.dueAtMs || 0) <= nowMs;
+          const isMastered = Number(card.reps || 0) >= 2 && Number(card.intervalDays || 0) >= 3 && !isDue;
+          const isBuilding = Number(card.reps || 0) >= 1 && card.lastCorrect === true && !isDue && !isMastered;
+          if (isDue) {
+            dueCount += 1;
+          } else if (isMastered) {
+            masteredCount += 1;
+          } else if (isBuilding) {
+            buildingCount += 1;
+          } else {
+            practisingCount += 1;
+          }
+        }
+
+        let stage = 'not_started';
+        if (dueCount > 0) {
+          stage = 'due';
+        } else if (skItems.length > 0 && masteredCount === skItems.length) {
+          stage = 'mastered';
+        } else if (masteredCount > 0 || buildingCount > 0) {
+          stage = 'building';
+        } else if (attempts > 0 || practisingCount > 0) {
+          stage = 'practising';
+        }
+
+        const accuracyPct = attempts > 0 ? Math.round((correct / attempts) * 100) : null;
+        return {
+          skillId: sk.skillId,
+          lessonId: lesson.lessonId,
+          scId: sc.id,
+          label: sk.label,
+          description: sk.description || '',
+          stageOrder: Number(sk.stageOrder || 1),
+          stage,
+          stageLabel: STAGE_META[stage].label,
+          totalItems: skItems.length,
+          dueCount,
+          masteredCount,
+          buildingCount,
+          unseenCount,
+          attempts,
+          correct,
+          accuracyPct,
+        };
+      });
+
+      const masteredSubSkills = subSkills.filter((s) => s.stage === 'mastered').length;
+      const buildingSubSkills = subSkills.filter((s) => s.stage === 'building').length;
+      const dueSubSkills = subSkills.filter((s) => s.stage === 'due').length;
+      const practiseItemCount = subSkills.reduce((acc, s) => acc + s.totalItems, 0);
+
+      const nextRecommended =
+        [...subSkills]
+          .filter((s) => s.totalItems > 0 && s.stage !== 'mastered')
+          .sort((a, b) => STAGE_META[a.stage].order - STAGE_META[b.stage].order || a.stageOrder - b.stageOrder)[0] || null;
+
+      return {
+        lessonId: lesson.lessonId,
+        scId: sc.id,
+        label: sc.label,
+        text: sc.text,
+        subSkills,
+        totalSubSkills: subSkills.length,
+        masteredSubSkills,
+        buildingSubSkills,
+        dueSubSkills,
+        practiseItemCount,
+        nextRecommended,
+      };
+    });
+
+    const activeCriteria = criteria.filter((c) => c.totalSubSkills > 0);
+    return {
+      lessonId: lesson.lessonId,
+      lessonNumber: lesson.lessonNumber,
+      title: lesson.title,
+      criteria: activeCriteria,
+      totalSubSkills: activeCriteria.reduce((s, c) => s + c.totalSubSkills, 0),
+      masteredSubSkills: activeCriteria.reduce((s, c) => s + c.masteredSubSkills, 0),
+      dueSubSkills: activeCriteria.reduce((s, c) => s + c.dueSubSkills, 0),
+    };
+  }).filter((l) => l.totalSubSkills > 0);
 }

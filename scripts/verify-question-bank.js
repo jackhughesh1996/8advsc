@@ -8,12 +8,14 @@ import {
   PARAMETRIC_TEMPLATE_CATALOG,
   materializeAdaptiveTurn,
 } from '../worker/adaptive-engine.js';
+import { lintQuestionItem } from '../assets/question-quality-linter.js';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const VALID_TEMPLATE_KEYS = new Set(PARAMETRIC_TEMPLATE_CATALOG.map((t) => t.key));
 const VALID_KINDS = new Set([
   'static_mcq',
   'short_auto',
+  'short_clozes',
   'parametric_mcq',
   'parametric_structured',
   'written_synthesis',
@@ -69,6 +71,14 @@ export function hashSlideText(normalizedText) {
   return crypto.createHash('sha256').update(normalizedText, 'utf8').digest('hex').slice(0, 12);
 }
 
+function containsVisualNode(node) {
+  if (!node) return false;
+  if (node.tagName === 'svg' || node.tagName === 'table' || node.tagName === 'img' || node.tagName === 'figure') {
+    return true;
+  }
+  return Array.isArray(node.childNodes) && node.childNodes.some(containsVisualNode);
+}
+
 /**
  * Parse every published slideshow HTML deck in a unit and produce a deterministic Slide Grounding Index.
  */
@@ -101,12 +111,14 @@ export function extractUnitSlideIndex(unit, baseRootDir = rootDir) {
           const normalized = normalizeSlideText(extractVisibleText(node));
           const textHash = hashSlideText(normalized);
           const excerpt = normalized.length > 620 ? `${normalized.slice(0, 617).trimEnd()}…` : normalized;
+          const hasVisual = containsVisualNode(node);
           slides.push({
             slideId,
             slideNumber,
             title,
             scIds,
             scMode,
+            hasVisual,
             textHash,
             excerpt,
           });
@@ -158,6 +170,7 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
   }
 
   const skillIds = new Set();
+  const skillMap = new Map();
   for (const sk of bank.microSkills || []) {
     if (!sk?.skillId || !/^[a-zA-Z0-9_-]{1,64}$/.test(sk.skillId)) {
       errors.push(`Invalid microSkill skillId: "${sk?.skillId || ''}".`);
@@ -167,8 +180,14 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
       errors.push(`Duplicate microSkill skillId: "${sk.skillId}".`);
     }
     skillIds.add(sk.skillId);
-    if (!sk.label || !sk.lessonId) {
-      errors.push(`microSkill "${sk.skillId}" must include lessonId and label.`);
+    skillMap.set(sk.skillId, sk);
+    if (!sk.label || !sk.lessonId || !sk.scId) {
+      errors.push(`microSkill "${sk.skillId}" must include lessonId, scId, and label (each sub-skill belongs to one Success Criterion).`);
+    } else if (slideIndex?.[sk.lessonId]) {
+      const validScs = new Set((slideIndex[sk.lessonId].successCriteria || []).map((c) => c.id));
+      if (!validScs.has(sk.scId)) {
+        errors.push(`microSkill "${sk.skillId}" references unknown scId "${sk.scId}" for ${sk.lessonId}.`);
+      }
     }
   }
 
@@ -296,26 +315,53 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
       if (item.misconceptionId && !misconceptionIds.has(item.misconceptionId)) {
         errors.push(`Item "${id}" references unknown misconceptionId "${item.misconceptionId}".`);
       }
+    } else if (item.kind === 'short_clozes') {
+      if (!String(item.prompt || '').trim()) {
+        errors.push(`Item "${id}" (short_clozes) is missing prompt.`);
+      }
+      if (!Array.isArray(item.fields) || item.fields.length === 0 || item.fields.length > 6) {
+        errors.push(`Item "${id}" (short_clozes) must define 1 to 6 fields.`);
+      } else {
+        for (const f of item.fields) {
+          const hasAcc = Array.isArray(f?.acceptedAnswers) && f.acceptedAnswers.some((a) => String(a || '').trim());
+          const hasNum = typeof f?.numericAnswer === 'number' && Number.isFinite(f.numericAnswer);
+          if (!f?.key || !f?.label || (!hasAcc && !hasNum)) {
+            errors.push(`Item "${id}" (short_clozes) has an incomplete blank field definition.`);
+          }
+        }
+      }
+      if (item.misconceptionId && !misconceptionIds.has(item.misconceptionId)) {
+        errors.push(`Item "${id}" references unknown misconceptionId "${item.misconceptionId}".`);
+      }
     } else if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
       const hasTemplate = Boolean(item.templateKey && VALID_TEMPLATE_KEYS.has(item.templateKey));
       const hasVariants = Array.isArray(item.customVariants) && item.customVariants.length > 0;
+      const parametricSamples = [];
       if (!hasTemplate && !hasVariants) {
         errors.push(`Item "${id}" (${item.kind}) must specify a valid templateKey or customVariants[].`);
       } else {
         try {
-          const sample = materializeAdaptiveTurn({
-            item,
-            turnIndex: 1,
-            studentUid: 'validator',
-            testId: 'verify',
-          });
-          if (!sample?.renderedPrompt) {
-            errors.push(`Item "${id}" (${item.kind}) produced an empty renderedPrompt during generator test.`);
+          for (let s = 1; s <= 12; s += 1) {
+            const sample = materializeAdaptiveTurn({
+              item,
+              turnIndex: s,
+              studentUid: `validator_${s}`,
+              testId: `verify_${s}`,
+            });
+            if (!sample?.renderedPrompt) {
+              errors.push(`Item "${id}" (${item.kind}) produced an empty renderedPrompt during generator test (seed ${s}).`);
+              break;
+            }
+            parametricSamples.push(sample);
           }
         } catch (err) {
           errors.push(`Item "${id}" (${item.kind}) generator failed: ${err?.message || err}`);
         }
       }
+      const lint = lintQuestionItem({ item, skillMap, slideIndex, parametricSamples });
+      errors.push(...lint.errors);
+      warnings.push(...lint.warnings);
+      continue;
     } else if (item.kind === 'written_synthesis') {
       if (!String(item.prompt || '').trim()) {
         errors.push(`Item "${id}" (written_synthesis) is missing prompt.`);
@@ -328,6 +374,11 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
         errors.push(`Item "${id}" (written_synthesis) must include a non-empty markingGuide.`);
       }
     }
+
+    // Run automated quality linter (hard leaks block build; style advisories warn)
+    const lint = lintQuestionItem({ item, skillMap, slideIndex });
+    errors.push(...lint.errors);
+    warnings.push(...lint.warnings);
   }
 
   // Enforce full published Success Criteria coverage!
@@ -392,7 +443,13 @@ function generateUnitQuestionDataModule(unit) {
     `export const QUESTION_BANK = ${JSON.stringify(result.normalizedBank, null, 2)};\n` +
     `export const SLIDE_GROUNDING_INDEX = ${JSON.stringify(slideIndex, null, 2)};\n`;
 
-  return { outPath, content, itemCount: result.normalizedBank.items.length, slideCount: Object.values(slideIndex).reduce((n, l) => n + l.slides.length, 0) };
+  return {
+    outPath,
+    content,
+    itemCount: result.normalizedBank.items.length,
+    slideCount: Object.values(slideIndex).reduce((n, l) => n + l.slides.length, 0),
+    warnings: result.warnings || [],
+  };
 }
 
 // Execute when run directly as CLI
@@ -407,6 +464,13 @@ if (isDirectRun) {
     const generated = generateUnitQuestionDataModule(unit);
     if (!generated) continue;
     verifiedUnits += 1;
+
+    if (generated.warnings.length > 0 && !checkOnly) {
+      console.warn(`[verify-question-bank] ${unit.id}: ${generated.warnings.length} style advisory warning(s):`);
+      for (const w of generated.warnings.slice(0, 12)) {
+        console.warn(`  - ${w}`);
+      }
+    }
 
     if (checkOnly) {
       if (!fs.existsSync(generated.outPath) || fs.readFileSync(generated.outPath, 'utf8') !== generated.content) {

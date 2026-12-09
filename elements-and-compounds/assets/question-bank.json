@@ -1,23 +1,389 @@
 {
-  "schemaVersion": 1,
-  "bankId": "elements-and-compounds-canonical-v1",
+  "schemaVersion": 2,
+  "bankId": "elements-and-compounds-canonical-v2",
   "unitId": "elements-and-compounds",
   "title": "Elements & Compounds — Slide-Grounded Question Bank",
   "microSkills": [
-    { "skillId": "l1-particles", "lessonId": "lesson-1", "lessonRef": "Lesson 1", "label": "Elements, compounds & mixtures", "minChecks": 1 },
-    { "skillId": "l1-symbols", "lessonId": "lesson-1", "lessonRef": "Lesson 1", "label": "First 20 element symbols", "minChecks": 1 },
-    { "skillId": "l2-shells", "lessonId": "lesson-2", "lessonRef": "Lesson 2", "label": "Electron shells (2, 8, 8, 2)", "minChecks": 1 },
-    { "skillId": "l2-ion-loss-1e", "lessonId": "lesson-2", "lessonRef": "Lesson 2", "label": "Group 1 ions: losing 1 e⁻ (+1)", "minChecks": 1 },
-    { "skillId": "l2-ion-loss-2e", "lessonId": "lesson-2", "lessonRef": "Lesson 2", "label": "Group 2 ions: losing 2 e⁻ (+2)", "minChecks": 1 },
-    { "skillId": "l2-ion-gain-1e", "lessonId": "lesson-2", "lessonRef": "Lesson 2", "label": "Halide ions: gaining 1 e⁻ (−1)", "minChecks": 1 },
-    { "skillId": "l3-origins", "lessonId": "lesson-3", "lessonRef": "Lesson 3", "label": "Cosmic vs. Earth crust abundances", "minChecks": 1 },
-    { "skillId": "l4-decay-alpha", "lessonId": "lesson-4", "lessonRef": "Lesson 4", "label": "Balancing alpha (α) decay", "minChecks": 1 },
-    { "skillId": "l4-decay-beta", "lessonId": "lesson-4", "lessonRef": "Lesson 4", "label": "Balancing beta-minus (β⁻) & hazard", "minChecks": 1 },
-    { "skillId": "l5-binding-energy", "lessonId": "lesson-5", "lessonRef": "Lesson 5", "label": "Mass defect, E = mc² & binding curve", "minChecks": 1 },
-    { "skillId": "l5-fission-fusion", "lessonId": "lesson-5", "lessonRef": "Lesson 5", "label": "Nuclear fission vs. fusion", "minChecks": 1 },
-    { "skillId": "l6-half-life", "lessonId": "lesson-6", "lessonRef": "Lesson 6", "label": "Half-life & exponential decay", "minChecks": 1 },
-    { "skillId": "l7-periodic-trends", "lessonId": "lesson-7", "lessonRef": "Lesson 7", "label": "Periodic trends & valence electrons", "minChecks": 1 },
-    { "skillId": "l8-bonding", "lessonId": "lesson-8", "lessonRef": "Lesson 8", "label": "Metallic, ionic & covalent bonding", "minChecks": 1 }
+    {
+      "skillId": "l1-sc1-element-def",
+      "lessonId": "lesson-1",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 1,
+      "label": "Identify pure elements",
+      "description": "Recognise pure elements (single atoms or bonded molecules of one atom type) from particle models.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l1-sc1-compound-vs-mixture",
+      "lessonId": "lesson-1",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 2,
+      "label": "Distinguish compounds & mixtures",
+      "description": "Separate chemically bonded pure compounds from unbonded mixtures in particle boxes.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l1-sc2-subscripts",
+      "lessonId": "lesson-1",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 1,
+      "label": "Read chemical subscripts",
+      "description": "Interpret subscript numbers in formulas such as O₂, H₂O, and CO₂ as atom counts per molecule.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l1-sc2-structures",
+      "lessonId": "lesson-1",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 2,
+      "label": "Single atoms, molecules & lattices",
+      "description": "Distinguish isolated atoms, discrete molecules, and extended repeating lattices.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l1-sc3-classify-unfamiliar",
+      "lessonId": "lesson-1",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 1,
+      "label": "Classify unfamiliar particle diagrams",
+      "description": "Classify unseen multi-species particle boxes and justify using bonding and particle identity.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l1-sc4-symbols-standard",
+      "lessonId": "lesson-1",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 1,
+      "label": "First 20 symbols (standard names)",
+      "description": "Recall chemical symbols derived from English names for elements 1–20.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l1-sc4-symbols-latin",
+      "lessonId": "lesson-1",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 1",
+      "stageOrder": 2,
+      "label": "Latin-derived symbols (Na, K)",
+      "description": "Recall symbols derived from Latin roots (Na = sodium, K = potassium).",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-sc1-subatomic-props",
+      "lessonId": "lesson-2",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 1,
+      "label": "Subatomic charge & relative mass",
+      "description": "Recall relative charge, relative mass, and location of protons, neutrons, and electrons.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-sc2-shells-basic",
+      "lessonId": "lesson-2",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 1,
+      "label": "Electron shells (Z = 3–18)",
+      "description": "Write 2, 8, 8 electron shell arrangements for Periods 2 and 3 elements.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-sc2-shells-fourth",
+      "lessonId": "lesson-2",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 2,
+      "label": "Fourth-shell filling (K & Ca)",
+      "description": "Apply the 2, 8, 8, 2 shell sequence when placing the 19th and 20th electrons.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-sc3-atomic-forces",
+      "lessonId": "lesson-2",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 1,
+      "label": "Strong nuclear vs. electrostatic force",
+      "description": "Explain which fundamental force binds nucleons in the nucleus and which binds electrons to the atom.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-ion-loss-1e",
+      "lessonId": "lesson-2",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 1,
+      "label": "Group 1 ions: losing 1 e⁻ (+1)",
+      "description": "Determine net ion charge when a Group 1 atom loses 1 valence electron.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-ion-loss-2e",
+      "lessonId": "lesson-2",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 2,
+      "label": "Group 2 ions: losing 2 e⁻ (+2)",
+      "description": "Determine net ion charge when a Group 2 atom loses 2 valence electrons.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l2-ion-gain-1e",
+      "lessonId": "lesson-2",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 2",
+      "stageOrder": 3,
+      "label": "Halide ions: gaining 1 e⁻ (−1)",
+      "description": "Determine net ion charge when a Group 17 atom gains 1 valence electron.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l3-sc1-cosmic-origins",
+      "lessonId": "lesson-3",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 3",
+      "stageOrder": 1,
+      "label": "Big Bang, stars & supernovae",
+      "description": "Match light elements, stellar core fusion up to iron, and supernova synthesis of heavy elements.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l3-sc2-even-z-abundance",
+      "lessonId": "lesson-3",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 3",
+      "stageOrder": 1,
+      "label": "Even-Z abundance & nuclear stability",
+      "description": "Explain the sawtooth cosmic abundance graph via the helium-4 alpha ladder and paired nucleons.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l3-sc3-universe-vs-crust",
+      "lessonId": "lesson-3",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 3",
+      "stageOrder": 1,
+      "label": "Universe vs. Earth’s crust composition",
+      "description": "Compare dominant elements in the Universe and Earth's crust and explain why rocky oxides dominate Earth.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-sc1-nuclear-stability",
+      "lessonId": "lesson-4",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 1,
+      "label": "N:Z balance & nuclear instability",
+      "description": "Relate proton-to-neutron ratio and nucleus size to instability and radioactive decay.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-decay-alpha",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 1,
+      "label": "Balancing alpha (α) decay",
+      "description": "Conserve mass number (A − 4) and proton number (Z − 2) when a helium-4 nucleus is emitted.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-decay-beta",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 2,
+      "label": "Balancing beta-minus (β⁻) decay",
+      "description": "Conserve mass number (A unchanged) and atomic number (Z + 1) during beta-minus emission.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-sc3-ionisation-shielding",
+      "lessonId": "lesson-4",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 1,
+      "label": "Shielding vs. internal ionisation",
+      "description": "Compare penetrating power and tissue ionisation hazard across alpha, beta, and gamma radiation.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-sc4-activity-vs-dose",
+      "lessonId": "lesson-4",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 1,
+      "label": "Source activity (Bq) vs. absorbed dose",
+      "description": "Distinguish decays per second in a source from radiation energy absorbed by living tissue.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l5-sc1-mass-defect",
+      "lessonId": "lesson-5",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 1,
+      "label": "Mass defect & E = mc²",
+      "description": "Connect conserved nucleon counts with tiny nuclear mass loss converted to energy via E = mc².",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l5-sc2-binding-curve",
+      "lessonId": "lesson-5",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 1,
+      "label": "Curve of Binding Energy (Fe-56 peak)",
+      "description": "Use the binding energy curve peak near Iron-56 to predict whether fusion or fission releases energy.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l5-fission-fusion",
+      "lessonId": "lesson-5",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 1,
+      "label": "Balancing fusion & fission equations",
+      "description": "Conserve total mass number A and atomic number Z in stellar fusion and U-235 fission reactions.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l5-sc4-compare-fusion-fission",
+      "lessonId": "lesson-5",
+      "scId": "sc-4",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 1,
+      "label": "Comparing fusion & fission conditions",
+      "description": "Contrast ignition conditions, chain-reaction control, fuel, and waste for fusion vs. fission.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l6-sc1-random-conservation",
+      "lessonId": "lesson-6",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 1,
+      "label": "Random decay & total nuclei conservation",
+      "description": "Track how parent nuclei convert to daughter nuclei while keeping parent + daughter total constant.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l6-sc2-remaining-amount",
+      "lessonId": "lesson-6",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 1,
+      "label": "Calculate remaining mass or count",
+      "description": "Apply repeated halving to find remaining undecayed isotope after an exact number of half-lives.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l6-sc2-elapsed-age",
+      "lessonId": "lesson-6",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 2,
+      "label": "Find elapsed half-lives & sample age",
+      "description": "Determine elapsed half-lives and total sample age from a remaining fraction or percentage.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l6-sc2-find-halflife",
+      "lessonId": "lesson-6",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 3,
+      "label": "Read half-life (T½) from graph or table",
+      "description": "Read the time taken for a sample count to halve directly from a decay curve or table.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l6-sc3-scales-applications",
+      "lessonId": "lesson-6",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 1,
+      "label": "Match half-life scales to real uses",
+      "description": "Connect hours (Tc-99m tracers), millennia (C-14 dating), and long-lived waste storage.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l7-sc1-groups-periods",
+      "lessonId": "lesson-7",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 7",
+      "stageOrder": 1,
+      "label": "Groups (valence e⁻) vs. Periods (shells)",
+      "description": "Read Periodic Table columns for valence electrons and rows for occupied electron shells.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l7-sc2-radius-electronegativity",
+      "lessonId": "lesson-7",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 7",
+      "stageOrder": 1,
+      "label": "Radius, shielding & electronegativity",
+      "description": "Explain how shell distance and nuclear pull drive trends in atomic radius and electronegativity.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l7-sc3-predict-properties",
+      "lessonId": "lesson-7",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 7",
+      "stageOrder": 1,
+      "label": "Predict element properties from position",
+      "description": "Use Group and Period position to predict atomic size, ion tendency, and reactivity.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l8-sc1-predict-bond",
+      "lessonId": "lesson-8",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 8",
+      "stageOrder": 1,
+      "label": "Predict ionic, covalent or metallic bond",
+      "description": "Use Periodic Table position and electronegativity difference to predict bond type.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l8-sc2-bonding-models",
+      "lessonId": "lesson-8",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 8",
+      "stageOrder": 1,
+      "label": "Valence electron behaviour in bonds",
+      "description": "Describe electron transfer (ionic), pair sharing (covalent), and delocalised electrons (metallic).",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l8-sc2-structures-conductivity",
+      "lessonId": "lesson-8",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 8",
+      "stageOrder": 2,
+      "label": "Bonding structures & conductivity",
+      "description": "Link mobile charge carriers in metallic and molten/aqueous ionic lattices to electrical conductivity.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l8-sc3-write-formulas",
+      "lessonId": "lesson-8",
+      "scId": "sc-3",
+      "lessonRef": "Lesson 8",
+      "stageOrder": 1,
+      "label": "Balance & write chemical formulas",
+      "description": "Write neutral ionic and molecular formulas with accurate capitalisation and subscripts.",
+      "minChecks": 1
+    }
   ],
   "misconceptions": {
     "electron-loss-negative-sign": {
@@ -92,7 +458,7 @@
     },
     "symbol-near-match": {
       "title": "Confusing two-letter element symbols",
-      "explanation": "Check the exact first one or two letters on the Periodic Table—several common elements share starting letters (e.g., S = sulfur, Si = silicon, Na = sodium).",
+      "explanation": "Check the exact first one or two letters on the Periodic Table—several common elements share starting letters (S = sulfur, Si = silicon, Na = sodium).",
       "tip": "Use the Periodic Table tool to double-check similar symbols."
     },
     "alpha-confused-with-beta": {
@@ -168,19 +534,51 @@
   },
   "items": [
     {
-      "itemId": "ad_l1_mix_param",
+      "itemId": "sp_l1_sc1_element_blank",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-1",
       "scId": "sc-1",
-      "skillId": "l1-particles",
+      "skillId": "l1-sc1-element-def",
       "tier": 1,
-      "kind": "parametric_mcq",
-      "templateKey": "mixture-classification",
+      "kind": "parametric_structured",
+      "templateKey": "particle-classify-element",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["what-is-an-element", "worked-comparison-o2-h2o-mixture"],
-        "groundingNote": "Grounded in Lesson 1 Slides 03–04 comparing pure elements (one atom type), compounds (different elements chemically bonded in fixed ratio), and mixtures (unbonded substances)."
+        "groundingNote": "Grounded in Lesson 1 Slides 03–04 identifying pure elements as samples made of only one kind of atom."
+      }
+    },
+    {
+      "itemId": "ad_l1_mix_param",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-1",
+      "skillId": "l1-sc1-compound-vs-mixture",
+      "tier": 1,
+      "kind": "parametric_mcq",
+      "templateKey": "particle-classify-compound",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["what-is-an-element", "worked-comparison-o2-h2o-mixture"],
+        "groundingNote": "Exam-style MCQ grounded in Lesson 1 Slides 03–04 distinguishing pure compounds from elements and mixtures using particle diagrams."
+      }
+    },
+    {
+      "itemId": "sp_l1_sc1_compound_mix_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-1",
+      "skillId": "l1-sc1-compound-vs-mixture",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "particle-classify-mixture",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["what-is-an-element", "worked-comparison-o2-h2o-mixture"],
+        "groundingNote": "Fill-in-the-blank recall grounded in Lesson 1 Slides 03–04 classifying unbonded multi-substance particle diagrams as mixtures."
       }
     },
     {
@@ -188,14 +586,29 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-1",
       "scId": "sc-2",
-      "skillId": "l1-particles",
+      "skillId": "l1-sc2-subscripts",
       "tier": 1,
       "kind": "short_auto",
-      "prompt": "In the chemical formula H₂O, how many hydrogen atoms are chemically bonded inside one single water molecule?",
+      "prompt": "Look at the particle diagram of water (H₂O). How many hydrogen atoms are chemically bonded inside one water molecule?",
+      "stimulus": {
+        "kind": "particle_box",
+        "caption": "Pure liquid water molecules (H₂O)",
+        "species": [
+          { "id": "O", "label": "Oxygen", "symbol": "O", "color": "red", "radius": 11 },
+          { "id": "H", "label": "Hydrogen", "symbol": "H", "color": "white", "radius": 7.5 }
+        ],
+        "particles": [
+          { "x": 85, "y": 54, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 190, "y": 48, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 285, "y": 64, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 140, "y": 124, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 250, "y": 126, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] }
+        ]
+      },
       "acceptedAnswers": ["2", "two"],
       "numericAnswer": 2,
       "numericTolerance": 0,
-      "inputHint": "Enter a whole number (e.g. 2)",
+      "inputHint": "Enter a whole number",
       "explanation": "The subscript 2 after H tells you each H₂O molecule contains 2 bonded hydrogen atoms and 1 oxygen atom.",
       "misconceptionId": "molecule-vs-atom-confusion",
       "defaultReviewStatus": "approved",
@@ -206,28 +619,170 @@
       }
     },
     {
+      "itemId": "sp_l1_sc2_structures_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-2",
+      "skillId": "l1-sc2-structures",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Look at the repeating 3D sodium chloride particle diagram. State whether this arrangement is a molecule or a lattice, and whether it represents an element or a compound.",
+      "stimulus": {
+        "kind": "particle_box",
+        "caption": "Solid sodium chloride (NaCl) particle arrangement",
+        "species": [
+          { "id": "Na", "label": "Sodium", "symbol": "Na", "color": "amber", "radius": 10 },
+          { "id": "Cl", "label": "Chlorine", "symbol": "Cl", "color": "emerald", "radius": 11 }
+        ],
+        "particles": [
+          {
+            "x": 180,
+            "y": 88,
+            "atoms": [
+              { "species": "Na", "dx": -56, "dy": -28 },
+              { "species": "Cl", "dx": -28, "dy": -28 },
+              { "species": "Na", "dx": 0, "dy": -28 },
+              { "species": "Cl", "dx": 28, "dy": -28 },
+              { "species": "Na", "dx": 56, "dy": -28 },
+              { "species": "Cl", "dx": -56, "dy": 0 },
+              { "species": "Na", "dx": -28, "dy": 0 },
+              { "species": "Cl", "dx": 0, "dy": 0 },
+              { "species": "Na", "dx": 28, "dy": 0 },
+              { "species": "Cl", "dx": 56, "dy": 0 },
+              { "species": "Na", "dx": -56, "dy": 28 },
+              { "species": "Cl", "dx": -28, "dy": 28 },
+              { "species": "Na", "dx": 0, "dy": 28 },
+              { "species": "Cl", "dx": 28, "dy": 28 },
+              { "species": "Na", "dx": 56, "dy": 28 }
+            ],
+            "bonds": [
+              [0, 1], [1, 2], [2, 3], [3, 4],
+              [5, 6], [6, 7], [7, 8], [8, 9],
+              [10, 11], [11, 12], [12, 13], [13, 14],
+              [0, 5], [5, 10], [1, 6], [6, 11], [2, 7], [7, 12], [3, 8], [8, 13], [4, 9], [9, 14]
+            ]
+          }
+        ]
+      },
+      "fields": [
+        {
+          "key": "arrangement",
+          "label": "Arrangement type",
+          "placeholder": "One word",
+          "acceptedAnswers": ["lattice", "crystal lattice", "ionic lattice"]
+        },
+        {
+          "key": "substance",
+          "label": "Substance class",
+          "placeholder": "One word",
+          "acceptedAnswers": ["compound", "pure compound"]
+        }
+      ],
+      "explanation": "Alternating bonded sodium and chlorine ions extend continuously across the grid (a lattice) and contain two chemically bonded elements (a compound).",
+      "misconceptionId": "lattice-vs-molecule-confusion",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["single-atoms-molecules-lattices", "particle-arrangement-check"],
+        "groundingNote": "Grounded in Lesson 1 Slides 07–08 contrasting single atoms, discrete molecules, and continuous repeating lattices."
+      }
+    },
+    {
       "itemId": "qb_l1_sc3_classify_diagram",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-1",
       "scId": "sc-3",
-      "skillId": "l1-particles",
+      "skillId": "l1-sc3-classify-unfamiliar",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "An unfamiliar particle diagram shows two different types of unbonded molecules floating separately inside the same container: some pairs of two blue spheres, and some clusters of one red sphere bonded to two white spheres. How should you classify this sample?",
+      "prompt": "Examine the unfamiliar particle diagram below. Which classification and reason match the diagram features?",
+      "stimulus": {
+        "kind": "particle_box",
+        "caption": "Unfamiliar Sample X",
+        "species": [
+          { "id": "A", "label": "Atom type A", "color": "blue", "radius": 10 },
+          { "id": "B", "label": "Atom type B", "color": "red", "radius": 10 },
+          { "id": "C", "label": "Atom type C", "color": "white", "radius": 7 }
+        ],
+        "particles": [
+          { "x": 76, "y": 54, "atoms": [{ "species": "A", "dx": -10, "dy": 0 }, { "species": "A", "dx": 10, "dy": 0 }], "bonds": [[0, 1]] },
+          { "x": 274, "y": 52, "atoms": [{ "species": "A", "dx": -10, "dy": 0 }, { "species": "A", "dx": 10, "dy": 0 }], "bonds": [[0, 1]] },
+          { "x": 168, "y": 130, "atoms": [{ "species": "A", "dx": -10, "dy": 0 }, { "species": "A", "dx": 10, "dy": 0 }], "bonds": [[0, 1]] },
+          { "x": 182, "y": 56, "atoms": [{ "species": "B", "dx": 0, "dy": -5 }, { "species": "C", "dx": -13, "dy": 8 }, { "species": "C", "dx": 13, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 86, "y": 124, "atoms": [{ "species": "B", "dx": 0, "dy": -5 }, { "species": "C", "dx": -13, "dy": 8 }, { "species": "C", "dx": 13, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 278, "y": 126, "atoms": [{ "species": "B", "dx": 0, "dy": -5 }, { "species": "C", "dx": -13, "dy": 8 }, { "species": "C", "dx": 13, "dy": 8 }], "bonds": [[0, 1], [0, 2]] }
+        ]
+      },
       "options": [
-        "A mixture of an element and a compound, because two different unbonded particle types are present",
-        "A pure compound, because there are multiple colours of spheres in the container",
-        "A pure element, because the blue spheres are bonded only to each other",
-        "A metallic lattice, because all the spheres are touching the container walls"
+        "A mixture of an element and a compound, because two distinct unbonded molecule types share the box",
+        "A pure compound, because three different colours of spheres are present inside the same container",
+        "A pure element, because the pairs of blue spheres are bonded only to identical atoms of their own type",
+        "A continuous lattice, because multiple bonded clusters are distributed throughout the container space"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "mixture-confused-with-compound", "element-confused-with-mixture", "lattice-vs-molecule-confusion"],
-      "explanation": "Because two distinct particle types exist separately without being bonded to each other, the sample is a mixture (specifically of a diatomic element and a molecular compound).",
+      "optionMisconceptions": [
+        null,
+        "mixture-confused-with-compound",
+        "element-confused-with-mixture",
+        "lattice-vs-molecule-confusion"
+      ],
+      "explanation": "Because two distinct particle types float separately without being bonded together, the sample is a mixture of a diatomic element and a molecular compound.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["classify-this-sample"],
+        "groundingNote": "Directly mirrors Lesson 1 Slide 05 where students justify classifying unfamiliar particle diagrams by checking whether all particle units are identical or mixed."
+      }
+    },
+    {
+      "itemId": "sp_l1_sc3_unfamiliar_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-3",
+      "skillId": "l1-sc3-classify-unfamiliar",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Inspect Sample Y below. Count how many different unbonded particle types are in the box and state whether Sample Y is an element, compound, or mixture.",
+      "stimulus": {
+        "kind": "particle_box",
+        "caption": "Unfamiliar Sample Y",
+        "species": [
+          { "id": "P", "label": "Atom type P", "color": "slate", "radius": 10 },
+          { "id": "Q", "label": "Atom type Q", "color": "red", "radius": 8.5 },
+          { "id": "R", "label": "Atom type R", "color": "violet", "radius": 10 }
+        ],
+        "particles": [
+          { "x": 86, "y": 54, "atoms": [{ "species": "P", "dx": 0, "dy": 0 }, { "species": "Q", "dx": -16, "dy": 0 }, { "species": "Q", "dx": 16, "dy": 0 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 260, "y": 54, "atoms": [{ "species": "P", "dx": 0, "dy": 0 }, { "species": "Q", "dx": -16, "dy": 0 }, { "species": "Q", "dx": 16, "dy": 0 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 174, "y": 128, "atoms": [{ "species": "P", "dx": 0, "dy": 0 }, { "species": "Q", "dx": -16, "dy": 0 }, { "species": "Q", "dx": 16, "dy": 0 }], "bonds": [[0, 1], [0, 2]] },
+          { "x": 176, "y": 52, "atoms": [{ "species": "R", "dx": 0, "dy": 0 }] },
+          { "x": 76, "y": 124, "atoms": [{ "species": "R", "dx": 0, "dy": 0 }] },
+          { "x": 286, "y": 124, "atoms": [{ "species": "R", "dx": 0, "dy": 0 }] }
+        ]
+      },
+      "fields": [
+        {
+          "key": "particleTypes",
+          "label": "Distinct particle types",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["2", "two"],
+          "numericAnswer": 2,
+          "numericTolerance": 0
+        },
+        {
+          "key": "classification",
+          "label": "Classification",
+          "placeholder": "One word",
+          "acceptedAnswers": ["mixture", "a mixture"]
+        }
+      ],
+      "explanation": "There are 2 distinct unbonded particle types (linear three-atom molecules and free single atoms), which makes Sample Y a mixture.",
+      "misconceptionId": "mixture-confused-with-compound",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["classify-this-sample"],
-        "groundingNote": "Directly mirrors Lesson 1 Slide 05 where students justify classifying unfamiliar particle diagrams by checking whether all particle units are identical or mixed."
+        "groundingNote": "Active-recall companion to Lesson 1 Slide 05 requiring students to count unbonded particle types before classifying."
       }
     },
     {
@@ -235,15 +790,31 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-1",
       "scId": "sc-4",
-      "skillId": "l1-symbols",
+      "skillId": "l1-sc4-symbols-standard",
       "tier": 1,
-      "kind": "parametric_mcq",
-      "templateKey": "element-symbol-20",
+      "kind": "parametric_structured",
+      "templateKey": "element-symbol-standard",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["first-20-elements-explorer", "quick-check-name-these-symbols"],
-        "groundingNote": "Grounded in Lesson 1 Slides 06 and 09 covering names and symbols for elements 1–20, including Na and K."
+        "groundingNote": "Grounded in Lesson 1 Slides 06 and 09 covering standard chemical symbols for the first 20 elements."
+      }
+    },
+    {
+      "itemId": "sp_l1_sc4_latin_symbols",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-4",
+      "skillId": "l1-sc4-symbols-latin",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "element-symbol-latin",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["first-20-elements-explorer", "quick-check-name-these-symbols"],
+        "groundingNote": "Focused recall of Latin-derived symbols Na (natrium) and K (kalium) from Lesson 1 Slides 06 and 09."
       }
     },
     {
@@ -251,24 +822,89 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-2",
       "scId": "sc-1",
-      "skillId": "l2-shells",
+      "skillId": "l2-sc1-subatomic-props",
       "tier": 1,
       "kind": "static_mcq",
-      "prompt": "Which row correctly matches each subatomic particle to its electrical charge and relative mass?",
+      "prompt": "Refer to the subatomic particle summary table. Which row matches the missing charges (X, Y, Z) for a proton, neutron, and electron?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Subatomic particles inside an atom",
+        "headers": ["Particle", "Location", "Relative mass", "Relative charge"],
+        "rows": [
+          ["Proton", "Nucleus", "1", "X"],
+          ["Neutron", "Nucleus", "1", "Y"],
+          ["Electron", "Shells", "~1/1836", "Z"]
+        ]
+      },
       "options": [
-        "Proton: +1 charge, relative mass ~1; Neutron: 0 charge, relative mass ~1; Electron: −1 charge, negligible mass (~1/1836)",
-        "Proton: −1 charge, relative mass ~1; Neutron: +1 charge, relative mass ~1; Electron: 0 charge, relative mass ~1",
-        "Proton: +1 charge, negligible mass; Neutron: 0 charge, relative mass ~1; Electron: −1 charge, relative mass ~1",
-        "Proton: +1 charge, relative mass ~1; Neutron: −1 charge, relative mass ~1; Electron: 0 charge, negligible mass"
+        "X = +1, Y = 0, Z = −1",
+        "X = −1, Y = +1, Z = 0",
+        "X = +1, Y = −1, Z = 0",
+        "X = 0, Y = +1, Z = −1"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "electron-loss-negative-sign", null, null],
-      "explanation": "Protons (+1) and neutrons (0) sit in the nucleus with relative mass ~1 each, while electrons (−1) occupy shells with negligible mass.",
+      "optionMisconceptions": [
+        null,
+        "electron-loss-negative-sign",
+        "electron-gain-positive-sign",
+        "ion-zero-charge-confusion"
+      ],
+      "explanation": "Protons carry a +1 charge, neutrons are electrically neutral (0), and electrons carry a −1 charge.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["label-the-atom-1-5", "subatomic-particles-table"],
+        "groundingNote": "Directly verified against Lesson 2 Slide 04 Subatomic Particles Table listing relative mass and charge."
+      }
+    },
+    {
+      "itemId": "sp_l2_sc1_subatomic_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-2",
+      "scId": "sc-1",
+      "skillId": "l2-sc1-subatomic-props",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Complete the missing entries in the subatomic particles table by entering the relative charge of each particle.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Subatomic particles inside an atom",
+        "headers": ["Particle", "Location", "Relative mass", "Relative charge"],
+        "rows": [
+          ["Proton", "Nucleus", "1", "?"],
+          ["Neutron", "Nucleus", "1", "?"],
+          ["Electron", "Shells", "Negligible", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "proton",
+          "label": "Proton charge",
+          "placeholder": "Signed integer",
+          "acceptedAnswers": ["+1", "1", "1+"]
+        },
+        {
+          "key": "neutron",
+          "label": "Neutron charge",
+          "placeholder": "Integer",
+          "acceptedAnswers": ["0", "neutral"],
+          "numericAnswer": 0,
+          "numericTolerance": 0
+        },
+        {
+          "key": "electron",
+          "label": "Electron charge",
+          "placeholder": "Signed integer",
+          "acceptedAnswers": ["-1", "−1", "1-"]
+        }
+      ],
+      "explanation": "Protons (+1) and neutrons (0) reside in the nucleus with relative mass 1; electrons (−1) move in shells with negligible mass.",
+      "misconceptionId": "electron-loss-negative-sign",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["label-the-atom-1-5", "subatomic-particles-table"],
-        "groundingNote": "Directly verified against Lesson 2 Slide 04 Subatomic Particles Table listing relative mass and charge of protons, neutrons, and electrons."
+        "groundingNote": "Multi-blank active recall mirroring Lesson 2 Slide 04 Subatomic Particles Table."
       }
     },
     {
@@ -276,15 +912,15 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-2",
       "scId": "sc-2",
-      "skillId": "l2-shells",
+      "skillId": "l2-sc2-shells-basic",
       "tier": 1,
       "kind": "parametric_mcq",
-      "templateKey": "shell-config-20",
+      "templateKey": "shell-config-basic",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["electron-shells-2-8-8-18-18-32-32", "interactive-electron-shell-builder"],
-        "groundingNote": "Grounded in Lesson 2 Slides 06–07 teaching the 2, 8, 8, 2 shell filling pattern for the first 20 elements."
+        "groundingNote": "Exam-style MCQ grounded in Lesson 2 Slides 06–07 for shell filling of Periods 2–3 elements (Z = 3–18)."
       }
     },
     {
@@ -292,15 +928,31 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-2",
       "scId": "sc-2",
-      "skillId": "l2-shells",
+      "skillId": "l2-sc2-shells-basic",
       "tier": 2,
       "kind": "parametric_structured",
-      "templateKey": "shell-config-20",
+      "templateKey": "shell-config-basic",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["electron-shells-2-8-8-18-18-32-32", "interactive-electron-shell-builder"],
-        "groundingNote": "Structured entry version of Lesson 2 Slides 06–07 shell filling sequence (2, 8, 8, 2 for elements 1–20)."
+        "groundingNote": "Structured entry recall for Lesson 2 Slides 06–07 electron shell notation (Z = 3–18)."
+      }
+    },
+    {
+      "itemId": "sp_l2_sc2_fourth_shell_struct",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-2",
+      "scId": "sc-2",
+      "skillId": "l2-sc2-shells-fourth",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "shell-config-fourth-shell",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["electron-shells-2-8-8-18-18-32-32", "interactive-electron-shell-builder"],
+        "groundingNote": "Dedicated sub-skill for the tricky 4th-shell transition (K = 2, 8, 8, 1 and Ca = 2, 8, 8, 2) on Lesson 2 Slides 06–07."
       }
     },
     {
@@ -308,24 +960,79 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-2",
       "scId": "sc-3",
-      "skillId": "l2-shells",
+      "skillId": "l2-sc3-atomic-forces",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Why do positively charged protons inside a nucleus stay bound together instead of flying apart, while electrons stay in shells around the nucleus?",
+      "prompt": "Refer to the atomic regions table. Which pair of forces explains why protons stay bound in the nucleus while electrons remain around the atom?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Regions inside an atom",
+        "headers": ["Region", "Particles interacting", "Distance scale"],
+        "rows": [
+          ["Nucleus", "Protons (+1) and neutrons (0)", "Extremely short nuclear range"],
+          ["Whole atom", "Positive nucleus and negative electrons (−1)", "Atomic shell radius"]
+        ]
+      },
       "options": [
-        "The strong nuclear force (assisted by neutrons) binds protons and neutrons at very short range, while electrostatic attraction holds negative electrons to the positive nucleus",
-        "Gravity pulls protons together inside the nucleus, while the strong nuclear force pushes electrons outward",
-        "Electrostatic attraction pulls protons toward each other inside the nucleus, while neutrons repel electrons",
-        "Chemical bonds hold protons together in the nucleus, while magnetism holds electrons in place"
+        "The short-range strong nuclear force binds nucleons in the nucleus; electrostatic attraction holds electrons to the nucleus",
+        "Electrostatic attraction pulls protons together in the nucleus; the strong nuclear force holds electrons in outer shells",
+        "Gravitational attraction binds protons inside the nucleus; magnetic repulsion keeps electrons circulating in fixed shells",
+        "Covalent sharing holds protons inside the nucleus; neutron attraction prevents negatively charged electrons from escaping"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, null, null, null],
+      "optionMisconceptions": [
+        null,
+        "electron-loss-negative-sign",
+        "ion-zero-charge-confusion",
+        "ionic-vs-covalent-swap"
+      ],
       "explanation": "At nuclear distances the short-range strong nuclear force overcomes proton–proton electrostatic repulsion; at atomic distances opposite-charge electrostatic attraction keeps electrons bound around the nucleus.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["what-holds-the-atom-together"],
+        "groundingNote": "Directly reflects Lesson 2 Slide 08 explaining how the strong nuclear force (with neutrons) and electrostatic force hold the atom together."
+      }
+    },
+    {
+      "itemId": "sp_l2_sc3_forces_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-2",
+      "scId": "sc-3",
+      "skillId": "l2-sc3-atomic-forces",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Name the fundamental force responsible for each role in the table below.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Forces holding an atom together",
+        "headers": ["Location", "Action", "Force name"],
+        "rows": [
+          ["Inside the nucleus", "Binds protons and neutrons together at very short range", "?"],
+          ["Across the whole atom", "Attracts negative electrons to the positive nucleus", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "nuclearForce",
+          "label": "Inside the nucleus",
+          "placeholder": "Name the force",
+          "acceptedAnswers": ["strong nuclear force", "strong force", "strong nuclear"]
+        },
+        {
+          "key": "atomicForce",
+          "label": "Nucleus to electrons",
+          "placeholder": "Name the force",
+          "acceptedAnswers": ["electrostatic force", "electrostatic", "electrostatic attraction", "electromagnetic force"]
+        }
+      ],
+      "explanation": "The strong nuclear force overcomes proton–proton repulsion inside the nucleus, while electrostatic attraction holds negative electrons around the positive nucleus.",
+      "misconceptionId": "electron-loss-negative-sign",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["what-holds-the-atom-together"],
-        "groundingNote": "Directly reflects Lesson 2 Slide 08 explaining how the strong nuclear force (with neutrons) and electrostatic force hold the atom together."
+        "groundingNote": "Active-recall table matching Lesson 2 Slide 08 on strong nuclear vs. electrostatic forces."
       }
     },
     {
@@ -338,10 +1045,10 @@
       "kind": "parametric_mcq",
       "templateKey": "ion-loss-1e",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Grounded in Lesson 2 Slide 10 calculating net charge (protons − electrons) when Group 1 atoms lose 1 electron."
+        "groundingNote": "Exam-style MCQ grounded in Lesson 2 Slide 10 calculating net charge when Group 1 atoms lose 1 electron."
       }
     },
     {
@@ -354,10 +1061,10 @@
       "kind": "parametric_mcq",
       "templateKey": "ion-loss-2e",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Grounded in Lesson 2 Slide 10 net-charge calculations for +2 cations losing two valence electrons."
+        "groundingNote": "Exam-style MCQ grounded in Lesson 2 Slide 10 net-charge calculations for +2 cations."
       }
     },
     {
@@ -370,10 +1077,10 @@
       "kind": "parametric_mcq",
       "templateKey": "ion-gain-1e",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Grounded in Lesson 2 Slide 10 net-charge calculations for −1 halide ions gaining one valence electron."
+        "groundingNote": "Exam-style MCQ grounded in Lesson 2 Slide 10 net-charge calculations for −1 halide ions."
       }
     },
     {
@@ -382,14 +1089,14 @@
       "lessonId": "lesson-2",
       "scId": "sc-4",
       "skillId": "l2-ion-loss-1e",
-      "tier": 3,
+      "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "ion-loss-1e",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Structured response check matching Lesson 2 Slide 10 net-charge calculation for +1 ions."
+        "groundingNote": "Structured fill-in-the-blank recall matching Lesson 2 Slide 10 net-charge calculation for +1 ions."
       }
     },
     {
@@ -398,14 +1105,14 @@
       "lessonId": "lesson-2",
       "scId": "sc-4",
       "skillId": "l2-ion-loss-2e",
-      "tier": 3,
+      "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "ion-loss-2e",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Structured response check matching Lesson 2 Slide 10 net-charge calculation for +2 ions."
+        "groundingNote": "Structured fill-in-the-blank recall matching Lesson 2 Slide 10 net-charge calculation for +2 ions."
       }
     },
     {
@@ -414,14 +1121,14 @@
       "lessonId": "lesson-2",
       "scId": "sc-4",
       "skillId": "l2-ion-gain-1e",
-      "tier": 3,
+      "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "ion-gain-1e",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Structured response check matching Lesson 2 Slide 10 net-charge calculation for −1 ions."
+        "groundingNote": "Structured fill-in-the-blank recall matching Lesson 2 Slide 10 net-charge calculation for −1 ions."
       }
     },
     {
@@ -429,11 +1136,11 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-2",
       "scId": "sc-4",
-      "skillId": "l2-shells",
+      "skillId": "l2-ion-loss-2e",
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 2,
-      "prompt": "Synthesis · Explain why a calcium atom becomes a +2 ion when it loses two electrons, whereas a chlorine atom becomes a −1 ion when it gains one electron.",
+      "prompt": "Explain why a calcium atom becomes a +2 ion when it loses two electrons, whereas a chlorine atom becomes a −1 ion when it gains one electron.",
       "markingGuide": "1 mark: Protons are +1 and electrons are −1, so net charge equals protons minus electrons. 1 mark: Losing 2 electrons leaves 2 excess protons (+2), while gaining 1 electron leaves 1 excess electron (−1).",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": false },
@@ -447,24 +1154,76 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-3",
       "scId": "sc-1",
-      "skillId": "l3-origins",
-      "tier": 3,
+      "skillId": "l3-sc1-cosmic-origins",
+      "tier": 2,
       "kind": "static_mcq",
       "prompt": "Why are elements heavier than iron (Z > 26) much rarer in the Universe than carbon, oxygen, and neon?",
+      "stimulus": {
+        "kind": "svg_graph",
+        "graphType": "cosmic_abundance",
+        "caption": "Relative cosmic abundance across atomic number Z (note the drop beyond Fe, Z = 26)"
+      },
       "options": [
-        "Core fusion stops releasing energy at iron, so heavier nuclei only form during extreme supernova or neutron-star collision events",
-        "Iron nuclei fuse smoothly into gold and uranium inside small yellow stars like our Sun",
-        "Hydrogen and helium only formed after iron cooled in the Big Bang",
-        "Even-atomic-number nuclei spontaneously split into iron above 100 °C"
+        "Core fusion stops releasing energy at iron, so heavier nuclei require extreme supernovae or neutron-star mergers",
+        "Massive stars fuse iron directly into gold and uranium, then trap all heavy atoms inside cold planetary rings",
+        "Hydrogen and helium formed only after iron cooled from the Big Bang, leaving fewer protons for heavy elements",
+        "Elements heavier than iron evaporate rapidly in outer space whenever starlight heats their outer electron shells"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "iron-fusion-misconception", "iron-fusion-misconception", null],
-      "explanation": "Stellar cores fuse light nuclei up to iron; building heavier elements requires extreme supernova explosions or neutron-star mergers.",
+      "optionMisconceptions": [
+        null,
+        "iron-fusion-misconception",
+        "iron-fusion-misconception",
+        "mass-destroyed-not-converted"
+      ],
+      "explanation": "Stellar cores fuse light nuclei up to iron; building heavier elements absorbs energy and requires extreme supernova explosions or neutron-star mergers.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["cosmic-origins-timeline", "star-layers-atomic-reactions"],
+        "groundingNote": "Grounded in Lesson 3 Slides 03 and 05 contrasting Big Bang, stellar core fusion up to iron, and supernova synthesis."
+      }
+    },
+    {
+      "itemId": "sp_l3_sc1_origins_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-3",
+      "scId": "sc-1",
+      "skillId": "l3-sc1-cosmic-origins",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Complete the cosmic origins table by naming the heaviest element produced by energy-releasing core fusion and the explosive event that builds elements heavier than iron.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Where elements form across cosmic history",
+        "headers": ["Cosmic stage", "Elements forged"],
+        "rows": [
+          ["Big Bang", "Hydrogen, helium, trace lithium"],
+          ["Massive star cores", "Light elements up to ? (Z = 26)"],
+          ["? / neutron-star mergers", "Elements heavier than iron (Cu, Ag, Au, U)"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "fusionLimit",
+          "label": "Core fusion limit (Z = 26)",
+          "placeholder": "Element name or symbol",
+          "acceptedAnswers": ["iron", "fe", "iron-56", "fe-56"]
+        },
+        {
+          "key": "heavyEvent",
+          "label": "Explosive stellar event",
+          "placeholder": "Event name",
+          "acceptedAnswers": ["supernova", "supernovae", "supernovas", "supernova explosion"]
+        }
+      ],
+      "explanation": "Ordinary stellar core fusion stops releasing energy at iron (Fe, Z = 26); heavier elements are forged in supernovae and neutron-star collisions.",
+      "misconceptionId": "iron-fusion-misconception",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["cosmic-origins-timeline", "star-layers-atomic-reactions"],
-        "groundingNote": "Grounded in Lesson 3 Slides 03 and 05 contrasting Big Bang, stellar core fusion up to iron, and supernova synthesis of heavier elements."
+        "groundingNote": "Active-recall table grounded in Lesson 3 Slides 03 and 05."
       }
     },
     {
@@ -472,24 +1231,73 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-3",
       "scId": "sc-2",
-      "skillId": "l3-origins",
+      "skillId": "l3-sc2-even-z-abundance",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Why are even-atomic-number elements such as carbon (Z = 6), oxygen (Z = 8), and neon (Z = 10) noticeably more abundant in the Universe than their odd-Z neighbours?",
+      "prompt": "Use the cosmic abundance graph to explain why even-Z elements (C, O, Ne, Mg) sit higher than their odd-Z neighbours.",
+      "stimulus": {
+        "kind": "svg_graph",
+        "graphType": "cosmic_abundance",
+        "caption": "Sawtooth pattern of Solar System element abundances (even Z vs. odd Z)"
+      },
       "options": [
-        "Stars repeatedly fuse helium-4 (alpha) nuclei with 2 protons at a time along the alpha ladder, and paired protons/neutrons increase nuclear stability",
-        "Odd-atomic-number elements can only form inside Earth’s oceans",
-        "Gravity pulls odd-Z atoms out of galaxies faster than even-Z atoms",
-        "The Big Bang produced equal masses of carbon and uranium"
+        "Stars fuse helium-4 nuclei adding two protons per step along the alpha ladder, and paired nucleons increase stability",
+        "Odd-atomic-number nuclei are destroyed inside Earth’s oceans before they can enter the Solar System abundance chart",
+        "Galactic gravity ejects odd-atomic-number atoms out of nebulae much faster than neighbouring even-Z elements",
+        "The Big Bang created equal amounts of carbon and uranium while skipping every odd-atomic-number element completely"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, null, null, "iron-fusion-misconception"],
+      "optionMisconceptions": [
+        null,
+        "iron-fusion-misconception",
+        "mass-destroyed-not-converted",
+        "iron-fusion-misconception"
+      ],
       "explanation": "Successive additions of helium-4 nuclei (+2 protons) build even-Z elements efficiently, and paired nucleons make even-Z nuclei more stable.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["solar-system-element-abundances", "why-light-even-z-elements-dominate"],
+        "groundingNote": "Directly grounded in Lesson 3 Slides 08–09 explaining the zig-zag sawtooth cosmic abundance graph."
+      }
+    },
+    {
+      "itemId": "sp_l3_sc2_even_z_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-3",
+      "scId": "sc-2",
+      "skillId": "l3-sc2-even-z-abundance",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Look at the sawtooth peaks on the cosmic abundance graph (C = 6, O = 8, Ne = 10, Mg = 12). State whether the higher peaks have even or odd atomic numbers, and how many protons each helium-4 step adds.",
+      "stimulus": {
+        "kind": "svg_graph",
+        "graphType": "cosmic_abundance",
+        "caption": "Relative cosmic abundance vs. atomic number Z"
+      },
+      "fields": [
+        {
+          "key": "parity",
+          "label": "Peak atomic numbers",
+          "placeholder": "Even or odd",
+          "acceptedAnswers": ["even", "even-z", "even z"]
+        },
+        {
+          "key": "protonsAdded",
+          "label": "Protons added per He-4 step",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["2", "two", "+2"],
+          "numericAnswer": 2,
+          "numericTolerance": 0
+        }
+      ],
+      "explanation": "Even-Z elements peak above odd-Z neighbours because the alpha ladder fuses helium-4 nuclei (+2 protons each time) and paired nucleons boost stability.",
+      "misconceptionId": "iron-fusion-misconception",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["solar-system-element-abundances", "why-light-even-z-elements-dominate"],
-        "groundingNote": "Directly grounded in Lesson 3 Slides 08–09 explaining the zig-zag sawtooth cosmic abundance graph via the alpha ladder and nucleon pairing."
+        "groundingNote": "Fill-in-the-blank graph reading grounded in Lesson 3 Slides 08–09."
       }
     },
     {
@@ -497,24 +1305,79 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-3",
       "scId": "sc-3",
-      "skillId": "l3-origins",
+      "skillId": "l3-sc3-universe-vs-crust",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Why is Earth’s crust rich in oxygen, silicon, and iron even though the Universe is mostly hydrogen (~75%) and helium (~25%)?",
+      "prompt": "Compare the Universe and Earth’s crust composition table. Why is Earth’s crust dominated by oxygen and silicon rather than hydrogen and helium?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Top elements by mass: Universe vs. Earth's crust",
+        "headers": ["Location", "1st most abundant", "2nd most abundant", "3rd most abundant"],
+        "rows": [
+          ["Universe", "Hydrogen (~75%)", "Helium (~25%)", "Oxygen (~1%)"],
+          ["Earth's crust", "Oxygen (~46%)", "Silicon (~28%)", "Aluminium (~8%)"]
+        ]
+      },
       "options": [
-        "Earth’s gravity could not retain light hydrogen/helium gas well, leaving denser rocky silicate and oxide minerals",
-        "Hydrogen in Earth’s crust fused directly into oxygen inside ocean water",
-        "The Sun’s magnetic field pulled all hydrogen away from Earth after 2000 years",
-        "Earth formed before the Big Bang created hydrogen nuclei"
+        "Earth’s modest gravity and inner-system heat let light H and He gases escape, leaving dense rocky silicates and oxides",
+        "Hydrogen gas inside early Earth’s crust fused directly into oxygen and silicon atoms under ocean water pressure",
+        "The Sun’s magnetic field pulled every neutral helium and hydrogen atom away from rocky planets after formation",
+        "Earth’s solid crust formed before the Big Bang produced hydrogen, so rocky elements arrived earlier in cosmic history"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "iron-fusion-misconception", null, null],
-      "explanation": "Light gases escaped the hot inner solar system and Earth's modest gravity, leaving rocky oxygen, silicon, aluminium, and iron compounds behind.",
+      "optionMisconceptions": [
+        null,
+        "iron-fusion-misconception",
+        "mass-destroyed-not-converted",
+        "iron-fusion-misconception"
+      ],
+      "explanation": "Light gases escaped the warm inner solar system and Earth's modest gravity, leaving rocky oxygen, silicon, aluminium, and iron compounds behind.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["universe-vs-earth-s-crust"],
+        "groundingNote": "Directly reflects Lesson 3 Slide 11 comparing Universe vs. Earth's crust element abundances."
+      }
+    },
+    {
+      "itemId": "sp_l3_sc3_crust_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-3",
+      "scId": "sc-3",
+      "skillId": "l3-sc3-universe-vs-crust",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Complete the comparison table by naming the single most abundant element in the Universe and the single most abundant element by mass in Earth’s crust.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Most abundant element by mass",
+        "headers": ["Environment", "Most abundant element"],
+        "rows": [
+          ["Universe (~75%)", "?"],
+          ["Earth's crust (~46%)", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "universe",
+          "label": "Universe (#1)",
+          "placeholder": "Element name or symbol",
+          "acceptedAnswers": ["hydrogen", "h"]
+        },
+        {
+          "key": "crust",
+          "label": "Earth's crust (#1)",
+          "placeholder": "Element name or symbol",
+          "acceptedAnswers": ["oxygen", "o"]
+        }
+      ],
+      "explanation": "Hydrogen dominates the Universe (~75%), whereas oxygen (~46%, bound in silicate and oxide rocks) is the most abundant element in Earth's crust.",
+      "misconceptionId": "iron-fusion-misconception",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["universe-vs-earth-s-crust"],
-        "groundingNote": "Directly reflects Lesson 3 Slide 11 comparing Universe vs. Earth's crust element abundances."
+        "groundingNote": "Active recall of the Universe vs. Earth's crust contrast from Lesson 3 Slide 11."
       }
     },
     {
@@ -522,24 +1385,82 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-4",
       "scId": "sc-1",
-      "skillId": "l4-decay-alpha",
+      "skillId": "l4-sc1-nuclear-stability",
       "tier": 1,
       "kind": "static_mcq",
-      "prompt": "What causes an atomic nucleus to become unstable and undergo radioactive decay?",
+      "prompt": "Refer to the nuclide comparison table. What causes an atomic nucleus to become unstable and undergo spontaneous radioactive decay?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Stable vs. unstable nuclides",
+        "headers": ["Isotope", "Protons (Z)", "Neutrons (N)", "Behaviour"],
+        "rows": [
+          ["Carbon-12", "6", "6", "Stable (balanced N:Z)"],
+          ["Carbon-14", "6", "8", "Radioactive (excess neutrons)"],
+          ["Uranium-238", "92", "146", "Radioactive (oversized nucleus)"]
+        ]
+      },
       "options": [
-        "An imbalanced proton-to-neutron ratio or an oversized nucleus where electrostatic repulsion overcomes the short-range strong nuclear force",
-        "Too many electrons in the outermost electron shell causing the atom to glow",
-        "Heating the sample above 100 °C so the protons melt together",
-        "Mixing two different elements in the same glass beaker"
+        "An imbalanced neutron-to-proton ratio or an oversized nucleus where electrostatic repulsion overcomes the strong force",
+        "Having too many valence electrons crowded in the outermost shell, which forces the outer shell to emit gamma rays",
+        "Heating the solid element above its boiling point until individual protons melt away from the central nucleus",
+        "Mixing two unbonded elements in the same glass container so their electron clouds collide and split each nucleus"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, null, null, "mixture-confused-with-compound"],
-      "explanation": "Nuclear decay happens inside the nucleus when the N:Z balance is outside the band of stability or the nucleus is too large for the short-range strong force to hold stably.",
+      "optionMisconceptions": [
+        null,
+        "shell-overflow-no-octet",
+        "mass-destroyed-not-converted",
+        "mixture-confused-with-compound"
+      ],
+      "explanation": "Nuclear decay happens inside the nucleus when the N:Z balance falls outside the band of stability or the nucleus is too large for the short-range strong force.",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["decay-3", "decay-4"],
         "groundingNote": "Grounded in Lesson 4 Slides 04–05 on proton-to-neutron balance, nuclear forces, and the band of stability."
+      }
+    },
+    {
+      "itemId": "sp_l4_sc1_stability_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-1",
+      "skillId": "l4-sc1-nuclear-stability",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Use the nuclide data table to calculate the neutron count for Carbon-14 and state whether its N:Z ratio is equal to 1 or greater than 1.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Comparing stable Carbon-12 and radioactive Carbon-14",
+        "headers": ["Isotope", "Mass number (A)", "Protons (Z)", "Neutrons (N = A − Z)", "Status"],
+        "rows": [
+          ["Carbon-12", "12", "6", "6", "Stable (N:Z = 1)"],
+          ["Carbon-14", "14", "6", "?", "Radioactive"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "neutrons",
+          "label": "Neutrons in C-14",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["8", "eight"],
+          "numericAnswer": 8,
+          "numericTolerance": 0
+        },
+        {
+          "key": "ratio",
+          "label": "Compared to 1, N:Z is",
+          "placeholder": "greater or less",
+          "acceptedAnswers": ["greater", "greater than 1", "higher", "above 1", "> 1", ">1"]
+        }
+      ],
+      "explanation": "Carbon-14 has 14 − 6 = 8 neutrons, giving an N:Z ratio greater than 1 (neutron-rich), which makes the nucleus unstable.",
+      "misconceptionId": "beta-changes-mass-number",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["decay-2", "decay-3", "decay-4"],
+        "groundingNote": "Table-based recall linking isotope neutron count and N:Z imbalance to nuclear instability (Lesson 4 Slides 03–05)."
       }
     },
     {
@@ -552,10 +1473,26 @@
       "kind": "parametric_mcq",
       "templateKey": "alpha-decay-az",
       "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["decay-5", "decay-6"],
+        "groundingNote": "Exam-style MCQ grounded in Lesson 4 Slides 06–07 balancing A (−4) and Z (−2) for alpha decay."
+      }
+    },
+    {
+      "itemId": "sp_l4_alpha_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "skillId": "l4-decay-alpha",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "alpha-decay-az",
+      "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["decay-5", "decay-6"],
-        "groundingNote": "Grounded in Lesson 4 Slides 06–07 balancing mass number A (−4) and atomic number Z (−2) for alpha decay."
+        "groundingNote": "Multi-blank active recall of daughter A and Z in stacked alpha decay equations (Lesson 4 Slides 06–07)."
       }
     },
     {
@@ -564,14 +1501,30 @@
       "lessonId": "lesson-4",
       "scId": "sc-2",
       "skillId": "l4-decay-beta",
-      "tier": 3,
+      "tier": 2,
       "kind": "parametric_mcq",
+      "templateKey": "beta-minus-az",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["decay-5", "decay-6"],
+        "groundingNote": "Exam-style MCQ grounded in Lesson 4 Slides 06–07 balancing beta-minus decay (A unchanged, Z + 1)."
+      }
+    },
+    {
+      "itemId": "sp_l4_beta_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "skillId": "l4-decay-beta",
+      "tier": 2,
+      "kind": "parametric_structured",
       "templateKey": "beta-minus-az",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["decay-5", "decay-6"],
-        "groundingNote": "Grounded in Lesson 4 Slides 06–07 balancing beta-minus decay (A unchanged, Z increases by +1)."
+        "groundingNote": "Multi-blank active recall of daughter A and Z in stacked beta-minus decay equations (Lesson 4 Slides 06–07)."
       }
     },
     {
@@ -579,24 +1532,80 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-4",
       "scId": "sc-3",
-      "skillId": "l4-decay-beta",
-      "tier": 3,
+      "skillId": "l4-sc3-ionisation-shielding",
+      "tier": 2,
       "kind": "static_mcq",
-      "prompt": "A sheet of paper stops alpha particles outside the body, yet inhaled alpha-emitting dust is severely hazardous. Why?",
+      "prompt": "Use the radiation properties table to explain why inhaled alpha-emitting dust is severely hazardous even though paper stops alpha outside the body.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Penetration and ionising power of nuclear emissions",
+        "headers": ["Radiation", "Stopped by", "Ionising power"],
+        "rows": [
+          ["Alpha (α)", "Paper or dead outer skin", "Very high (dense short track)"],
+          ["Beta (β⁻)", "Thin aluminium sheet", "Moderate"],
+          ["Gamma (γ)", "Thick lead or concrete", "Low per centimetre"]
+        ]
+      },
       "options": [
-        "Inside the lungs, alpha emitters sit against living cells and deposit intense ionising energy over a very short distance",
-        "Inhaled alpha particles turn into gamma rays when they touch water in the lungs",
-        "External skin attracts alpha particles away from the body using electrostatic repulsion",
-        "Alpha particles have the longest penetrating range of all radiation inside human bone"
+        "Inside the lungs, alpha emitters contact living cells directly and deposit intense ionising energy over a tiny distance",
+        "Inhaled alpha particles immediately transform into penetrating gamma rays whenever they touch moist lung lining",
+        "Outer dead skin repels alpha particles magnetically, whereas internal lung cells pull alpha particles toward DNA",
+        "Alpha particles travel further through human bone than gamma rays once they pass beyond the outer layer of skin"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "skin-vs-inhaled-alpha", "skin-vs-inhaled-alpha", "skin-vs-inhaled-alpha"],
-      "explanation": "Alpha particles have low penetration (stopped by paper/dead skin) but very high ionising density if inhaled or ingested next to living cells.",
+      "optionMisconceptions": [
+        null,
+        "skin-vs-inhaled-alpha",
+        "skin-vs-inhaled-alpha",
+        "skin-vs-inhaled-alpha"
+      ],
+      "explanation": "Alpha particles have low penetration (stopped by paper or dead skin) but very high ionising density if inhaled next to living cells.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["decay-8", "radiation-and-health"],
+        "groundingNote": "Directly reflects Lesson 4 Slides 09 and 12 comparing penetrating power vs. short-range ionisation damage."
+      }
+    },
+    {
+      "itemId": "sp_l4_sc3_shielding_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-3",
+      "skillId": "l4-sc3-ionisation-shielding",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Match each shielding observation in the table to the nuclear emission (alpha, beta, or gamma).",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Shielding test observations",
+        "headers": ["Test result", "Radiation type"],
+        "rows": [
+          ["Stopped completely by a single sheet of paper; highest ionising power", "?"],
+          ["Passes through paper and thin aluminium; requires thick lead to strongly reduce", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "paperStopped",
+          "label": "Stopped by paper",
+          "placeholder": "Radiation type",
+          "acceptedAnswers": ["alpha", "α", "alpha radiation", "alpha particle"]
+        },
+        {
+          "key": "thickLead",
+          "label": "Needs thick lead",
+          "placeholder": "Radiation type",
+          "acceptedAnswers": ["gamma", "γ", "gamma rays", "gamma radiation"]
+        }
+      ],
+      "explanation": "Alpha is the least penetrating (stopped by paper) yet most strongly ionising; gamma is the most penetrating and requires thick lead or concrete.",
+      "misconceptionId": "skin-vs-inhaled-alpha",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
-        "sourceSlideIds": ["decay-8", "radiation-and-health"],
-        "groundingNote": "Directly reflects Lesson 4 Slides 09 and 12 comparing penetrating power vs. short-range ionisation damage in living tissue."
+        "sourceSlideIds": ["decay-8", "radiation-scenarios"],
+        "groundingNote": "Active-recall shielding table grounded in Lesson 4 Slides 09 and 11."
       }
     },
     {
@@ -604,24 +1613,79 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-4",
       "scId": "sc-4",
-      "skillId": "l4-decay-beta",
+      "skillId": "l4-sc4-activity-vs-dose",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "How does the activity of a radioactive source (measured in becquerels, Bq) differ from the absorbed dose received by a person’s tissue?",
+      "prompt": "Refer to the two radiation measurement scenarios below. How does source activity (Bq) differ from absorbed dose received by tissue?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Comparing source activity and absorbed dose",
+        "headers": ["Measurement", "Unit", "Changes with lead shielding?"],
+        "rows": [
+          ["Source activity", "Becquerel (Bq)", "No (property of the source)"],
+          ["Absorbed / effective dose", "Gray (Gy) / Sievert (Sv)", "Yes (depends on shielding & distance)"]
+        ]
+      },
       "options": [
-        "Activity is how many nuclei decay per second inside the source, whereas dose measures the radiation energy actually absorbed by tissue",
-        "Activity and dose are identical numbers whenever you stand anywhere in the same room",
-        "Activity measures how thick the lead shielding is, whereas dose measures the mass number of the isotope",
-        "Dose is always higher than activity because tissue multiplies alpha particles"
+        "Activity counts nuclear decays per second in the source, whereas dose measures radiation energy absorbed by tissue",
+        "Activity and absorbed dose always share the same numerical value regardless of distance or shielding thickness",
+        "Activity measures how many centimetres of lead shield the room, whereas dose measures the isotope’s mass number",
+        "Absorbed dose counts total unstable nuclei inside the container, whereas activity measures DNA breaks per minute"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "activity-vs-dose-confusion", "activity-vs-dose-confusion", "activity-vs-dose-confusion"],
-      "explanation": "Activity describes decay rate in the source (decays/second), while absorbed dose depends on distance, exposure time, shielding, and radiation type reaching tissue.",
+      "optionMisconceptions": [
+        null,
+        "activity-vs-dose-confusion",
+        "activity-vs-dose-confusion",
+        "activity-vs-dose-confusion"
+      ],
+      "explanation": "Activity describes decay rate in the source (decays per second), while absorbed dose depends on distance, time, shielding, and radiation type reaching tissue.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["decay-11", "marie-curie-exposure"],
+        "groundingNote": "Grounded in Lesson 4 Slides 13–14 distinguishing source activity (Bq) from absorbed/effective radiation dose."
+      }
+    },
+    {
+      "itemId": "sp_l4_sc4_activity_dose_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-4",
+      "skillId": "l4-sc4-activity-vs-dose",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Complete the measurement table by entering the missing scientific term (activity or dose) for each description.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Measuring radiation sources vs. tissue exposure",
+        "headers": ["Description", "Typical unit", "Quantity name"],
+        "rows": [
+          ["Number of unstable nuclei decaying per second inside the source", "Becquerel (Bq)", "?"],
+          ["Radiation energy actually absorbed by living body tissue", "Gray (Gy) / Sievert (Sv)", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "bqQuantity",
+          "label": "Measured in Bq",
+          "placeholder": "One word",
+          "acceptedAnswers": ["activity", "source activity"]
+        },
+        {
+          "key": "tissueQuantity",
+          "label": "Measured in Gy / Sv",
+          "placeholder": "One or two words",
+          "acceptedAnswers": ["dose", "absorbed dose", "effective dose", "radiation dose"]
+        }
+      ],
+      "explanation": "Activity (Bq) is the decay rate of the source; absorbed or effective dose (Gy / Sv) measures energy deposited in tissue.",
+      "misconceptionId": "activity-vs-dose-confusion",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["decay-11", "marie-curie-exposure"],
-        "groundingNote": "Grounded in Lesson 4 Slides 13–14 distinguishing source activity (Bq) from absorbed/effective radiation dose in tissue."
+        "groundingNote": "Active-recall table grounded in Lesson 4 Slides 13–14."
       }
     },
     {
@@ -629,24 +1693,79 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-5",
       "scId": "sc-1",
-      "skillId": "l5-binding-energy",
+      "skillId": "l5-sc1-mass-defect",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "In a nuclear reaction, total nucleon count (A) stays the same, yet the products have slightly less total mass than the reactants. According to E = mc², what happened to that tiny missing mass (mass defect)?",
+      "prompt": "Refer to the nuclear mass balance table. Total nucleon count (A) stays equal, yet products weigh slightly less than reactants. What happened to the missing mass?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Nuclear reaction mass balance",
+        "headers": ["Quantity", "Before reaction", "After reaction"],
+        "rows": [
+          ["Total nucleons (A)", "Conserved", "Conserved"],
+          ["Exact nuclear mass", "Slightly higher", "Slightly lower (mass defect)"]
+        ]
+      },
       "options": [
-        "It was converted into a huge amount of released energy because c² is an enormous multiplier",
-        "Several protons vanished completely so the total mass number A dropped to zero",
-        "The missing mass escaped as extra valence electrons",
-        "Mass defect only happens during chemical dissolving, not nuclear reactions"
+        "The tiny mass defect converted into a huge release of energy according to Einstein’s equation E = mc²",
+        "Several protons vanished completely from the products so the total mass number A dropped to zero",
+        "The missing nuclear mass escaped as outer valence electrons moving into nearby chemical bonds",
+        "Nuclear mass defect occurs only during chemical dissolving rather than inside nuclear reactions"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "mass-destroyed-not-converted", null, null],
+      "optionMisconceptions": [
+        null,
+        "mass-destroyed-not-converted",
+        "mass-destroyed-not-converted",
+        "ionic-vs-covalent-swap"
+      ],
       "explanation": "Nucleon counts (A and Z) are conserved, while the tiny mass defect converts directly into energy via E = mc².",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["mass-defect-puzzle", "mass-defect"],
+        "groundingNote": "Grounded in Lesson 5 Slides 03–04 explaining mass defect and Einstein's E = mc²."
+      }
+    },
+    {
+      "itemId": "sp_l5_sc1_mass_defect_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-5",
+      "scId": "sc-1",
+      "skillId": "l5-sc1-mass-defect",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Complete the key terms for Einstein’s nuclear energy equation E = mc².",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Mass-energy equivalence in nuclear reactions",
+        "headers": ["Symbol / Concept", "Meaning"],
+        "rows": [
+          ["m (missing nuclear mass)", "Called the mass ?"],
+          ["c (speed of light)", "Squared (c²) makes even tiny mass loss release huge ?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "defectTerm",
+          "label": "Missing mass term",
+          "placeholder": "One word (mass ___)",
+          "acceptedAnswers": ["defect", "mass defect"]
+        },
+        {
+          "key": "outputTerm",
+          "label": "Converted into huge ___",
+          "placeholder": "One word",
+          "acceptedAnswers": ["energy", "binding energy", "nuclear energy"]
+        }
+      ],
+      "explanation": "The tiny mass difference between reactants and products is the mass defect, which converts into enormous energy because c² is huge.",
+      "misconceptionId": "mass-destroyed-not-converted",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["mass-defect-puzzle", "mass-defect"],
-        "groundingNote": "Grounded in Lesson 5 Slides 03–04 explaining mass defect and Einstein's E = mc²."
+        "groundingNote": "Active-recall cloze grounded in Lesson 5 Slides 03–04."
       }
     },
     {
@@ -654,14 +1773,20 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-5",
       "scId": "sc-2",
-      "skillId": "l5-binding-energy",
+      "skillId": "l5-sc2-binding-curve",
       "tier": 2,
       "kind": "short_auto",
-      "prompt": "Near which element (name or symbol) does the Curve of Binding Energy per nucleon reach its stability peak, explaining why both light-element fusion and heavy-element fission release energy?",
+      "prompt": "Look at the Curve of Binding Energy per nucleon. Name the element sitting at the stability peak near A = 56.",
+      "stimulus": {
+        "kind": "svg_graph",
+        "graphType": "binding_energy",
+        "hidePeakLabel": true,
+        "caption": "Binding energy per nucleon vs. mass number A (peak marked at A = 56)"
+      },
       "acceptedAnswers": ["iron", "fe", "iron-56", "fe-56", "56fe"],
       "caseSensitive": false,
-      "inputHint": "Enter the element name or symbol (e.g. Iron or Fe-56)",
-      "explanation": "Iron-56 (Fe) sits at the peak of binding energy per nucleon; moving upward toward iron from either the light side (fusion) or heavy side (fission) releases energy.",
+      "inputHint": "Enter the element name or symbol",
+      "explanation": "Iron-56 (Fe) sits at the peak of binding energy per nucleon; moving upward toward iron from the light side (fusion) or heavy side (fission) releases energy.",
       "misconceptionId": "iron-fusion-misconception",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
@@ -674,25 +1799,33 @@
       "itemId": "sp_l5_fission_vs_fusion",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-5",
-      "scId": "sc-4",
+      "scId": "sc-3",
       "skillId": "l5-fission-fusion",
       "tier": 1,
-      "kind": "static_mcq",
-      "prompt": "Which nuclear process powers the Sun’s core by combining light hydrogen nuclei into helium?",
-      "options": [
-        "Nuclear fusion",
-        "Nuclear fission",
-        "Alpha decay",
-        "Chemical combustion"
-      ],
-      "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "fission-fusion-reversed", "alpha-confused-with-beta", null],
-      "explanation": "Nuclear fusion combines light hydrogen nuclei into heavier helium nuclei under extreme core temperature and pressure.",
+      "kind": "short_auto",
+      "prompt": "Examine the nuclear equation shown below. Name the nuclear process that combines these light hydrogen nuclei into helium-4 in the Sun’s core.",
+      "stimulus": {
+        "kind": "nuclide_equation",
+        "caption": "Deuterium–tritium reaction releasing energy",
+        "reactants": [
+          { "a": "2", "z": "1", "sym": "H" },
+          { "a": "3", "z": "1", "sym": "H" }
+        ],
+        "products": [
+          { "a": "4", "z": "2", "sym": "He" },
+          { "a": "1", "z": "0", "sym": "n" }
+        ]
+      },
+      "acceptedAnswers": ["nuclear fusion", "fusion"],
+      "caseSensitive": false,
+      "inputHint": "Enter the nuclear process name",
+      "explanation": "Nuclear fusion combines light hydrogen isotopes (²₁H and ³₁H) into a heavier helium-4 nucleus plus a neutron while releasing energy.",
+      "misconceptionId": "fission-fusion-reversed",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
-        "sourceSlideIds": ["nuclear-fusion", "fusion-vs-fission"],
-        "groundingNote": "Grounded in Lesson 5 Slides 06 and 10 comparing stellar nuclear fusion with heavy-nucleus nuclear fission."
+        "sourceSlideIds": ["nuclear-fusion"],
+        "groundingNote": "Grounded in Lesson 5 Slide 06 showing light hydrogen isotopes fusing into helium-4 and conserving A (5) and Z (2)."
       }
     },
     {
@@ -703,11 +1836,24 @@
       "skillId": "l5-fission-fusion",
       "tier": 2,
       "kind": "short_auto",
-      "prompt": "When Uranium-235 (Z = 92) absorbs 1 neutron and splits into Barium-141 (Z = 56), Krypton-92 (Z = 36), and free neutrons, how many free neutrons are released to balance total mass number A?",
+      "prompt": "Balance the Uranium-235 nuclear fission equation shown below. How many free neutrons are released to conserve total mass number A?",
+      "stimulus": {
+        "kind": "nuclide_equation",
+        "caption": "Uranium-235 neutron-induced fission",
+        "reactants": [
+          { "a": "235", "z": "92", "sym": "U" },
+          { "a": "1", "z": "0", "sym": "n" }
+        ],
+        "products": [
+          { "a": "141", "z": "56", "sym": "Ba" },
+          { "a": "92", "z": "36", "sym": "Kr" },
+          { "coeffBlank": true, "coeffLabel": "?", "a": "1", "z": "0", "sym": "n" }
+        ]
+      },
       "acceptedAnswers": ["3", "three", "3 neutrons"],
       "numericAnswer": 3,
       "numericTolerance": 0,
-      "inputHint": "Enter the number of released neutrons",
+      "inputHint": "Enter a whole number",
       "explanation": "Left side total A = 235 + 1 = 236. Right side products A = 141 + 92 = 233. Remaining mass number = 236 − 233 = 3 neutrons.",
       "misconceptionId": "mass-destroyed-not-converted",
       "defaultReviewStatus": "draft",
@@ -718,28 +1864,129 @@
       }
     },
     {
+      "itemId": "sp_l5_sc4_compare_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-5",
+      "scId": "sc-4",
+      "skillId": "l5-sc4-compare-fusion-fission",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Use the comparison table to identify whether each row describes fission or fusion.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Comparing nuclear fission and nuclear fusion",
+        "headers": ["Fuel & conditions", "Waste & control", "Process"],
+        "rows": [
+          ["Heavy U-235 split by slow neutrons", "Control rods regulate chain reaction; long-lived radioactive waste", "?"],
+          ["Light H isotopes at ~100 million °C", "No runaway chain reaction; produces harmless helium", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "row1",
+          "label": "Row 1 process",
+          "placeholder": "One word",
+          "acceptedAnswers": ["fission", "nuclear fission"]
+        },
+        {
+          "key": "row2",
+          "label": "Row 2 process",
+          "placeholder": "One word",
+          "acceptedAnswers": ["fusion", "nuclear fusion"]
+        }
+      ],
+      "explanation": "Fission splits heavy U-235 using neutron chain reactions (producing long-lived waste), whereas fusion requires extreme temperatures to combine light H isotopes into helium.",
+      "misconceptionId": "fission-fusion-reversed",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["fusion-vs-fission"],
+        "groundingNote": "Directly grounded in Lesson 5 Slide 10 Comparing Fusion vs. Fission."
+      }
+    },
+    {
       "itemId": "qb_l6_sc1_random_conservation_mcq",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-6",
       "scId": "sc-1",
-      "skillId": "l6-half-life",
+      "skillId": "l6-sc1-random-conservation",
       "tier": 1,
       "kind": "static_mcq",
-      "prompt": "A pure sample starts with 200 radioactive parent nuclei. After one half-life, about 100 parent nuclei remain. What happened to the other 100 nuclei?",
+      "prompt": "A sample begins with 200 parent nuclei. After one half-life, about 100 parent nuclei remain. What happened to the other 100 nuclei?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Parent vs. daughter nuclei across half-lives",
+        "headers": ["Half-lives elapsed", "Parent nuclei", "Daughter nuclei", "Total nuclei"],
+        "rows": [
+          ["0", "200", "0", "200"],
+          ["1", "100", "?", "?"]
+        ]
+      },
       "options": [
-        "They decayed into 100 daughter nuclei, so total nuclei (parent + daughter) remains conserved at 200",
-        "They vanished completely so only 100 atoms exist in the container",
-        "They doubled in mass to compensate for the decay",
-        "They waited until the exact half-life clock struck zero and decayed simultaneously"
+        "They decayed into 100 daughter nuclei, so the total count of parent plus daughter nuclei stays conserved at 200",
+        "They disappeared completely from the sealed sample, so only 100 atoms remain inside the container afterwards",
+        "They doubled in atomic mass to replace the missing atoms, keeping the sample’s total radioactivity unchanged",
+        "They waited quietly until the exact half-life time arrived and then all 100 nuclei decayed at the same instant"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "mass-destroyed-not-converted", null, "linear-half-life-subtraction"],
-      "explanation": "Individual decays are random, yet across large samples about half decay per half-life while parent + daughter total stays constant.",
+      "optionMisconceptions": [
+        null,
+        "mass-destroyed-not-converted",
+        "mass-destroyed-not-converted",
+        "linear-half-life-subtraction"
+      ],
+      "explanation": "Individual decays are random, yet across large samples about half decay into daughter nuclei per half-life while parent + daughter total stays conserved.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["half-life-definition", "half-life-table"],
+        "groundingNote": "Directly reflects Lesson 6 Slides 03 and 05 showing parent counts falling while daughter counts rise with total nuclei conserved."
+      }
+    },
+    {
+      "itemId": "sp_l6_sc1_conservation_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-6",
+      "scId": "sc-1",
+      "skillId": "l6-sc1-random-conservation",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Complete the missing row in the parent/daughter decay table after 2 half-lives.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Parent falls, daughter rises (starting with 400 parent nuclei)",
+        "headers": ["Half-lives", "Parent nuclei", "Daughter nuclei", "Total nuclei"],
+        "rows": [
+          ["0", "400", "0", "400"],
+          ["1", "200", "200", "400"],
+          ["2", "?", "?", "400"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "parent",
+          "label": "Parent nuclei at n = 2",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["100"],
+          "numericAnswer": 100,
+          "numericTolerance": 0
+        },
+        {
+          "key": "daughter",
+          "label": "Daughter nuclei at n = 2",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["300"],
+          "numericAnswer": 300,
+          "numericTolerance": 0
+        }
+      ],
+      "explanation": "Parent nuclei halve again (200 → 100), so daughter nuclei rise to 400 − 100 = 300 while total nuclei remain conserved at 400.",
+      "misconceptionId": "linear-half-life-subtraction",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["half-life-definition", "half-life-table"],
-        "groundingNote": "Directly reflects Lesson 6 Slides 03 and 05 showing parent counts falling while daughter counts rise with total nuclei conserved."
+        "groundingNote": "Table-based active recall matching Lesson 6 Slide 05 Parent Falls, Daughter Rises."
       }
     },
     {
@@ -747,49 +1994,40 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-6",
       "scId": "sc-2",
-      "skillId": "l6-half-life",
+      "skillId": "l6-sc2-remaining-amount",
       "tier": 2,
-      "kind": "static_mcq",
-      "prompt": "A 80 g radioactive sample has a half-life of 6 hours. How much of the original radioactive isotope remains after 12 hours?",
-      "options": [
-        "20 g (two half-lives: 80 → 40 → 20 g)",
-        "0 g (all of it decays after two half-lives)",
-        "40 g (only one half-life has passed)",
-        "60 g (20 g decays every 12 hours)"
-      ],
-      "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "linear-half-life-subtraction", null, "linear-half-life-subtraction"],
-      "explanation": "12 hours is 2 half-lives (12 ÷ 6 = 2), so the remaining mass halves twice: 80 g → 40 g → 20 g.",
+      "kind": "parametric_structured",
+      "templateKey": "half-life-remaining-blank",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["half-life-calc-remaining", "half-life-misconceptions"],
-        "groundingNote": "Grounded in Lesson 6 Slides 07 and 17 teaching repeated halving N = N₀(½)ⁿ and diagnosing linear-subtraction errors."
+        "groundingNote": "Parametric fill-in-the-blank grounded in Lesson 6 Slides 07 and 17 teaching repeated halving without giveaway MCQ options."
       }
     },
     {
-      "itemId": "qb_l6_sc3_tracer_scale_mcq",
+      "itemId": "qb_l6_sc2_remaining_mcq",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-6",
-      "scId": "sc-3",
-      "skillId": "l6-half-life",
+      "scId": "sc-2",
+      "skillId": "l6-sc2-remaining-amount",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Why is Technetium-99m (half-life ≈ 6 hours) well suited as a hospital medical tracer rather than an isotope with a half-life of 5,000 years?",
-      "options": [
-        "A 6-hour half-life lasts long enough for imaging scans, then decays away quickly so the patient’s long-term radiation dose stays low",
-        "A 6-hour half-life emits no radiation at all during the hospital scan",
-        "A 5,000-year isotope decays too rapidly to reach the hospital from the lab",
-        "Medical tracers must stay radioactive inside the patient for decades"
-      ],
+      "prompt": "An 80 g radioactive sample has a half-life of 6 hours. How much of the original radioactive isotope remains after 12 hours?",
+      "options": ["20 g", "0 g", "40 g", "60 g"],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, null, "linear-half-life-subtraction", null],
-      "explanation": "Medical tracers need an intermediate short half-life (hours) so doctors can capture images while minimising lingering patient exposure.",
+      "optionMisconceptions": [
+        null,
+        "linear-half-life-subtraction",
+        "linear-half-life-subtraction",
+        "linear-half-life-subtraction"
+      ],
+      "explanation": "12 hours equals 2 half-lives, so the remaining mass halves twice: 80 g → 40 g → 20 g.",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
-        "sourceSlideIds": ["half-life-scales", "half-life-medicine-waste"],
-        "groundingNote": "Directly verified against Lesson 6 Slides 13 and 15 citing Tc-99m (6 hours) for medical tracers vs. long-lived nuclear waste."
+        "sourceSlideIds": ["half-life-calc-remaining", "half-life-misconceptions"],
+        "groundingNote": "Clean balanced exam MCQ (without worked hints inside choices) grounded in Lesson 6 Slides 07 and 17."
       }
     },
     {
@@ -797,21 +2035,161 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-6",
       "scId": "sc-2",
-      "skillId": "l6-half-life",
+      "skillId": "l6-sc2-elapsed-age",
       "tier": 2,
       "kind": "short_auto",
-      "prompt": "A sample of Carbon-14 (half-life = 5,730 years) has 1/8 (12.5%) of its original Carbon-14 remaining. How many half-lives have elapsed?",
+      "prompt": "Use the Carbon-14 halving table below. A fossil has 12.5% (1/8) of its original Carbon-14 remaining. How many half-lives have elapsed?",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Carbon-14 remaining fraction (T½ = 5,730 years)",
+        "headers": ["Elapsed half-lives (n)", "Fraction remaining", "Percentage remaining"],
+        "rows": [
+          ["0", "1", "100%"],
+          ["1", "1/2", "50%"],
+          ["2", "1/4", "25%"],
+          ["?", "1/8", "12.5%"]
+        ]
+      },
       "acceptedAnswers": ["3", "three", "3 half-lives"],
       "numericAnswer": 3,
       "numericTolerance": 0,
-      "inputHint": "Enter the number of half-lives",
-      "explanation": "(½)³ = 1/8 (100% → 50% → 25% → 12.5%), so 3 half-lives have elapsed.",
+      "inputHint": "Enter a whole number",
+      "explanation": "Halving three times (100% → 50% → 25% → 12.5%) gives 1/8 remaining, so 3 half-lives have elapsed.",
       "misconceptionId": "linear-half-life-subtraction",
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["half-life-calc-age", "half-life-c14-dating"],
-        "groundingNote": "Draft check grounded in Lesson 6 Slides 08 and 14 calculating elapsed half-lives from remaining fraction in Carbon-14 dating."
+        "groundingNote": "Draft check grounded in Lesson 6 Slides 08 and 14 calculating elapsed half-lives from remaining fraction."
+      }
+    },
+    {
+      "itemId": "sp_l6_sc2_age_param_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-6",
+      "scId": "sc-2",
+      "skillId": "l6-sc2-elapsed-age",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "half-life-age-blank",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["half-life-calc-age", "half-life-practice"],
+        "groundingNote": "Multi-blank active recall of elapsed half-lives and total sample age grounded in Lesson 6 Slides 08 and 12."
+      }
+    },
+    {
+      "itemId": "sp_l6_sc2_read_graph_halflife",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-6",
+      "scId": "sc-2",
+      "skillId": "l6-sc2-find-halflife",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "Read the decay curve below. How many hours is the half-life (T½) of this radioactive isotope?",
+      "stimulus": {
+        "kind": "svg_graph",
+        "graphType": "decay_curve",
+        "initialValue": 160,
+        "unit": "nuclei",
+        "halfLife": 4,
+        "timeUnit": "h",
+        "highlightHalfLives": 1,
+        "caption": "Undecayed nuclei vs. time (hours)"
+      },
+      "acceptedAnswers": ["4", "4 hours", "4 h", "4 hrs"],
+      "numericAnswer": 4,
+      "numericTolerance": 0,
+      "inputHint": "Enter the time in hours",
+      "explanation": "The sample drops from 160 to 80 nuclei in 4 hours (and from 80 to 40 in the next 4 hours), so T½ = 4 hours.",
+      "misconceptionId": "linear-half-life-subtraction",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["half-life-graph", "half-life-calc-halflife"],
+        "groundingNote": "Graph-reading active recall directly grounded in Lesson 6 Slides 06 and 09."
+      }
+    },
+    {
+      "itemId": "qb_l6_sc3_tracer_scale_mcq",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-6",
+      "scId": "sc-3",
+      "skillId": "l6-sc3-scales-applications",
+      "tier": 2,
+      "kind": "static_mcq",
+      "prompt": "Use the isotope half-life table to explain why Technetium-99m is chosen as a hospital medical tracer rather than Plutonium-239.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Isotope half-lives across applications",
+        "headers": ["Isotope", "Half-life (T½)", "Typical context"],
+        "rows": [
+          ["Technetium-99m", "6 hours", "Hospital diagnostic imaging"],
+          ["Carbon-14", "5,730 years", "Archaeological dating"],
+          ["Plutonium-239", "24,100 years", "Long-lived nuclear waste"]
+        ]
+      },
+      "options": [
+        "Its 6-hour half-life lasts long enough for hospital scans, then decays away quickly to keep patient dose low",
+        "Its 6-hour half-life stops emitting radiation completely as soon as it is injected into the patient’s bloodstream",
+        "Plutonium-239 decays far too rapidly inside the laboratory to survive the short trip to a hospital scanner",
+        "Hospital tracers must stay strongly radioactive inside organs for several decades so doctors can repeat scans"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "activity-vs-dose-confusion",
+        "linear-half-life-subtraction",
+        "activity-vs-dose-confusion"
+      ],
+      "explanation": "Medical tracers need an intermediate short half-life (hours) so doctors can capture images while minimising lingering patient exposure.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["half-life-scales", "half-life-medicine-waste"],
+        "groundingNote": "Directly verified against Lesson 6 Slides 13 and 15 citing Tc-99m (6 hours) vs. long-lived nuclear waste."
+      }
+    },
+    {
+      "itemId": "sp_l6_sc3_scales_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-6",
+      "scId": "sc-3",
+      "skillId": "l6-sc3-scales-applications",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Match each real-world context in the table to the best isotope from the choices: Tc-99m (6 hours) or C-14 (5,730 years).",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Matching half-life scale to application",
+        "headers": ["Real-world application", "Half-life scale needed", "Best isotope"],
+        "rows": [
+          ["Medical organ imaging with minimal long-term patient dose", "Hours", "?"],
+          ["Dating ancient wooden artefacts a few thousand years old", "Thousands of years", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "tracer",
+          "label": "Medical imaging",
+          "placeholder": "Isotope name/code",
+          "acceptedAnswers": ["tc-99m", "tc99m", "technetium-99m", "technetium"]
+        },
+        {
+          "key": "dating",
+          "label": "Ancient wood dating",
+          "placeholder": "Isotope name/code",
+          "acceptedAnswers": ["c-14", "c14", "carbon-14", "carbon 14"]
+        }
+      ],
+      "explanation": "Technetium-99m (6 h) suits hospital imaging, while Carbon-14 (5,730 years) matches archaeological timescales of thousands of years.",
+      "misconceptionId": "activity-vs-dose-confusion",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["half-life-scales", "half-life-c14-dating", "half-life-medicine-waste"],
+        "groundingNote": "Active recall linking half-life timescales to Tc-99m and C-14 on Lesson 6 Slides 13–15."
       }
     },
     {
@@ -819,24 +2197,75 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-7",
       "scId": "sc-1",
-      "skillId": "l7-periodic-trends",
+      "skillId": "l7-sc1-groups-periods",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Why do lithium (Li), sodium (Na), and potassium (K) react similarly with water?",
+      "prompt": "Examine the highlighted Group 1 column in the Periodic Table excerpt. Why do Li, Na, and K react similarly with water?",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["Li", "Na", "K"],
+        "caption": "Highlighted Group 1 metals (Li, Na, K)"
+      },
       "options": [
-        "They are in the same vertical group and each has 1 valence electron",
-        "They are in the same horizontal period and have the same number of shells",
-        "They all have the exact same atomic mass",
-        "They are all noble gases with full outer shells"
+        "They sit in the same vertical group and each atom has 1 valence electron in its outer shell",
+        "They sit in the same horizontal period and each atom has the exact same number of shells",
+        "They have identical atomic masses and identical neutron counts inside their central nuclei",
+        "They are noble gases with completely filled outer shells that resist losing any electrons"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "group-vs-period-swapped", null, null],
-      "explanation": "Elements in Group 1 share 1 valence electron, giving them similar chemical reactivity.",
+      "optionMisconceptions": [
+        null,
+        "group-vs-period-swapped",
+        "group-vs-period-swapped",
+        "wrong-group-valence-count"
+      ],
+      "explanation": "Elements in vertical Group 1 share 1 valence electron, giving them similar chemical reactivity.",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["groups-periods-electron-shells", "explore-groups-periods"],
+        "groundingNote": "Directly grounded in Lesson 7 Slides 03–04 linking vertical Groups to shared valence electrons."
+      }
+    },
+    {
+      "itemId": "sp_l7_sc1_groups_periods_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-7",
+      "scId": "sc-1",
+      "skillId": "l7-sc1-groups-periods",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Locate highlighted magnesium (Mg) on the Periodic Table excerpt. State how many occupied electron shells and how many valence electrons a neutral Mg atom has.",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["Mg"],
+        "caption": "Periodic Table excerpt (Groups 1–2, 13–18; Periods 1–4)"
+      },
+      "fields": [
+        {
+          "key": "shells",
+          "label": "Occupied shells (Period)",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["3", "three"],
+          "numericAnswer": 3,
+          "numericTolerance": 0
+        },
+        {
+          "key": "valence",
+          "label": "Valence electrons (Group)",
+          "placeholder": "Whole number",
+          "acceptedAnswers": ["2", "two"],
+          "numericAnswer": 2,
+          "numericTolerance": 0
+        }
+      ],
+      "explanation": "Magnesium sits in Period 3 (3 occupied shells: 2, 8, 2) and Group 2 (2 valence electrons).",
+      "misconceptionId": "group-vs-period-swapped",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["groups-periods-electron-shells", "explore-groups-periods"],
-        "groundingNote": "Directly grounded in Lesson 7 Slides 03–04 linking vertical Groups to shared valence electrons and chemical similarity."
+        "groundingNote": "Active-recall reading of Period (shells) and Group (valence electrons) from Lesson 7 Slides 03–04."
       }
     },
     {
@@ -844,24 +2273,108 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-7",
       "scId": "sc-2",
-      "skillId": "l7-periodic-trends",
+      "skillId": "l7-sc2-radius-electronegativity",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Why does sodium (Na, 2, 8, 1) lose its outer electron more easily than lithium (Li, 2, 1)?",
+      "prompt": "Compare highlighted lithium (Li) and sodium (Na) on the Periodic Table excerpt. Why does Na lose its outer electron more easily than Li?",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["Li", "Na"],
+        "caption": "Comparing Group 1 elements Li (Period 2) and Na (Period 3)"
+      },
       "options": [
-        "Sodium’s valence electron sits in Shell 3, farther from the nucleus with more inner-shell shielding, so the electrostatic pull on it is weaker",
-        "Sodium has fewer protons in its nucleus than lithium",
-        "Lithium is in Period 3 while sodium is in Period 2",
-        "Sodium is a noble gas so its outer shell is already unstable"
+        "Sodium’s outer electron sits in Shell 3 with extra inner-shell shielding, weakening the nuclear pull on it",
+        "Sodium’s nucleus contains fewer positively charged protons than lithium, reducing attraction to all shells",
+        "Lithium occupies Period 3 while sodium occupies Period 2, placing lithium’s outer electron further outward",
+        "Sodium is a non-metal with higher electronegativity, so its outer shell actively pushes electrons outward"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, null, "group-vs-period-swapped", null],
-      "explanation": "Moving down a group adds another electron shell, increasing atomic radius and weakening electrostatic attraction to the outer electron.",
+      "optionMisconceptions": [
+        null,
+        "group-vs-period-swapped",
+        "group-vs-period-swapped",
+        "ionic-vs-covalent-swap"
+      ],
+      "explanation": "Moving down a group adds another electron shell, increasing atomic radius and shielding so the nucleus pulls less strongly on the outer electron.",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["atomic-mass-atomic-radius-trends", "modelled-comparison-na-vs-li"],
         "groundingNote": "Directly reflects Lesson 7 Slides 05–06 modelled comparison explaining why Na loses its outer electron more easily than Li."
+      }
+    },
+    {
+      "itemId": "sp_l7_sc2_trends_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-7",
+      "scId": "sc-2",
+      "skillId": "l7-sc2-radius-electronegativity",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Use the Periodic Table excerpt to state whether atomic radius increases or decreases going DOWN a group, and whether electronegativity increases or decreases moving LEFT TO RIGHT across Period 2 (Li → F).",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["Li", "Na", "K", "F"],
+        "caption": "Group 1 (down) and Period 2 (across toward F)"
+      },
+      "fields": [
+        {
+          "key": "radiusDown",
+          "label": "Atomic radius going down",
+          "placeholder": "increases or decreases",
+          "acceptedAnswers": ["increases", "increase", "gets larger", "larger"]
+        },
+        {
+          "key": "enAcross",
+          "label": "Electronegativity across (Li → F)",
+          "placeholder": "increases or decreases",
+          "acceptedAnswers": ["increases", "increase", "gets higher", "higher"]
+        }
+      ],
+      "explanation": "Atomic radius increases down a group (more shells); electronegativity increases across a period toward fluorine (stronger nuclear pull on the same shell).",
+      "misconceptionId": "group-vs-period-swapped",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["atomic-mass-atomic-radius-trends", "electronegativity-noble-gases"],
+        "groundingNote": "Active-recall trend check grounded in Lesson 7 Slides 05 and 09."
+      }
+    },
+    {
+      "itemId": "sp_l7_sc3_predict_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-7",
+      "scId": "sc-3",
+      "skillId": "l7-sc3-predict-properties",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Use the highlighted elements on the Periodic Table excerpt to predict which of K or Li reacts more vigorously with water, and which of F or Cl pulls more strongly on a bonding electron.",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["Li", "K", "F", "Cl"],
+        "caption": "Predicting reactivity from Group and Period position"
+      },
+      "fields": [
+        {
+          "key": "moreReactiveMetal",
+          "label": "More reactive metal (K or Li)",
+          "placeholder": "Element symbol",
+          "acceptedAnswers": ["k", "potassium"]
+        },
+        {
+          "key": "strongerPullHalogen",
+          "label": "Stronger electron pull (F or Cl)",
+          "placeholder": "Element symbol",
+          "acceptedAnswers": ["f", "fluorine"]
+        }
+      ],
+      "explanation": "Potassium (Period 4) has a larger radius than Li so it loses its outer electron more easily; fluorine (Period 2) is smaller than Cl so its nucleus pulls bonding electrons more strongly.",
+      "misconceptionId": "group-vs-period-swapped",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["practice-potassium-k-vs-lithium-li", "gaining-vs-sharing-fluorine-vs-chlorine", "periodic-table-prediction-practice"],
+        "groundingNote": "Active-recall predictions matching Lesson 7 Slides 07, 08, and 10."
       }
     },
     {
@@ -869,11 +2382,16 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-7",
       "scId": "sc-3",
-      "skillId": "l7-periodic-trends",
+      "skillId": "l7-sc3-predict-properties",
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 2,
-      "prompt": "Use Periodic Table position to predict whether potassium (K, Group 1, Period 4) or magnesium (Mg, Group 2, Period 3) has a larger atomic radius, and explain why.",
+      "prompt": "Use the Periodic Table excerpt to predict whether potassium (K) or magnesium (Mg) has a larger atomic radius, and explain why.",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["K", "Mg"],
+        "caption": "Potassium (Group 1, Period 4) vs. Magnesium (Group 2, Period 3)"
+      },
       "markingGuide": "1 mark: Predicts potassium (K) has the larger atomic radius. 1 mark: Explains that K has 4 occupied electron shells (Period 4) compared to 3 shells in Mg (Period 3), placing its outer electrons further from the nucleus.",
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
@@ -887,24 +2405,77 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-8",
       "scId": "sc-1",
-      "skillId": "l8-bonding",
+      "skillId": "l8-sc1-predict-bond",
       "tier": 1,
       "kind": "static_mcq",
-      "prompt": "Two non-metal atoms with similarly strong pulls on valence electrons (high electronegativity) bond together. Which type of bonding do you predict?",
+      "prompt": "Use the Periodic Table excerpt showing non-metals C and O. When two high-electronegativity non-metal atoms bond, which bond type forms?",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["C", "O"],
+        "caption": "Non-metal pair (carbon and oxygen) in Period 2"
+      },
       "options": [
-        "Covalent bonding, because neither non-metal completely strips electrons from the other so they share electron pairs",
-        "Metallic bonding, because both atoms release their electrons into a sea of cations",
-        "Ionic bonding, because non-metals always transfer electrons to other identical non-metals",
-        "No bonding can ever occur between two non-metal atoms"
+        "Covalent bonding, because both non-metals pull strongly on valence electrons and share electron pairs",
+        "Metallic bonding, because both non-metal atoms release valence electrons into a mobile sea of cations",
+        "Ionic bonding, because two non-metal atoms always transfer electrons completely from one atom to another",
+        "No chemical bond can form because two high-electronegativity non-metal atoms always repel each other"
       ],
       "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "ionic-vs-covalent-swap", "ionic-vs-covalent-swap", null],
+      "optionMisconceptions": [
+        null,
+        "ionic-vs-covalent-swap",
+        "ionic-vs-covalent-swap",
+        "ionic-vs-covalent-swap"
+      ],
       "explanation": "Two non-metals pull strongly with a small electronegativity difference, leading to shared electron pairs (covalent bonding).",
       "defaultReviewStatus": "approved",
-      "eligibility": { "formative": true, "spacedPractice": true },
+      "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["predict-bonding"],
         "groundingNote": "Grounded in Lesson 8 Slide 04 Electronegativity Tug-of-War predicting ionic, covalent, or metallic bonding."
+      }
+    },
+    {
+      "itemId": "sp_l8_sc1_predict_bond_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-8",
+      "scId": "sc-1",
+      "skillId": "l8-sc1-predict-bond",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Use Periodic Table position to predict the bonding type (ionic, covalent, or metallic) for each pair in the table.",
+      "stimulus": {
+        "kind": "periodic_snippet",
+        "highlightSymbols": ["Na", "Mg", "O", "Cl"],
+        "caption": "Metals on the left (Na, Mg) vs. non-metals on the right (O, Cl)"
+      },
+      "fields": [
+        {
+          "key": "naCl",
+          "label": "Sodium + Chlorine (NaCl)",
+          "placeholder": "Bond type",
+          "acceptedAnswers": ["ionic", "ionic bonding", "ionic bond"]
+        },
+        {
+          "key": "cl2",
+          "label": "Chlorine + Chlorine (Cl₂)",
+          "placeholder": "Bond type",
+          "acceptedAnswers": ["covalent", "covalent bonding", "covalent bond"]
+        },
+        {
+          "key": "mgSolid",
+          "label": "Pure Magnesium (Mg)",
+          "placeholder": "Bond type",
+          "acceptedAnswers": ["metallic", "metallic bonding", "metallic bond"]
+        }
+      ],
+      "explanation": "Metal + non-metal → ionic; non-metal + non-metal → covalent; metal + metal → metallic.",
+      "misconceptionId": "ionic-vs-covalent-swap",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["recap-bridge", "predict-bonding"],
+        "groundingNote": "Active-recall prediction across all three bond classes grounded in Lesson 8 Slides 03–04."
       }
     },
     {
@@ -912,24 +2483,89 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-8",
       "scId": "sc-2",
-      "skillId": "l8-bonding",
+      "skillId": "l8-sc2-bonding-models",
       "tier": 2,
-      "kind": "static_mcq",
-      "prompt": "Sodium (a metal) reacts with chlorine (a non-metal) to form NaCl. What type of bonding holds NaCl together?",
-      "options": [
-        "Ionic bonding via electron transfer and attraction between Na⁺ and Cl⁻ ions",
-        "Covalent bonding via equal sharing of electrons between two non-metals",
-        "Metallic bonding via a sea of delocalised electrons around metal cations only",
-        "Nuclear bonding inside a single combined nucleus"
+      "kind": "short_clozes",
+      "prompt": "Complete the valence-electron behaviour table by entering the key action (transferred, shared, or delocalised) for each bonding model.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "What happens to valence electrons in each bonding model",
+        "headers": ["Bonding model", "Structure formed", "Valence electrons are..."],
+        "rows": [
+          ["Ionic (metal + non-metal)", "3D ionic lattice of + and − ions", "?"],
+          ["Covalent (non-metals)", "Discrete molecules (or covalent network)", "?"],
+          ["Metallic (metals)", "Metal cations in an electron sea", "?"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "ionicAction",
+          "label": "Ionic electrons",
+          "placeholder": "One word",
+          "acceptedAnswers": ["transferred", "transfer", "donated", "given"]
+        },
+        {
+          "key": "covalentAction",
+          "label": "Covalent electrons",
+          "placeholder": "One word",
+          "acceptedAnswers": ["shared", "share", "sharing"]
+        },
+        {
+          "key": "metallicAction",
+          "label": "Metallic electrons",
+          "placeholder": "One word",
+          "acceptedAnswers": ["delocalised", "delocalized", "mobile", "free"]
+        }
       ],
-      "correctOptionIndex": 0,
-      "optionMisconceptions": [null, "ionic-vs-covalent-swap", "ionic-vs-covalent-swap", null],
-      "explanation": "Sodium transfers 1 valence electron to chlorine, creating oppositely charged Na⁺ and Cl⁻ ions held in a 3D ionic lattice.",
+      "explanation": "Ionic bonding transfers electrons from metal to non-metal; covalent bonding shares electron pairs; metallic bonding forms a sea of delocalised electrons.",
+      "misconceptionId": "ionic-vs-covalent-swap",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
-        "sourceSlideIds": ["ionic-bonding", "comparison-table"],
-        "groundingNote": "Directly verified against Lesson 8 Slides 05 and 08 explaining ionic electron transfer and Na⁺/Cl⁻ attraction."
+        "sourceSlideIds": ["ionic-bonding", "covalent-bonding", "metallic-bonding", "comparison-table"],
+        "groundingNote": "Directly verified against Lesson 8 Slides 05–08 Bonding Comparison Summary Table."
+      }
+    },
+    {
+      "itemId": "sp_l8_sc2_conductivity_clozes",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-8",
+      "scId": "sc-2",
+      "skillId": "l8-sc2-structures-conductivity",
+      "tier": 2,
+      "kind": "short_clozes",
+      "prompt": "Use the conductivity lab table to identify which substance (copper, solid NaCl, or dissolved NaCl) conducts via free electrons and which conducts via mobile ions.",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Electrical conductivity observations",
+        "headers": ["Substance", "Conducts electricity?", "Mobile charge carriers"],
+        "rows": [
+          ["Solid copper (Cu)", "Yes", "Delocalised electrons"],
+          ["Solid NaCl crystal", "No", "Ions locked in fixed lattice"],
+          ["Dissolved NaCl(aq)", "Yes", "Free-moving Na⁺ and Cl⁻ ions"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "solidSalt",
+          "label": "Does solid NaCl conduct? (yes/no)",
+          "placeholder": "yes or no",
+          "acceptedAnswers": ["no"]
+        },
+        {
+          "key": "aqCarriers",
+          "label": "Carriers in dissolved NaCl",
+          "placeholder": "Particle type",
+          "acceptedAnswers": ["ions", "mobile ions", "free ions", "charged ions"]
+        }
+      ],
+      "explanation": "Solid ionic lattices cannot conduct because their ions are locked in place; dissolving or melting frees the ions to carry charge.",
+      "misconceptionId": "lattice-vs-molecule-confusion",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["conductivity-check", "comparison-table"],
+        "groundingNote": "Grounded in Lesson 8 Slides 08–09 Conductivity Observations: What Carries Charge?"
       }
     },
     {
@@ -937,13 +2573,22 @@
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-8",
       "scId": "sc-3",
-      "skillId": "l8-bonding",
+      "skillId": "l8-sc3-write-formulas",
       "tier": 2,
       "kind": "short_auto",
-      "prompt": "Write the balanced neutral chemical formula formed between magnesium ions (Mg²⁺) and chloride ions (Cl⁻).",
+      "prompt": "Use the ion charge table to write the balanced neutral chemical formula formed between magnesium ions (Mg²⁺) and chloride ions (Cl⁻).",
+      "stimulus": {
+        "kind": "data_table",
+        "caption": "Ions combining to form a neutral compound",
+        "headers": ["Ion", "Charge"],
+        "rows": [
+          ["Magnesium (Mg²⁺)", "+2"],
+          ["Chloride (Cl⁻)", "−1"]
+        ]
+      },
       "acceptedAnswers": ["MgCl2", "MgCl₂"],
       "caseSensitive": true,
-      "inputHint": "Use standard element capitalisation (e.g. NaCl or MgCl2)",
+      "inputHint": "Use standard element capitalisation and digits for subscripts",
       "explanation": "One Mg²⁺ (+2) balances two Cl⁻ (2 × −1 = −2), giving the simplest neutral ratio MgCl₂.",
       "misconceptionId": "wrong-group-valence-count",
       "defaultReviewStatus": "approved",
@@ -951,6 +2596,22 @@
       "grounding": {
         "sourceSlideIds": ["ionic-formulas", "formula-mistakes"],
         "groundingNote": "Grounded in Lesson 8 Slides 11–12 balancing ion charges and using proper capitalisation and subscripts."
+      }
+    },
+    {
+      "itemId": "sp_l8_sc3_ionic_formula_param",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-8",
+      "scId": "sc-3",
+      "skillId": "l8-sc3-write-formulas",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "ionic-formula-blank",
+      "defaultReviewStatus": "approved",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["reading-formulas", "ionic-formulas", "formula-mistakes"],
+        "groundingNote": "Parametric fill-in-the-blank ionic formula balancing grounded in Lesson 8 Slides 10–12."
       }
     }
   ]

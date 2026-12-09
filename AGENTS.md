@@ -110,17 +110,33 @@ When generating a worksheet alongside a lesson (use `elements-and-compounds/less
 
 Whenever you create or edit a published lesson, you MUST add or update corresponding question items in `<unit>/assets/question-bank.json` and run `bun run verify:question-bank` (automatically checked during `bun run build`):
 
-1. **Mandatory Slide Grounding (Enforced at Build Time)**:
-   - Every item MUST cite `lessonId`, `scId` (matching `LESSONS[].successCriteria[].id`), `skillId`, `tier` (`1` | `2` | `3`), and `grounding: { sourceSlideIds: [...], groundingNote: "..." }`.
+1. **Mandatory Slide Grounding & Single-SC Granular Sub-Skills (Enforced at Build Time)**:
+   - Every `microSkills[]` entry MUST represent ONE fine-grained sub-skill bound to a single `(lessonId, scId)` (never a catch-all skill spanning multiple SCs or bundling distinct cognitive tasks). Distinct question types under the same SC (e.g. standard symbols vs. Latin symbols; finding remaining mass vs. number of half-lives vs. radiometric age) MUST use distinct `skillId`s so students see accurate per-SC sub-skill checklists and mastery stages.
+   - Every item MUST cite `lessonId`, `scId` (matching `LESSONS[].successCriteria[].id`), `skillId` (matching its `(lessonId, scId)`), `tier` (`1` | `2` | `3`), and `grounding: { sourceSlideIds: [...], groundingNote: "..." }`.
    - Every `sourceSlideIds` entry MUST match a real `data-slide-id` in the lesson's HTML file, and at least one linked slide must cover the item's `scId` (when the slide declares `data-sc-ids`).
    - Every published lesson's Success Criterion MUST have at least one valid grounded item (100% SC coverage across all published lessons).
-2. **Supported Unified Formats**:
-   - `static_mcq`: `prompt`, `options` (2–6), `correctOptionIndex`, `optionMisconceptions`, `explanation`.
+2. **Supported Unified Formats & Format Split (Fill-in-the-Blank Spaced Practice vs. Exam-Authentic Formative MCQs)**:
+   - **Spaced Practice flashcards (`eligibility.spacedPractice: true`)**: Default to **fill-in-the-blank / constructed recall** (`short_auto`, `short_clozes`, or `parametric_structured`) whenever possible to strengthen active retrieval. Do NOT enable `static_mcq` or `parametric_mcq` for Spaced Practice unless a concept cannot reasonably be recalled in blanks.
+   - **Formative Tests (`eligibility.formative: true`)**: Use `static_mcq` / `parametric_mcq` (with `spacedPractice: false`) for concepts realistically tested as MCQs on real science assessments, paired with `short_auto`, `short_clozes`, `parametric_structured`, and `written_synthesis` (`spacedPractice: false`).
+   - `static_mcq`: `prompt`, `options` (2–6, balanced length and symmetric phrasing), `correctOptionIndex`, `optionMisconceptions` (at least 2 distractors mapped to diagnostic misconceptions), `explanation`.
    - `short_auto`: `prompt`, `acceptedAnswers` (and/or `numericAnswer` + `numericTolerance`), `caseSensitive`, `inputHint`, `misconceptionId`, `explanation`.
-   - `parametric_mcq` / `parametric_structured`: `templateKey` from `PARAMETRIC_TEMPLATE_CATALOG` (build validator executes `materializeAdaptiveTurn` to prove clean generation).
+   - `short_clozes`: `prompt`, `fields` (2–6 independent blanks, each with `key`, `label`, `acceptedAnswers` and/or `numericAnswer`, `caseSensitive`), `explanation`.
+   - `parametric_mcq` / `parametric_structured`: `templateKey` from `PARAMETRIC_TEMPLATE_CATALOG` (build validator executes 12 deterministic seeds via `materializeAdaptiveTurn` to verify leak-free generation).
    - `written_synthesis`: `prompt`, `maxMarks` (1–6), `markingGuide`. Must set `eligibility.spacedPractice: false`.
-3. **Draft → Approved Teacher Review Gate & Drift Detection**:
-   - New AI-authored questions MUST set `defaultReviewStatus: "draft"` so students never see them until a teacher inspects the side-by-side slide excerpt in **Question Bank & Review** and approves them.
+3. **Visual & Tabular Stimuli (`stimulus`)**:
+   - Whenever a prompt references a particle diagram, data table, nuclear equation, graph/curve, electron shell diagram, or Periodic Table position, you MUST attach a validated declarative `stimulus` object (`particle_box`, `data_table`, `nuclide_equation`, `svg_graph`, `periodic_snippet`, or safe `image` with descriptive `alt` text).
+   - Never leave prompts describing a visual purely in prose when a diagram, table, or stacked nuclide equation belongs there.
+4. **Automated Anti-Leak & Quality Guardrails (`assets/question-quality-linter.js`)**:
+   - **Hard build errors (block build & teacher approval)**:
+     - Hint or placeholder answer leaks (e.g. `e.g. 2` or `e.g. MgCl2` matching any accepted/generated answer across static items or 12 parametric seeds).
+     - Asymmetric MCQ giveaways (only the correct option has parenthetical explanations/names or step-by-step `→` working; empty or duplicate options).
+     - Missing required `stimulus` when the prompt asks students to interpret a diagram, table, graph, equation, or Periodic Table excerpt; invalid `stimulus` schema or unsafe image URL.
+     - Raw `÷` division notation in prompts, options, or explanations.
+     - Cross-SC catch-all `microSkills` or `item.scId !== skill.scId`.
+   - **Style advisories (non-blocking CLI + Review Studio notices)**:
+     - MCQ "longest option is correct" length bias (`> 1.35×` median distractor length), fewer than 2 misconception-mapped distractors, MCQ enabled in Spaced Practice, or linked slides containing visuals without a question `stimulus`.
+5. **Draft → Approved Teacher Review Gate & Drift Detection**:
+   - New AI-authored questions MUST set `defaultReviewStatus: "draft"` so students never see them until a teacher inspects the side-by-side slide excerpt and quality check in **Question Bank & Review** and approves them.
    - `bun run verify:question-bank` computes SHA-256 `textHash` fingerprints for every slide into `<unit>/assets/question-bank-data.js`. Whenever a lesson slide's text is edited later, any previously approved item citing that slide is automatically flagged **Needs Recheck** in the Teacher Review Studio.
 
 ---

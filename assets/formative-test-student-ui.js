@@ -16,6 +16,10 @@ import {
   persistStudentAdaptiveAttempt,
   formatFormativeErrorMessage,
 } from './formative-test-service.js';
+import {
+  renderStimulusHtml,
+  wireStimulusFallbacks,
+} from './question-stimulus-renderer.js';
 
 const HEARTBEAT_MS = 20_000;
 const DEBOUNCE_SAVE_MS = 550;
@@ -761,6 +765,7 @@ export function createStudentFormativeController() {
                     <span class="pilot-muted ft-tabular">Tier ${escapeHtml(String(turn.tier))}${skillLabel ? ` · ${escapeHtml(skillLabel)}` : ''}</span>
                   </div>
 
+                  ${renderStimulusHtml(turn.stimulus)}
                   <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
 
                   ${
@@ -778,16 +783,28 @@ export function createStudentFormativeController() {
                             })
                             .join('')}
                         </div>`
-                      : turn.renderedKind === 'structured'
-                        ? `<div class="pilot-field" style="margin-top: 6px;">
-                            <label for="ft-ad-structured-input">Your answer</label>
-                            <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
-                            ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                      : turn.renderedKind === 'multi_blank'
+                        ? `<div class="sp-multi-blank-grid" style="margin-top: 6px;">
+                            ${(turn.fields || [])
+                              .map(
+                                (f) => `
+                              <div class="pilot-field sp-blank-field">
+                                <label for="ft-ad-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
+                                <input id="ft-ad-blank-${escapeHtml(f.key)}" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.blanks?.[f.key] || '')}" placeholder="${escapeHtml(f.placeholder || 'Enter answer')}" data-ft-ad-blank-key="${escapeHtml(f.key)}" data-test-answer-control="true" />
+                              </div>`
+                              )
+                              .join('')}
                           </div>`
-                        : `<div class="pilot-field" style="margin-top: 6px;">
-                            <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
-                            <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
-                          </div>`
+                        : turn.renderedKind === 'structured'
+                          ? `<div class="pilot-field" style="margin-top: 6px;">
+                              <label for="ft-ad-structured-input">Your answer</label>
+                              <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
+                              ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                            </div>`
+                          : `<div class="pilot-field" style="margin-top: 6px;">
+                              <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
+                              <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
+                            </div>`
                   }
 
                   ${
@@ -861,6 +878,7 @@ export function createStudentFormativeController() {
                       <strong>Question ${idx + 1}</strong>
                       <span class="pilot-badge ft-tabular">${q.maxMarks} ${q.maxMarks === 1 ? 'mark' : 'marks'}</span>
                     </div>
+                    ${renderStimulusHtml(q.stimulus)}
                     <p class="ft-question-prompt">${escapeHtml(q.prompt)}</p>
                     ${
                       q.type === 'mcq'
@@ -1235,6 +1253,18 @@ export function createStudentFormativeController() {
         });
       }
 
+      state.mountEl.querySelectorAll('[data-ft-ad-blank-key]').forEach((blankInp) => {
+        blankInp.addEventListener('input', () => {
+          const key = blankInp.dataset.ftAdBlankKey;
+          const prevBlanks = state.adaptiveDraftResponse?.blanks || {};
+          state.adaptiveDraftResponse = { blanks: { ...prevBlanks, [key]: blankInp.value } };
+          state.adaptiveTurnHint = '';
+          state.saveState = 'saving';
+          updateSaveStatusBadgeInPlace();
+          scheduleAutosave(DEBOUNCE_SAVE_MS);
+        });
+      });
+
       state.mountEl.querySelector('#ft-ad-next-btn')?.addEventListener('click', async () => {
         if (state.adaptiveSubmittingTurn) return;
         const currentTest = getSelectedTest();
@@ -1247,7 +1277,14 @@ export function createStudentFormativeController() {
           render(true);
           return;
         }
-        if (turn.renderedKind !== 'mcq' && !String(resp.text || '').trim()) {
+        if (turn.renderedKind === 'multi_blank') {
+          const missing = (turn.fields || []).find((f) => !String(resp.blanks?.[f.key] || '').trim());
+          if (missing) {
+            state.adaptiveTurnHint = `Fill in "${missing.label || missing.key}" before submitting.`;
+            render(true);
+            return;
+          }
+        } else if (turn.renderedKind !== 'mcq' && !String(resp.text || '').trim()) {
           state.adaptiveTurnHint = 'Enter your answer before submitting.';
           render(true);
           return;
@@ -1376,6 +1413,7 @@ export function createStudentFormativeController() {
       </div>
     `;
 
+    wireStimulusFallbacks(state.mountEl);
     wireEvents(selected, phase);
     if (phase === 'live') {
       updateSaveStatusBadgeInPlace();

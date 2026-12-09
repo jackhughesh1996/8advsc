@@ -6,6 +6,8 @@
  *  - units/{unitId}/approvedBank/{itemId}     (Teacher/Admin write; verified signed-in read: approved auto-marked items or status tombstones)
  */
 
+import { validateStimulus } from './question-stimulus-renderer.js';
+
 let storePromise = null;
 async function getPilotStore() {
   if (!storePromise) {
@@ -16,6 +18,18 @@ async function getPilotStore() {
 
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
+function sanitizeStimulusPayload(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const errs = validateStimulus(raw);
+  if (errs.length > 0) return null;
+  // Deep-clone plain JSON data safely
+  try {
+    return JSON.parse(JSON.stringify(raw));
+  } catch {
+    return null;
+  }
+}
+
 function sanitizeItemPayload(item) {
   const kind = item.kind;
   const clean = {
@@ -25,6 +39,7 @@ function sanitizeItemPayload(item) {
     tier: [1, 2, 3].includes(Number(item.tier)) ? Number(item.tier) : 1,
     kind,
     explanation: String(item.explanation || '').trim().slice(0, 1200),
+    stimulus: sanitizeStimulusPayload(item.stimulus),
     eligibility: {
       formative: item.eligibility?.formative !== false,
       spacedPractice: kind === 'written_synthesis' ? false : item.eligibility?.spacedPractice !== false,
@@ -63,6 +78,30 @@ function sanitizeItemPayload(item) {
     }
     clean.caseSensitive = Boolean(item.caseSensitive);
     clean.inputHint = String(item.inputHint || '').trim().slice(0, 200);
+    clean.misconceptionId =
+      item.misconceptionId && SAFE_ID_RE.test(String(item.misconceptionId)) ? String(item.misconceptionId) : null;
+  } else if (kind === 'short_clozes') {
+    clean.prompt = String(item.prompt || '').trim().slice(0, 1200);
+    clean.fields = (Array.isArray(item.fields) ? item.fields : [])
+      .slice(0, 6)
+      .filter((f) => f && typeof f.key === 'string' && f.key.trim())
+      .map((f) => {
+        const entry = {
+          key: String(f.key).trim().slice(0, 32),
+          label: String(f.label || f.key).trim().slice(0, 80),
+          placeholder: String(f.placeholder || '').trim().slice(0, 80),
+          acceptedAnswers: (Array.isArray(f.acceptedAnswers) ? f.acceptedAnswers : [])
+            .map((a) => String(a || '').trim().slice(0, 120))
+            .filter(Boolean)
+            .slice(0, 8),
+          caseSensitive: Boolean(f.caseSensitive),
+        };
+        if (typeof f.numericAnswer === 'number' && Number.isFinite(f.numericAnswer)) {
+          entry.numericAnswer = f.numericAnswer;
+          entry.numericTolerance = Math.max(0, Number(f.numericTolerance || 0));
+        }
+        return entry;
+      });
     clean.misconceptionId =
       item.misconceptionId && SAFE_ID_RE.test(String(item.misconceptionId)) ? String(item.misconceptionId) : null;
   } else if (kind === 'parametric_mcq' || kind === 'parametric_structured') {

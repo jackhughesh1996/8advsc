@@ -10,6 +10,12 @@ import {
   materializeUnifiedItemTurn,
   evaluateUnifiedItemResponse,
 } from '../assets/question-bank-engine.js';
+import {
+  validateStimulus,
+  renderStimulusHtml,
+  isSafeImageSrc,
+} from '../assets/question-stimulus-renderer.js';
+import { lintQuestionItem } from '../assets/question-quality-linter.js';
 import { UNITS } from '../assets/course.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
@@ -86,12 +92,137 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   expect(evaluateUnifiedItemResponse({ turn, response: { text: '3 neutrons' }, bank: canonicalBank }).isCorrect).toBe(true);
   expect(evaluateUnifiedItemResponse({ turn, response: { text: '2' }, bank: canonicalBank }).isCorrect).toBe(false);
 
-  const formulaItem = canonicalBank.items.find((i) => i.kind === 'short_auto' && i.lessonId === 'lesson-8');
+  const formulaItem = canonicalBank.items.find((i) => i.itemId === 'qb_l8_sc3_ionic_formula_short');
   expect(formulaItem).toBeTruthy();
   const formulaTurn = materializeUnifiedItemTurn({ item: formulaItem, studentUid: 'stu-1', reviewNumber: 1 });
   expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: 'MgCl₂' }, bank: canonicalBank }).isCorrect).toBe(true);
   expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: 'MgCl2' }, bank: canonicalBank }).isCorrect).toBe(true);
   expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: 'mgcl2' }, bank: canonicalBank }).isCorrect).toBe(false);
+
+  // 8. Quality linter blocks severe leaks (hint leak, asymmetric MCQ paren, missing visual, raw ÷, cross-SC skill) and warns on option length bias
+  const skillMap = new Map(canonicalBank.microSkills.map((sk) => [sk.skillId, sk]));
+
+  const hintLeakItem = {
+    itemId: 'test_hint_leak',
+    lessonId: 'lesson-5',
+    scId: 'sc-3',
+    skillId: 'l5-fission-fusion',
+    kind: 'short_auto',
+    prompt: 'How many neutrons are released?',
+    acceptedAnswers: ['3'],
+    numericAnswer: 3,
+    inputHint: 'Enter a whole number (e.g. 3)',
+    eligibility: { formative: true, spacedPractice: true },
+  };
+  const hintRes = lintQuestionItem({ item: hintLeakItem, skillMap, slideIndex });
+  expect(hintRes.errors.some((e) => e.toLowerCase().includes('leaks the exact answer'))).toBe(true);
+
+  const parenGiveawayItem = {
+    itemId: 'test_paren_giveaway',
+    lessonId: 'lesson-4',
+    scId: 'sc-3',
+    skillId: 'l4-alpha-decay',
+    kind: 'static_mcq',
+    prompt: 'What is the daughter nucleus?',
+    options: ['A = 234, Z = 90 (Thorium-234)', 'A = 238, Z = 93', 'A = 234, Z = 92', 'A = 236, Z = 90'],
+    correctOptionIndex: 0,
+    optionMisconceptions: [null, 'beta-minus-decreases-z', 'alpha-leaves-z-unchanged', null],
+    eligibility: { formative: true, spacedPractice: false },
+  };
+  const parenRes = lintQuestionItem({ item: parenGiveawayItem, skillMap, slideIndex });
+  expect(parenRes.errors.some((e) => e.includes('parenthetical'))).toBe(true);
+
+  const missingVisualItem = {
+    itemId: 'test_missing_visual',
+    lessonId: 'lesson-1',
+    scId: 'sc-2',
+    skillId: 'l1-particle-classify',
+    kind: 'short_auto',
+    prompt: 'Look at the particle diagram above and classify the sample.',
+    acceptedAnswers: ['mixture'],
+    eligibility: { formative: true, spacedPractice: true },
+  };
+  const visRes = lintQuestionItem({ item: missingVisualItem, skillMap, slideIndex });
+  expect(visRes.errors.some((e) => e.toLowerCase().includes('no stimulus is attached'))).toBe(true);
+
+  const rawDivItem = {
+    itemId: 'test_raw_div',
+    lessonId: 'lesson-6',
+    scId: 'sc-2',
+    skillId: 'l6-half-life-n',
+    kind: 'short_auto',
+    prompt: 'Calculate n = 24 ÷ 6.',
+    acceptedAnswers: ['4'],
+    numericAnswer: 4,
+    eligibility: { formative: true, spacedPractice: true },
+  };
+  expect(lintQuestionItem({ item: rawDivItem, skillMap, slideIndex }).errors.some((e) => e.includes('÷'))).toBe(true);
+
+  // Non-blocking style warning on option length bias
+  const lengthBiasItem = {
+    itemId: 'test_len_bias',
+    lessonId: 'lesson-2',
+    scId: 'sc-3',
+    skillId: 'l2-nuclear-forces',
+    kind: 'static_mcq',
+    prompt: 'Which force binds nucleons together inside the atomic nucleus?',
+    options: [
+      'The short-range strong nuclear force overcomes electrostatic repulsion between protons across the nucleus',
+      'Gravity alone',
+      'Ionic attraction',
+      'Magnetic pull',
+    ],
+    correctOptionIndex: 0,
+    optionMisconceptions: [null, 'electron-loss-negative-sign', 'ionic-formula-unbalanced', null],
+    eligibility: { formative: true, spacedPractice: false },
+  };
+  const biasRes = lintQuestionItem({ item: lengthBiasItem, skillMap, slideIndex });
+  expect(biasRes.errors).toEqual([]);
+  expect(biasRes.warnings.some((w) => w.toLowerCase().includes('length bias'))).toBe(true);
+
+  // 9. All 6 declarative stimulus renderers validate & render safely
+  const sampleStimuli = [
+    {
+      kind: 'particle_box',
+      title: 'Sample',
+      species: [{ id: 'a', label: 'A', color: 'blue' }],
+      particles: [{ x: 80, y: 80, atoms: [{ species: 'a', dx: 0, dy: 0 }] }],
+    },
+    { kind: 'data_table', headers: ['Col A', 'Col B'], rows: [['1', '?']] },
+    {
+      kind: 'nuclide_equation',
+      reactants: [{ a: 238, z: 92, sym: 'U' }],
+      products: [{ aBlank: true, zBlank: true, sym: 'Th' }, { a: 4, z: 2, sym: 'He' }],
+    },
+    { kind: 'svg_graph', graphType: 'decay_curve', initialValue: 80, halfLife: 6, timeUnit: 'h' },
+    { kind: 'periodic_snippet', highlightSymbols: ['Na', 'Cl'] },
+    { kind: 'image', src: 'https://example.com/diagram.png', alt: 'Clean science diagram of atoms' },
+  ];
+  for (const st of sampleStimuli) {
+    expect(validateStimulus(st)).toEqual([]);
+    const html = renderStimulusHtml(st);
+    expect(html).toContain(`data-stimulus-kind="${st.kind}"`);
+  }
+  expect(isSafeImageSrc('javascript:alert(1)')).toBe(false);
+  expect(validateStimulus({ kind: 'image', src: 'http://insecure.example/x.png', alt: 'Short' }).length).toBeGreaterThan(0);
+
+  // 10. Multi-blank (short_clozes) grading marks every blank independently
+  const clozeItem = canonicalBank.items.find((i) => i.kind === 'short_clozes');
+  expect(clozeItem).toBeTruthy();
+  const clozeTurn = materializeUnifiedItemTurn({ item: clozeItem, studentUid: 'stu-1', reviewNumber: 1 });
+  expect(clozeTurn.renderedKind).toBe('multi_blank');
+  const fullAns = {};
+  for (const f of clozeTurn.fields) {
+    fullAns[f.key] = f.acceptedAnswers?.[0] ?? String(f.numericAnswer);
+  }
+  const clozePass = evaluateUnifiedItemResponse({ turn: clozeTurn, response: { fields: fullAns }, bank: canonicalBank });
+  expect(clozePass.isCorrect).toBe(true);
+  expect(Object.values(clozePass.fieldResults).every((r) => r.isCorrect)).toBe(true);
+  const firstKey = clozeTurn.fields[0].key;
+  const partialAns = { ...fullAns, [firstKey]: 'WRONG' };
+  const clozeFail = evaluateUnifiedItemResponse({ turn: clozeTurn, response: { fields: partialAns }, bank: canonicalBank });
+  expect(clozeFail.isCorrect).toBe(false);
+  expect(clozeFail.fieldResults[firstKey].isCorrect).toBe(false);
 });
 
 test('Slide deep-link (#slide=<slideId>) opens lesson deck directly on the referenced slide', async ({ page, baseURL }) => {
@@ -191,6 +322,9 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     const openSlideHref = await teacherPage.locator('[data-qb-grounding-pane] a[href*="#slide=nuclear-fission"]').getAttribute('href');
     expect(openSlideHref).toContain('fission-fusion-binding.html#slide=nuclear-fission');
 
+    // Verify visual nuclide equation renders on qb_l5_sc3_balance_fission_draft in Review Studio
+    await expect(teacherPage.locator('[data-qb-inspector="qb_l5_sc3_balance_fission_draft"] [data-stimulus-kind="nuclide_equation"]')).toBeVisible();
+
     // Approve qb_l5_sc3_balance_fission_draft
     await teacherPage.locator('#qb-review-note-input').fill('Verified against Lesson 5 Slide 08 U-235 equation.');
     await teacherPage.locator('#qb-approve-btn').click();
@@ -208,17 +342,23 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await teacherPage.locator('[data-ft-bank-add="qb_l5_sc3_balance_fission_draft"]').click();
     await expect(teacherPage.locator('[data-ft-q-prompt="0"]')).toHaveValue(/Uranium-235/);
 
-    // 5. Student refreshes Spaced Practice -> newly approved short_auto item now appears (2 new items!) and auto-marks "3"
+    // 5. Student refreshes Spaced Practice -> newly approved short_auto item now appears (2 new items!) with visual stimulus and auto-marks both blanks
     await studentPage.reload();
     await expect(studentPage.locator('[data-sp-due-count]')).toContainText('2 new');
     await studentPage.locator('#sp-start-plain-btn').click();
 
     let sawShortAuto = false;
+    let sawStimulus = false;
     for (let step = 0; step < 2; step += 1) {
+      const promptText = (await studentPage.locator('.ft-question-prompt').textContent()) || '';
+      if (await studentPage.locator('[data-stimulus-kind]').count()) {
+        sawStimulus = true;
+      }
       const structInput = studentPage.locator('#sp-structured-input');
       if (await structInput.isVisible()) {
         sawShortAuto = true;
-        await structInput.fill('3');
+        const ans = /Uranium-235|neutrons/i.test(promptText) ? '3' : 'Nuclear fusion';
+        await structInput.fill(ans);
         await studentPage.locator('#sp-check-btn').click();
         await expect(studentPage.locator('[data-sp-feedback]')).toContainText('Correct!');
       } else {
@@ -229,6 +369,7 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
       await studentPage.locator('#sp-next-btn').click();
     }
     expect(sawShortAuto).toBe(true);
+    expect(sawStimulus).toBe(true);
     await expect(studentPage.locator('[data-sp-session-summary="plain"]')).toContainText('100%');
 
     // 6. Teacher reverts qb_l5_sc3_balance_fission_draft back to Draft -> immediately hidden from Student bank again

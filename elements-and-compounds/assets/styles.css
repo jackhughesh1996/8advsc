@@ -10038,4 +10038,518 @@ body.my-classes-page .qb-bank-picker-row {
   }
 }
 
+/* ==========================================================================
+   Declarative Question Stimuli (Particle Boxes, Tables, Nuclides, Graphs, PT, Images)
+   ========================================================================== */
+.qb-stimulus {
+  margin: 12px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  border-radius: 10px;
+  background: var(--bg-canvas, #f8fafc);
+}
+
+.qb-stim-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-heading, #0f172a);
+  margin-bottom: 8px;
+}
+
+.qb-stim-caption {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted, #475569);
+}
+
+.qb-stim-svg-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  border-radius: 8px;
+  padding: 8px;
+  overflow-x: auto;
+}
+
+.qb-stim-svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  display: block;
+}
+
+.qb-stim-svg-compact {
+  max-width: 340px;
+}
+
+.qb-stim-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--text-body, #334155);
+}
+
+.qb-stim-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qb-stim-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  flex-shrink: 0;
+}
+
+.qb-stim-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.qb-stim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.qb-stim-table th,
+.qb-stim-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-hairline, #e2e8f0);
+  color: var(--text-body, #1e293b);
+}
+
+.qb-stim-table thead th {
+  background: #f1f5f9;
+  font-weight: 700;
+  color: var(--text-heading, #0f172a);
+}
+
+.qb-stim-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.qb-stim-cell-blank {
+  font-weight: 700;
+  color: #0369a1;
+  background: #f0f9ff;
+}
+
+.qb-blank-marker {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px dashed #0284c7;
+  border-radius: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.82rem;
+}
+
+.qb-eq-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  border-radius: 8px;
+  font-size: 1.12rem;
+  color: var(--text-heading, #0f172a);
+}
+
+.qb-eq-side {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.qb-eq-op {
+  font-weight: 700;
+  color: var(--text-muted, #475569);
+  margin: 0 2px;
+}
+
+.qb-eq-arrow-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  margin: 0 4px;
+}
+
+.qb-eq-arrow-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted, #475569);
+  margin-bottom: 2px;
+}
+
+.qb-eq-arrow {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+.qb-eq-coeff {
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.qb-eq-blank-coeff,
+.qb-eq-blank-az,
+.qb-eq-blank-sym {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border: 1.5px dashed #0284c7;
+  border-radius: 4px;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 700;
+}
+
+.qb-eq-blank-az {
+  font-size: 0.72rem;
+  line-height: 1.15;
+  min-width: 24px;
+}
+
+.qb-eq-blank-coeff {
+  margin-right: 4px;
+  min-width: 22px;
+}
+
+.qb-pt-grid {
+  display: grid;
+  grid-template-columns: 38px repeat(8, minmax(36px, 1fr));
+  gap: 4px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.qb-pt-corner,
+.qb-pt-head,
+.qb-pt-row-head {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px;
+}
+
+.qb-pt-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #f8fafc;
+  min-height: 40px;
+}
+
+.qb-pt-cell.is-highlight {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  box-shadow: inset 0 0 0 1px #0284c7;
+}
+
+.qb-pt-z {
+  font-size: 0.65rem;
+  color: var(--text-muted, #475569);
+  line-height: 1;
+}
+
+.qb-pt-sym {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-heading, #0f172a);
+  line-height: 1.2;
+}
+
+.qb-stim-img-frame {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.qb-stim-img-frame img {
+  max-width: 100%;
+  max-height: 280px;
+  height: auto;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.qb-stim-img-fallback {
+  padding: 14px;
+  font-size: 0.84rem;
+  color: var(--text-muted, #475569);
+  text-align: center;
+}
+
+/* ==========================================================================
+   Multi-Blank Cloze Inputs & Student SC Sub-Skill Progress Checklist
+   ========================================================================== */
+body.my-classes-page .sp-multi-blank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+body.my-classes-page .sp-blank-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+body.my-classes-page .sp-blank-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .sp-blank-field input {
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.94rem;
+}
+
+body.my-classes-page .sp-blank-result {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+body.my-classes-page .sp-blank-result.is-ok {
+  color: #166534;
+}
+
+body.my-classes-page .sp-blank-result.is-err {
+  color: #991b1b;
+}
+
+body.my-classes-page .sp-sc-checklist {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-sc-lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+body.my-classes-page .sp-sc-lesson-group {
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+body.my-classes-page .sp-sc-lesson-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  cursor: pointer;
+  background: var(--bg-canvas);
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+body.my-classes-page .sp-sc-lesson-summary::-webkit-details-marker {
+  display: none;
+}
+
+body.my-classes-page .sp-sc-lesson-title {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .sp-sc-lesson-meta {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .sp-sc-criteria-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-sc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .sp-sc-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+body.my-classes-page .sp-sc-label-line {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  line-height: 1.35;
+}
+
+body.my-classes-page .sp-subskill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.my-classes-page .sp-subskill-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 0.82rem;
+}
+
+body.my-classes-page .sp-subskill-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+body.my-classes-page .sp-subskill-name {
+  color: var(--text-body);
+}
+
+body.my-classes-page .sp-stage-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+body.my-classes-page .sp-stage-text.is-mastered {
+  color: #166534;
+}
+
+body.my-classes-page .sp-stage-text.is-building {
+  color: #0369a1;
+}
+
+body.my-classes-page .sp-stage-text.is-practising {
+  color: #92400e;
+}
+
+body.my-classes-page .sp-stage-text.is-due {
+  color: #b45309;
+}
+
+body.my-classes-page .sp-stage-text.is-not_started {
+  color: #64748b;
+}
+
+/* Teacher SC Breakdown inside Student Detail */
+body.my-classes-page .sp-teacher-sc-breakdown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+body.my-classes-page .sp-teacher-lesson-block {
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .sp-teacher-lesson-head {
+  font-size: 0.84rem;
+  margin-bottom: 8px;
+  color: var(--text-heading);
+}
+
+/* Quality Linter Banners & Cloze Editor Rows in Review Studio */
+body.my-classes-page .qb-lint-stack {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.my-classes-page .qb-lint-banner {
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+body.my-classes-page .qb-lint-banner ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+body.my-classes-page .qb-lint-banner.is-error {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+body.my-classes-page .qb-lint-banner.is-warn {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+body.my-classes-page .qb-cloze-edit-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.9fr) minmax(150px, 1.4fr) minmax(84px, 0.55fr);
+  gap: 8px;
+}
+
+
 

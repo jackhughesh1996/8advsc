@@ -19,13 +19,53 @@ import {
   loadUnitQuestionReviews,
   saveQuestionBankReview,
 } from './question-bank-service.js';
+import {
+  renderStimulusHtml,
+  validateStimulus,
+  wireStimulusFallbacks,
+} from './question-stimulus-renderer.js';
+import { lintQuestionItem } from './question-quality-linter.js';
 
 const KIND_LABELS = {
   static_mcq: 'Static MCQ',
   short_auto: 'Short Auto-Mark',
+  short_clozes: 'Multi-Blank Cloze',
   parametric_mcq: 'Parametric MCQ',
   parametric_structured: 'Parametric Structured',
   written_synthesis: 'Written Response',
+};
+
+const STIMULUS_PRESETS = {
+  data_table: {
+    kind: 'data_table',
+    caption: 'Compare the properties shown in the table.',
+    headers: ['Property', 'Substance A', 'Substance B'],
+    rows: [
+      ['Atoms present', 'One type only', 'Two types chemically bonded'],
+      ['Classification', '?', '?'],
+    ],
+  },
+  particle_box: {
+    kind: 'particle_box',
+    title: 'Particle sample',
+    caption: 'Each circle represents one atom; touching circles are chemically bonded.',
+    species: [
+      { id: 'a', label: 'Element A', color: 'blue' },
+      { id: 'b', label: 'Element B', color: 'red' },
+    ],
+    particles: [
+      { x: 60, y: 55, atoms: [{ species: 'a', dx: -10, dy: 0 }, { species: 'b', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+      { x: 165, y: 70, atoms: [{ species: 'a', dx: -10, dy: 0 }, { species: 'b', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+      { x: 260, y: 55, atoms: [{ species: 'a', dx: -10, dy: 0 }, { species: 'b', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+      { x: 115, y: 125, atoms: [{ species: 'a', dx: -10, dy: 0 }, { species: 'b', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+      { x: 220, y: 130, atoms: [{ species: 'a', dx: -10, dy: 0 }, { species: 'b', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+    ],
+  },
+  periodic_snippet: {
+    kind: 'periodic_snippet',
+    caption: 'Highlighted elements from the first 20 elements.',
+    highlightSymbols: ['Na', 'Cl'],
+  },
 };
 
 function statusLabel(item) {
@@ -44,17 +84,20 @@ function makeBlankCustomItem(bank, lessonId, scId) {
     lesson?.slides?.[2] ||
     lesson?.slides?.[0];
   const matchingSkill =
-    (bank.microSkills || []).find((sk) => sk.lessonId === resolvedLessonId) || bank.microSkills?.[0];
+    (bank.microSkills || []).find((sk) => sk.lessonId === resolvedLessonId && sk.scId === resolvedScId) ||
+    (bank.microSkills || []).find((sk) => sk.lessonId === resolvedLessonId) ||
+    bank.microSkills?.[0];
 
   return {
     itemId: `qb_custom_${Date.now().toString(36)}`,
     unitId: bank.unitId,
     lessonId: resolvedLessonId,
     scId: resolvedScId,
-    skillId: matchingSkill?.skillId || 'l1-particles',
+    skillId: matchingSkill?.skillId || 'l1-particle-classify',
     tier: 1,
-    kind: 'static_mcq',
+    kind: 'short_auto',
     prompt: '',
+    stimulus: null,
     options: ['', '', '', ''],
     correctOptionIndex: 0,
     optionMisconceptions: [null, null, null, null],
@@ -63,8 +106,12 @@ function makeBlankCustomItem(bank, lessonId, scId) {
     numericTolerance: 0,
     caseSensitive: false,
     inputHint: '',
+    fields: [
+      { key: 'b1', label: 'Blank 1', acceptedAnswers: [''], numericAnswer: null, numericTolerance: 0, caseSensitive: false },
+      { key: 'b2', label: 'Blank 2', acceptedAnswers: [''], numericAnswer: null, numericTolerance: 0, caseSensitive: false },
+    ],
     misconceptionId: null,
-    templateKey: getParametricTemplates()[0]?.key || 'mixture-classification',
+    templateKey: getParametricTemplates()[0]?.key || 'particle-classify-element',
     maxMarks: 2,
     markingGuide: '',
     explanation: '',
@@ -224,9 +271,33 @@ export function createQuestionBankReviewController() {
     return hashes;
   }
 
+  function lintItemForStudio(item) {
+    if (!item || !state.bank) return { errors: [], warnings: [] };
+    const skillMap = new Map((state.bank.microSkills || []).map((sk) => [sk.skillId, sk]));
+    const isParam = item.kind === 'parametric_mcq' || item.kind === 'parametric_structured';
+    const parametricSamples = [];
+    if (isParam && item.templateKey) {
+      for (let r = 1; r <= 6; r += 1) {
+        const turn = materializeUnifiedItemTurn({
+          item,
+          studentUid: `lint-preview-${r}`,
+          reviewNumber: r,
+          dayKey: `lint-${r}`,
+        });
+        if (turn) parametricSamples.push(turn);
+      }
+    }
+    return lintQuestionItem({
+      item,
+      skillMap,
+      slideIndex: state.bank.slideIndex,
+      parametricSamples,
+    });
+  }
+
   async function commitReviewAction({ item, nextStatus, reviewNote }) {
     if (!item || state.saving) return;
-    // Validate slide grounding before saving/approving
+    // Validate slide grounding & hard quality rules before approving
     const slides = Array.isArray(item.grounding?.sourceSlideIds) ? item.grounding.sourceSlideIds : [];
     const note = String(item.grounding?.groundingNote || '').trim();
     if (nextStatus === 'approved') {
@@ -238,6 +309,13 @@ export function createQuestionBankReviewController() {
       }
       if (note.length < 10) {
         state.statusMsg = 'Add a short slide grounding note before approving this item.';
+        state.statusTone = 'error';
+        render();
+        return;
+      }
+      const lint = lintItemForStudio(item);
+      if (lint.errors.length > 0) {
+        state.statusMsg = `Fix quality errors before approving: ${lint.errors[0]}`;
         state.statusTone = 'error';
         render();
         return;
@@ -429,6 +507,10 @@ export function createQuestionBankReviewController() {
         })
       : null;
 
+    const lint = lintItemForStudio(item);
+    const activeStimulus = isParam ? previewTurn?.stimulus || item.stimulus : item.stimulus;
+    const stimulusHtml = activeStimulus ? renderStimulusHtml(activeStimulus) : '';
+
     const eligibilityText =
       item.kind === 'written_synthesis'
         ? 'Formative Tests only'
@@ -439,6 +521,7 @@ export function createQuestionBankReviewController() {
     let formatBody = '';
     if (item.kind === 'static_mcq') {
       formatBody = `
+        ${stimulusHtml}
         <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
         <ol class="qb-options-list">
           ${(item.options || [])
@@ -462,6 +545,7 @@ export function createQuestionBankReviewController() {
     } else if (item.kind === 'short_auto') {
       const misc = item.misconceptionId ? state.bank.misconceptions?.[item.misconceptionId] : null;
       formatBody = `
+        ${stimulusHtml}
         <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
         <div class="qb-answer-block">
           <div><strong>Accepted answers:</strong> ${escapeHtml((item.acceptedAnswers || []).join('  |  ') || '—')}</div>
@@ -469,6 +553,25 @@ export function createQuestionBankReviewController() {
           <div><strong>Case-sensitive:</strong> ${item.caseSensitive ? 'Yes (exact capitalisation)' : 'No'}</div>
           ${item.inputHint ? `<div><strong>Student hint:</strong> ${escapeHtml(item.inputHint)}</div>` : ''}
           ${misc ? `<div><strong>Linked misconception:</strong> ${escapeHtml(misc.title)}</div>` : ''}
+        </div>
+      `;
+    } else if (item.kind === 'short_clozes') {
+      const fields = Array.isArray(item.fields) ? item.fields : [];
+      formatBody = `
+        ${stimulusHtml}
+        <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+        <div class="qb-answer-block">
+          <div class="qb-field-kicker">Required blanks (${fields.length})</div>
+          ${fields
+            .map((f, idx) => {
+              const accepted = (f.acceptedAnswers || []).join(' | ');
+              const numText =
+                f.numericAnswer != null
+                  ? `${f.numericAnswer}${Number(f.numericTolerance || 0) > 0 ? ` ± ${Number(f.numericTolerance)}` : ''}`
+                  : '';
+              return `<div><strong>${idx + 1}. ${escapeHtml(f.label || f.key)}:</strong> <span class="ft-tabular">${escapeHtml(accepted || numText || '—')}</span>${f.caseSensitive ? ' <span class="pilot-muted">(case-sensitive)</span>' : ''}</div>`;
+            })
+            .join('')}
         </div>
       `;
     } else if (isParam && previewTurn) {
@@ -481,6 +584,7 @@ export function createQuestionBankReviewController() {
           </div>
           <button type="button" class="pilot-btn pilot-btn-sm" id="qb-roll-variant-btn">Roll sample variant</button>
         </div>
+        ${stimulusHtml}
         <p class="qb-prompt-display" data-qb-parametric-prompt>${escapeHtml(previewTurn.renderedPrompt)}</p>
         ${
           previewTurn.renderedKind === 'mcq'
@@ -497,14 +601,25 @@ export function createQuestionBankReviewController() {
                   })
                   .join('')}
               </ol>`
-            : `<div class="qb-answer-block">
-                <div><strong>Expected structured answer:</strong> <span class="ft-tabular">${escapeHtml(previewTurn.evalMeta?.expectedDisplay || '—')}</span></div>
-                ${previewTurn.inputHint ? `<div><strong>Hint:</strong> ${escapeHtml(previewTurn.inputHint)}</div>` : ''}
-              </div>`
+            : previewTurn.renderedKind === 'multi_blank'
+              ? `<div class="qb-answer-block">
+                  <div class="qb-field-kicker">Expected multi-blank answers</div>
+                  ${(previewTurn.fields || [])
+                    .map(
+                      (f) =>
+                        `<div><strong>${escapeHtml(f.label)}:</strong> <span class="ft-tabular">${escapeHtml((f.acceptedAnswers || []).join(' | ') || (f.numericAnswer != null ? String(f.numericAnswer) : '—'))}</span></div>`
+                    )
+                    .join('')}
+                </div>`
+              : `<div class="qb-answer-block">
+                  <div><strong>Expected structured answer:</strong> <span class="ft-tabular">${escapeHtml(previewTurn.evalMeta?.expectedDisplay || '—')}</span></div>
+                  ${previewTurn.inputHint ? `<div><strong>Hint:</strong> ${escapeHtml(previewTurn.inputHint)}</div>` : ''}
+                </div>`
         }
       `;
     } else if (item.kind === 'written_synthesis') {
       formatBody = `
+        ${stimulusHtml}
         <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
         <div class="qb-answer-block">
           <div><strong>Marks:</strong> <span class="ft-tabular">${Number(item.maxMarks || 2)}</span></div>
@@ -512,6 +627,32 @@ export function createQuestionBankReviewController() {
         </div>
       `;
     }
+
+    const lintBannerHtml =
+      lint.errors.length > 0 || lint.warnings.length > 0
+        ? `
+          <div class="qb-lint-stack" data-qb-quality-banner>
+            ${
+              lint.errors.length > 0
+                ? `<div class="qb-lint-banner is-error" role="alert">
+                    <strong>✕ Quality gate blocked (${lint.errors.length}) — fix before approving</strong>
+                    <ul>${lint.errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
+                  </div>`
+                : ''
+            }
+            ${
+              lint.warnings.length > 0
+                ? `<div class="qb-lint-banner is-warn" role="status">
+                    <strong>▲ Editorial advisories (${lint.warnings.length})</strong>
+                    <ul>${lint.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}</ul>
+                  </div>`
+                : ''
+            }
+          </div>
+        `
+        : '';
+
+    const approveDisabled = state.saving || lint.errors.length > 0;
 
     return `
       <div class="qb-inspector-pane" data-qb-inspector="${escapeHtml(item.itemId)}">
@@ -531,6 +672,8 @@ export function createQuestionBankReviewController() {
           <button type="button" class="pilot-btn pilot-btn-sm" id="qb-edit-item-btn">Edit question</button>
         </div>
 
+        ${lintBannerHtml}
+
         ${formatBody}
 
         ${
@@ -548,7 +691,7 @@ export function createQuestionBankReviewController() {
             <input id="qb-review-note-input" type="text" maxlength="600" value="${escapeHtml(state.reviewNoteDraft)}" placeholder="Optional check note, e.g. Verified against Slide 08 equation" />
           </div>
           <div class="pilot-btn-row" style="margin-top: 10px;">
-            <button type="button" class="pilot-btn pilot-btn-primary" id="qb-approve-btn" ${state.saving ? 'disabled' : ''}>
+            <button type="button" class="pilot-btn pilot-btn-primary" id="qb-approve-btn" ${approveDisabled ? 'disabled' : ''}>
               ${state.saving ? 'Saving…' : item.needsRecheck ? 'Confirm & Re-Approve' : 'Approve Item'}
             </button>
             ${
@@ -646,6 +789,36 @@ export function createQuestionBankReviewController() {
           </div>
         </div>
       `;
+    } else if (draft.kind === 'short_clozes') {
+      const fields = Array.isArray(draft.fields) && draft.fields.length > 0
+        ? draft.fields
+        : [
+            { key: 'b1', label: 'Blank 1', acceptedAnswers: [''], numericAnswer: null, numericTolerance: 0, caseSensitive: false },
+            { key: 'b2', label: 'Blank 2', acceptedAnswers: [''], numericAnswer: null, numericTolerance: 0, caseSensitive: false },
+          ];
+      formatFields = `
+        <div class="pilot-field">
+          <label for="qb-ed-prompt">Question prompt</label>
+          <textarea id="qb-ed-prompt" name="prompt" rows="3" required maxlength="1200">${escapeHtml(draft.prompt || '')}</textarea>
+        </div>
+        <div class="qb-options-editor">
+          <div class="qb-field-kicker">Cloze blanks (each blank is marked independently)</div>
+          ${fields
+            .map(
+              (f, idx) => `
+            <div class="qb-cloze-edit-row" data-cloze-idx="${idx}">
+              <input type="text" name="cloze_label_${idx}" value="${escapeHtml(f.label || `Blank ${idx + 1}`)}" placeholder="Blank label (e.g. Protons)" maxlength="120" />
+              <input type="text" name="cloze_ans_${idx}" value="${escapeHtml((f.acceptedAnswers || []).join(', '))}" placeholder="Accepted answers (comma-separated)" maxlength="240" />
+              <input type="number" step="any" name="cloze_num_${idx}" value="${f.numericAnswer != null ? f.numericAnswer : ''}" placeholder="Numeric (opt)" />
+            </div>`
+            )
+            .join('')}
+          <div class="pilot-btn-row" style="margin-top: 6px;">
+            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-add-cloze-btn">+ Add blank</button>
+            ${fields.length > 1 ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-remove-cloze-btn">Remove last blank</button>' : ''}
+          </div>
+        </div>
+      `;
     } else if (draft.kind === 'parametric_mcq' || draft.kind === 'parametric_structured') {
       formatFields = `
         <div class="pilot-field">
@@ -678,6 +851,72 @@ export function createQuestionBankReviewController() {
         </div>
       `;
     }
+
+    const stimMode =
+      draft._stimulusMode ||
+      (!draft.stimulus ? 'none' : draft.stimulus.kind === 'image' ? 'image' : 'structured');
+    const stimJsonVal =
+      draft._stimulusJsonText != null
+        ? draft._stimulusJsonText
+        : draft.stimulus && draft.stimulus.kind !== 'image'
+          ? JSON.stringify(draft.stimulus, null, 2)
+          : '';
+    const stimPreviewHtml = draft.stimulus && validateStimulus(draft.stimulus).length === 0
+      ? renderStimulusHtml(draft.stimulus)
+      : '';
+
+    const stimulusSection =
+      draft.kind !== 'parametric_mcq' && draft.kind !== 'parametric_structured'
+        ? `
+          <fieldset class="sp-skill-fieldset" data-qb-stimulus-editor>
+            <legend>Visual / Tabular Stimulus (optional)</legend>
+            <div class="pilot-field">
+              <label for="qb-ed-stim-mode">Stimulus type</label>
+              <select id="qb-ed-stim-mode" name="stimulusMode">
+                <option value="none" ${stimMode === 'none' ? 'selected' : ''}>No stimulus</option>
+                <option value="structured" ${stimMode === 'structured' ? 'selected' : ''}>Structured JSON (table, particle diagram, nuclide equation, graph, Periodic Table)</option>
+                <option value="image" ${stimMode === 'image' ? 'selected' : ''}>Uploaded / HTTPS Image</option>
+              </select>
+            </div>
+            ${
+              stimMode === 'structured'
+                ? `<div class="pilot-btn-row" style="margin: 8px 0;">
+                    <button type="button" class="pilot-btn pilot-btn-sm" data-qb-stim-preset="data_table">Insert Data Table</button>
+                    <button type="button" class="pilot-btn pilot-btn-sm" data-qb-stim-preset="particle_box">Insert Particle Box</button>
+                    <button type="button" class="pilot-btn pilot-btn-sm" data-qb-stim-preset="periodic_snippet">Insert Periodic Excerpt</button>
+                  </div>
+                  <div class="pilot-field">
+                    <label for="qb-ed-stim-json">Structured stimulus JSON</label>
+                    <textarea id="qb-ed-stim-json" name="stimulusJson" rows="6" style="font-family: var(--font-mono); font-size: 0.8rem;">${escapeHtml(stimJsonVal)}</textarea>
+                  </div>`
+                : ''
+            }
+            ${
+              stimMode === 'image'
+                ? `<div class="pilot-field" style="margin-top: 8px;">
+                    <label for="qb-stim-upload-input">Upload image to Firebase Storage (PNG, JPEG, WebP, GIF ≤ 8 MB)</label>
+                    <input id="qb-stim-upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                  </div>
+                  <div class="pilot-field">
+                    <label for="qb-ed-stim-src">Image URL (HTTPS or ./assets/images/...)</label>
+                    <input id="qb-ed-stim-src" name="stimulusImageSrc" type="text" value="${escapeHtml(draft.stimulus?.kind === 'image' ? draft.stimulus.src || '' : '')}" placeholder="https://..." />
+                  </div>
+                  <div class="pilot-two-col">
+                    <div class="pilot-field">
+                      <label for="qb-ed-stim-alt">Descriptive alt text (required)</label>
+                      <input id="qb-ed-stim-alt" name="stimulusImageAlt" type="text" value="${escapeHtml(draft.stimulus?.kind === 'image' ? draft.stimulus.alt || '' : '')}" placeholder="Describe the diagram clearly for screen readers" />
+                    </div>
+                    <div class="pilot-field">
+                      <label for="qb-ed-stim-caption">Caption (optional)</label>
+                      <input id="qb-ed-stim-caption" name="stimulusImageCaption" type="text" value="${escapeHtml(draft.stimulus?.kind === 'image' ? draft.stimulus.caption || '' : '')}" placeholder="Source or reading note" />
+                    </div>
+                  </div>`
+                : ''
+            }
+            ${stimPreviewHtml ? `<div style="margin-top: 10px;">${stimPreviewHtml}</div>` : ''}
+          </fieldset>
+        `
+        : '';
 
     return `
       <form class="qb-inspector-pane pilot-form" id="qb-edit-form" data-qb-editor>
@@ -721,12 +960,12 @@ export function createQuestionBankReviewController() {
             </select>
           </div>
           <div class="pilot-field">
-            <label for="qb-ed-skill">Micro-skill</label>
+            <label for="qb-ed-skill">Sub-skill (single SC)</label>
             <select id="qb-ed-skill" name="skillId">
               ${(state.bank.microSkills || [])
                 .map(
                   (sk) =>
-                    `<option value="${escapeHtml(sk.skillId)}" ${draft.skillId === sk.skillId ? 'selected' : ''}>${escapeHtml(sk.lessonRef)} · ${escapeHtml(sk.label)}</option>`
+                    `<option value="${escapeHtml(sk.skillId)}" ${draft.skillId === sk.skillId ? 'selected' : ''}>${escapeHtml(sk.lessonRef)} ${sk.scId ? sk.scId.toUpperCase() : ''} · ${escapeHtml(sk.label)}</option>`
                 )
                 .join('')}
             </select>
@@ -751,6 +990,8 @@ export function createQuestionBankReviewController() {
               : '<div class="pilot-muted" style="align-self: end; padding-bottom: 8px;">Written items apply to Formative Tests only.</div>'
           }
         </div>
+
+        ${stimulusSection}
 
         ${formatFields}
 
@@ -873,6 +1114,7 @@ export function createQuestionBankReviewController() {
               <option value="all" ${state.filters.kind === 'all' ? 'selected' : ''}>All formats</option>
               <option value="static_mcq" ${state.filters.kind === 'static_mcq' ? 'selected' : ''}>Static MCQ</option>
               <option value="short_auto" ${state.filters.kind === 'short_auto' ? 'selected' : ''}>Short Auto-Mark</option>
+              <option value="short_clozes" ${state.filters.kind === 'short_clozes' ? 'selected' : ''}>Multi-Blank Cloze</option>
               <option value="parametric" ${state.filters.kind === 'parametric' ? 'selected' : ''}>Parametric</option>
               <option value="written_synthesis" ${state.filters.kind === 'written_synthesis' ? 'selected' : ''}>Written Response</option>
             </select>
@@ -908,7 +1150,7 @@ export function createQuestionBankReviewController() {
                         <button type="button" class="qb-queue-item ${isActive ? 'is-active' : ''}" data-qb-select-item="${escapeHtml(it.itemId)}">
                           <div class="qb-queue-meta ft-tabular">
                             <span class="qb-state-${st.code}">${st.glyph} ${st.text}</span>
-                            <span>· L${it.groundingMeta?.lessonNumber || '?'} ${escapeHtml((it.scId || '').toUpperCase())} · ${escapeHtml(KIND_LABELS[it.kind] || it.kind)}</span>
+                            <span>· L${it.groundingMeta?.lessonNumber || '?'} ${escapeHtml((it.scId || '').toUpperCase())} · ${escapeHtml(KIND_LABELS[it.kind] || it.kind)}${it.stimulus ? ' · Visual' : ''}</span>
                           </div>
                           <div class="qb-queue-title">${escapeHtml(previewTitle)}</div>
                         </button>
@@ -930,6 +1172,7 @@ export function createQuestionBankReviewController() {
       </section>
     `;
 
+    wireStimulusFallbacks(mountEl);
     wireEvents();
   }
 
@@ -984,6 +1227,30 @@ export function createQuestionBankReviewController() {
       next.caseSensitive = Boolean(form.querySelector('input[name="caseSensitive"]')?.checked);
       next.misconceptionId = form.misconceptionId.value || null;
       next.explanation = form.explanation?.value?.trim() || '';
+    } else if (kind === 'short_clozes') {
+      next.prompt = form.prompt.value.trim();
+      const rows = form.querySelectorAll('[data-cloze-idx]');
+      const fields = [];
+      rows.forEach((row, idx) => {
+        const label = row.querySelector(`input[name="cloze_label_${idx}"]`)?.value.trim() || `Blank ${idx + 1}`;
+        const ansRaw = row.querySelector(`input[name="cloze_ans_${idx}"]`)?.value || '';
+        const acceptedAnswers = ansRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const numRaw = row.querySelector(`input[name="cloze_num_${idx}"]`)?.value.trim() || '';
+        const numericAnswer = numRaw === '' ? null : Number(numRaw);
+        fields.push({
+          key: baseDraft.fields?.[idx]?.key || `b${idx + 1}`,
+          label,
+          acceptedAnswers,
+          numericAnswer: Number.isFinite(numericAnswer) ? numericAnswer : null,
+          numericTolerance: 0,
+          caseSensitive: false,
+        });
+      });
+      next.fields = fields;
+      next.explanation = form.explanation?.value?.trim() || '';
     } else if (kind === 'parametric_mcq' || kind === 'parametric_structured') {
       next.templateKey = form.templateKey.value;
       next.explanation = form.explanation?.value?.trim() || '';
@@ -991,6 +1258,36 @@ export function createQuestionBankReviewController() {
       next.prompt = form.prompt.value.trim();
       next.maxMarks = Math.max(1, Math.min(6, Number.parseInt(form.maxMarks.value, 10) || 2));
       next.markingGuide = form.markingGuide.value.trim();
+    }
+
+    // Stimulus parsing
+    const stimModeEl = form.querySelector('#qb-ed-stim-mode');
+    if (stimModeEl) {
+      const mode = stimModeEl.value;
+      next._stimulusMode = mode;
+      if (mode === 'none') {
+        next.stimulus = null;
+        next._stimulusJsonText = '';
+      } else if (mode === 'structured') {
+        const rawJson = form.querySelector('#qb-ed-stim-json')?.value || '';
+        next._stimulusJsonText = rawJson;
+        if (rawJson.trim()) {
+          try {
+            next.stimulus = JSON.parse(rawJson);
+            next._stimulusParseError = '';
+          } catch (err) {
+            next._stimulusParseError = err?.message || 'Invalid JSON';
+          }
+        } else {
+          next.stimulus = null;
+          next._stimulusParseError = '';
+        }
+      } else if (mode === 'image') {
+        const src = form.querySelector('#qb-ed-stim-src')?.value.trim() || '';
+        const alt = form.querySelector('#qb-ed-stim-alt')?.value.trim() || '';
+        const caption = form.querySelector('#qb-ed-stim-caption')?.value.trim() || '';
+        next.stimulus = src ? { kind: 'image', src, alt, ...(caption ? { caption } : {}) } : null;
+      }
     }
 
     return next;
@@ -1151,32 +1448,163 @@ export function createQuestionBankReviewController() {
         render();
       });
 
+      editForm.querySelector('#qb-ed-stim-mode')?.addEventListener('change', (e) => {
+        const nextMode = e.target.value;
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        draft._stimulusMode = nextMode;
+        if (nextMode === 'none') {
+          draft.stimulus = null;
+          draft._stimulusJsonText = '';
+        } else if (nextMode === 'image' && draft.stimulus?.kind !== 'image') {
+          draft.stimulus = { kind: 'image', src: '', alt: '', caption: '' };
+        }
+        state.editingDraft = draft;
+        render();
+      });
+
+      editForm.querySelectorAll('[data-qb-stim-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const presetKey = btn.dataset.qbStimPreset;
+          const preset = STIMULUS_PRESETS[presetKey];
+          if (!preset) return;
+          const draft = readDraftFromForm(editForm, state.editingDraft);
+          draft._stimulusMode = 'structured';
+          draft.stimulus = JSON.parse(JSON.stringify(preset));
+          draft._stimulusJsonText = JSON.stringify(preset, null, 2);
+          draft._stimulusParseError = '';
+          state.editingDraft = draft;
+          render();
+        });
+      });
+
+      editForm.querySelector('#qb-stim-upload-input')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        state.saving = true;
+        state.statusMsg = 'Uploading image…';
+        state.statusTone = 'neutral';
+        state.editingDraft = draft;
+        render();
+        try {
+          const [{ default: firebase }, { uploadImage }] = await Promise.all([
+            import('./pilot-firebase.js'),
+            import('../elements-and-compounds/assets/media-upload.js'),
+          ]);
+          const url = await uploadImage(firebase.app, file, state.unitId, 'question-bank');
+          draft._stimulusMode = 'image';
+          draft.stimulus = {
+            kind: 'image',
+            src: url,
+            alt: draft.stimulus?.alt || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+            ...(draft.stimulus?.caption ? { caption: draft.stimulus.caption } : {}),
+          };
+          state.editingDraft = draft;
+          state.statusMsg = 'Image uploaded. Verify the alt text and save the question.';
+          state.statusTone = 'ok';
+        } catch (err) {
+          state.statusMsg = err?.message || 'Image upload failed.';
+          state.statusTone = 'error';
+        } finally {
+          state.saving = false;
+          render();
+        }
+      });
+
+      editForm.querySelector('#qb-add-cloze-btn')?.addEventListener('click', () => {
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        const cur = Array.isArray(draft.fields) ? draft.fields : [];
+        if (cur.length < 6) {
+          cur.push({
+            key: `b${cur.length + 1}`,
+            label: `Blank ${cur.length + 1}`,
+            acceptedAnswers: [''],
+            numericAnswer: null,
+            numericTolerance: 0,
+            caseSensitive: false,
+          });
+          draft.fields = cur;
+        }
+        state.editingDraft = draft;
+        render();
+      });
+
+      editForm.querySelector('#qb-remove-cloze-btn')?.addEventListener('click', () => {
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        const cur = Array.isArray(draft.fields) ? draft.fields : [];
+        if (cur.length > 1) {
+          cur.pop();
+          draft.fields = cur;
+        }
+        state.editingDraft = draft;
+        render();
+      });
+
       editForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const saveMode = e.submitter?.dataset?.saveMode === 'approved' ? 'approved' : 'draft';
         const nextItem = readDraftFromForm(editForm, state.editingDraft);
 
+        if (nextItem._stimulusParseError) {
+          state.statusMsg = `Stimulus JSON error: ${nextItem._stimulusParseError}`;
+          state.statusTone = 'error';
+          state.editingDraft = nextItem;
+          render();
+          return;
+        }
+        if (nextItem.stimulus) {
+          const stimErrs = validateStimulus(nextItem.stimulus);
+          if (stimErrs.length > 0) {
+            state.statusMsg = `Stimulus invalid: ${stimErrs[0]}`;
+            state.statusTone = 'error';
+            state.editingDraft = nextItem;
+            render();
+            return;
+          }
+        }
         if (!nextItem.grounding?.sourceSlideIds?.length) {
           state.statusMsg = 'Select at least one source slide in this lesson before saving.';
           state.statusTone = 'error';
+          state.editingDraft = nextItem;
           render();
           return;
         }
         if (nextItem.kind === 'static_mcq' && (!nextItem.options || nextItem.options.length < 2)) {
           state.statusMsg = 'Enter at least 2 answer options for a Static MCQ.';
           state.statusTone = 'error';
+          state.editingDraft = nextItem;
           render();
           return;
         }
         if (nextItem.kind === 'short_auto' && (!nextItem.acceptedAnswers?.length && nextItem.numericAnswer == null)) {
           state.statusMsg = 'Enter at least one accepted answer or numeric value.';
           state.statusTone = 'error';
+          state.editingDraft = nextItem;
           render();
           return;
         }
+        if (nextItem.kind === 'short_clozes') {
+          const validBlanks = (nextItem.fields || []).filter(
+            (f) => (f.acceptedAnswers && f.acceptedAnswers.length > 0) || f.numericAnswer != null
+          );
+          if (validBlanks.length === 0) {
+            state.statusMsg = 'Enter at least one blank with an accepted answer or numeric value.';
+            state.statusTone = 'error';
+            state.editingDraft = nextItem;
+            render();
+            return;
+          }
+          nextItem.fields = validBlanks;
+        }
+
+        // Strip transient editor helper keys before saving
+        const cleanItem = { ...nextItem };
+        delete cleanItem._stimulusMode;
+        delete cleanItem._stimulusJsonText;
+        delete cleanItem._stimulusParseError;
 
         commitReviewAction({
-          item: nextItem,
+          item: cleanItem,
           nextStatus: saveMode,
           reviewNote: state.reviewNoteDraft,
         });

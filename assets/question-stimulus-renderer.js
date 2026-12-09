@@ -1,0 +1,629 @@
+/**
+ * Shared Safe Stimulus Renderer & Schema Validator
+ *
+ * Renders declarative structured JSON stimuli (particle diagrams, data tables,
+ * stacked nuclide equations, scientific SVG graphs, Periodic Table snippets,
+ * and optional uploaded/local images) consistently across:
+ *  - Spaced Practice (Plain Practice & Isotope Surge)
+ *  - Formative Tests (Fixed & Adaptive, student live & released views)
+ *  - Teacher Question Bank & Review Studio
+ */
+
+export const VALID_STIMULUS_KINDS = new Set([
+  'particle_box',
+  'data_table',
+  'nuclide_equation',
+  'svg_graph',
+  'periodic_snippet',
+  'image',
+]);
+
+function esc(raw) {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function isSafeImageSrc(src) {
+  const s = String(src || '').trim();
+  if (!s || s.length > 1000) return false;
+  if (s.startsWith('https://')) {
+    try {
+      const u = new URL(s);
+      return u.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  if (/^\.\/[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|gif|svg)$/i.test(s) && !s.includes('..')) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Validate a declarative stimulus object. Returns array of error strings (empty if valid).
+ */
+export function validateStimulus(stimulus) {
+  if (stimulus == null) return [];
+  if (typeof stimulus !== 'object' || Array.isArray(stimulus)) {
+    return ['stimulus must be a JSON object.'];
+  }
+  const errors = [];
+  if (!VALID_STIMULUS_KINDS.has(stimulus.kind)) {
+    errors.push(`Unsupported stimulus.kind "${stimulus.kind || ''}".`);
+    return errors;
+  }
+
+  if (stimulus.kind === 'particle_box') {
+    if (!Array.isArray(stimulus.species) || stimulus.species.length === 0) {
+      errors.push('particle_box stimulus must include a non-empty species[] array.');
+    }
+    if (!Array.isArray(stimulus.particles) || stimulus.particles.length === 0) {
+      errors.push('particle_box stimulus must include a non-empty particles[] array.');
+    }
+  } else if (stimulus.kind === 'data_table') {
+    if (!Array.isArray(stimulus.headers) || stimulus.headers.length < 2) {
+      errors.push('data_table stimulus must have at least 2 headers.');
+    }
+    if (!Array.isArray(stimulus.rows) || stimulus.rows.length === 0) {
+      errors.push('data_table stimulus must have at least 1 row.');
+    }
+  } else if (stimulus.kind === 'nuclide_equation') {
+    if (!Array.isArray(stimulus.reactants) || stimulus.reactants.length === 0) {
+      errors.push('nuclide_equation stimulus must include reactants[].');
+    }
+    if (!Array.isArray(stimulus.products) || stimulus.products.length === 0) {
+      errors.push('nuclide_equation stimulus must include products[].');
+    }
+  } else if (stimulus.kind === 'svg_graph') {
+    const validGraphs = new Set(['cosmic_abundance', 'binding_energy', 'decay_curve', 'shell_diagram']);
+    if (!validGraphs.has(stimulus.graphType)) {
+      errors.push(`svg_graph stimulus has unsupported graphType "${stimulus.graphType || ''}".`);
+    }
+  } else if (stimulus.kind === 'periodic_snippet') {
+    if (!Array.isArray(stimulus.highlightSymbols) || stimulus.highlightSymbols.length === 0) {
+      errors.push('periodic_snippet stimulus must specify at least one symbol in highlightSymbols[].');
+    }
+  } else if (stimulus.kind === 'image') {
+    if (!isSafeImageSrc(stimulus.src)) {
+      errors.push('image stimulus must use an HTTPS URL or clean relative path (./assets/images/...).');
+    }
+    if (!String(stimulus.alt || '').trim() || String(stimulus.alt || '').trim().length < 5) {
+      errors.push('image stimulus must include descriptive alt text (at least 5 characters).');
+    }
+  }
+
+  return errors;
+}
+
+const SPECIES_PALETTE = {
+  blue: { fill: '#0284c7', stroke: '#0369a1', text: '#ffffff' },
+  red: { fill: '#dc2626', stroke: '#991b1b', text: '#ffffff' },
+  amber: { fill: '#d97706', stroke: '#92400e', text: '#ffffff' },
+  emerald: { fill: '#059669', stroke: '#065f46', text: '#ffffff' },
+  slate: { fill: '#475569', stroke: '#1e293b', text: '#ffffff' },
+  white: { fill: '#f8fafc', stroke: '#334155', text: '#0f172a' },
+  violet: { fill: '#7c3aed', stroke: '#5b21b6', text: '#ffffff' },
+};
+
+function renderParticleBox(stimulus) {
+  const speciesMap = new Map();
+  const speciesList = Array.isArray(stimulus.species) ? stimulus.species : [];
+  for (const sp of speciesList) {
+    const pal = SPECIES_PALETTE[sp.color] || SPECIES_PALETTE.blue;
+    speciesMap.set(sp.id, {
+      id: sp.id,
+      label: sp.label || sp.id,
+      radius: Number(sp.radius || 11),
+      symbol: sp.symbol || '',
+      ...pal,
+    });
+  }
+
+  const w = 360;
+  const h = 176;
+  const svgParts = [
+    `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>`,
+  ];
+
+  // Optional subtle container grid dots for spatial reference
+  for (const p of stimulus.particles || []) {
+    const cx = Number(p.x || 50);
+    const cy = Number(p.y || 50);
+    const atoms = Array.isArray(p.atoms) ? p.atoms : [{ species: p.species, dx: 0, dy: 0 }];
+
+    // Draw covalent/lattice bond connectors first so spheres sit cleanly on top
+    if (Array.isArray(p.bonds)) {
+      for (const [aIdx, bIdx] of p.bonds) {
+        const a = atoms[aIdx];
+        const b = atoms[bIdx];
+        if (!a || !b) continue;
+        svgParts.push(
+          `<line x1="${cx + Number(a.dx || 0)}" y1="${cy + Number(a.dy || 0)}" x2="${cx + Number(b.dx || 0)}" y2="${cy + Number(b.dy || 0)}" stroke="#64748b" stroke-width="3.2" stroke-linecap="round"/>`
+        );
+      }
+    }
+
+    for (const atom of atoms) {
+      const sp = speciesMap.get(atom.species) || {
+        fill: '#0284c7',
+        stroke: '#0369a1',
+        text: '#ffffff',
+        radius: 11,
+        symbol: '',
+      };
+      const ax = cx + Number(atom.dx || 0);
+      const ay = cy + Number(atom.dy || 0);
+      const r = Number(atom.radius || sp.radius || 11);
+      svgParts.push(
+        `<circle cx="${ax}" cy="${ay}" r="${r}" fill="${sp.fill}" stroke="${sp.stroke}" stroke-width="1.6"/>`
+      );
+      if (sp.symbol) {
+        svgParts.push(
+          `<text x="${ax}" y="${ay + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="${sp.text}">${esc(sp.symbol)}</text>`
+        );
+      }
+    }
+  }
+
+  const legendHtml = speciesList.length
+    ? `<div class="qb-stim-legend" aria-label="Particle key">
+        ${speciesList
+          .map((sp) => {
+            const pal = SPECIES_PALETTE[sp.color] || SPECIES_PALETTE.blue;
+            return `<span class="qb-stim-legend-item">
+              <span class="qb-stim-swatch" style="background:${pal.fill};border-color:${pal.stroke};" aria-hidden="true"></span>
+              <span>${esc(sp.label)}${sp.symbol ? ` (${esc(sp.symbol)})` : ''}</span>
+            </span>`;
+          })
+          .join('')}
+      </div>`
+    : '';
+
+  return `
+    <figure class="qb-stimulus qb-stimulus-particle" data-stimulus-kind="particle_box">
+      ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
+      <div class="qb-stim-svg-wrap">
+        <svg viewBox="0 0 ${w} ${h}" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || stimulus.title || 'Particle diagram')}">
+          ${svgParts.join('')}
+        </svg>
+      </div>
+      ${legendHtml}
+      ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
+    </figure>
+  `;
+}
+
+function renderDataTable(stimulus) {
+  const headers = Array.isArray(stimulus.headers) ? stimulus.headers : [];
+  const rows = Array.isArray(stimulus.rows) ? stimulus.rows : [];
+  const numericCols = new Set(Array.isArray(stimulus.numericCols) ? stimulus.numericCols : []);
+
+  return `
+    <figure class="qb-stimulus qb-stimulus-table" data-stimulus-kind="data_table">
+      ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
+      <div class="qb-stim-table-scroll">
+        <table class="qb-stim-table">
+          <thead>
+            <tr>
+              ${headers
+                .map((h, idx) => `<th scope="col" class="${numericCols.has(idx) ? 'ft-tabular qb-num' : ''}">${esc(h)}</th>`)
+                .join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows
+              .map(
+                (row) => `
+              <tr>
+                ${(Array.isArray(row) ? row : [])
+                  .map((cell, idx) => {
+                    const isBlank = cell === '?' || (cell && typeof cell === 'object' && cell.blank);
+                    const label = isBlank ? (typeof cell === 'object' && cell.label ? cell.label : '?') : String(cell ?? '');
+                    const cls = [
+                      numericCols.has(idx) ? 'ft-tabular qb-num' : '',
+                      isBlank ? 'qb-stim-cell-blank' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
+                    return `<td class="${cls}">${isBlank ? `<span class="qb-blank-marker">${esc(label)}</span>` : esc(label)}</td>`;
+                  })
+                  .join('')}
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+      ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
+    </figure>
+  `;
+}
+
+function renderNuclideTerm(term) {
+  if (!term || typeof term !== 'object') return '';
+  if (term.text) {
+    return `<span class="qb-eq-text">${esc(term.text)}</span>`;
+  }
+  const coeff =
+    term.coeffBlank
+      ? `<span class="qb-eq-blank-coeff" aria-label="Unknown coefficient">${esc(term.coeffLabel || '?')}</span>`
+      : term.coeff != null
+        ? `<span class="qb-eq-coeff ft-tabular">${esc(term.coeff)}</span>`
+        : '';
+
+  const aPart = term.aBlank
+    ? `<span class="qb-eq-blank-az" aria-label="Unknown mass number A">${esc(term.aLabel || 'A?')}</span>`
+    : `<span>${esc(term.a)}</span>`;
+  const zPart = term.zBlank
+    ? `<span class="qb-eq-blank-az" aria-label="Unknown atomic number Z">${esc(term.zLabel || 'Z?')}</span>`
+    : `<span>${esc(term.z)}</span>`;
+  const symPart = term.symBlank
+    ? `<span class="qb-eq-blank-sym" aria-label="Unknown element symbol">${esc(term.symLabel || '?')}</span>`
+    : `<span class="nuclide-sym">${esc(term.sym)}</span>`;
+
+  return `${coeff}<span class="nuclide"><span class="nuclide-az ft-tabular">${aPart}${zPart}</span>${symPart}</span>`;
+}
+
+function renderNuclideEquation(stimulus) {
+  const joinTerms = (terms) =>
+    (Array.isArray(terms) ? terms : [])
+      .map(renderNuclideTerm)
+      .filter(Boolean)
+      .join('<span class="qb-eq-op" aria-hidden="true">+</span>');
+
+  const arrowLabel = stimulus.arrowLabel ? `<span class="qb-eq-arrow-label">${esc(stimulus.arrowLabel)}</span>` : '';
+
+  return `
+    <figure class="qb-stimulus qb-stimulus-equation" data-stimulus-kind="nuclide_equation">
+      ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
+      <div class="qb-eq-stage" role="img" aria-label="${esc(stimulus.ariaLabel || stimulus.title || 'Nuclear equation')}">
+        <div class="qb-eq-side">${joinTerms(stimulus.reactants)}</div>
+        <div class="qb-eq-arrow-wrap">
+          ${arrowLabel}
+          <span class="qb-eq-arrow" aria-hidden="true">→</span>
+        </div>
+        <div class="qb-eq-side">${joinTerms(stimulus.products)}</div>
+      </div>
+      ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
+    </figure>
+  `;
+}
+
+function renderCosmicAbundanceSvg(stimulus) {
+  // Schematic sawtooth log-abundance curve (Z = 6 C to Z = 16 S) showing Even-Z peaks & Odd-Z troughs
+  const pts = [
+    { z: 6, sym: 'C', y: 42, even: true },
+    { z: 7, sym: 'N', y: 66, even: false },
+    { z: 8, sym: 'O', y: 34, even: true },
+    { z: 9, sym: 'F', y: 128, even: false },
+    { z: 10, sym: 'Ne', y: 56, even: true },
+    { z: 11, sym: 'Na', y: 110, even: false },
+    { z: 12, sym: 'Mg', y: 62, even: true },
+    { z: 13, sym: 'Al', y: 104, even: false },
+    { z: 14, sym: 'Si', y: 64, even: true },
+    { z: 15, sym: 'P', y: 122, even: false },
+    { z: 16, sym: 'S', y: 74, even: true },
+  ];
+  const xAt = (i) => 56 + i * 30;
+  const poly = pts.map((p, i) => `${xAt(i)},${p.y}`).join(' ');
+
+  return `
+    <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || 'Cosmic abundance sawtooth graph for atomic numbers 6 to 16')}">
+      <rect x="0" y="0" width="400" height="184" rx="8" fill="#f8fafc"/>
+      <line x1="46" y1="18" x2="46" y2="148" stroke="#334155" stroke-width="1.5"/>
+      <line x1="46" y1="148" x2="376" y2="148" stroke="#334155" stroke-width="1.5"/>
+      <line x1="46" y1="50" x2="376" y2="50" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+      <line x1="46" y1="95" x2="376" y2="95" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+      <text x="15" y="88" font-size="10" font-weight="600" fill="#334155" transform="rotate(-90 15 88)" text-anchor="middle">Relative Abundance (log)</text>
+      <text x="210" y="174" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Atomic Number (Z)</text>
+      <polyline points="${poly}" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+      ${pts
+        .map((p, i) => {
+          const x = xAt(i);
+          const fill = p.even ? '#0284c7' : '#d97706';
+          const labelY = p.even ? p.y - 9 : p.y + 13;
+          return `
+            <circle cx="${x}" cy="${p.y}" r="4.2" fill="${fill}" stroke="#ffffff" stroke-width="1.2"/>
+            <text x="${x}" y="${labelY}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${p.even ? '#0369a1' : '#92400e'}">${p.sym}</text>
+            <text x="${x}" y="160" text-anchor="middle" font-size="8.5" fill="#475569">${p.z}</text>
+          `;
+        })
+        .join('')}
+      <circle cx="252" cy="18" r="3.5" fill="#0284c7"/>
+      <text x="260" y="21" font-size="9" font-weight="600" fill="#0369a1">Even Z peaks</text>
+      <circle cx="326" cy="18" r="3.5" fill="#d97706"/>
+      <text x="334" y="21" font-size="9" font-weight="600" fill="#92400e">Odd Z</text>
+    </svg>
+  `;
+}
+
+function renderBindingEnergySvg(stimulus) {
+  const hidePeakLabel = Boolean(stimulus.hidePeakLabel);
+  return `
+    <svg viewBox="0 0 400 186" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || 'Curve of binding energy per nucleon versus mass number A')}">
+      <rect x="0" y="0" width="400" height="186" rx="8" fill="#f8fafc"/>
+      <line x1="48" y1="20" x2="48" y2="148" stroke="#334155" stroke-width="1.5"/>
+      <line x1="48" y1="148" x2="378" y2="148" stroke="#334155" stroke-width="1.5"/>
+      <line x1="48" y1="42" x2="378" y2="42" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+      <line x1="48" y1="95" x2="378" y2="95" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+      <text x="15" y="88" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 15 88)" text-anchor="middle">Binding Energy / Nucleon (MeV)</text>
+      <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Mass Number (A)</text>
+      <path d="M 56 138 Q 68 62, 82 58 Q 108 42, 146 38 Q 220 42, 360 60" fill="none" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="146" y1="38" x2="146" y2="148" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <circle cx="146" cy="38" r="5" fill="#dc2626" stroke="#ffffff" stroke-width="1.4"/>
+      <text x="146" y="26" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">${hidePeakLabel ? 'Peak (A = 56, ?)' : 'Peak: Fe-56'}</text>
+      <text x="58" y="160" text-anchor="middle" font-size="8.5" fill="#475569">0</text>
+      <text x="146" y="160" text-anchor="middle" font-size="8.5" font-weight="700" fill="#991b1b">56</text>
+      <text x="248" y="160" text-anchor="middle" font-size="8.5" fill="#475569">150</text>
+      <text x="355" y="160" text-anchor="middle" font-size="8.5" fill="#475569">235</text>
+      <text x="92" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">Fusion →</text>
+      <text x="92" y="126" text-anchor="middle" font-size="8.5" fill="#065f46">releases energy</text>
+      <text x="268" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d97706">← Fission</text>
+      <text x="268" y="100" text-anchor="middle" font-size="8.5" fill="#92400e">releases energy</text>
+    </svg>
+  `;
+}
+
+function renderDecayCurveSvg(stimulus) {
+  const n0 = Number(stimulus.initialValue || 100);
+  const unit = String(stimulus.unit || 'g');
+  const halfLife = Number(stimulus.halfLife || 6);
+  const timeUnit = String(stimulus.timeUnit || 'h');
+  const hideHalfLifeAxis = Boolean(stimulus.hideHalfLifeAxis);
+  const highlightHalfLives = Number.isInteger(stimulus.highlightHalfLives) ? stimulus.highlightHalfLives : null;
+
+  // Plot n = 0, 1, 2, 3, 4 half-lives
+  const x0 = 54;
+  const xSpan = 304;
+  const yTop = 26;
+  const yBot = 146;
+  const ySpan = yBot - yTop;
+
+  const curvePts = [];
+  for (let k = 0; k <= 40; k += 1) {
+    const hl = (k / 40) * 4;
+    const x = x0 + (hl / 4) * xSpan;
+    const frac = Math.pow(0.5, hl);
+    const y = yBot - frac * ySpan;
+    curvePts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+
+  const ticks = [0, 1, 2, 3, 4].map((n) => {
+    const x = x0 + (n / 4) * xSpan;
+    const val = n0 / Math.pow(2, n);
+    const y = yBot - (1 / Math.pow(2, n)) * ySpan;
+    const tLabel = hideHalfLifeAxis ? `${n} T` : `${n * halfLife} ${timeUnit}`;
+    const isHi = highlightHalfLives === n;
+    return { n, x, y, val, tLabel, isHi };
+  });
+
+  return `
+    <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || `Radioactive decay curve starting at ${n0} ${unit}`)}">
+      <rect x="0" y="0" width="400" height="184" rx="8" fill="#f8fafc"/>
+      <line x1="${x0}" y1="18" x2="${x0}" y2="${yBot}" stroke="#334155" stroke-width="1.5"/>
+      <line x1="${x0}" y1="${yBot}" x2="374" y2="${yBot}" stroke="#334155" stroke-width="1.5"/>
+      ${[1, 0.5, 0.25]
+        .map((frac) => {
+          const y = yBot - frac * ySpan;
+          const v = n0 * frac;
+          const vText = Number.isInteger(v) ? String(v) : v.toFixed(1);
+          return `
+            <line x1="${x0}" y1="${y.toFixed(1)}" x2="368" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <text x="${x0 - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#475569">${esc(vText)}</text>
+          `;
+        })
+        .join('')}
+      <text x="14" y="84" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 14 84)" text-anchor="middle">Remaining (${esc(unit)})</text>
+      <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Time elapsed (${esc(hideHalfLifeAxis ? 'half-lives' : timeUnit)})</text>
+      <polyline points="${curvePts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+      ${ticks
+        .map(
+          (tk) => `
+          <line x1="${tk.x.toFixed(1)}" y1="${yBot}" x2="${tk.x.toFixed(1)}" y2="${tk.y.toFixed(1)}" stroke="${tk.isHi ? '#dc2626' : '#cbd5e1'}" stroke-width="${tk.isHi ? '1.4' : '1'}" stroke-dasharray="3 3"/>
+          <circle cx="${tk.x.toFixed(1)}" cy="${tk.y.toFixed(1)}" r="${tk.isHi ? '5' : '3.6'}" fill="${tk.isHi ? '#dc2626' : '#0284c7'}" stroke="#ffffff" stroke-width="1.2"/>
+          <text x="${tk.x.toFixed(1)}" y="160" text-anchor="middle" font-size="8.5" font-weight="${tk.isHi ? '700' : '500'}" fill="${tk.isHi ? '#991b1b' : '#475569'}">${esc(tk.tLabel)}</text>
+        `
+        )
+        .join('')}
+    </svg>
+  `;
+}
+
+function renderShellDiagramSvg(stimulus) {
+  // Supports comparing 1 or 2 Bohr atoms side-by-side (e.g. Li vs Na)
+  const atoms = Array.isArray(stimulus.atoms) && stimulus.atoms.length > 0
+    ? stimulus.atoms.slice(0, 2)
+    : [{ symbol: stimulus.symbol || 'Na', label: stimulus.label || 'Sodium', shells: stimulus.shells || [2, 8, 1] }];
+
+  const width = atoms.length === 2 ? 380 : 220;
+  const height = 178;
+
+  const drawAtom = (atom, cx) => {
+    const cy = 84;
+    const shells = Array.isArray(atom.shells) ? atom.shells : [2, 1];
+    const parts = [];
+    shells.forEach((count, sIdx) => {
+      const r = 24 + sIdx * 16;
+      const isOuter = sIdx === shells.length - 1;
+      parts.push(
+        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${isOuter ? '#0284c7' : '#94a3b8'}" stroke-width="${isOuter ? '1.6' : '1.2'}" stroke-dasharray="${isOuter ? '' : '3 2'}"/>`
+      );
+      for (let e = 0; e < count; e += 1) {
+        const angle = -Math.PI / 2 + (e / count) * Math.PI * 2;
+        const ex = cx + Math.cos(angle) * r;
+        const ey = cy + Math.sin(angle) * r;
+        parts.push(
+          `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.4" fill="${isOuter ? '#0284c7' : '#475569'}" stroke="#ffffff" stroke-width="0.9"/>`
+        );
+      }
+    });
+    parts.push(`<circle cx="${cx}" cy="${cy}" r="13" fill="#0f172a"/>`);
+    parts.push(
+      `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">${esc(atom.symbol || '?')}</text>`
+    );
+    parts.push(
+      `<text x="${cx}" y="164" text-anchor="middle" font-size="10" font-weight="600" fill="#0f172a">${esc(atom.label || atom.symbol || '')}</text>`
+    );
+    return parts.join('');
+  };
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" class="qb-stim-svg qb-stim-svg-compact" role="img" aria-label="${esc(stimulus.ariaLabel || 'Bohr electron shell diagram')}">
+      <rect x="0" y="0" width="${width}" height="${height}" rx="8" fill="#f8fafc"/>
+      ${atoms.length === 2 ? `${drawAtom(atoms[0], 100)}${drawAtom(atoms[1], 280)}` : drawAtom(atoms[0], 110)}
+    </svg>
+  `;
+}
+
+function renderSvgGraph(stimulus) {
+  let svg = '';
+  if (stimulus.graphType === 'cosmic_abundance') {
+    svg = renderCosmicAbundanceSvg(stimulus);
+  } else if (stimulus.graphType === 'binding_energy') {
+    svg = renderBindingEnergySvg(stimulus);
+  } else if (stimulus.graphType === 'decay_curve') {
+    svg = renderDecayCurveSvg(stimulus);
+  } else if (stimulus.graphType === 'shell_diagram') {
+    svg = renderShellDiagramSvg(stimulus);
+  }
+
+  return `
+    <figure class="qb-stimulus qb-stimulus-graph" data-stimulus-kind="svg_graph">
+      ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
+      <div class="qb-stim-svg-wrap">${svg}</div>
+      ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
+    </figure>
+  `;
+}
+
+// Compact main-group Periodic Table excerpt (Periods 1–4, Groups 1, 2, 13–18)
+const MAIN_GROUP_CELLS = [
+  // Period 1
+  { p: 1, g: 1, z: 1, sym: 'H' },
+  { p: 1, g: 18, z: 2, sym: 'He' },
+  // Period 2
+  { p: 2, g: 1, z: 3, sym: 'Li' },
+  { p: 2, g: 2, z: 4, sym: 'Be' },
+  { p: 2, g: 13, z: 5, sym: 'B' },
+  { p: 2, g: 14, z: 6, sym: 'C' },
+  { p: 2, g: 15, z: 7, sym: 'N' },
+  { p: 2, g: 16, z: 8, sym: 'O' },
+  { p: 2, g: 17, z: 9, sym: 'F' },
+  { p: 2, g: 18, z: 10, sym: 'Ne' },
+  // Period 3
+  { p: 3, g: 1, z: 11, sym: 'Na' },
+  { p: 3, g: 2, z: 12, sym: 'Mg' },
+  { p: 3, g: 13, z: 13, sym: 'Al' },
+  { p: 3, g: 14, z: 14, sym: 'Si' },
+  { p: 3, g: 15, z: 15, sym: 'P' },
+  { p: 3, g: 16, z: 16, sym: 'S' },
+  { p: 3, g: 17, z: 17, sym: 'Cl' },
+  { p: 3, g: 18, z: 18, sym: 'Ar' },
+  // Period 4 (K, Ca, + p-block Ga–Kr)
+  { p: 4, g: 1, z: 19, sym: 'K' },
+  { p: 4, g: 2, z: 20, sym: 'Ca' },
+  { p: 4, g: 13, z: 31, sym: 'Ga' },
+  { p: 4, g: 14, z: 32, sym: 'Ge' },
+  { p: 4, g: 15, z: 33, sym: 'As' },
+  { p: 4, g: 16, z: 34, sym: 'Se' },
+  { p: 4, g: 17, z: 35, sym: 'Br' },
+  { p: 4, g: 18, z: 36, sym: 'Kr' },
+];
+
+const MAIN_GROUPS = [1, 2, 13, 14, 15, 16, 17, 18];
+
+function renderPeriodicSnippet(stimulus) {
+  const hiSet = new Set(Array.isArray(stimulus.highlightSymbols) ? stimulus.highlightSymbols : []);
+  const maskSet = new Set(Array.isArray(stimulus.maskSymbols) ? stimulus.maskSymbols : []);
+  const byKey = new Map(MAIN_GROUP_CELLS.map((c) => [`${c.p}:${c.g}`, c]));
+
+  return `
+    <figure class="qb-stimulus qb-stimulus-pt" data-stimulus-kind="periodic_snippet">
+      ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
+      <div class="qb-pt-grid" role="img" aria-label="${esc(stimulus.ariaLabel || stimulus.title || 'Main-group Periodic Table excerpt (Periods 1 to 4)')}">
+        <div class="qb-pt-corner">P \\ G</div>
+        ${MAIN_GROUPS.map((g) => `<div class="qb-pt-head ft-tabular">G${g}</div>`).join('')}
+        ${[1, 2, 3, 4]
+          .map(
+            (p) => `
+          <div class="qb-pt-row-head ft-tabular">P${p}</div>
+          ${MAIN_GROUPS.map((g) => {
+            const cell = byKey.get(`${p}:${g}`);
+            if (!cell) return '<div class="qb-pt-empty" aria-hidden="true"></div>';
+            const isHi = hiSet.has(cell.sym);
+            const isMasked = maskSet.has(cell.sym);
+            return `<div class="qb-pt-cell ${isHi ? 'is-highlight' : ''}">
+              <span class="qb-pt-z ft-tabular">${cell.z}</span>
+              <span class="qb-pt-sym">${isMasked ? '?' : esc(cell.sym)}</span>
+            </div>`;
+          }).join('')}
+        `
+          )
+          .join('')}
+      </div>
+      ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
+    </figure>
+  `;
+}
+
+function renderImageStimulus(stimulus) {
+  if (!isSafeImageSrc(stimulus.src)) return '';
+  return `
+    <figure class="qb-stimulus qb-stimulus-image" data-stimulus-kind="image">
+      ${stimulus.title ? `<div class="qb-stim-title">${esc(stimulus.title)}</div>` : ''}
+      <div class="qb-stim-img-frame">
+        <img src="${esc(stimulus.src)}" alt="${esc(stimulus.alt || 'Question diagram')}" referrerpolicy="no-referrer" loading="lazy" data-qb-stim-img />
+        <div class="qb-stim-img-fallback" hidden>
+          <strong>Diagram unavailable</strong>
+          <span>${esc(stimulus.alt || 'Visual reference')}</span>
+        </div>
+      </div>
+      ${stimulus.caption ? `<figcaption class="qb-stim-caption">${esc(stimulus.caption)}</figcaption>` : ''}
+    </figure>
+  `;
+}
+
+/**
+ * Render any validated declarative stimulus object to safe HTML/SVG markup.
+ * Returns empty string if stimulus is absent or invalid.
+ */
+export function renderStimulusHtml(stimulus) {
+  if (!stimulus || typeof stimulus !== 'object') return '';
+  switch (stimulus.kind) {
+    case 'particle_box':
+      return renderParticleBox(stimulus);
+    case 'data_table':
+      return renderDataTable(stimulus);
+    case 'nuclide_equation':
+      return renderNuclideEquation(stimulus);
+    case 'svg_graph':
+      return renderSvgGraph(stimulus);
+    case 'periodic_snippet':
+      return renderPeriodicSnippet(stimulus);
+    case 'image':
+      return renderImageStimulus(stimulus);
+    default:
+      return '';
+  }
+}
+
+/**
+ * Attach resilient Zero-Broken-Image error fallback listeners to any rendered stimulus images.
+ */
+export function wireStimulusFallbacks(rootEl) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll('img[data-qb-stim-img]').forEach((img) => {
+    if (img.dataset.fallbackWired === '1') return;
+    img.dataset.fallbackWired = '1';
+    img.addEventListener('error', () => {
+      img.hidden = true;
+      const fallback = img.parentElement?.querySelector('.qb-stim-img-fallback');
+      if (fallback) fallback.hidden = false;
+    });
+  });
+}

@@ -42,3 +42,9 @@
 
 
 Adaptive banks are accessible to authorised staff and the dedicated adaptive Worker account. The Worker checks the student identity through Firebase Authentication, reads the active membership and session in a Firestore transaction, and marks responses for the issued turn. Firestore rules limit the Worker to adaptive attempt writes by active members during live sessions and check the deadline at commit time. The browser can read its own attempt. Console administrators grant or revoke the Worker account by managing its document in adaptiveServiceAccounts.
+
+## 4. Phase 5 Spaced Practice & Unified Question Bank Invariants
+
+1. **Teacher Review Privacy & Projection Stripping**: `/units/{unitId}/questionReviews/{itemId}` (containing private review notes, draft overrides, and written marking guides) is readable and writable exclusively by verified Teachers/Admins. Student-readable `/units/{unitId}/approvedBank/{itemId}` rejects `markingGuide` keys and requires `itemPayload == null` whenever `status != 'approved'`.
+2. **Bounded Granular Sub-Skills & Declarative Stimuli**: Rules bound adaptive banks (`<= 60` sub-skills, `<= 120` items), class practice configs (`<= 80` enabled sub-skill IDs), student spaced-repetition progress (`<= 200` card entries), and question review/approved payload maps (`<= 32` keys) to accommodate structured visual/tabular stimuli and multi-blank clozes without allowing unbounded documents. Uploaded question images reuse existing `storage.rules` (`course-media/{unit}/question-bank/{hash}`, image MIME types only, `<= 8 MiB`).
+

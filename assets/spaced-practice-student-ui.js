@@ -13,6 +13,7 @@ import {
   materializePracticePrompt,
   evaluatePracticeResponse,
   summarizeStudentPractice,
+  computeScProgression,
   formatNextReviewLabel,
   calculateGamePoints,
   toDayKey,
@@ -23,6 +24,10 @@ import {
   recordPracticeReview,
   recordPracticeSessionSummary,
 } from './spaced-practice-service.js';
+import {
+  renderStimulusHtml,
+  wireStimulusFallbacks,
+} from './question-stimulus-renderer.js';
 
 const GAME_DURATION_MS = 60_000;
 const PLAIN_SESSION_LIMIT = 8;
@@ -120,7 +125,7 @@ export function createStudentSpacedPracticeController() {
     }
   }
 
-  function startSession(mode, { includeAhead = false } = {}) {
+  function startSession(mode, { includeAhead = false, lessonId = null, scId = null, skillId = null, focusLabel = '' } = {}) {
     if (!state.bank || !state.uid) return;
     clearGameTimer();
     const cards = state.progress?.cards || {};
@@ -131,10 +136,15 @@ export function createStudentSpacedPracticeController() {
       nowMs: state.nowMs,
       limit,
       includeAhead: includeAhead || mode === 'game',
+      lessonId,
+      scId,
+      skillId,
     });
 
     if (built.queue.length === 0) {
-      state.error = 'No practice questions are enabled for this class yet.';
+      state.error = focusLabel
+        ? `No enabled spaced practice items are available yet for ${focusLabel}.`
+        : 'No practice questions are enabled for this class yet.';
       render();
       return;
     }
@@ -157,10 +167,12 @@ export function createStudentSpacedPracticeController() {
     const startedPerf = performance.now();
     state.session = {
       mode,
+      focusLabel,
       items,
       index: 0,
       draftChoice: null,
       draftText: '',
+      draftBlanks: {},
       feedback: null,
       saving: false,
       scienceAnswered: 0,
@@ -215,6 +227,15 @@ export function createStudentSpacedPracticeController() {
       render();
       return;
     }
+    if (turn.renderedKind === 'multi_blank') {
+      const fields = Array.isArray(turn.fields) ? turn.fields : [];
+      const missing = fields.find((f) => !String(sess.draftBlanks?.[f.key] || '').trim());
+      if (missing) {
+        state.error = `Fill in "${missing.label || missing.key}" before checking.`;
+        render();
+        return;
+      }
+    }
 
     state.error = '';
     sess.saving = true;
@@ -224,7 +245,9 @@ export function createStudentSpacedPracticeController() {
     const response =
       turn.renderedKind === 'mcq'
         ? { selectedOption: sess.draftChoice }
-        : { text: sess.draftText };
+        : turn.renderedKind === 'multi_blank'
+          ? { blanks: { ...(sess.draftBlanks || {}) } }
+          : { text: sess.draftText };
 
     const evalResult = evaluatePracticeResponse({
       turn,
@@ -266,6 +289,8 @@ export function createStudentSpacedPracticeController() {
       sess.feedback = {
         isCorrect,
         expectedDisplay: evalResult.expectedDisplay,
+        explanation: evalResult.explanation || '',
+        fieldResults: Array.isArray(evalResult.fieldResults) ? evalResult.fieldResults : [],
         misconception: evalResult.misconception,
         nextReviewLabel: formatNextReviewLabel(nextCard, state.nowMs),
         pointsAwarded: ptsInfo.totalPoints,
@@ -290,6 +315,7 @@ export function createStudentSpacedPracticeController() {
     sess.index += 1;
     sess.draftChoice = null;
     sess.draftText = '';
+    sess.draftBlanks = {};
     sess.feedback = null;
     sess.questionStartedPerf = performance.now();
     render();
@@ -455,6 +481,8 @@ export function createStudentSpacedPracticeController() {
         </div>
       </div>
 
+      ${renderScProgressionChecklist()}
+
       ${
         summary.science.topMisconceptions.length > 0
           ? `<div class="pilot-subpanel" style="margin-top: 14px;">
@@ -476,6 +504,91 @@ export function createStudentSpacedPracticeController() {
             </div>`
           : ''
       }
+    `;
+  }
+
+  function renderScProgressionChecklist() {
+    const lessons = computeScProgression({
+      bank: state.bank,
+      progressDoc: state.progress,
+      nowMs: state.nowMs,
+    });
+    if (!lessons.length) return '';
+
+    const stageGlyph = {
+      mastered: '✓',
+      building: '◐',
+      practising: '●',
+      due: '▲',
+      not_started: '○',
+    };
+
+    return `
+      <section class="sp-sc-checklist" data-sp-sc-checklist style="margin-top: 18px;" aria-label="Success Criteria Sub-Skill Progress">
+        <div class="pilot-header-row">
+          <div>
+            <h3>Success Criteria &amp; Sub-Skill Progress</h3>
+            <p class="pilot-muted">Each Success Criterion is broken into focused sub-skills so you can see exactly what you have mastered and practise one target at a time.</p>
+          </div>
+        </div>
+
+        <div class="sp-sc-lesson-list">
+          ${lessons
+            .map(
+              (lesson) => `
+            <details class="sp-sc-lesson-group" ${lesson.dueSubSkills > 0 || lesson.lessonNumber <= 2 ? 'open' : ''} data-sp-lesson-group="${escapeHtml(lesson.lessonId)}">
+              <summary class="sp-sc-lesson-summary">
+                <span class="sp-sc-lesson-title">
+                  <strong class="ft-tabular">Lesson ${lesson.lessonNumber}</strong> · ${escapeHtml(lesson.title)}
+                </span>
+                <span class="sp-sc-lesson-meta ft-tabular">
+                  ${lesson.masteredSubSkills}/${lesson.totalSubSkills} mastered${lesson.dueSubSkills > 0 ? ` · <span class="sp-stage-text is-due">${lesson.dueSubSkills} due</span>` : ''}
+                </span>
+              </summary>
+              <div class="sp-sc-criteria-grid">
+                ${lesson.criteria
+                  .map(
+                    (sc) => `
+                  <div class="sp-sc-card" data-sp-sc-card="${escapeHtml(lesson.lessonId)}::${escapeHtml(sc.scId)}">
+                    <div class="sp-sc-card-head">
+                      <div>
+                        <div class="sp-sc-label-line">
+                          <strong class="ft-tabular">${escapeHtml(sc.scId.toUpperCase())}</strong>
+                          <span>· ${escapeHtml(sc.label)}</span>
+                        </div>
+                        <p class="pilot-muted sp-sc-summary-line ft-tabular">
+                          ${sc.masteredSubSkills} of ${sc.totalSubSkills} sub-skills mastered${sc.dueSubSkills > 0 ? ` · ${sc.dueSubSkills} due` : ''}${sc.nextRecommended ? ` · Next: ${escapeHtml(sc.nextRecommended.label)}` : ''}
+                        </p>
+                      </div>
+                      ${
+                        sc.practiseItemCount > 0
+                          ? `<button type="button" class="pilot-btn pilot-btn-sm" data-sp-practice-sc="${escapeHtml(lesson.lessonId)}::${escapeHtml(sc.scId)}" data-sp-practice-label="${escapeHtml(`L${lesson.lessonNumber} ${sc.scId.toUpperCase()} · ${sc.label}`)}">Practise this SC</button>`
+                          : ''
+                      }
+                    </div>
+                    <ul class="sp-subskill-list">
+                      ${sc.subSkills
+                        .map(
+                          (sk) => `
+                        <li class="sp-subskill-row" data-sp-subskill="${escapeHtml(sk.skillId)}" data-sp-stage="${escapeHtml(sk.stage)}">
+                          <div class="sp-subskill-main">
+                            <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${stageGlyph[sk.stage] || '○'} ${escapeHtml(sk.stageLabel)}</span>
+                            <span class="sp-subskill-name">${escapeHtml(sk.label)}</span>
+                          </div>
+                          <span class="pilot-muted ft-tabular sp-subskill-stat">${sk.attempts > 0 ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)` : `${sk.totalItems} ${sk.totalItems === 1 ? 'card' : 'cards'}`}</span>
+                        </li>`
+                        )
+                        .join('')}
+                    </ul>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+            </details>`
+            )
+            .join('')}
+        </div>
+      </section>
     `;
   }
 
@@ -508,7 +621,7 @@ export function createStudentSpacedPracticeController() {
               <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(current.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
               <span class="pilot-muted ft-tabular">Item ${sess.index + 1} of ${sess.items.length}</span>
             </div>
-            <h3 style="margin-top: 6px;">${escapeHtml(skillObj?.label || current.item.skillId)}</h3>
+            <h3 style="margin-top: 6px;">${escapeHtml(skillObj?.label || current.item.skillId)}${sess.focusLabel ? ` <span class="pilot-muted" style="font-weight:400;font-size:0.86rem;">· ${escapeHtml(sess.focusLabel)}</span>` : ''}</h3>
           </div>
           <div class="pilot-btn-row">
             ${
@@ -533,6 +646,7 @@ export function createStudentSpacedPracticeController() {
         ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>` : ''}
 
         <article class="ft-question-card" style="margin-top: 14px;">
+          ${renderStimulusHtml(turn.stimulus)}
           <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
           ${
             turn.renderedKind === 'mcq'
@@ -552,11 +666,42 @@ export function createStudentSpacedPracticeController() {
                     })
                     .join('')}
                 </div>`
-              : `<div class="pilot-field" style="margin-top: 8px;">
-                  <label for="sp-structured-input">Your answer</label>
-                  <input id="sp-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(sess.draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${sess.feedback ? 'disabled' : ''} />
-                  ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
-                </div>`
+              : turn.renderedKind === 'multi_blank'
+                ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
+                    ${(turn.fields || [])
+                      .map((f, fIdx) => {
+                        const val = sess.draftBlanks?.[f.key] ?? '';
+                        const fRes = (sess.feedback?.fieldResults || []).find((r) => r.key === f.key) || null;
+                        const stateCls = fRes ? (fRes.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
+                        return `
+                          <div class="pilot-field sp-blank-field ${stateCls}">
+                            <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
+                            <input
+                              id="sp-blank-${escapeHtml(f.key)}"
+                              type="text"
+                              class="ft-structured-input"
+                              maxlength="120"
+                              data-sp-blank-key="${escapeHtml(f.key)}"
+                              data-sp-blank-index="${fIdx}"
+                              value="${escapeHtml(val)}"
+                              placeholder="${escapeHtml(f.placeholder || 'Enter answer')}"
+                              ${sess.feedback ? 'disabled' : ''}
+                            />
+                            ${
+                              fRes
+                                ? `<span class="sp-blank-result ${fRes.isCorrect ? 'is-ok' : 'is-err'}">${fRes.isCorrect ? '✓ Correct' : `✗ Expected: ${escapeHtml(fRes.expectedDisplay || '')}`}</span>`
+                                : ''
+                            }
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+                : `<div class="pilot-field" style="margin-top: 8px;">
+                    <label for="sp-structured-input">Your answer</label>
+                    <input id="sp-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(sess.draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${sess.feedback ? 'disabled' : ''} />
+                    ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                  </div>`
           }
 
           ${
@@ -574,6 +719,11 @@ export function createStudentSpacedPracticeController() {
                   ${
                     !sess.feedback.isCorrect && sess.feedback.expectedDisplay
                       ? `<p style="margin-top: 6px;"><strong>Expected answer:</strong> ${escapeHtml(sess.feedback.expectedDisplay)}</p>`
+                      : ''
+                  }
+                  ${
+                    sess.feedback.explanation
+                      ? `<p style="margin-top: 6px;">${escapeHtml(sess.feedback.explanation)}</p>`
                       : ''
                   }
                   ${
@@ -645,6 +795,7 @@ export function createStudentSpacedPracticeController() {
     } else {
       mountEl.innerHTML = renderOverview();
     }
+    wireStimulusFallbacks(mountEl);
     wireEvents();
   }
 
@@ -670,6 +821,15 @@ export function createStudentSpacedPracticeController() {
       startSession('game', { includeAhead: true });
     });
 
+    mountEl.querySelectorAll('[data-sp-practice-sc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [lessonId, scId] = String(btn.dataset.spPracticeSc || '').split('::');
+        const focusLabel = btn.dataset.spPracticeLabel || `${lessonId} ${scId}`;
+        if (!lessonId || !scId) return;
+        startSession('plain', { lessonId, scId, includeAhead: true, focusLabel });
+      });
+    });
+
     mountEl.querySelectorAll('[data-sp-mcq]').forEach((input) => {
       input.addEventListener('change', (e) => {
         if (!state.session || state.session.feedback) return;
@@ -690,6 +850,24 @@ export function createStudentSpacedPracticeController() {
         }
       });
     }
+
+    const blankInputs = Array.from(mountEl.querySelectorAll('[data-sp-blank-key]'));
+    blankInputs.forEach((inp, idx) => {
+      inp.addEventListener('input', (e) => {
+        const key = inp.dataset.spBlankKey;
+        if (state.session && key) {
+          state.session.draftBlanks = { ...(state.session.draftBlanks || {}), [key]: e.target.value };
+        }
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !state.session?.feedback) {
+          e.preventDefault();
+          const next = blankInputs[idx + 1];
+          if (next) next.focus();
+          else submitCurrentAnswer();
+        }
+      });
+    });
 
     mountEl.querySelector('#sp-check-btn')?.addEventListener('click', () => {
       submitCurrentAnswer();

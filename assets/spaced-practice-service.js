@@ -106,7 +106,7 @@ export async function saveClassPracticeConfig({ classId, enabled = true, enabled
     ? enabledSkillIds
         .map((s) => String(s || '').trim())
         .filter((s) => /^[a-zA-Z0-9_-]{1,64}$/.test(s))
-        .slice(0, 30)
+        .slice(0, 80)
     : [];
   const cleanCustom = Array.isArray(customItems)
     ? customItems
@@ -221,12 +221,12 @@ export async function recordPracticeReview({
   });
 
   base.cards[item.itemId] = nextCard;
-  // Enforce bounded card map (<= 120)
+  // Enforce bounded card map (<= 200)
   const cardKeys = Object.keys(base.cards);
-  if (cardKeys.length > 120) {
+  if (cardKeys.length > 200) {
     const oldest = cardKeys
       .sort((a, b) => Number(base.cards[a]?.lastReviewedAtMs || 0) - Number(base.cards[b]?.lastReviewedAtMs || 0))
-      .slice(0, cardKeys.length - 120);
+      .slice(0, cardKeys.length - 200);
     for (const k of oldest) delete base.cards[k];
   }
 

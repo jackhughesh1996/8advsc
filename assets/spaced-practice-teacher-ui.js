@@ -11,6 +11,7 @@ import {
   createSharedPracticeBank,
   resolveClassPracticeBank,
   summarizeStudentPractice,
+  computeScProgression,
 } from './spaced-practice-engine.js';
 import {
   getPracticeNowMs,
@@ -150,14 +151,14 @@ export function createTeacherSpacedPracticeController() {
             <span>Enable Spaced Practice &amp; Isotope Surge for ${escapeHtml(state.classObj.name)}</span>
           </label>
           <fieldset class="sp-skill-fieldset">
-            <legend>Enabled micro-skills (${enabledSet.size}/${shared.microSkills.length})</legend>
+            <legend>Enabled sub-skills (${enabledSet.size}/${shared.microSkills.length})</legend>
             <div class="sp-skill-check-grid">
               ${shared.microSkills
                 .map(
                   (sk) => `
                 <label class="sp-checkbox-row">
                   <input type="checkbox" name="skillId" value="${escapeHtml(sk.skillId)}" ${enabledSet.has(sk.skillId) ? 'checked' : ''} />
-                  <span><strong>${escapeHtml(sk.lessonRef)}</strong> · ${escapeHtml(sk.label)}</span>
+                  <span><strong class="ft-tabular">${escapeHtml(sk.lessonRef)}${sk.scId ? ` ${escapeHtml(sk.scId.toUpperCase())}` : ''}</strong> · ${escapeHtml(sk.label)}</span>
                 </label>`
                 )
                 .join('')}
@@ -205,6 +206,11 @@ export function createTeacherSpacedPracticeController() {
   function renderStudentDetail(entry) {
     if (!entry) return '';
     const { science, game, recentRuns } = entry.summary;
+    const scProgression = computeScProgression({
+      bank: state.bank,
+      progressDoc: entry.progressDoc,
+      nowMs: state.nowMs,
+    });
     return `
       <div class="pilot-subpanel" style="margin-top: 14px;" data-sp-student-detail="${escapeHtml(entry.studentUid)}">
         <div class="pilot-header-row">
@@ -217,21 +223,40 @@ export function createTeacherSpacedPracticeController() {
 
         <div class="pilot-two-col" style="margin-top: 12px;">
           <div>
-            <strong>Science Mastery by Micro-Skill</strong>
-            <ul class="ft-skill-breakdown-list" style="margin-top: 6px;">
-              ${science.perSkillStats
-                .map(
-                  (sk) => `
-                <li>
-                  <div>
-                    <span>${escapeHtml(sk.label)}</span>
-                    <small class="pilot-muted">${escapeHtml(sk.lessonRef)}</small>
-                  </div>
-                  <span class="ft-tabular">${sk.attempts > 0 ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)` : 'Not started'}</span>
-                </li>`
-                )
-                .join('')}
-            </ul>
+            <strong>Science Mastery by Success Criterion &amp; Sub-Skill</strong>
+            <div class="sp-teacher-sc-breakdown" style="margin-top: 6px;">
+              ${
+                scProgression.length > 0
+                  ? scProgression
+                      .map(
+                        (lesson) => `
+                      <div class="sp-teacher-lesson-block">
+                        <div class="sp-teacher-lesson-head ft-tabular">
+                          <strong>L${lesson.lessonNumber} · ${escapeHtml(lesson.title)}</strong>
+                          <span class="pilot-muted">${lesson.masteredSubSkills}/${lesson.totalSubSkills} mastered</span>
+                        </div>
+                        <ul class="ft-skill-breakdown-list">
+                          ${lesson.criteria
+                            .flatMap((sc) =>
+                              sc.subSkills.map(
+                                (sk) => `
+                              <li>
+                                <div>
+                                  <span>${escapeHtml(sk.label)}</span>
+                                  <small class="pilot-muted">${escapeHtml(sc.scId.toUpperCase())} · <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${escapeHtml(sk.stageLabel)}</span></small>
+                                </div>
+                                <span class="ft-tabular">${sk.attempts > 0 ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)` : 'Not started'}</span>
+                              </li>`
+                              )
+                            )
+                            .join('')}
+                        </ul>
+                      </div>`
+                      )
+                      .join('')
+                  : '<p class="pilot-muted">No enabled sub-skills yet.</p>'
+              }
+            </div>
           </div>
           <div>
             <strong>Recent Sessions (Plain vs. Game)</strong>
