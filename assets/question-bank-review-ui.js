@@ -37,6 +37,7 @@ import {
 } from './question-stimulus-renderer.js';
 import { lintQuestionItem } from './question-quality-linter.js';
 import { buildAiRevisionBrief } from './question-audit-brief.js';
+import { renderRubricsMarkdown } from './lesson-criteria.js';
 
 const KIND_LABELS = {
   static_mcq: 'Static MCQ',
@@ -167,12 +168,15 @@ export function createQuestionBankReviewController() {
     bank: null,
     focusMode: false,
     activeDrawer: null, // null | 'grounding' | 'matrix' | 'queue' | 'brief'
+    matrixTab: 'coverage', // 'coverage' | 'rubrics'
+    expandedScKeys: new Set(),
     confirmClearFlags: false,
     filters: {
       status: 'all', // 'all' | 'draft' | 'recheck' | 'approved' | 'archived'
       audit: 'all', // 'all' | 'unreviewed' | 'needs_ai_revision' | 'verified'
       lessonId: 'all',
       scId: 'all',
+      skillId: 'all',
       kind: 'all',
       search: '',
     },
@@ -356,7 +360,7 @@ export function createQuestionBankReviewController() {
 
   function filteredItemsRaw() {
     const all = state.bank?.allBankItems || [];
-    const { status, audit, lessonId, scId, kind, search } = state.filters;
+    const { status, audit, lessonId, scId, skillId, kind, search } = state.filters;
     const q = search.trim().toLowerCase();
 
     return all.filter((item) => {
@@ -371,6 +375,7 @@ export function createQuestionBankReviewController() {
 
       if (lessonId !== 'all' && item.lessonId !== lessonId) return false;
       if (scId !== 'all' && item.scId !== scId) return false;
+      if (skillId !== 'all' && item.skillId !== skillId) return false;
       if (kind === 'parametric') {
         if (item.kind !== 'parametric_mcq' && item.kind !== 'parametric_structured' && !item.templateKey) return false;
       } else if (kind !== 'all' && item.kind !== kind) {
@@ -479,7 +484,7 @@ export function createQuestionBankReviewController() {
     const allOrdered = allGroups.flatMap((g) => g.items);
     const globalUnrev = allOrdered.find(isUnrev);
     if (globalUnrev) {
-      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
+      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', skillId: 'all', kind: 'all', search: '' };
       selectItemById(globalUnrev.itemId);
       return true;
     }
@@ -737,6 +742,66 @@ export function createQuestionBankReviewController() {
     `;
   }
 
+  function renderRubricsTab(matrix) {
+    return `
+      <div class="qb-rubric-list" data-qb-rubrics-view>
+        ${matrix
+          .map(
+            (lesson) => `
+          <section class="qb-rubric-lesson" data-qb-rubric-lesson="${escapeHtml(lesson.lessonId)}">
+            <h5 class="qb-rubric-lesson-title ft-tabular">Lesson ${lesson.lessonNumber}: ${escapeHtml(lesson.title)}</h5>
+            <div class="qb-rubric-cards">
+              ${lesson.criteria
+                .map(
+                  (c) => `
+                <article class="qb-rubric-sc-card" data-qb-rubric-sc="${escapeHtml(lesson.lessonId)}::${escapeHtml(c.scId)}">
+                  <div class="qb-rubric-sc-head">
+                    <div>
+                      <strong class="ft-tabular">${escapeHtml(c.scId.toUpperCase())} · ${escapeHtml(c.label)}</strong>
+                      <p class="pilot-muted">${escapeHtml(String(c.text || '').replace(/<[^>]+>/g, ''))}</p>
+                    </div>
+                    <span class="qb-meta-line ft-tabular">${c.maxLevel} ${c.maxLevel === 1 ? 'level' : 'levels'}</span>
+                  </div>
+                  <div class="sp-table-wrap">
+                    <table class="qb-matrix-table qb-rubric-table">
+                      <thead>
+                        <tr>
+                          <th>Level</th>
+                          <th>Mastery Label</th>
+                          <th>Sub-SC Can-Do Expectations</th>
+                          <th>Sub-SCs</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${(c.rubric?.bands || [])
+                          .map(
+                            (band) => `
+                          <tr>
+                            <td class="ft-tabular" style="white-space: nowrap;">Level ${band.level} of ${c.maxLevel}</td>
+                            <td><strong>${escapeHtml(band.label)}</strong></td>
+                            <td>${escapeHtml(band.description)}</td>
+                            <td class="pilot-muted">${
+                              band.subCriteria?.length
+                                ? band.subCriteria.map((s) => escapeHtml(s.label)).join('; ')
+                                : '—'
+                            }</td>
+                          </tr>`
+                          )
+                          .join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </article>`
+                )
+                .join('')}
+            </div>
+          </section>`
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
   function renderCoverageMatrix() {
     if (!state.bank) return '';
     const matrix = computeCoverageMatrix({
@@ -744,62 +809,129 @@ export function createQuestionBankReviewController() {
       slideIndex: state.bank.slideIndex,
       auditNotes: state.auditNotes,
     });
+    const activeTab = state.matrixTab === 'rubrics' ? 'rubrics' : 'coverage';
 
     return `
       <div class="qb-matrix-wrap" data-qb-coverage-matrix>
         <div class="qb-matrix-head">
-          <h4>Success Criteria Coverage Matrix</h4>
-          <span class="pilot-muted">Click any criterion to filter its questions or log a missing-question request</span>
+          <div class="qb-segmented" role="tablist" aria-label="Coverage Matrix views">
+            <button type="button" role="tab" aria-selected="${activeTab === 'coverage'}" class="qb-seg-btn ${activeTab === 'coverage' ? 'is-active' : ''}" data-qb-matrix-tab="coverage">Coverage Matrix</button>
+            <button type="button" role="tab" aria-selected="${activeTab === 'rubrics'}" class="qb-seg-btn ${activeTab === 'rubrics' ? 'is-active' : ''}" data-qb-matrix-tab="rubrics">SC Rubrics</button>
+          </div>
+          <div class="pilot-btn-row">
+            ${
+              activeTab === 'rubrics'
+                ? '<button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="qb-copy-rubrics-btn">Copy Markdown</button>'
+                : '<span class="pilot-muted">Expand any SC to verify Sub-SC SRS &amp; Formative coverage, or click to filter</span>'
+            }
+          </div>
         </div>
-        <div class="sp-table-wrap">
-          <table class="qb-matrix-table">
-            <thead>
-              <tr>
-                <th>Lesson</th>
-                <th>Success Criterion</th>
-                <th class="qb-num">Checked</th>
-                <th class="qb-num">AI Flags</th>
-                <th class="qb-num">Approved</th>
-                <th class="qb-num">Draft</th>
-                <th class="qb-num">Recheck</th>
-                <th class="qb-num">Auto / Written</th>
-                <th class="qb-num">Gap</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${matrix
-                .flatMap((lesson) =>
-                  lesson.criteria.map((c, idx) => {
-                    const isSelected =
-                      state.filters.lessonId === lesson.lessonId && state.filters.scId === c.scId;
-                    const gapClass = c.total === 0 ? 'qb-cell-warn' : '';
-                    const checked = c.verified + c.flagged;
-                    const flagTotal = c.flagged + c.gapCount;
-                    return `
-                      <tr class="${isSelected ? 'is-selected' : ''} ${gapClass}" data-qb-matrix-row data-lesson-id="${escapeHtml(lesson.lessonId)}" data-sc-id="${escapeHtml(c.scId)}">
-                        <td>${idx === 0 ? `<strong>L${lesson.lessonNumber}</strong>` : ''}</td>
-                        <td>
-                          <button type="button" class="qb-matrix-link" data-qb-filter-sc="${escapeHtml(lesson.lessonId)}::${escapeHtml(c.scId)}">
-                            <span class="ft-tabular">${escapeHtml(c.scId.toUpperCase())}</span> · ${escapeHtml(c.label)}
-                          </button>
-                        </td>
-                        <td class="qb-num ft-tabular">${checked} / ${c.total}</td>
-                        <td class="qb-num ft-tabular">${flagTotal > 0 ? `<span class="qb-audit-flagged">${flagTotal}</span>` : '0'}</td>
-                        <td class="qb-num ft-tabular">${c.approved}</td>
-                        <td class="qb-num ft-tabular">${c.draft > 0 ? `<span class="qb-txt-draft">${c.draft}</span>` : '0'}</td>
-                        <td class="qb-num ft-tabular">${c.needsRecheck > 0 ? `<span class="qb-txt-warn">${c.needsRecheck}</span>` : '0'}</td>
-                        <td class="qb-num ft-tabular">${c.autoMarked} / ${c.written}</td>
-                        <td class="qb-num">
-                          <button type="button" class="text-action" data-qb-add-gap="${escapeHtml(lesson.lessonId)}::${escapeHtml(c.scId)}">+ Request</button>
-                        </td>
-                      </tr>
-                    `;
-                  })
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
+        ${
+          state.statusMsg
+            ? `<div class="qb-inline-status" data-tone="${escapeHtml(state.statusTone)}" role="status" style="margin-bottom: 10px;">
+                <span class="qb-inline-status-glyph" aria-hidden="true">${state.statusTone === 'error' ? '✕' : state.statusTone === 'ok' ? '✓' : '·'}</span>
+                <span>${escapeHtml(state.statusMsg)}</span>
+              </div>`
+            : ''
+        }
+        ${
+          activeTab === 'rubrics'
+            ? renderRubricsTab(matrix)
+            : `<div class="sp-table-wrap">
+                <table class="qb-matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Lesson</th>
+                      <th>Success Criterion / Sub-SC</th>
+                      <th class="qb-num">Depth</th>
+                      <th class="qb-num">Checked</th>
+                      <th class="qb-num">AI Flags</th>
+                      <th class="qb-num">Approved</th>
+                      <th class="qb-num">Draft</th>
+                      <th class="qb-num">Recheck</th>
+                      <th class="qb-num">SRS / Fmt</th>
+                      <th class="qb-num">Gap</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${matrix
+                      .flatMap((lesson) =>
+                        lesson.criteria.flatMap((c, idx) => {
+                          const scKey = `${lesson.lessonId}::${c.scId}`;
+                          const isExpanded = state.expandedScKeys.has(scKey);
+                          const isSelected =
+                            state.filters.lessonId === lesson.lessonId &&
+                            state.filters.scId === c.scId &&
+                            state.filters.skillId === 'all';
+                          const gapClass = c.total === 0 || c.subGapCount > 0 ? 'qb-cell-warn' : '';
+                          const checked = c.verified + c.flagged;
+                          const flagTotal = c.flagged + c.gapCount;
+                          const totalSrs = c.subCriteria.reduce((acc, s) => acc + s.srsCount, 0);
+                          const totalFmt = c.subCriteria.reduce((acc, s) => acc + s.formativeCount, 0);
+
+                          const scRow = `
+                            <tr class="${isSelected ? 'is-selected' : ''} ${gapClass}" data-qb-matrix-row data-lesson-id="${escapeHtml(lesson.lessonId)}" data-sc-id="${escapeHtml(c.scId)}">
+                              <td>${idx === 0 ? `<strong>L${lesson.lessonNumber}</strong>` : ''}</td>
+                              <td>
+                                <div class="qb-matrix-sc-cell">
+                                  ${
+                                    c.subCriteria.length > 0
+                                      ? `<button type="button" class="qb-expand-btn" data-qb-toggle-sc="${escapeHtml(scKey)}" aria-expanded="${isExpanded}" aria-label="${isExpanded ? 'Collapse' : 'Expand'} sub-criteria for ${escapeHtml(c.scId.toUpperCase())}">${isExpanded ? '▾' : '▸'}</button>`
+                                      : ''
+                                  }
+                                  <button type="button" class="qb-matrix-link" data-qb-filter-sc="${escapeHtml(scKey)}">
+                                    <span class="ft-tabular">${escapeHtml(c.scId.toUpperCase())}</span> · ${escapeHtml(c.label)}
+                                  </button>
+                                </div>
+                              </td>
+                              <td class="qb-num ft-tabular">${c.maxLevel}L · ${c.subCriteria.length || 1} sub</td>
+                              <td class="qb-num ft-tabular">${checked} / ${c.total}</td>
+                              <td class="qb-num ft-tabular">${flagTotal > 0 ? `<span class="qb-audit-flagged">${flagTotal}</span>` : '0'}</td>
+                              <td class="qb-num ft-tabular">${c.approved}</td>
+                              <td class="qb-num ft-tabular">${c.draft > 0 ? `<span class="qb-txt-draft">${c.draft}</span>` : '0'}</td>
+                              <td class="qb-num ft-tabular">${c.needsRecheck > 0 ? `<span class="qb-txt-warn">${c.needsRecheck}</span>` : '0'}</td>
+                              <td class="qb-num ft-tabular">${totalSrs} / ${totalFmt}${c.subGapCount > 0 ? ` <span class="qb-txt-warn">(${c.subGapCount} gap)</span>` : ''}</td>
+                              <td class="qb-num">
+                                <button type="button" class="text-action" data-qb-add-gap="${escapeHtml(scKey)}">+ Request</button>
+                              </td>
+                            </tr>
+                          `;
+
+                          const subRows = isExpanded
+                            ? c.subCriteria.map((sub) => {
+                                const isSubSelected = state.filters.skillId === sub.skillId;
+                                return `
+                                  <tr class="qb-subsc-row ${isSubSelected ? 'is-selected' : ''} ${sub.hasGap ? 'qb-cell-warn' : ''}" data-qb-subsc-row="${escapeHtml(sub.skillId)}">
+                                    <td></td>
+                                    <td>
+                                      <button type="button" class="qb-matrix-link qb-subsc-link" data-qb-filter-sub="${escapeHtml(scKey)}::${escapeHtml(sub.skillId)}">
+                                        <span class="qb-subsc-lvl ft-tabular">L${sub.level}</span>
+                                        <span>${escapeHtml(sub.label)}</span>
+                                      </button>
+                                    </td>
+                                    <td class="qb-num pilot-muted">${escapeHtml(sub.levelLabel)}</td>
+                                    <td class="qb-num ft-tabular">${sub.total}</td>
+                                    <td class="qb-num"></td>
+                                    <td class="qb-num ft-tabular">${sub.approved}</td>
+                                    <td class="qb-num ft-tabular">${sub.draft}</td>
+                                    <td class="qb-num ft-tabular">${sub.needsRecheck}</td>
+                                    <td class="qb-num ft-tabular">${sub.srsCount} / ${sub.formativeCount}</td>
+                                    <td class="qb-num">
+                                      <span class="${sub.hasGap ? 'qb-txt-warn' : 'pilot-muted'}">${escapeHtml(sub.gapReason)}</span>
+                                    </td>
+                                  </tr>
+                                `;
+                              })
+                            : [];
+
+                          return [scRow, ...subRows];
+                        })
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
         ${renderGapComposer()}
       </div>
     `;
@@ -1529,7 +1661,7 @@ export function createQuestionBankReviewController() {
       <div class="qb-sc-align-banner ${compact ? 'is-compact' : ''}" data-qb-sc-banner>
         <div class="qb-sc-align-head ft-tabular">
           Lesson ${lesson?.lessonNumber || '—'} · ${escapeHtml((item.scId || '').toUpperCase())}
-          ${skillMeta ? ` · Sub-skill: ${escapeHtml(skillMeta.label)}` : ''}
+          ${skillMeta ? ` · Sub-skill${skillMeta.level ? ` L${skillMeta.level}/${skillMeta.maxLevel || 1}` : ''}: ${escapeHtml(skillMeta.label)}` : ''}
         </div>
         <p class="qb-sc-align-text">
           <strong>${escapeHtml(scMeta?.label || item.scId)}:</strong>
@@ -1917,8 +2049,13 @@ export function createQuestionBankReviewController() {
       state.filters.audit !== 'all' ||
       state.filters.lessonId !== 'all' ||
       state.filters.scId !== 'all' ||
+      state.filters.skillId !== 'all' ||
       state.filters.kind !== 'all' ||
       Boolean(state.filters.search);
+    const activeSkillMeta =
+      state.filters.skillId !== 'all'
+        ? (state.bank?.microSkills || []).find((sk) => sk.skillId === state.filters.skillId)
+        : null;
 
     return `
       <div class="qb-filter-bar">
@@ -1972,6 +2109,7 @@ export function createQuestionBankReviewController() {
             <option value="written_synthesis" ${state.filters.kind === 'written_synthesis' ? 'selected' : ''}>Written Response</option>
           </select>
           <input id="qb-search-input" type="search" value="${escapeHtml(state.filters.search)}" placeholder="Search prompts or IDs…" aria-label="Search questions" />
+          ${activeSkillMeta ? `<span class="qb-meta-line ft-tabular" data-qb-skill-filter-label>Sub-SC: ${escapeHtml(activeSkillMeta.label)}</span>` : ''}
           ${hasActiveFilter ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-reset-filters-btn">Reset</button>' : ''}
         </div>
       </div>
@@ -2410,16 +2548,68 @@ export function createQuestionBankReviewController() {
       render();
     });
 
+    mountEl.querySelectorAll('[data-qb-matrix-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.matrixTab = btn.dataset.qbMatrixTab === 'rubrics' ? 'rubrics' : 'coverage';
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-toggle-sc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.qbToggleSc;
+        if (state.expandedScKeys.has(key)) state.expandedScKeys.delete(key);
+        else state.expandedScKeys.add(key);
+        render();
+      });
+    });
+
+    mountEl.querySelector('#qb-copy-rubrics-btn')?.addEventListener('click', async () => {
+      if (!state.bank) return;
+      const lessons = Object.values(state.bank.slideIndex || {}).filter((l) => l.status === 'published');
+      const md = renderRubricsMarkdown({ unitTitle: state.bank.unitTitle, lessons });
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(md);
+        }
+        state.statusMsg = 'Copied SC Rubrics Markdown to clipboard.';
+        state.statusTone = 'ok';
+      } catch {
+        state.statusMsg = 'Could not copy automatically — clipboard permission denied.';
+        state.statusTone = 'error';
+      }
+      render();
+    });
+
     mountEl.querySelectorAll('[data-qb-filter-sc]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const [lessonId, scId] = btn.dataset.qbFilterSc.split('::');
-        if (state.filters.lessonId === lessonId && state.filters.scId === scId) {
+        if (
+          state.filters.lessonId === lessonId &&
+          state.filters.scId === scId &&
+          state.filters.skillId === 'all'
+        ) {
           state.filters.lessonId = 'all';
           state.filters.scId = 'all';
+          state.filters.skillId = 'all';
         } else {
           state.filters.lessonId = lessonId;
           state.filters.scId = scId;
+          state.filters.skillId = 'all';
         }
+        state.editingDraft = null;
+        state.isCreatingNew = false;
+        state.activeDrawer = null;
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-filter-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [lessonId, scId, skillId] = btn.dataset.qbFilterSub.split('::');
+        state.filters.lessonId = lessonId;
+        state.filters.scId = scId;
+        state.filters.skillId = skillId;
         state.editingDraft = null;
         state.isCreatingNew = false;
         state.activeDrawer = null;
@@ -2580,7 +2770,7 @@ export function createQuestionBankReviewController() {
     mountEl.querySelectorAll('[data-qb-jump-item]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const targetId = btn.dataset.qbJumpItem;
-        state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
+        state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', skillId: 'all', kind: 'all', search: '' };
         state.activeDrawer = null;
         selectItemById(targetId);
       });
@@ -2664,6 +2854,7 @@ export function createQuestionBankReviewController() {
     mountEl.querySelector('#qb-lesson-filter')?.addEventListener('change', (e) => {
       state.filters.lessonId = e.target.value;
       state.filters.scId = 'all';
+      state.filters.skillId = 'all';
       state.editingDraft = null;
       state.isCreatingNew = false;
       render();
@@ -2687,7 +2878,7 @@ export function createQuestionBankReviewController() {
     });
 
     const resetFilters = () => {
-      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
+      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', skillId: 'all', kind: 'all', search: '' };
       state.editingDraft = null;
       state.isCreatingNew = false;
       render();

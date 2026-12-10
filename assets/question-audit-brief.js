@@ -143,11 +143,16 @@ export function buildAiRevisionBrief({
       const slides = (item.groundingMeta?.linkedSlides || []).map(
         (s) => `Slide ${String(s.slideNumber).padStart(2, '0')} (\`${s.slideId}\`: ${s.title})`
       );
+      const subMeta = (scMeta?.subCriteria || []).find((sub) => sub.id === item.skillId) || null;
+      const subSummary = subMeta
+        ? `\`${subMeta.id}\` — **L${subMeta.level}/${scMeta?.maxLevel || subMeta.maxLevel || 1} (${subMeta.levelLabel || 'Level ' + subMeta.level})**: ${subMeta.label}${subMeta.recommendedFormats?.length ? ` · Recommended: ${subMeta.recommendedFormats.map((f) => `\`${f}\``).join(', ')}` : ''}`
+        : `\`${item.skillId}\``;
 
       lines.push(
         '',
         `### \`${item.itemId}\` — Lesson ${lessonNum} · ${String(item.scId || '').toUpperCase()}`,
-        `- **Format & Status**: \`${item.kind}\` · Tier ${item.tier} · Publication status: \`${item.reviewStatus}\` · Skill: \`${item.skillId}\``,
+        `- **Format & Status**: \`${item.kind}\` · Tier ${item.tier} · Publication status: \`${item.reviewStatus}\``,
+        `- **Sub-SC Target**: ${subSummary}`,
         `- **Declared SC**: ${String(item.scId || '').toUpperCase()} — ${scMeta ? `${scMeta.label}: ${scMeta.text}` : 'No criterion text'}`,
       );
 
@@ -168,9 +173,40 @@ export function buildAiRevisionBrief({
 
   lines.push('', '## 2. Missing Questions & SC Gap Requests');
 
-  if (sortedNotes.length === 0) {
+  const unmetSubGaps = [];
+  for (const lesson of Object.values(slideIndex || {}).sort((a, b) => Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0))) {
+    for (const sc of lesson.successCriteria || []) {
+      for (const sub of sc.subCriteria || []) {
+        const subItems = items.filter((it) => it.reviewStatus !== 'archived' && it.skillId === sub.id);
+        const srsCount = subItems.filter((it) => it.kind !== 'written_synthesis' && it.eligibility?.spacedPractice !== false).length;
+        const fmtCount = subItems.filter((it) => it.eligibility?.formative !== false).length;
+        const missing = [];
+        if (sub.requiredModes?.spacedPractice && srsCount === 0) missing.push('SRS');
+        if (sub.requiredModes?.formative && fmtCount === 0) missing.push('Formative');
+        if (missing.length > 0) {
+          unmetSubGaps.push({
+            lessonNumber: lesson.lessonNumber,
+            scId: sc.id,
+            scLabel: sc.label,
+            sub,
+            missing,
+          });
+        }
+      }
+    }
+  }
+
+  if (sortedNotes.length === 0 && unmetSubGaps.length === 0) {
     lines.push('', '_No missing-question or SC gap requests logged._');
   } else {
+    for (const gap of unmetSubGaps) {
+      lines.push(
+        '',
+        `### [Unmet Mode Coverage] Lesson ${gap.lessonNumber} · ${String(gap.scId || '').toUpperCase()} — \`${gap.sub.id}\` (L${gap.sub.level})`,
+        `- **Sub-SC**: ${gap.sub.label} — ${gap.sub.canDo}`,
+        `- **Missing Modes**: ${gap.missing.join(' & ')}${gap.sub.recommendedFormats?.length ? ` (Recommended: ${gap.sub.recommendedFormats.map((f) => `\`${f}\``).join(', ')})` : ''}`
+      );
+    }
     for (const note of sortedNotes) {
       const lesson = slideIndex?.[note.lessonId];
       const lessonNum = lesson?.lessonNumber ?? '?';
@@ -194,7 +230,7 @@ export function buildAiRevisionBrief({
     '',
     '## 3. Repository Guardrails for Implementation',
     '',
-    '- Keep every `microSkills[]` entry bound to a single `(lessonId, scId)` and map `sourceSlideIds` only to slides covering that `scId`.',
+    '- Define `subCriteria[]` (`id`, `level`, `label`, `canDo`, `requiredModes`, `recommendedFormats`) inside `lessons.js` and keep 1-to-1 parity with `microSkills[]`.',
     '- Default to `short_auto`, `short_clozes`, or `parametric_structured` for Spaced Practice; keep `spacedPractice: false` on MCQs and `written_synthesis`.',
     '- Attach a declarative `stimulus` whenever referencing diagrams, tables, nuclear equations, graphs, or Periodic Table excerpts.',
     '- Never use raw `÷` or leak answers inside hints/placeholders, then run `bun run verify:question-bank`, `bun run lint`, and `bun run build`.'

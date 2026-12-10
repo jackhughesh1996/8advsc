@@ -9190,7 +9190,7 @@ body.my-classes-page .ft-adaptive-config-grid {
 
 body.my-classes-page .ft-rubric-editor-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
 }
 
@@ -9680,6 +9680,113 @@ body.my-classes-page .qb-matrix-link {
 body.my-classes-page .qb-matrix-link:hover {
   color: var(--accent-accessible);
   text-decoration: underline;
+}
+
+body.my-classes-page .qb-matrix-sc-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+body.my-classes-page .qb-expand-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+body.my-classes-page .qb-expand-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-canvas);
+}
+
+body.my-classes-page .qb-subsc-row td {
+  background: #fafafa;
+  font-size: 0.8rem;
+}
+
+body.my-classes-page .qb-subsc-row.is-selected td {
+  background: #eff6ff;
+}
+
+body.my-classes-page .qb-subsc-row.qb-cell-warn td {
+  background: #fffbeb;
+}
+
+body.my-classes-page .qb-subsc-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-left: 26px;
+}
+
+body.my-classes-page .qb-subsc-lvl,
+body.my-classes-page .sp-subskill-level {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--soc-green, #0f6b47);
+  white-space: nowrap;
+}
+
+body.my-classes-page .qb-rubric-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+body.my-classes-page .qb-rubric-lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .qb-rubric-lesson-title {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink-obsidian, #111827);
+  font-size: 0.94rem;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .qb-rubric-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.my-classes-page .qb-rubric-sc-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .qb-rubric-sc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+body.my-classes-page .qb-rubric-sc-head p {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+body.my-classes-page .qb-rubric-table {
+  margin: 0;
 }
 
 body.my-classes-page .qb-filter-bar {

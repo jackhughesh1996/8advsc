@@ -12,9 +12,11 @@ import {
 } from './adaptive-engine.js';
 import {
   resolveUnifiedQuestionBank,
+  getUnitSlideGroundingIndex,
   convertBankItemToFixedQuestion,
   convertBankItemToAdaptiveItem,
 } from './question-bank-engine.js';
+import { deriveTestRubric, getDefaultLevelLabel } from './lesson-criteria.js';
 import { renderStimulusHtml } from './question-stimulus-renderer.js';
 import { loadUnitQuestionReviews } from './question-bank-service.js';
 import {
@@ -788,8 +790,15 @@ export function createTeacherFormativeController() {
 
         <section class="ft-builder-card" aria-label="Mastery rubric levels">
           <div class="pilot-header-row">
-            <strong>Mastery rubric (assigned automatically from evidence)</strong>
-            <span class="pilot-muted">Provisional if evidence thresholds are not yet met</span>
+            <div>
+              <strong>Mastery rubric (assigned automatically from evidence)</strong>
+              <span class="pilot-muted" style="margin-left: 6px;">Provisional if evidence thresholds are not yet met</span>
+            </div>
+            <div class="pilot-btn-row">
+              <span id="ft-generate-rubric-status" class="pilot-muted ft-tabular">${rubric.length} ${rubric.length === 1 ? 'level' : 'levels'}</span>
+              <button type="button" class="pilot-btn pilot-btn-sm" id="ft-generate-subsc-rubric-btn">Generate Rubric from Sub-SCs</button>
+              <button type="button" class="pilot-btn pilot-btn-sm" id="ft-add-rubric-band-btn" ${rubric.length >= 6 ? 'disabled' : ''}>+ Add level</button>
+            </div>
           </div>
           <div class="ft-rubric-editor-grid">
             ${rubric
@@ -797,11 +806,18 @@ export function createTeacherFormativeController() {
                 (lvl, i) => `
                 <div class="ft-rubric-tier-box" data-ft-rubric-idx="${i}">
                   <div class="pilot-header-row">
-                    <strong>Level ${escapeHtml(String(lvl.level))}</strong>
-                    <label class="ft-inline-check" style="font-size: 0.78rem;">
-                      <input type="checkbox" data-ft-rubric-req="${i}" ${lvl.requireAllSkillsMet ? 'checked' : ''} />
-                      <span>All skills met</span>
-                    </label>
+                    <strong class="ft-tabular">Level ${escapeHtml(String(lvl.level))}</strong>
+                    <div class="pilot-btn-row">
+                      <label class="ft-inline-check" style="font-size: 0.78rem;">
+                        <input type="checkbox" data-ft-rubric-req="${i}" ${lvl.requireAllSkillsMet ? 'checked' : ''} />
+                        <span>All skills met</span>
+                      </label>
+                      ${
+                        rubric.length > 1
+                          ? `<button type="button" class="pilot-btn pilot-btn-sm" data-ft-remove-rubric="${i}" aria-label="Remove level ${escapeHtml(String(lvl.level))}">Remove</button>`
+                          : ''
+                      }
+                    </div>
                   </div>
                   <div class="pilot-field">
                     <label for="ft-rubric-label-${i}">Label</label>
@@ -2175,6 +2191,76 @@ export function createTeacherFormativeController() {
     });
 
     // Adaptive editor events
+    state.mountEl.querySelector('#ft-generate-subsc-rubric-btn')?.addEventListener('click', () => {
+      syncDraftInputsFromDom();
+      const slideIndex = getUnitSlideGroundingIndex('elements-and-compounds') || {};
+      const subById = new Map();
+      for (const lesson of Object.values(slideIndex)) {
+        for (const sc of lesson.successCriteria || []) {
+          for (const sub of sc.subCriteria || []) {
+            if (sub?.id) subById.set(sub.id, sub);
+          }
+        }
+      }
+      const enrichedSkills = (state.draft.microSkills || []).map((sk) => {
+        const matched = subById.get(sk.skillId);
+        return matched
+          ? {
+              ...sk,
+              level: matched.level,
+              levelLabel: matched.levelLabel,
+              canDo: matched.canDo || sk.canDo || sk.label,
+            }
+          : {
+              ...sk,
+              level: Number.isInteger(sk.level) && sk.level >= 1 ? sk.level : 1,
+            };
+      });
+      const generated = deriveTestRubric(enrichedSkills);
+      state.draft.rubricLevels = generated.map((b) => ({
+        level: b.level,
+        label: b.label,
+        minAccuracyPct: b.minAccuracyPct,
+        minAvgTier: b.minAvgTier,
+        requireAllSkillsMet: Boolean(b.requireAllSkillsMet),
+        description: b.description || '',
+      }));
+      setSectionStatus(
+        `Generated ${generated.length}-level rubric from ${enrichedSkills.length} Sub-SC${enrichedSkills.length === 1 ? '' : 's'}.`,
+        'ok'
+      );
+      render();
+    });
+
+    state.mountEl.querySelector('#ft-add-rubric-band-btn')?.addEventListener('click', () => {
+      syncDraftInputsFromDom();
+      const current = Array.isArray(state.draft.rubricLevels) ? state.draft.rubricLevels : [];
+      if (current.length >= 6) return;
+      const nextCount = current.length + 1;
+      current.push({
+        level: nextCount,
+        label: getDefaultLevelLabel(nextCount, nextCount),
+        minAccuracyPct: Math.min(95, Math.max(0, Math.round(((nextCount - 1) / Math.max(1, nextCount)) * 90))),
+        minAvgTier: Math.min(2.8, Math.round((1 + (nextCount - 1) * 0.35) * 100) / 100),
+        requireAllSkillsMet: nextCount === 1 ? false : true,
+        description: '',
+      });
+      state.draft.rubricLevels = current.map((lvl, idx) => ({ ...lvl, level: idx + 1 }));
+      render();
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-remove-rubric]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncDraftInputsFromDom();
+        const idx = Number.parseInt(btn.dataset.ftRemoveRubric, 10);
+        const current = Array.isArray(state.draft.rubricLevels) ? state.draft.rubricLevels : [];
+        if (current.length <= 1 || idx < 0 || idx >= current.length) return;
+        current.splice(idx, 1);
+        state.draft.rubricLevels = current.map((lvl, i) => ({ ...lvl, level: i + 1 }));
+        render();
+      });
+    });
+
     state.mountEl.querySelector('[data-ft-action="add-skill"]')?.addEventListener('click', () => {
       syncDraftInputsFromDom();
       const n = state.draft.microSkills.length + 1;

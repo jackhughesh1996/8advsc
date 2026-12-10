@@ -245,7 +245,7 @@ export function createTeacherSpacedPracticeController() {
                               <li>
                                 <div>
                                   <span>${escapeHtml(sk.label)}</span>
-                                  <small class="pilot-muted">${escapeHtml(sc.scId.toUpperCase())} · <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${escapeHtml(sk.stageLabel)}</span></small>
+                                  <small class="pilot-muted ft-tabular">${escapeHtml(sc.scId.toUpperCase())} (Level ${sc.attainedLevel}/${sc.maxLevel}) · L${sk.level} · <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${escapeHtml(sk.stageLabel)}</span></small>
                                 </div>
                                 <span class="ft-tabular">${sk.attempts > 0 ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)` : 'Not started'}</span>
                               </li>`

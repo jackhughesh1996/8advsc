@@ -114,6 +114,7 @@ const SHELL_ATOMS_BASIC = [
   { name: 'magnesium', symbol: 'Mg', z: 12, shells: '2, 8, 2', wrongOverflow: '2, 10', wrongReversed: '2, 2, 8', wrongExtra: '2, 8, 1' },
   { name: 'phosphorus', symbol: 'P', z: 15, shells: '2, 8, 5', wrongOverflow: '2, 13', wrongReversed: '5, 8, 2', wrongExtra: '2, 8, 8, 5' },
   { name: 'chlorine', symbol: 'Cl', z: 17, shells: '2, 8, 7', wrongOverflow: '2, 15', wrongReversed: '7, 8, 2', wrongExtra: '2, 7, 8' },
+  { name: 'argon', symbol: 'Ar', z: 18, shells: '2, 8, 8', wrongOverflow: '2, 8, 9', wrongReversed: '8, 8, 2', wrongExtra: '2, 8, 7' },
 ];
 
 const SHELL_ATOMS_FOURTH = [
@@ -552,6 +553,7 @@ const IONIC_FORMULA_CASES = [
   { cationName: 'Potassium', cationFormula: 'K⁺', cationCharge: '+1', anionName: 'Sulfide', anionFormula: 'S²⁻', anionCharge: '−2', accepted: ['K2S', 'K₂S'], display: 'K₂S' },
   { cationName: 'Aluminium', cationFormula: 'Al³⁺', cationCharge: '+3', anionName: 'Chloride', anionFormula: 'Cl⁻', anionCharge: '−1', accepted: ['AlCl3', 'AlCl₃'], display: 'AlCl₃' },
   { cationName: 'Magnesium', cationFormula: 'Mg²⁺', cationCharge: '+2', anionName: 'Oxide', anionFormula: 'O²⁻', anionCharge: '−2', accepted: ['MgO'], display: 'MgO' },
+  { cationName: 'Calcium', cationFormula: 'Ca²⁺', cationCharge: '+2', anionName: 'Oxide', anionFormula: 'O²⁻', anionCharge: '−2', accepted: ['CaO'], display: 'CaO' },
 ];
 
 const FORMULA_SUBSCRIPT_CASES = [
@@ -895,6 +897,33 @@ export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'ionic-formula-blank', label: 'Neutral ionic formula balancing', defaultSkillId: 'l8-ionic-formulas', defaultTier: 2 },
   { key: 'periodic-radius-same-period', label: 'Written prediction: atomic radius across the same period', defaultSkillId: 'l7-sc3-predict-properties', defaultTier: 3, writtenOnly: true },
   { key: 'periodic-radius-same-group', label: 'Written prediction: atomic radius down the same group', defaultSkillId: 'l7-sc3-predict-properties', defaultTier: 3, writtenOnly: true },
+  { key: 'formula-element-atom-counts', label: 'Count distinct elements and total atoms from a chemical formula', defaultSkillId: 'l1-sc2-counts', defaultTier: 2 },
+  { key: 'particle-unfamiliar-written', label: 'Written synthesis: classify and justify unseen particle diagrams', defaultSkillId: 'l1-sc3-justify-classification', defaultTier: 3, writtenOnly: true },
+  { key: 'element-symbol-to-name', label: 'First 20 chemical symbol to full element name', defaultSkillId: 'l1-sc4-symbols-standard', defaultTier: 1 },
+  { key: 'atom-ion-pne-counts', label: 'Protons, neutrons, and electrons from atom/ion notation', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 2 },
+  { key: 'atom-ion-az-charge-reverse', label: 'Reverse A, Z, and net charge from p, n, e counts', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 3 },
+  { key: 'isotope-pair-identify', label: 'Identify isotopes of the same element from anonymous nuclides', defaultSkillId: 'l4-sc1-identify-isotopes', defaultTier: 1 },
+  { key: 'nuclear-nz-ratio-table', label: 'Calculate neutrons and compare N:Z ratio to 1 across isotopes', defaultSkillId: 'l4-sc1-nz-stability-ratio', defaultTier: 2 },
+  { key: 'decay-emission-identify', label: 'Identify emitted radiation (alpha, beta-minus, beta-plus, gamma)', defaultSkillId: 'l4-sc2-identify-emission', defaultTier: 2 },
+  { key: 'mass-defect-table', label: 'Calculate nuclear mass defect Δm from reactant and product masses', defaultSkillId: 'l5-sc1-calculate-mass-defect', defaultTier: 2 },
+  { key: 'fission-free-neutrons', label: 'Balance free neutrons released in nuclear fission equations', defaultSkillId: 'l5-fission-fusion', defaultTier: 2 },
+  { key: 'fusion-balance-az', label: 'Balance mass number A and atomic number Z in fusion equations', defaultSkillId: 'l5-sc3-balance-az', defaultTier: 2 },
+  { key: 'fission-daughter-az', label: 'Balance missing daughter A and Z in fission equations', defaultSkillId: 'l5-sc3-balance-az', defaultTier: 3 },
+  { key: 'decay-dual-curve-conservation', label: 'Parent and daughter conservation from dual decay curves', defaultSkillId: 'l6-sc1-dual-curve-random', defaultTier: 2 },
+  { key: 'halflife-from-data', label: 'Calculate half-life T1/2 from initial and remaining data', defaultSkillId: 'l6-sc2-find-halflife', defaultTier: 2 },
+  { key: 'halflife-graph-read', label: 'Read half-life T1/2 from clean decay curves (t = 0)', defaultSkillId: 'l6-sc2-find-halflife', defaultTier: 1 },
+  { key: 'halflife-cropped-graph', label: 'Read half-life T1/2 from cropped t > 0 decay curves', defaultSkillId: 'l6-sc2-find-halflife', defaultTier: 2 },
+  { key: 'halflife-nonexact-power', label: 'Calculate remaining mass for fractional half-lives', defaultSkillId: 'l6-sc2-nonexact-calc', defaultTier: 3 },
+  { key: 'halflife-nonexact-logs', label: 'Calculate elapsed age using logarithms for non-exact half-lives', defaultSkillId: 'l6-sc2-nonexact-calc', defaultTier: 3 },
+  { key: 'halflife-context-written', label: 'Written evaluation: select isotopes for tracers, dating, and waste', defaultSkillId: 'l6-sc3-evaluate-context', defaultTier: 3, writtenOnly: true },
+  { key: 'periodic-shells-valence', label: 'Occupied shells and valence electrons from Periodic Table position', defaultSkillId: 'l7-sc1-groups-periods', defaultTier: 1 },
+  { key: 'periodic-reverse-position', label: 'Identify Period, Group, and element symbol from shells and valence e⁻', defaultSkillId: 'l7-sc1-reverse-position', defaultTier: 2 },
+  { key: 'periodic-unknown-x', label: 'Predict class, electron tendency, and ion charge for unknown element X', defaultSkillId: 'l7-sc3-unknown-x', defaultTier: 2 },
+  { key: 'bond-predict-pair', label: 'Predict ionic, covalent, or metallic bonding (with hydrogen pairs)', defaultSkillId: 'l8-sc1-predict-bond', defaultTier: 1 },
+  { key: 'bond-tug-of-war-mcq', label: 'Explain bonding outcome using electronegativity tug-of-war', defaultSkillId: 'l8-sc1-electronegativity-explain', defaultTier: 2 },
+  { key: 'bond-structure-diagram', label: 'Identify bonding type and particle structure from diagrams', defaultSkillId: 'l8-sc2-structures-conductivity', defaultTier: 2 },
+  { key: 'covalent-formula-atom-count', label: 'Write case-sensitive covalent formulas from atom counts', defaultSkillId: 'l8-sc3-write-formulas', defaultTier: 1 },
+  { key: 'formula-spot-mistake-mcq', label: 'Diagnose common errors in chemical formulas', defaultSkillId: 'l8-sc3-interpret-diagnose', defaultTier: 2 },
 ];
 
 export function normalizeSignedCharge(raw) {
@@ -1861,6 +1890,1446 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
+  if (templateKey === 'formula-element-atom-counts') {
+    const cases = [
+      { key: 'h2o', name: 'Water', formula: 'H₂O', elements: 2, totalAtoms: 3 },
+      { key: 'co2', name: 'Carbon dioxide', formula: 'CO₂', elements: 2, totalAtoms: 3 },
+      { key: 'nh3', name: 'Ammonia', formula: 'NH₃', elements: 2, totalAtoms: 4 },
+      { key: 'ch4', name: 'Methane', formula: 'CH₄', elements: 2, totalAtoms: 5 },
+      { key: 'na2co3', name: 'Sodium carbonate', formula: 'Na₂CO₃', elements: 3, totalAtoms: 6 },
+      { key: 'c6h12o6', name: 'Glucose', formula: 'C₆H₁₂O₆', elements: 3, totalAtoms: 24 },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const fields = [
+      {
+        key: 'elements',
+        label: 'Different elements',
+        placeholder: 'Whole number',
+        numericAnswer: c.elements,
+        numericTolerance: 0,
+        acceptedAnswers: [String(c.elements)],
+        expectedDisplay: String(c.elements),
+      },
+      {
+        key: 'totalAtoms',
+        label: 'Total atoms in one unit',
+        placeholder: 'Whole number',
+        numericAnswer: c.totalAtoms,
+        numericTolerance: 0,
+        acceptedAnswers: [String(c.totalAtoms)],
+        expectedDisplay: String(c.totalAtoms),
+      },
+    ];
+    return {
+      variantKey: `formula_counts_${c.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Examine the chemical formula in the table above. Count how many different chemical elements are present and the total number of atoms in one formula unit of ${c.formula}.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: `${c.name} Formula Breakdown`,
+        headers: ['Substance', 'Chemical formula', 'Different elements', 'Total atoms'],
+        numericCols: [2, 3],
+        rows: [[c.name, c.formula, { blank: true, key: 'elements', label: '?' }, { blank: true, key: 'totalAtoms', label: '?' }]],
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `${c.elements} elements, ${c.totalAtoms} total atoms`,
+        misconceptionId: 'formula-subscript-misread',
+      },
+    };
+  }
+
+  if (templateKey === 'particle-unfamiliar-written') {
+    const scenarios = [
+      {
+        key: 'h2s_ar_mix',
+        markingGuide:
+          '1 mark: Correctly classifies the diagram as a mixture (of a compound and a monatomic element). 1 mark: Identifies two different unbonded particle types floating separately in the container. 1 mark: Explains that the triatomic units combine two different atom types (compound), whereas the purple single spheres are unbonded single atoms (element).',
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample 1 — Particle Box',
+          ariaLabel: 'Particle box containing three bent triatomic molecules of green X bonded to two white W atoms, plus three isolated purple Z spheres',
+          species: [
+            { id: 'x', label: 'Atom type X', color: 'green', radius: 11 },
+            { id: 'w', label: 'Atom type W', color: 'white', radius: 7.5 },
+            { id: 'z', label: 'Atom type Z', color: 'purple', radius: 10 },
+          ],
+          particles: [
+            { x: 78, y: 52, atoms: [{ species: 'x', dx: 0, dy: 0 }, { species: 'w', dx: -13, dy: 10 }, { species: 'w', dx: 13, dy: 10 }], bonds: [[0, 1], [0, 2]] },
+            { x: 204, y: 54, atoms: [{ species: 'z', dx: 0, dy: 0 }] },
+            { x: 300, y: 56, atoms: [{ species: 'x', dx: 0, dy: 0 }, { species: 'w', dx: -13, dy: -10 }, { species: 'w', dx: 13, dy: -10 }], bonds: [[0, 1], [0, 2]] },
+            { x: 96, y: 126, atoms: [{ species: 'z', dx: 0, dy: 0 }] },
+            { x: 202, y: 124, atoms: [{ species: 'x', dx: 0, dy: 0 }, { species: 'w', dx: -13, dy: 10 }, { species: 'w', dx: 13, dy: 10 }], bonds: [[0, 1], [0, 2]] },
+            { x: 298, y: 122, atoms: [{ species: 'z', dx: 0, dy: 0 }] },
+          ],
+        },
+      },
+      {
+        key: 'xy3_pure_compound',
+        markingGuide:
+          '1 mark: Correctly classifies the diagram as a pure compound (molecular compound). 1 mark: Explains it is pure (not a mixture) because every molecule unit in the box has the exact same composition. 1 mark: Explains it is a compound (not an element) because two different atom types (M and Q) are chemically bonded inside each molecule.',
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample 2 — Particle Box',
+          ariaLabel: 'Particle box showing four identical four-atom molecules each with one amber M atom bonded to three red Q atoms',
+          species: [
+            { id: 'm', label: 'Atom type M', color: 'amber', radius: 11 },
+            { id: 'q', label: 'Atom type Q', color: 'red', radius: 8.5 },
+          ],
+          particles: [
+            { x: 84, y: 56, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 224, y: 54, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 116, y: 124, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 274, y: 124, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+          ],
+        },
+      },
+      {
+        key: 'two_elements_mix',
+        markingGuide:
+          '1 mark: Correctly classifies the diagram as a mixture of two elements. 1 mark: Identifies that there are two distinct particle types with no chemical bonds between them (mixture). 1 mark: Notes that the teal pairs each contain only one atom type (molecular element) and the single amber spheres are unbonded single atoms (monatomic element).',
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample 3 — Particle Box',
+          ariaLabel: 'Particle box containing three teal diatomic pairs and three unbonded amber single spheres',
+          species: [
+            { id: 't', label: 'Atom type T', color: 'teal', radius: 10 },
+            { id: 'a', label: 'Atom type R', color: 'amber', radius: 11 },
+          ],
+          particles: [
+            { x: 74, y: 52, atoms: [{ species: 't', dx: -10, dy: 0 }, { species: 't', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+            { x: 196, y: 50, atoms: [{ species: 'a', dx: 0, dy: 0 }] },
+            { x: 294, y: 60, atoms: [{ species: 't', dx: -8, dy: -7 }, { species: 't', dx: 8, dy: 7 }], bonds: [[0, 1]] },
+            { x: 88, y: 124, atoms: [{ species: 'a', dx: 0, dy: 0 }] },
+            { x: 202, y: 126, atoms: [{ species: 't', dx: -10, dy: 3 }, { species: 't', dx: 10, dy: -3 }], bonds: [[0, 1]] },
+            { x: 302, y: 122, atoms: [{ species: 'a', dx: 0, dy: 0 }] },
+          ],
+        },
+      },
+      {
+        key: 'ab4_pure_compound',
+        markingGuide:
+          '1 mark: Correctly classifies the diagram as a pure compound (molecules). 1 mark: Observes that every particle unit in the container is identical, so it is a pure substance. 1 mark: Notes each molecule has two different atom types (slate J bonded to four green K atoms), proving it is a compound.',
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample 4 — Particle Box',
+          ariaLabel: 'Particle box showing four identical five-atom molecules each with one dark J atom bonded to four green K atoms',
+          species: [
+            { id: 'j', label: 'Atom type J', color: 'slate', radius: 11 },
+            { id: 'k', label: 'Atom type K', color: 'green', radius: 7.5 },
+          ],
+          particles: [
+            { x: 84, y: 54, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 244, y: 54, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 112, y: 124, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 274, y: 124, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+          ],
+        },
+      },
+    ];
+    const s = scenarios[Math.floor(rng() * scenarios.length)];
+    return {
+      variantKey: `unfam_written_${s.key}`,
+      renderedKind: 'written',
+      renderedPrompt:
+        'Examine the unfamiliar particle diagram above. Classify the sample as an element, a compound, or a mixture, and justify your answer using at least two visible features from the diagram.',
+      renderedOptions: [],
+      stimulus: s.stimulus,
+      maxMarks: 3,
+      markingGuide: s.markingGuide,
+      evalMeta: { mode: 'written' },
+    };
+  }
+
+  if (templateKey === 'element-symbol-to-name') {
+    const pool = [
+      { symbol: 'S', z: 16, accepted: ['sulfur', 'sulphur'], display: 'Sulfur', misconceptionId: 'symbol-near-match' },
+      { symbol: 'Si', z: 14, accepted: ['silicon'], display: 'Silicon', misconceptionId: 'symbol-near-match' },
+      { symbol: 'Na', z: 11, accepted: ['sodium'], display: 'Sodium', misconceptionId: 'symbol-latin-confusion' },
+      { symbol: 'K', z: 19, accepted: ['potassium'], display: 'Potassium', misconceptionId: 'symbol-latin-confusion' },
+      { symbol: 'P', z: 15, accepted: ['phosphorus'], display: 'Phosphorus', misconceptionId: 'symbol-near-match' },
+      { symbol: 'Mg', z: 12, accepted: ['magnesium'], display: 'Magnesium', misconceptionId: 'symbol-near-match' },
+      { symbol: 'Ca', z: 20, accepted: ['calcium'], display: 'Calcium', misconceptionId: 'symbol-near-match' },
+      { symbol: 'Cl', z: 17, accepted: ['chlorine'], display: 'Chlorine', misconceptionId: 'symbol-near-match' },
+      { symbol: 'C', z: 6, accepted: ['carbon'], display: 'Carbon', misconceptionId: 'symbol-near-match' },
+      { symbol: 'N', z: 7, accepted: ['nitrogen'], display: 'Nitrogen', misconceptionId: 'symbol-near-match' },
+      { symbol: 'F', z: 9, accepted: ['fluorine'], display: 'Fluorine', misconceptionId: 'symbol-near-match' },
+      { symbol: 'Ar', z: 18, accepted: ['argon'], display: 'Argon', misconceptionId: 'symbol-near-match' },
+    ];
+    const el = pool[Math.floor(rng() * pool.length)];
+    return {
+      variantKey: `sym2name_${el.symbol}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Refer to the element table above. Type the full English name of the element with symbol ${el.symbol}.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: 'Symbol to Element Name Recall',
+        headers: ['Chemical symbol', 'Atomic number (Z)', 'Element name'],
+        numericCols: [1],
+        rows: [[el.symbol, String(el.z), { blank: true, label: '?' }]],
+      },
+      inputPlaceholder: 'Full element name',
+      inputHint: 'Enter the full English element name.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: el.accepted,
+        caseSensitive: false,
+        expectedDisplay: el.display,
+        misconceptionId: el.misconceptionId,
+      },
+    };
+  }
+
+  if (templateKey === 'atom-ion-pne-counts') {
+    const cases = [
+      { key: 'cl_minus', sym: 'Cl⁻', a: 35, z: 17, chargeLabel: '−1', p: 17, n: 18, e: 18, wrongSignE: 16, misc: 'electron-gain-positive-sign' },
+      { key: 'al_3plus', sym: 'Al³⁺', a: 27, z: 13, chargeLabel: '+3', p: 13, n: 14, e: 10, wrongSignE: 16, misc: 'electron-loss-negative-sign' },
+      { key: 'o_2minus', sym: 'O²⁻', a: 16, z: 8, chargeLabel: '−2', p: 8, n: 8, e: 10, wrongSignE: 6, misc: 'electron-gain-positive-sign' },
+      { key: 'ca_2plus', sym: 'Ca²⁺', a: 40, z: 20, chargeLabel: '+2', p: 20, n: 20, e: 18, wrongSignE: 22, misc: 'electron-loss-negative-sign' },
+      { key: 'na_neutral', sym: 'Na', a: 23, z: 11, chargeLabel: '0 (neutral)', p: 11, n: 12, e: 11, wrongSignE: 12, misc: 'ion-zero-charge-confusion' },
+      { key: 'c14_neutral', sym: 'C', a: 14, z: 6, chargeLabel: '0 (neutral)', p: 6, n: 8, e: 6, wrongSignE: 8, misc: 'ion-zero-charge-confusion' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+
+    if (item?.kind === 'parametric_mcq') {
+      const choices = seededShuffle(
+        [
+          { text: `p = ${c.p}, n = ${c.n}, e = ${c.e}`, isCorrect: true, misconceptionId: null },
+          { text: `p = ${c.p}, n = ${c.n}, e = ${c.wrongSignE}`, isCorrect: false, misconceptionId: c.misc },
+          { text: `p = ${c.p}, n = ${c.a}, e = ${c.e}`, isCorrect: false, misconceptionId: 'beta-changes-mass-number' },
+          { text: `p = ${c.n + 1}, n = ${c.p}, e = ${c.e}`, isCorrect: false, misconceptionId: 'wrong-group-valence-count' },
+        ],
+        rng
+      );
+      return {
+        variantKey: `pne_${c.key}_mcq`,
+        renderedKind: 'mcq',
+        renderedPrompt: `Examine the atom or ion data in the table above. What are the proton (p), neutron (n), and electron (e) counts for ${c.sym}?`,
+        renderedOptions: choices.map((ch) => ch.text),
+        stimulus: {
+          kind: 'data_table',
+          title: `Particle Counts for ${c.sym}`,
+          headers: ['Species', 'Mass number (A)', 'Atomic number (Z)', 'Net charge'],
+          numericCols: [1, 2],
+          rows: [[c.sym, String(c.a), String(c.z), c.chargeLabel]],
+        },
+        evalMeta: {
+          mode: 'mcq',
+          correctIndex: choices.findIndex((ch) => ch.isCorrect),
+          optionMisconceptions: choices.map((ch) => ch.misconceptionId),
+        },
+      };
+    }
+
+    const fields = [
+      { key: 'protons', label: 'Protons (p)', placeholder: 'Whole number', numericAnswer: c.p, numericTolerance: 0, acceptedAnswers: [String(c.p)], expectedDisplay: String(c.p) },
+      { key: 'neutrons', label: 'Neutrons (n)', placeholder: 'Whole number', numericAnswer: c.n, numericTolerance: 0, acceptedAnswers: [String(c.n)], expectedDisplay: String(c.n) },
+      { key: 'electrons', label: 'Electrons (e)', placeholder: 'Whole number', numericAnswer: c.e, numericTolerance: 0, acceptedAnswers: [String(c.e)], expectedDisplay: String(c.e) },
+    ];
+    return {
+      variantKey: `pne_${c.key}_fields`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Use mass number A = ${c.a}, atomic number Z = ${c.z}, and net charge ${c.chargeLabel} in the table above to find the protons, neutrons, and electrons in ${c.sym}.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: `Subatomic Breakdown: ${c.sym}`,
+        headers: ['Property / Particle', 'Value'],
+        numericCols: [1],
+        rows: [
+          ['Species', c.sym],
+          ['Mass number (A)', String(c.a)],
+          ['Atomic number (Z)', String(c.z)],
+          ['Net charge', c.chargeLabel],
+          ['Protons', { blank: true, key: 'protons', label: '?' }],
+          ['Neutrons', { blank: true, key: 'neutrons', label: '?' }],
+          ['Electrons', { blank: true, key: 'electrons', label: '?' }],
+        ],
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `p = ${c.p}, n = ${c.n}, e = ${c.e}`,
+        misconceptionId: c.misc,
+      },
+    };
+  }
+
+  if (templateKey === 'atom-ion-az-charge-reverse') {
+    const cases = [
+      { key: 'f_minus', p: 9, n: 10, e: 10, a: 19, z: 9, chargeAns: ['-1', '−1', '1-'], chargeDisp: '−1', misc: 'electron-gain-positive-sign' },
+      { key: 'na_plus', p: 11, n: 12, e: 10, a: 23, z: 11, chargeAns: ['+1', '1+'], chargeDisp: '+1', misc: 'electron-loss-negative-sign' },
+      { key: 'mg_2plus', p: 12, n: 12, e: 10, a: 24, z: 12, chargeAns: ['+2', '2+'], chargeDisp: '+2', misc: 'electron-loss-negative-sign' },
+      { key: 's_2minus', p: 16, n: 16, e: 18, a: 32, z: 16, chargeAns: ['-2', '−2', '2-'], chargeDisp: '−2', misc: 'electron-gain-positive-sign' },
+      { key: 'he_neutral', p: 2, n: 2, e: 2, a: 4, z: 2, chargeAns: ['0', 'neutral'], chargeDisp: '0', misc: 'ion-zero-charge-confusion' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const fields = [
+      { key: 'massA', label: 'Mass number (A)', placeholder: 'Whole number', numericAnswer: c.a, numericTolerance: 0, acceptedAnswers: [String(c.a)], expectedDisplay: String(c.a) },
+      { key: 'atomicZ', label: 'Atomic number (Z)', placeholder: 'Whole number', numericAnswer: c.z, numericTolerance: 0, acceptedAnswers: [String(c.z)], expectedDisplay: String(c.z) },
+      { key: 'netCharge', label: 'Net charge', placeholder: 'Signed integer', acceptedAnswers: c.chargeAns, expectedDisplay: c.chargeDisp },
+    ];
+    return {
+      variantKey: `az_rev_${c.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: 'Use the proton, neutron, and electron counts in the table above to determine mass number (A), atomic number (Z), and net charge.',
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: 'Find A, Z, and Net Charge',
+        headers: ['Particle / Property', 'Count or value'],
+        numericCols: [1],
+        rows: [
+          ['Protons', String(c.p)],
+          ['Neutrons', String(c.n)],
+          ['Electrons', String(c.e)],
+          ['Mass number (A)', { blank: true, key: 'massA', label: '?' }],
+          ['Atomic number (Z)', { blank: true, key: 'atomicZ', label: '?' }],
+          ['Net charge', { blank: true, key: 'netCharge', label: '?' }],
+        ],
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `A = ${c.a}, Z = ${c.z}, charge = ${c.chargeDisp}`,
+        misconceptionId: c.misc,
+      },
+    };
+  }
+
+  if (templateKey === 'isotope-pair-identify') {
+    const cases = [
+      {
+        key: 'z6',
+        rows: [
+          ['W', '14', '6', '8'],
+          ['X', '14', '7', '7'],
+          ['Y', '12', '6', '6'],
+          ['Z', '15', '8', '7'],
+        ],
+        ans: ['W and Y', 'Y and W', 'W, Y', 'Y, W', 'WY', 'YW', 'W & Y', 'Y & W', 'W Y', 'Y W'],
+        disp: 'W and Y',
+      },
+      {
+        key: 'z8',
+        rows: [
+          ['W', '16', '8', '8'],
+          ['X', '18', '8', '10'],
+          ['Y', '16', '7', '9'],
+          ['Z', '19', '9', '10'],
+        ],
+        ans: ['W and X', 'X and W', 'W, X', 'X, W', 'WX', 'XW', 'W & X', 'X & W', 'W X', 'X W'],
+        disp: 'W and X',
+      },
+      {
+        key: 'z17',
+        rows: [
+          ['W', '35', '17', '18'],
+          ['X', '37', '18', '19'],
+          ['Y', '37', '17', '20'],
+          ['Z', '39', '19', '20'],
+        ],
+        ans: ['W and Y', 'Y and W', 'W, Y', 'Y, W', 'WY', 'YW', 'W & Y', 'Y & W', 'W Y', 'Y W'],
+        disp: 'W and Y',
+      },
+      {
+        key: 'z20',
+        rows: [
+          ['W', '40', '18', '22'],
+          ['X', '40', '20', '20'],
+          ['Y', '41', '19', '22'],
+          ['Z', '42', '20', '22'],
+        ],
+        ans: ['X and Z', 'Z and X', 'X, Z', 'Z, X', 'XZ', 'ZX', 'X & Z', 'Z & X', 'X Z', 'Z X'],
+        disp: 'X and Z',
+      },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `iso_pair_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: 'Inspect the anonymous nuclides in the table above. Which two codes (W, X, Y, or Z) are isotopes of the same element?',
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: 'Anonymous Nuclide Measurements',
+        headers: ['Code', 'Mass number (A)', 'Protons (Z)', 'Neutrons (N)'],
+        numericCols: [1, 2, 3],
+        rows: c.rows,
+      },
+      inputPlaceholder: 'Two letter codes',
+      inputHint: 'Isotopes belong to the same element when their proton number (Z) matches, even if mass number (A) differs.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: c.ans,
+        caseSensitive: false,
+        expectedDisplay: c.disp,
+        misconceptionId: 'beta-changes-mass-number',
+      },
+    };
+  }
+
+  if (templateKey === 'nuclear-nz-ratio-table') {
+    const cases = [
+      { key: 'c14', iso: 'Carbon-14', a: 14, z: 6, n: 8, ratioAns: ['greater', 'greater than 1', 'above 1', '> 1', '>1', '1.33'], ratioDisp: 'greater than 1' },
+      { key: 'he4', iso: 'Helium-4', a: 4, z: 2, n: 2, ratioAns: ['equal', 'equal to 1', 'equals 1', '= 1', '=1', '1'], ratioDisp: 'equal to 1' },
+      { key: 'c12', iso: 'Carbon-12', a: 12, z: 6, n: 6, ratioAns: ['equal', 'equal to 1', 'equals 1', '= 1', '=1', '1'], ratioDisp: 'equal to 1' },
+      { key: 'u238', iso: 'Uranium-238', a: 238, z: 92, n: 146, ratioAns: ['greater', 'greater than 1', 'above 1', '> 1', '>1', '1.59'], ratioDisp: 'greater than 1' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const fields = [
+      { key: 'neutrons', label: `Neutrons in ${c.iso}`, placeholder: 'Whole number', numericAnswer: c.n, numericTolerance: 0, acceptedAnswers: [String(c.n)], expectedDisplay: String(c.n) },
+      { key: 'ratio', label: 'N:Z compared to 1', placeholder: 'equal to 1 or greater than 1', acceptedAnswers: c.ratioAns, caseSensitive: false, expectedDisplay: c.ratioDisp },
+    ];
+    return {
+      variantKey: `nz_${c.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Use the nuclide data in the table above to calculate the neutron count for ${c.iso} and state whether its N:Z ratio is equal to 1 or greater than 1.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: `${c.iso} Neutron-to-Proton Balance`,
+        headers: ['Isotope', 'Mass number (A)', 'Protons (Z)', 'Neutrons (N = A − Z)', 'N:Z compared to 1'],
+        numericCols: [1, 2, 3],
+        rows: [[c.iso, String(c.a), String(c.z), { blank: true, key: 'neutrons', label: '?' }, { blank: true, key: 'ratio', label: '?' }]],
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `N = ${c.n} · N:Z ${c.ratioDisp}`,
+        misconceptionId: 'beta-changes-mass-number',
+      },
+    };
+  }
+
+  if (templateKey === 'decay-emission-identify') {
+    const reactions = [
+      { key: 'u238_a', pA: 238, pZ: 92, pSym: 'U', dA: 234, dZ: 90, dSym: 'Th', label: 'alpha (α)', ans: ['alpha', 'α', 'alpha particle', 'alpha decay', 'he-4'], misc: 'alpha-confused-with-beta' },
+      { key: 'ra226_a', pA: 226, pZ: 88, pSym: 'Ra', dA: 222, dZ: 86, dSym: 'Rn', label: 'alpha (α)', ans: ['alpha', 'α', 'alpha particle', 'alpha decay', 'he-4'], misc: 'alpha-confused-with-beta' },
+      { key: 'c14_bm', pA: 14, pZ: 6, pSym: 'C', dA: 14, dZ: 7, dSym: 'N', label: 'beta-minus (β⁻)', ans: ['beta-minus', 'beta minus', 'β⁻', 'β-', 'beta-', 'electron'], misc: 'beta-minus-decreases-z' },
+      { key: 'co60_bm', pA: 60, pZ: 27, pSym: 'Co', dA: 60, dZ: 28, dSym: 'Ni', label: 'beta-minus (β⁻)', ans: ['beta-minus', 'beta minus', 'β⁻', 'β-', 'beta-', 'electron'], misc: 'beta-minus-decreases-z' },
+      { key: 'f18_bp', pA: 18, pZ: 9, pSym: 'F', dA: 18, dZ: 8, dSym: 'O', label: 'beta-plus (β⁺)', ans: ['beta-plus', 'beta plus', 'β⁺', 'β+', 'beta+', 'positron'], misc: 'beta-plus-increases-z' },
+      { key: 'c11_bp', pA: 11, pZ: 6, pSym: 'C', dA: 11, dZ: 5, dSym: 'B', label: 'beta-plus (β⁺)', ans: ['beta-plus', 'beta plus', 'β⁺', 'β+', 'beta+', 'positron'], misc: 'beta-plus-increases-z' },
+      { key: 'tc99_g', pA: '99m', pZ: 43, pSym: 'Tc', dA: 99, dZ: 43, dSym: 'Tc', label: 'gamma (γ)', ans: ['gamma', 'γ', 'gamma ray', 'gamma rays', 'gamma decay'], misc: 'gamma-changes-az' },
+      { key: 'ba137_g', pA: '137m', pZ: 56, pSym: 'Ba', dA: 137, dZ: 56, dSym: 'Ba', label: 'gamma (γ)', ans: ['gamma', 'γ', 'gamma ray', 'gamma rays', 'gamma decay'], misc: 'gamma-changes-az' },
+    ];
+    const r = reactions[Math.floor(rng() * reactions.length)];
+    return {
+      variantKey: `emit_id_${r.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: 'Inspect the nuclear equation above. Identify which radiation is emitted (alpha, beta-minus, beta-plus, or gamma).',
+      renderedOptions: [],
+      stimulus: {
+        kind: 'nuclide_equation',
+        title: 'Identify the Unknown Nuclear Emission',
+        ariaLabel: `${r.pSym}-${r.pA} (Z = ${r.pZ}) decays to ${r.dSym}-${r.dA} (Z = ${r.dZ}) plus an unknown emission`,
+        arrowLabel: 'decay',
+        reactants: [{ a: r.pA, z: r.pZ, sym: r.pSym }],
+        products: [{ a: r.dA, z: r.dZ, sym: r.dSym }, { text: '?' }],
+      },
+      inputPlaceholder: 'alpha, beta-minus, beta-plus, or gamma',
+      inputHint: 'Compare the change in A and Z across the arrow.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: r.ans,
+        caseSensitive: false,
+        expectedDisplay: r.label,
+        misconceptionId: r.misc,
+      },
+    };
+  }
+
+  if (templateKey === 'mass-defect-table') {
+    const cases = [
+      { key: 'dt_fusion', title: 'Deuterium–Tritium Fusion Masses', reactLabel: '²₁H + ³₁H', reactMass: '5.0301 u', prodLabel: '⁴₂He + ¹₀n', prodMass: '5.0113 u', dm: 0.0188, dmStr: '0.0188' },
+      { key: 'ra226_alpha', title: 'Radium-226 Alpha Decay Masses', reactLabel: '²²⁶₈₈Ra', reactMass: '226.0254 u', prodLabel: '²²²₈₆Rn + ⁴₂He', prodMass: '226.0202 u', dm: 0.0052, dmStr: '0.0052' },
+      { key: 'u235_fission', title: 'Uranium-235 Fission Masses', reactLabel: '²³⁵₉₂U + ¹₀n', reactMass: '236.0526 u', prodLabel: '¹⁴¹₅₆Ba + ⁹²₃₆Kr + 3 ¹₀n', prodMass: '235.8676 u', dm: 0.185, dmStr: '0.1850' },
+      { key: 'dd_fusion', title: 'Deuterium–Deuterium Fusion Masses', reactLabel: '²₁H + ²₁H', reactMass: '4.0282 u', prodLabel: '³₂He + ¹₀n', prodMass: '4.0247 u', dm: 0.0035, dmStr: '0.0035' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `dm_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: 'Use the exact nuclear masses in the table above to calculate the mass defect Δm in atomic mass units (to 4 decimal places).',
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: c.title,
+        headers: ['Reaction side', 'Species', 'Total nuclear mass'],
+        numericCols: [2],
+        rows: [
+          ['Before reaction (reactants)', c.reactLabel, c.reactMass],
+          ['After reaction (products)', c.prodLabel, c.prodMass],
+          ['Mass defect (Δm)', 'Converted to energy', { blank: true, label: '? u' }],
+        ],
+      },
+      inputPlaceholder: 'Decimal in u (4 decimal places)',
+      inputHint: 'Subtract total product mass from total reactant mass.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [c.dmStr, String(c.dm), `${c.dmStr} u`, `${c.dm} u`],
+        numericAnswer: c.dm,
+        numericTolerance: 0.0002,
+        caseSensitive: false,
+        expectedDisplay: `${c.dmStr} u`,
+        misconceptionId: 'mass-destroyed-not-converted',
+      },
+    };
+  }
+
+  if (templateKey === 'fission-free-neutrons') {
+    const cases = [
+      { key: 'u235_ba_kr', pName: 'Uranium-235', pA: 235, pZ: 92, pSym: 'U', d1A: 141, d1Z: 56, d1Sym: 'Ba', d2A: 92, d2Z: 36, d2Sym: 'Kr', k: 3, words: ['3', 'three', '3 neutrons'] },
+      { key: 'u235_xe_sr', pName: 'Uranium-235', pA: 235, pZ: 92, pSym: 'U', d1A: 140, d1Z: 54, d1Sym: 'Xe', d2A: 94, d2Z: 38, d2Sym: 'Sr', k: 2, words: ['2', 'two', '2 neutrons'] },
+      { key: 'pu239_ba_sr', pName: 'Plutonium-239', pA: 239, pZ: 94, pSym: 'Pu', d1A: 144, d1Z: 56, d1Sym: 'Ba', d2A: 94, d2Z: 38, d2Sym: 'Sr', k: 2, words: ['2', 'two', '2 neutrons'] },
+      { key: 'pu239_te_mo', pName: 'Plutonium-239', pA: 239, pZ: 94, pSym: 'Pu', d1A: 137, d1Z: 52, d1Sym: 'Te', d2A: 100, d2Z: 42, d2Sym: 'Mo', k: 3, words: ['3', 'three', '3 neutrons'] },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `fission_n_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Balance the ${c.pName} nuclear fission equation shown above (${c.d1Sym}-${c.d1A} + ${c.d2Sym}-${c.d2A}). How many free neutrons are released to conserve total mass number A?`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'nuclide_equation',
+        title: `${c.pName} Neutron-Induced Fission`,
+        ariaLabel: `${c.pName} absorbs 1 neutron and splits into ${c.d1Sym}-${c.d1A}, ${c.d2Sym}-${c.d2A}, and an unknown number of neutrons`,
+        arrowLabel: 'fission',
+        reactants: [{ a: c.pA, z: c.pZ, sym: c.pSym }, { a: 1, z: 0, sym: 'n' }],
+        products: [
+          { a: c.d1A, z: c.d1Z, sym: c.d1Sym },
+          { a: c.d2A, z: c.d2Z, sym: c.d2Sym },
+          { coeffBlank: true, coeffLabel: '?', a: 1, z: 0, sym: 'n' },
+        ],
+      },
+      inputPlaceholder: 'Whole number',
+      inputHint: 'Conserve total mass number A across both sides of the arrow.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: c.words,
+        numericAnswer: c.k,
+        numericTolerance: 0,
+        caseSensitive: false,
+        expectedDisplay: String(c.k),
+        misconceptionId: 'mass-destroyed-not-converted',
+      },
+    };
+  }
+
+  if (templateKey === 'fusion-balance-az') {
+    const cases = [
+      { key: 'd_t', title: 'Deuterium + Tritium Fusion', r1: { a: 2, z: 1, sym: 'H' }, r2: { a: 3, z: 1, sym: 'H' }, dSym: 'He', dA: 4, dZ: 2, extra: { a: 1, z: 0, sym: 'n' } },
+      { key: 'd_d', title: 'Deuterium + Deuterium Fusion', r1: { a: 2, z: 1, sym: 'H' }, r2: { a: 2, z: 1, sym: 'H' }, dSym: 'He', dA: 3, dZ: 2, extra: { a: 1, z: 0, sym: 'n' } },
+      { key: 'p_p', title: 'Proton–Proton Chain Step 1', r1: { a: 1, z: 1, sym: 'H' }, r2: { a: 1, z: 1, sym: 'H' }, dSym: 'H', dA: 2, dZ: 1, extra: { text: 'β⁺' } },
+      { key: 'd_he3', title: 'Deuterium + Helium-3 Fusion', r1: { a: 2, z: 1, sym: 'H' }, r2: { a: 3, z: 2, sym: 'He' }, dSym: 'He', dA: 4, dZ: 2, extra: { a: 1, z: 1, sym: 'H' } },
+      { key: 'c_he', title: 'Helium Capture in Massive Stars', r1: { a: 12, z: 6, sym: 'C' }, r2: { a: 4, z: 2, sym: 'He' }, dSym: 'O', dA: 16, dZ: 8, extra: null },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const products = [{ aBlank: true, aLabel: 'A?', zBlank: true, zLabel: 'Z?', sym: c.dSym }];
+    if (c.extra) products.push(c.extra);
+    const fields = [
+      { key: 'massA', label: 'Product mass number (A)', placeholder: 'Whole number', numericAnswer: c.dA, numericTolerance: 0, acceptedAnswers: [String(c.dA)], expectedDisplay: String(c.dA) },
+      { key: 'atomicZ', label: 'Product atomic number (Z)', placeholder: 'Whole number', numericAnswer: c.dZ, numericTolerance: 0, acceptedAnswers: [String(c.dZ)], expectedDisplay: String(c.dZ) },
+    ];
+    return {
+      variantKey: `fusion_az_${c.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Balance the nuclear fusion equation above by entering the missing mass number (A) and atomic number (Z) for ${c.dSym}.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'nuclide_equation',
+        title: c.title,
+        arrowLabel: 'fusion',
+        reactants: [c.r1, c.r2],
+        products,
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `A = ${c.dA}, Z = ${c.dZ}`,
+        misconceptionId: 'mass-destroyed-not-converted',
+      },
+    };
+  }
+
+  if (templateKey === 'fission-daughter-az') {
+    const cases = [
+      { key: 'u235_kr', p: { a: 235, z: 92, sym: 'U' }, d1: { a: 141, z: 56, sym: 'Ba' }, d2Sym: 'Kr', d2A: 92, d2Z: 36, k: 3 },
+      { key: 'u235_xe', p: { a: 235, z: 92, sym: 'U' }, d1: { a: 94, z: 38, sym: 'Sr' }, d2Sym: 'Xe', d2A: 140, d2Z: 54, k: 2 },
+      { key: 'pu239_sr', p: { a: 239, z: 94, sym: 'Pu' }, d1: { a: 144, z: 56, sym: 'Ba' }, d2Sym: 'Sr', d2A: 94, d2Z: 38, k: 2 },
+      { key: 'pu239_mo', p: { a: 239, z: 94, sym: 'Pu' }, d1: { a: 137, z: 52, sym: 'Te' }, d2Sym: 'Mo', d2A: 100, d2Z: 42, k: 3 },
+      { key: 'u235_sr95', p: { a: 235, z: 92, sym: 'U' }, d1: { a: 139, z: 54, sym: 'Xe' }, d2Sym: 'Sr', d2A: 95, d2Z: 38, k: 2 },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const fields = [
+      { key: 'massA', label: `${c.d2Sym} mass number (A)`, placeholder: 'Whole number', numericAnswer: c.d2A, numericTolerance: 0, acceptedAnswers: [String(c.d2A)], expectedDisplay: String(c.d2A) },
+      { key: 'atomicZ', label: `${c.d2Sym} atomic number (Z)`, placeholder: 'Whole number', numericAnswer: c.d2Z, numericTolerance: 0, acceptedAnswers: [String(c.d2Z)], expectedDisplay: String(c.d2Z) },
+    ];
+    return {
+      variantKey: `fission_d_${c.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Balance the nuclear fission equation above by finding the missing mass number (A) and atomic number (Z) of the second daughter nucleus (${c.d2Sym}).`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'nuclide_equation',
+        title: 'Find Missing Fission Daughter (A and Z)',
+        arrowLabel: 'fission',
+        reactants: [c.p, { a: 1, z: 0, sym: 'n' }],
+        products: [
+          c.d1,
+          { aBlank: true, aLabel: 'A?', zBlank: true, zLabel: 'Z?', sym: c.d2Sym },
+          { coeff: c.k, a: 1, z: 0, sym: 'n' },
+        ],
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `A = ${c.d2A}, Z = ${c.d2Z}`,
+        misconceptionId: 'mass-destroyed-not-converted',
+      },
+    };
+  }
+
+  if (templateKey === 'decay-dual-curve-conservation') {
+    const cases = [
+      { key: 'n200_hl2', n0: 200, hl: 4, unit: 'h', askN: 2, parent: 50, daughter: 150 },
+      { key: 'n400_hl2', n0: 400, hl: 6, unit: 'h', askN: 2, parent: 100, daughter: 300 },
+      { key: 'n600_hl1', n0: 600, hl: 5, unit: 'days', askN: 1, parent: 300, daughter: 300 },
+      { key: 'n800_hl2', n0: 800, hl: 8, unit: 'h', askN: 2, parent: 200, daughter: 600 },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const tQuery = c.hl * c.askN;
+    const fields = [
+      { key: 'parent', label: `Parent nuclei at t = ${tQuery} ${c.unit}`, placeholder: 'Whole number', numericAnswer: c.parent, numericTolerance: 0, acceptedAnswers: [String(c.parent)], expectedDisplay: String(c.parent) },
+      { key: 'daughter', label: `Daughter nuclei at t = ${tQuery} ${c.unit}`, placeholder: 'Whole number', numericAnswer: c.daughter, numericTolerance: 0, acceptedAnswers: [String(c.daughter)], expectedDisplay: String(c.daughter) },
+      { key: 'total', label: 'Total nuclei (Parent + Daughter)', placeholder: 'Whole number', numericAnswer: c.n0, numericTolerance: 0, acceptedAnswers: [String(c.n0)], expectedDisplay: String(c.n0) },
+    ];
+    return {
+      variantKey: `dual_${c.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Examine the Parent and Daughter decay curves above (T½ = ${c.hl} ${c.unit}). At t = ${tQuery} ${c.unit}, enter the number of parent nuclei, daughter nuclei, and total nuclei.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'svg_graph',
+        graphType: 'decay_curve',
+        title: `Parent vs. Daughter Nuclei (Initial N₀ = ${c.n0})`,
+        initialValue: c.n0,
+        unit: 'nuclei',
+        halfLife: c.hl,
+        timeUnit: c.unit,
+        spanHalfLives: 3,
+        dualSeries: true,
+        cleanGrid: true,
+        caption: 'Solid blue curve: undecayed parent nuclei · Dashed green curve: daughter nuclei.',
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `Parent = ${c.parent}, Daughter = ${c.daughter}, Total = ${c.n0}`,
+        misconceptionId: 'linear-half-life-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'halflife-from-data') {
+    const cases = [
+      { key: 'hl6', iso: 'Technetium-99m', n0: '160 g', n: '20 g', t: '18 h', hl: 6, unit: 'hours', shortUnit: 'h' },
+      { key: 'hl8', iso: 'Iodine-131', n0: '120 g', n: '30 g', t: '16 days', hl: 8, unit: 'days', shortUnit: 'days' },
+      { key: 'hl5', iso: 'Cobalt-60', n0: '200 g', n: '12.5 g', t: '20 years', hl: 5, unit: 'years', shortUnit: 'yr' },
+      { key: 'hl15', iso: 'Sodium-24', n0: '80 mg', n: '10 mg', t: '45 h', hl: 15, unit: 'hours', shortUnit: 'h' },
+      { key: 'hl14', iso: 'Phosphorus-32', n0: '240 g', n: '30 g', t: '42 days', hl: 14, unit: 'days', shortUnit: 'days' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `hl_data_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Use the ${c.iso} decay measurements in the table above to calculate the half-life T½ (in ${c.unit}).`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: `${c.iso} Decay Data`,
+        headers: ['Quantity', 'Value'],
+        numericCols: [1],
+        rows: [
+          ['Initial mass (N₀)', c.n0],
+          ['Remaining mass (N)', c.n],
+          ['Elapsed time (t)', c.t],
+          ['Half-life (T½)', { blank: true, label: `? ${c.unit}` }],
+        ],
+      },
+      inputPlaceholder: `Time in ${c.unit}`,
+      inputHint: `Find how many halving steps occurred, then divide total time t by n to find T½ in ${c.unit}.`,
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.hl), `${c.hl} ${c.unit}`, `${c.hl} ${c.shortUnit}`],
+        numericAnswer: c.hl,
+        numericTolerance: 0.01,
+        caseSensitive: false,
+        expectedDisplay: `${c.hl} ${c.unit}`,
+        misconceptionId: 'linear-half-life-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'halflife-graph-read') {
+    const cases = [
+      { key: 'g4h', n0: 160, hl: 4, unit: 'h', unitWord: 'hours', qtyUnit: 'nuclei' },
+      { key: 'g5d', n0: 200, hl: 5, unit: 'days', unitWord: 'days', qtyUnit: 'g' },
+      { key: 'g6h', n0: 120, hl: 6, unit: 'h', unitWord: 'hours', qtyUnit: 'nuclei' },
+      { key: 'g10m', n0: 80, hl: 10, unit: 'min', unitWord: 'minutes', qtyUnit: 'mg' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `hl_read_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Read the radioactive decay curve above. What is the half-life (T½) of this isotope in ${c.unitWord}?`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'svg_graph',
+        graphType: 'decay_curve',
+        title: 'Experimental Decay Curve',
+        initialValue: c.n0,
+        unit: c.qtyUnit,
+        halfLife: c.hl,
+        timeUnit: c.unit,
+        spanHalfLives: 4,
+        cleanGrid: true,
+        caption: `Undecayed ${c.qtyUnit} vs. time (${c.unitWord})`,
+      },
+      inputPlaceholder: `Time in ${c.unitWord}`,
+      inputHint: `Read the time when the initial ${c.n0} ${c.qtyUnit} drops to ${c.n0 / 2} ${c.qtyUnit}.`,
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.hl), `${c.hl} ${c.unitWord}`, `${c.hl} ${c.unit}`],
+        numericAnswer: c.hl,
+        numericTolerance: 0.1,
+        caseSensitive: false,
+        expectedDisplay: `${c.hl} ${c.unitWord}`,
+        misconceptionId: 'linear-half-life-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'halflife-cropped-graph') {
+    const cases = [
+      { key: 'crop_4h', nEdge: 160, offset: 4, hl: 4, unit: 'h', unitWord: 'hours', qtyUnit: 'nuclei' },
+      { key: 'crop_6h', nEdge: 200, offset: 6, hl: 6, unit: 'h', unitWord: 'hours', qtyUnit: 'nuclei' },
+      { key: 'crop_5d', nEdge: 60, offset: 10, hl: 5, unit: 'days', unitWord: 'days', qtyUnit: 'g' },
+      { key: 'crop_8d', nEdge: 80, offset: 8, hl: 8, unit: 'days', unitWord: 'days', qtyUnit: 'mg' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `hl_crop_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `This monitoring graph begins at t = ${c.offset} ${c.unitWord} rather than t = 0. Use any halving pair on the curve above to find the half-life T½ in ${c.unitWord}.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'svg_graph',
+        graphType: 'decay_curve',
+        title: `Cropped Decay Curve (Recording starts at t = ${c.offset} ${c.unit})`,
+        initialValue: c.nEdge,
+        startTimeOffset: c.offset,
+        unit: c.qtyUnit,
+        halfLife: c.hl,
+        timeUnit: c.unit,
+        spanHalfLives: 3,
+        cleanGrid: true,
+        caption: `Measure the time interval between a starting point on the curve and half that amount.`,
+      },
+      inputPlaceholder: `Half-life in ${c.unitWord}`,
+      inputHint: `Subtract the earlier clock time from the later clock time where the value halves.`,
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.hl), `${c.hl} ${c.unitWord}`, `${c.hl} ${c.unit}`],
+        numericAnswer: c.hl,
+        numericTolerance: 0.1,
+        caseSensitive: false,
+        expectedDisplay: `${c.hl} ${c.unitWord}`,
+        misconceptionId: 'linear-half-life-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'halflife-nonexact-power') {
+    const cases = [
+      { key: 'f15', iso: 'Iodine-131', n0: 100, hl: 8, t: 12, unit: 'days', rem: 35.4 },
+      { key: 'f25', iso: 'Technetium-99m', n0: 80, hl: 6, t: 15, unit: 'hours', rem: 14.1 },
+      { key: 'f125', iso: 'Sodium-24', n0: 200, hl: 12, t: 15, unit: 'hours', rem: 84.1 },
+      { key: 'f05', iso: 'Fluorine-18', n0: 60, hl: 10, t: 5, unit: 'minutes', rem: 42.4 },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `hl_frac_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Use N = N₀(1/2)^n and the table above to calculate the remaining mass of ${c.iso} in grams (to 1 decimal place).`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: `${c.iso} Non-Exact Half-Life Decay`,
+        headers: ['Quantity', 'Value'],
+        numericCols: [1],
+        rows: [
+          ['Initial mass (N₀)', `${c.n0} g`],
+          ['Half-life (T½)', `${c.hl} ${c.unit}`],
+          ['Elapsed time (t)', `${c.t} ${c.unit}`],
+          ['Remaining mass (N)', { blank: true, label: '? g' }],
+        ],
+      },
+      inputPlaceholder: 'Grams to 1 decimal place',
+      inputHint: 'Compute n = t / T½ first (a decimal), then evaluate N₀ × (0.5)^n.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.rem), `${c.rem} g`, `${c.rem}g`],
+        numericAnswer: c.rem,
+        numericTolerance: 0.2,
+        caseSensitive: false,
+        expectedDisplay: `${c.rem} g`,
+        misconceptionId: 'linear-half-life-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'halflife-nonexact-logs') {
+    const cases = [
+      { key: 'log_c14', iso: 'Carbon-14', n0: '100%', n: '30%', hl: '5,730 years', t: 9953, tol: 25, unit: 'years', roundCue: 'nearest whole year' },
+      { key: 'log_i131', iso: 'Iodine-131', n0: '80 g', n: '25 g', hl: '8.0 days', t: 13.4, tol: 0.2, unit: 'days', roundCue: '1 decimal place' },
+      { key: 'log_tc', iso: 'Technetium-99m', n0: '100%', n: '40%', hl: '6.0 hours', t: 7.9, tol: 0.2, unit: 'hours', roundCue: '1 decimal place' },
+      { key: 'log_p32', iso: 'Phosphorus-32', n0: '120 g', n: '20 g', hl: '14.0 days', t: 36.2, tol: 0.3, unit: 'days', roundCue: '1 decimal place' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `hl_log_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Use logarithms (n = log(N / N₀) / log(0.5)) and the data in the table above to calculate the elapsed time t in ${c.unit} (to ${c.roundCue === 'nearest whole year' ? 'the nearest whole year' : '1 decimal place'}).`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: `${c.iso} Non-Exact Age / Time Calculation`,
+        headers: ['Quantity', 'Value'],
+        numericCols: [1],
+        rows: [
+          ['Initial value (N₀)', c.n0],
+          ['Remaining value (N)', c.n],
+          ['Half-life (T½)', c.hl],
+          ['Elapsed time (t)', { blank: true, label: `? ${c.unit}` }],
+        ],
+      },
+      inputPlaceholder: `Time in ${c.unit}`,
+      inputHint: `Find n = log(N / N₀) / log(0.5), then multiply n by T½ and round to ${c.roundCue}.`,
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: [String(c.t), `${c.t} ${c.unit}`],
+        numericAnswer: c.t,
+        numericTolerance: c.tol,
+        caseSensitive: false,
+        expectedDisplay: `${c.t} ${c.unit}`,
+        misconceptionId: 'linear-half-life-subtraction',
+      },
+    };
+  }
+
+  if (templateKey === 'halflife-context-written') {
+    const scenarios = [
+      {
+        key: 'waste_storage',
+        prompt:
+          'Nuclear power stations produce fission waste containing both Caesium-137 (T½ = 30 years) and Plutonium-239 (T½ = 24,100 years). Evaluate why both isotopes require secure isolation rather than assuming radioactive material vanishes after two half-lives.',
+        stimulus: {
+          kind: 'data_table',
+          title: 'Reactor Waste Isotope Half-Lives',
+          headers: ['Isotope', 'Half-life (T½)', 'Time for ~10 half-lives (~0.1% left)'],
+          rows: [
+            ['Caesium-137', '30 years', '~300 years'],
+            ['Plutonium-239', '24,100 years', '~241,000 years'],
+          ],
+        },
+        maxMarks: 4,
+        markingGuide:
+          '1 mark: Rejects linear halving—after 2 half-lives 25% of nuclei still remain, not 0%. 1 mark: Connects Cs-137 (30 yr) to multi-century containment (~300 yr for ~10 half-lives). 1 mark: Explains Pu-239 (24,100 yr) remains hazardous for hundreds of thousands of years, requiring deep geological storage. 1 mark: Notes that shorter half-life causes higher initial decay rate (Bq) while longer half-life persists far longer.',
+      },
+      {
+        key: 'medical_tracer',
+        prompt:
+          'A hospital needs a gamma-emitting tracer injected for a 2-hour kidney scan. Compare Technetium-99m (T½ = 6 hours) against Sodium-24 (T½ = 15 hours) and Cobalt-60 (T½ = 5.3 years), explaining which isotope minimises patient radiation dose while remaining detectable.',
+        stimulus: {
+          kind: 'data_table',
+          title: 'Candidate Isotopes for Diagnostic Imaging',
+          headers: ['Isotope', 'Half-life (T½)', 'Primary emission'],
+          rows: [
+            ['Technetium-99m', '6 hours', 'Gamma (γ)'],
+            ['Sodium-24', '15 hours', 'Beta-minus (β⁻) + γ'],
+            ['Cobalt-60', '5.3 years', 'Beta-minus (β⁻) + γ'],
+          ],
+        },
+        maxMarks: 3,
+        markingGuide:
+          '1 mark: Selects Technetium-99m (6 hours). 1 mark: Explains 6 hours is long enough to prepare the scan and image for 2 hours, then decays quickly over 1–2 days to limit total absorbed dose. 1 mark: Rejects Co-60 (stays active inside organs for years) and notes pure γ leaves the body easily with lower local ionisation damage than β⁻.',
+      },
+      {
+        key: 'dating_choice',
+        prompt:
+          'A scientist has two samples: (A) a 25,000-year-old wooden spear shaft and (B) a 300-million-year-old basalt rock layer. Using the half-life table above, evaluate why Carbon-14 works for Sample A but fails for Sample B, and explain which isotope suits Sample B.',
+        stimulus: {
+          kind: 'data_table',
+          title: 'Radiometric Dating Isotopes',
+          headers: ['Isotope', 'Half-life (T½)', 'Usable dating window'],
+          rows: [
+            ['Carbon-14', '5,730 years', 'Up to ~50,000 years (organic once-living matter)'],
+            ['Uranium-238', '4.5 billion years', 'Millions to billions of years (minerals/rocks)'],
+          ],
+        },
+        maxMarks: 4,
+        markingGuide:
+          '1 mark: C-14 suits Sample A (~4.4 half-lives elapsed) because wood once took in atmospheric carbon while alive and measurable C-14 still remains. 1 mark: Explains C-14 fails for Sample B both because rock is non-organic and after 300 million years (~52,000 half-lives) virtually zero C-14 remains. 1 mark: Selects Uranium-238 for Sample B. 1 mark: Links U-238’s 4.5-billion-year half-life to retaining measurable parent and daughter ratios across geological timescales.',
+      },
+    ];
+    const c = scenarios[Math.floor(rng() * scenarios.length)];
+    return {
+      variantKey: `hl_ctx_${c.key}`,
+      renderedKind: 'written',
+      renderedPrompt: c.prompt,
+      renderedOptions: [],
+      stimulus: c.stimulus,
+      maxMarks: c.maxMarks,
+      markingGuide: c.markingGuide,
+      evalMeta: { mode: 'written' },
+    };
+  }
+
+  if (templateKey === 'periodic-shells-valence') {
+    const pool = [
+      { sym: 'Li', name: 'lithium', period: 2, valence: 1 },
+      { sym: 'C', name: 'carbon', period: 2, valence: 4 },
+      { sym: 'O', name: 'oxygen', period: 2, valence: 6 },
+      { sym: 'F', name: 'fluorine', period: 2, valence: 7 },
+      { sym: 'Na', name: 'sodium', period: 3, valence: 1 },
+      { sym: 'Mg', name: 'magnesium', period: 3, valence: 2 },
+      { sym: 'P', name: 'phosphorus', period: 3, valence: 5 },
+      { sym: 'Cl', name: 'chlorine', period: 3, valence: 7 },
+    ];
+    const el = pool[Math.floor(rng() * pool.length)];
+    const fields = [
+      { key: 'shells', label: 'Occupied shells (Period)', placeholder: 'Whole number', numericAnswer: el.period, numericTolerance: 0, acceptedAnswers: [String(el.period)], expectedDisplay: String(el.period) },
+      { key: 'valence', label: 'Valence electrons (outer shell)', placeholder: 'Whole number', numericAnswer: el.valence, numericTolerance: 0, acceptedAnswers: [String(el.valence)], expectedDisplay: String(el.valence) },
+    ];
+    return {
+      variantKey: `pt_sv_${el.sym}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Locate highlighted ${el.name} (${el.sym}) on the Periodic Table excerpt above. State how many occupied electron shells and how many valence electrons a neutral ${el.sym} atom has.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'periodic_snippet',
+        title: `Periodic Position of ${el.sym}`,
+        highlightSymbols: [el.sym],
+        caption: `Periods (rows P1–P4) give occupied shells; Groups (columns G1–G18) give valence electrons.`,
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `${el.period} shells, ${el.valence} valence e⁻`,
+        misconceptionId: 'group-vs-period-swapped',
+      },
+    };
+  }
+
+  if (templateKey === 'periodic-reverse-position') {
+    const pool = [
+      { sym: 'B', name: 'Boron', shells: 2, valence: 3, group: 13 },
+      { sym: 'O', name: 'Oxygen', shells: 2, valence: 6, group: 16 },
+      { sym: 'Ne', name: 'Neon', shells: 2, valence: 8, group: 18 },
+      { sym: 'Al', name: 'Aluminium', shells: 3, valence: 3, group: 13 },
+      { sym: 'S', name: 'Sulfur', shells: 3, valence: 6, group: 16 },
+      { sym: 'Ca', name: 'Calcium', shells: 4, valence: 2, group: 2 },
+    ];
+    const el = pool[Math.floor(rng() * pool.length)];
+    const fields = [
+      { key: 'period', label: 'Period (row)', placeholder: 'Whole number', numericAnswer: el.shells, numericTolerance: 0, acceptedAnswers: [String(el.shells)], expectedDisplay: String(el.shells) },
+      { key: 'group', label: 'Group (column)', placeholder: 'Whole number', numericAnswer: el.group, numericTolerance: 0, acceptedAnswers: [String(el.group)], expectedDisplay: String(el.group) },
+      { key: 'symbol', label: 'Element symbol', placeholder: 'Exact chemical symbol', caseSensitive: true, acceptedAnswers: [el.sym], expectedDisplay: el.sym },
+    ];
+    return {
+      variantKey: `pt_rev_${el.sym}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: 'Use the electron structure in the table above to determine this element’s Period, Group number (1–18), and exact chemical symbol.',
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: 'Find Periodic Table Position from Shells',
+        headers: ['Property', 'Value'],
+        numericCols: [1],
+        rows: [
+          ['Occupied electron shells', String(el.shells)],
+          ['Valence electrons', String(el.valence)],
+          ['Period (row number)', { blank: true, key: 'period', label: '?' }],
+          ['Group (column number)', { blank: true, key: 'group', label: '?' }],
+          ['Element symbol', { blank: true, key: 'symbol', label: '?' }],
+        ],
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `Period ${el.shells}, Group ${el.group}, ${el.sym}`,
+        misconceptionId: 'group-vs-period-swapped',
+      },
+    };
+  }
+
+  if (templateKey === 'periodic-unknown-x') {
+    const pool = [
+      {
+        sym: 'K',
+        period: 4,
+        group: 1,
+        metalClass: 'metal',
+        classAns: ['metal', 'alkali metal'],
+        action: 'lose electrons',
+        actionAns: ['lose', 'lose electrons', 'lose 1 electron', 'loses', 'loses electrons'],
+        charge: '+1',
+        chargeAns: ['+1', '1+'],
+      },
+      {
+        sym: 'Mg',
+        period: 3,
+        group: 2,
+        metalClass: 'metal',
+        classAns: ['metal', 'alkaline earth metal'],
+        action: 'lose electrons',
+        actionAns: ['lose', 'lose electrons', 'lose 2 electrons', 'loses', 'loses electrons'],
+        charge: '+2',
+        chargeAns: ['+2', '2+'],
+      },
+      {
+        sym: 'F',
+        period: 2,
+        group: 17,
+        metalClass: 'non-metal',
+        classAns: ['non-metal', 'nonmetal', 'non metal', 'halogen'],
+        action: 'gain or share electrons',
+        actionAns: ['gain', 'gain electrons', 'gain 1 electron', 'gains', 'share', 'gain or share'],
+        charge: '−1',
+        chargeAns: ['-1', '−1', '1-'],
+      },
+      {
+        sym: 'Ar',
+        period: 3,
+        group: 18,
+        metalClass: 'non-metal',
+        classAns: ['non-metal', 'nonmetal', 'non metal', 'noble gas'],
+        action: 'neither (unreactive)',
+        actionAns: ['none', 'neither', 'unreactive', '0', 'neither gain nor lose', 'stays full'],
+        charge: '0',
+        chargeAns: ['0', 'none', 'neutral', 'no ion'],
+      },
+    ];
+    const el = pool[Math.floor(rng() * pool.length)];
+    const fields = [
+      { key: 'metalClass', label: 'Metal or non-metal', placeholder: 'metal or non-metal', acceptedAnswers: el.classAns, caseSensitive: false, expectedDisplay: el.metalClass },
+      { key: 'electronAction', label: 'Electron tendency', placeholder: 'lose, gain, or none', acceptedAnswers: el.actionAns, caseSensitive: false, expectedDisplay: el.action },
+      { key: 'ionCharge', label: 'Typical ion charge', placeholder: 'Signed charge or zero', acceptedAnswers: el.chargeAns, caseSensitive: false, expectedDisplay: el.charge },
+    ];
+    return {
+      variantKey: `pt_x_${el.sym}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: `Element X is highlighted (with its symbol and atomic number hidden) in Period ${el.period}, Group ${el.group} on the Periodic Table excerpt above. Predict whether X is a metal or non-metal, its electron tendency, and its typical ion charge.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'periodic_snippet',
+        title: 'Unknown Element X Position',
+        highlightSymbols: [el.sym],
+        maskLabels: { [el.sym]: 'X' },
+        caption: `Element X sits in Period ${el.period}, Group ${el.group}.`,
+      },
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `${el.metalClass} · ${el.action} · ${el.charge}`,
+        misconceptionId: 'group-vs-period-swapped',
+      },
+    };
+  }
+
+  if (templateKey === 'bond-predict-pair') {
+    const pairs = [
+      { key: 'na_cl', label: 'Sodium (Na) and Chlorine (Cl)', syms: ['Na', 'Cl'], bond: 'ionic', ans: ['ionic', 'ionic bonding', 'ionic bond'] },
+      { key: 'mg_o', label: 'Magnesium (Mg) and Oxygen (O)', syms: ['Mg', 'O'], bond: 'ionic', ans: ['ionic', 'ionic bonding', 'ionic bond'] },
+      { key: 'k_f', label: 'Potassium (K) and Fluorine (F)', syms: ['K', 'F'], bond: 'ionic', ans: ['ionic', 'ionic bonding', 'ionic bond'] },
+      { key: 'h_cl', label: 'Hydrogen (H) and Chlorine (Cl)', syms: ['H', 'Cl'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
+      { key: 'h_o', label: 'Hydrogen (H) and Oxygen (O)', syms: ['H', 'O'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
+      { key: 'c_o', label: 'Carbon (C) and Oxygen (O)', syms: ['C', 'O'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
+      { key: 'n_h', label: 'Nitrogen (N) and Hydrogen (H)', syms: ['N', 'H'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
+      { key: 'mg_mg', label: 'Magnesium (Mg) atoms in a pure metal block', syms: ['Mg'], bond: 'metallic', ans: ['metallic', 'metallic bonding', 'metallic bond'] },
+      { key: 'al_al', label: 'Aluminium (Al) atoms in pure aluminium foil', syms: ['Al'], bond: 'metallic', ans: ['metallic', 'metallic bonding', 'metallic bond'] },
+    ];
+    const p = pairs[Math.floor(rng() * pairs.length)];
+    return {
+      variantKey: `bond_pair_${p.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Use Periodic Table position in the excerpt above to predict the chemical bond formed between ${p.label} (note: hydrogen behaves as a non-metal when bonding).`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'periodic_snippet',
+        title: `Bond Prediction: ${p.syms.join(' + ')}`,
+        highlightSymbols: p.syms,
+        caption: `Highlighted: ${p.label}.`,
+      },
+      inputPlaceholder: 'ionic, covalent, or metallic',
+      inputHint: 'Classify the bonding based on metal vs. non-metal positions.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: p.ans,
+        caseSensitive: false,
+        expectedDisplay: p.bond,
+        misconceptionId: 'ionic-vs-covalent-swap',
+      },
+    };
+  }
+
+  if (templateKey === 'bond-tug-of-war-mcq') {
+    const scenarios = [
+      {
+        key: 'k_f_ionic',
+        syms: ['K', 'F'],
+        pair: 'potassium (K) and fluorine (F)',
+        correct: 'Fluorine has a much higher electronegativity than potassium, so F pulls an electron completely from K',
+        distractors: [
+          { text: 'Potassium and fluorine have nearly equal electronegativities, so both atoms share electrons equally', misconceptionId: 'ionic-vs-covalent-swap' },
+          { text: 'Potassium has a much higher electronegativity than fluorine, so K pulls valence electrons away from F', misconceptionId: 'ionic-vs-covalent-swap' },
+          { text: 'Neither potassium nor fluorine attracts valence electrons, leaving both metals floating in a neutral sea', misconceptionId: 'group-vs-period-swapped' },
+        ],
+      },
+      {
+        key: 'h_cl_covalent',
+        syms: ['H', 'Cl'],
+        pair: 'hydrogen (H) and chlorine (Cl)',
+        correct: 'Both H and Cl are non-metals with high electronegativity, so they share a valence electron pair',
+        distractors: [
+          { text: 'Hydrogen sits in Group 1 so it transfers an electron completely to chlorine like an alkali metal', misconceptionId: 'ionic-vs-covalent-swap' },
+          { text: 'Both H and Cl hold valence electrons weakly, releasing them into a delocalised metallic electron sea', misconceptionId: 'ionic-vs-covalent-swap' },
+          { text: 'Chlorine donates seven outer electrons completely to hydrogen so hydrogen drops down into Period 2', misconceptionId: 'wrong-group-valence-count' },
+        ],
+      },
+      {
+        key: 'mg_metallic',
+        syms: ['Mg'],
+        pair: 'magnesium (Mg) atoms inside pure magnesium metal',
+        correct: 'Every Mg atom pulls weakly on valence electrons, releasing them into a shared delocalised electron sea',
+        distractors: [
+          { text: 'Half the magnesium atoms become strongly electronegative non-metals and strip electrons from the other half', misconceptionId: 'ionic-vs-covalent-swap' },
+          { text: 'Pairs of magnesium atoms form isolated gas-phase molecules that barely attract neighbouring atoms at all', misconceptionId: 'lattice-vs-molecule-confusion' },
+          { text: 'Magnesium atoms lock valence electrons permanently between just two adjacent atoms in neutral molecular clusters', misconceptionId: 'ionic-vs-covalent-swap' },
+        ],
+      },
+    ];
+    const s = scenarios[Math.floor(rng() * scenarios.length)];
+    const choices = seededShuffle(
+      [{ text: s.correct, isCorrect: true, misconceptionId: null }, ...s.distractors],
+      rng
+    );
+    return {
+      variantKey: `tug_${s.key}`,
+      renderedKind: 'mcq',
+      renderedPrompt: `Use electronegativity and the Periodic Table excerpt above to explain what happens to valence electrons when ${s.pair} bond.`,
+      renderedOptions: choices.map((c) => c.text),
+      stimulus: {
+        kind: 'periodic_snippet',
+        title: 'Electronegativity Tug-of-War',
+        highlightSymbols: s.syms,
+        caption: `Highlighted: ${s.pair}.`,
+      },
+      evalMeta: {
+        mode: 'mcq',
+        correctIndex: choices.findIndex((c) => c.isCorrect),
+        optionMisconceptions: choices.map((c) => c.misconceptionId),
+      },
+    };
+  }
+
+  if (templateKey === 'bond-structure-diagram') {
+    const scenarios = [
+      {
+        key: 'ionic_ab',
+        bondType: 'ionic',
+        bondAns: ['ionic', 'ionic bonding', 'ionic bond'],
+        structure: 'ionic lattice',
+        structAns: ['lattice', 'ionic lattice', '3d lattice', 'crystal lattice', 'continuous lattice'],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unknown Bonding Structure A',
+          ariaLabel: 'Alternating 4 by 3 continuous grid of positive blue spheres labelled plus and negative amber spheres labelled minus',
+          species: [
+            { id: 'cat', label: 'Positive particle (+)', symbol: '+', color: 'blue', radius: 10 },
+            { id: 'an', label: 'Negative particle (−)', symbol: '−', color: 'amber', radius: 11 },
+          ],
+          particles: [
+            {
+              x: 180,
+              y: 88,
+              atoms: [
+                { species: 'cat', dx: -45, dy: -30 }, { species: 'an', dx: -15, dy: -30 }, { species: 'cat', dx: 15, dy: -30 }, { species: 'an', dx: 45, dy: -30 },
+                { species: 'an', dx: -45, dy: 0 }, { species: 'cat', dx: -15, dy: 0 }, { species: 'an', dx: 15, dy: 0 }, { species: 'cat', dx: 45, dy: 0 },
+                { species: 'cat', dx: -45, dy: 30 }, { species: 'an', dx: -15, dy: 30 }, { species: 'cat', dx: 15, dy: 30 }, { species: 'an', dx: 45, dy: 30 },
+              ],
+              bonds: [
+                [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+                [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+              ],
+            },
+          ],
+        },
+      },
+      {
+        key: 'ionic_tr',
+        bondType: 'ionic',
+        bondAns: ['ionic', 'ionic bonding', 'ionic bond'],
+        structure: 'ionic lattice',
+        structAns: ['lattice', 'ionic lattice', '3d lattice', 'crystal lattice', 'continuous lattice'],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unknown Bonding Structure B',
+          ariaLabel: 'Alternating 4 by 3 continuous grid of positive teal spheres labelled plus and negative red spheres labelled minus',
+          species: [
+            { id: 'cat', label: 'Positive particle (+)', symbol: '+', color: 'teal', radius: 10 },
+            { id: 'an', label: 'Negative particle (−)', symbol: '−', color: 'red', radius: 11 },
+          ],
+          particles: [
+            {
+              x: 180,
+              y: 88,
+              atoms: [
+                { species: 'cat', dx: -45, dy: -30 }, { species: 'an', dx: -15, dy: -30 }, { species: 'cat', dx: 15, dy: -30 }, { species: 'an', dx: 45, dy: -30 },
+                { species: 'an', dx: -45, dy: 0 }, { species: 'cat', dx: -15, dy: 0 }, { species: 'an', dx: 15, dy: 0 }, { species: 'cat', dx: 45, dy: 0 },
+                { species: 'cat', dx: -45, dy: 30 }, { species: 'an', dx: -15, dy: 30 }, { species: 'cat', dx: 15, dy: 30 }, { species: 'an', dx: 45, dy: 30 },
+              ],
+              bonds: [
+                [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+                [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+              ],
+            },
+          ],
+        },
+      },
+      {
+        key: 'cov_co2',
+        bondType: 'covalent',
+        bondAns: ['covalent', 'covalent bonding', 'covalent bond'],
+        structure: 'molecules',
+        structAns: ['molecules', 'molecule', 'discrete molecules', 'molecular'],
+        stimulus: {
+          ...PARTICLE_COMPOUND_SCENARIOS[1].stimulus,
+          title: 'Unknown Bonding Structure C',
+        },
+      },
+      {
+        key: 'cov_h2o',
+        bondType: 'covalent',
+        bondAns: ['covalent', 'covalent bonding', 'covalent bond'],
+        structure: 'molecules',
+        structAns: ['molecules', 'molecule', 'discrete molecules', 'molecular'],
+        stimulus: {
+          ...PARTICLE_COMPOUND_SCENARIOS[0].stimulus,
+          title: 'Unknown Bonding Structure D',
+        },
+      },
+      {
+        key: 'met_grid_1',
+        bondType: 'metallic',
+        bondAns: ['metallic', 'metallic bonding', 'metallic bond'],
+        structure: 'metallic lattice',
+        structAns: ['lattice', 'metallic lattice', 'electron sea', 'sea of electrons', 'cations in electron sea'],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unknown Bonding Structure E',
+          ariaLabel: 'Regular array of positive amber spheres surrounded by small blue delocalised electron dots',
+          species: [
+            { id: 'ion', label: 'Positive core (+)', symbol: '+', color: 'amber', radius: 12 },
+            { id: 'e', label: 'Mobile negative particle (−)', symbol: '−', color: 'blue', radius: 4.5 },
+          ],
+          particles: [
+            {
+              x: 180,
+              y: 88,
+              atoms: [
+                { species: 'ion', dx: -60, dy: -32 }, { species: 'ion', dx: -20, dy: -32 }, { species: 'ion', dx: 20, dy: -32 }, { species: 'ion', dx: 60, dy: -32 },
+                { species: 'ion', dx: -60, dy: 4 }, { species: 'ion', dx: -20, dy: 4 }, { species: 'ion', dx: 20, dy: 4 }, { species: 'ion', dx: 60, dy: 4 },
+                { species: 'ion', dx: -60, dy: 40 }, { species: 'ion', dx: -20, dy: 40 }, { species: 'ion', dx: 20, dy: 40 }, { species: 'ion', dx: 60, dy: 40 },
+                { species: 'e', dx: -40, dy: -16 }, { species: 'e', dx: 0, dy: -14 }, { species: 'e', dx: 42, dy: -18 },
+                { species: 'e', dx: -40, dy: 22 }, { species: 'e', dx: 2, dy: 20 }, { species: 'e', dx: 40, dy: 24 },
+                { species: 'e', dx: -80, dy: -12 }, { species: 'e', dx: 80, dy: 12 },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        key: 'met_grid_2',
+        bondType: 'metallic',
+        bondAns: ['metallic', 'metallic bonding', 'metallic bond'],
+        structure: 'metallic lattice',
+        structAns: ['lattice', 'metallic lattice', 'electron sea', 'sea of electrons', 'cations in electron sea'],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unknown Bonding Structure F',
+          ariaLabel: 'Regular array of positive slate spheres surrounded by small teal delocalised electron dots',
+          species: [
+            { id: 'ion', label: 'Positive core (+)', symbol: '+', color: 'slate', radius: 12 },
+            { id: 'e', label: 'Mobile negative particle (−)', symbol: '−', color: 'teal', radius: 4.5 },
+          ],
+          particles: [
+            {
+              x: 180,
+              y: 88,
+              atoms: [
+                { species: 'ion', dx: -60, dy: -32 }, { species: 'ion', dx: -20, dy: -32 }, { species: 'ion', dx: 20, dy: -32 }, { species: 'ion', dx: 60, dy: -32 },
+                { species: 'ion', dx: -60, dy: 4 }, { species: 'ion', dx: -20, dy: 4 }, { species: 'ion', dx: 20, dy: 4 }, { species: 'ion', dx: 60, dy: 4 },
+                { species: 'ion', dx: -60, dy: 40 }, { species: 'ion', dx: -20, dy: 40 }, { species: 'ion', dx: 20, dy: 40 }, { species: 'ion', dx: 60, dy: 40 },
+                { species: 'e', dx: -38, dy: -14 }, { species: 'e', dx: 4, dy: -18 }, { species: 'e', dx: 38, dy: -14 },
+                { species: 'e', dx: -42, dy: 24 }, { species: 'e', dx: 0, dy: 22 }, { species: 'e', dx: 44, dy: 20 },
+                { species: 'e', dx: -82, dy: 14 }, { species: 'e', dx: 82, dy: -14 },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+    const s = scenarios[Math.floor(rng() * scenarios.length)];
+    const fields = [
+      { key: 'bondType', label: 'Bonding type', placeholder: 'ionic, covalent, or metallic', acceptedAnswers: s.bondAns, caseSensitive: false, expectedDisplay: s.bondType },
+      { key: 'structure', label: 'Structure formed', placeholder: 'molecules or lattice', acceptedAnswers: s.structAns, caseSensitive: false, expectedDisplay: s.structure },
+    ];
+    return {
+      variantKey: `bond_struct_${s.key}`,
+      renderedKind: 'multi_blank',
+      renderedPrompt: 'Inspect the particle diagram above. Identify the chemical bonding type (ionic, covalent, or metallic) and the resulting structure (molecules or lattice).',
+      renderedOptions: [],
+      stimulus: s.stimulus,
+      fields,
+      evalMeta: {
+        mode: 'multi_blank',
+        fields,
+        expectedDisplay: `${s.bondType} · ${s.structure}`,
+        misconceptionId: 'lattice-vs-molecule-confusion',
+      },
+    };
+  }
+
+  if (templateKey === 'covalent-formula-atom-count') {
+    const cases = [
+      { key: 'co2', desc: '1 carbon atom and 2 oxygen atoms', rows: [['Carbon (C)', '1'], ['Oxygen (O)', '2']], accepted: ['CO2', 'CO₂'], disp: 'CO₂' },
+      { key: 'nh3', desc: '1 nitrogen atom and 3 hydrogen atoms', rows: [['Nitrogen (N)', '1'], ['Hydrogen (H)', '3']], accepted: ['NH3', 'NH₃'], disp: 'NH₃' },
+      { key: 'cf4', desc: '1 carbon atom and 4 fluorine atoms', rows: [['Carbon (C)', '1'], ['Fluorine (F)', '4']], accepted: ['CF4', 'CF₄'], disp: 'CF₄' },
+      { key: 'so2', desc: '1 sulfur atom and 2 oxygen atoms', rows: [['Sulfur (S)', '1'], ['Oxygen (O)', '2']], accepted: ['SO2', 'SO₂'], disp: 'SO₂' },
+      { key: 'pcl3', desc: '1 phosphorus atom and 3 chlorine atoms', rows: [['Phosphorus (P)', '1'], ['Chlorine (Cl)', '3']], accepted: ['PCl3', 'PCl₃'], disp: 'PCl₃' },
+      { key: 'sio2', desc: '1 silicon atom and 2 oxygen atoms', rows: [['Silicon (Si)', '1'], ['Oxygen (O)', '2']], accepted: ['SiO2', 'SiO₂'], disp: 'SiO₂' },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    return {
+      variantKey: `cov_f_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `A covalent molecule or network unit contains ${c.desc} as listed in the table above. Write its chemical formula using exact capitalisation and plain digits.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'data_table',
+        title: 'Covalent Atom Counts per Unit',
+        headers: ['Element', 'Atoms per unit'],
+        numericCols: [1],
+        rows: [...c.rows, ['Chemical formula', { blank: true, label: '?' }]],
+      },
+      inputPlaceholder: 'Chemical formula',
+      inputHint: 'Keep uppercase and lowercase element symbols exact and omit the digit 1.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: c.accepted,
+        caseSensitive: true,
+        expectedDisplay: c.disp,
+        misconceptionId: 'formula-subscript-misread',
+      },
+    };
+  }
+
+  if (templateKey === 'formula-spot-mistake-mcq') {
+    const cases = [
+      {
+        key: 'co_vs_Co',
+        prompt: 'A student writes "Co" as the formula for carbon monoxide (1 carbon atom + 1 oxygen atom). What mistake did the student make in the table below?',
+        rows: [['Carbon monoxide', 'Co', '1 C + 1 O']],
+        correct: 'Writing lowercase "o" turned two bonded elements (CO) into the single element cobalt',
+        distractors: [
+          { text: 'Omitting the subscript 1 after both symbols made the formula mathematically invalid', misconceptionId: 'formula-subscript-misread' },
+          { text: 'Carbon monoxide should always place oxygen first before carbon as "OC" in formulas', misconceptionId: 'symbol-near-match' },
+          { text: 'Carbon and oxygen atoms form an ionic compound requiring superscript charges instead', misconceptionId: 'ionic-vs-covalent-swap' },
+        ],
+      },
+      {
+        key: 'ca2o2_simplify',
+        prompt: 'A student writes "Ca₂O₂" for the ionic compound formed by calcium ions (Ca²⁺) and oxide ions (O²⁻). What error must be fixed?',
+        rows: [['Calcium oxide', 'Ca₂O₂', 'Ca²⁺ (+2) + O²⁻ (−2)']],
+        correct: 'The 2:2 ion ratio was not simplified to the simplest whole-number lattice formula CaO',
+        distractors: [
+          { text: 'Calcium ions always need a subscript 2 regardless of which negative ion pairs with them', misconceptionId: 'wrong-group-valence-count' },
+          { text: 'Ionic formulas must write the negative oxide ion before the positive calcium metal ion', misconceptionId: 'formula-subscript-misread' },
+          { text: 'Retaining charge signs inside the brackets like Ca²⁺O²⁻ is required for lattice stability', misconceptionId: 'ion-zero-charge-confusion' },
+        ],
+      },
+      {
+        key: 'mg2cl_swapped',
+        prompt: 'A student writes "Mg₂Cl" for magnesium chloride formed from Mg²⁺ and Cl⁻ ions. What error appears in the formula?',
+        rows: [['Magnesium chloride', 'Mg₂Cl', 'Mg²⁺ (+2) + Cl⁻ (−1)']],
+        correct: 'The ion ratio is reversed: one Mg²⁺ balances two Cl⁻ ions to give MgCl₂',
+        distractors: [
+          { text: 'Chlorine atoms carry a +1 charge so two magnesium ions are required to cancel it', misconceptionId: 'electron-gain-positive-sign' },
+          { text: 'Magnesium and chlorine share one covalent electron pair rather than balancing ion charges', misconceptionId: 'ionic-vs-covalent-swap' },
+          { text: 'Both symbols should have equal subscripts so the correct formula simplifies to MgCl', misconceptionId: 'wrong-group-valence-count' },
+        ],
+      },
+      {
+        key: 'charges_kept',
+        prompt: 'A student writes "Mg²⁺Cl⁻₂" as the finished neutral formula for magnesium chloride. Why must this formula be corrected?',
+        rows: [['Magnesium chloride', 'Mg²⁺Cl⁻₂', 'Neutral ionic compound']],
+        correct: 'A completed neutral ionic formula omits net ion charges and writes simply MgCl₂',
+        distractors: [
+          { text: 'Only the metal cation keeps its charge superscript inside the finished solid formula', misconceptionId: 'ion-zero-charge-confusion' },
+          { text: 'Superscript charges must move in front of the whole formula to show lattice electrons', misconceptionId: 'formula-subscript-misread' },
+          { text: 'Two chloride ions cancel only half of a magnesium ion, leaving an overall +1 formula', misconceptionId: 'wrong-group-valence-count' },
+        ],
+      },
+    ];
+    const c = cases[Math.floor(rng() * cases.length)];
+    const choices = seededShuffle(
+      [{ text: c.correct, isCorrect: true, misconceptionId: null }, ...c.distractors],
+      rng
+    );
+    return {
+      variantKey: `mistake_${c.key}`,
+      renderedKind: 'mcq',
+      renderedPrompt: c.prompt,
+      renderedOptions: choices.map((ch) => ch.text),
+      stimulus: {
+        kind: 'data_table',
+        title: 'Spot the Chemical Formula Mistake',
+        headers: ['Target substance', 'Student draft', 'Target composition / ions'],
+        rows: c.rows,
+      },
+      evalMeta: {
+        mode: 'mcq',
+        correctIndex: choices.findIndex((ch) => ch.isCorrect),
+        optionMisconceptions: choices.map((ch) => ch.misconceptionId),
+      },
+    };
+  }
+
   // Fallback for unknown template key
   return null;
 }
@@ -2414,6 +3883,7 @@ export function evaluateAdaptiveOutcome({
   return {
     rubricLevelId: assignedLevel.id,
     rubricLevelNumber: assignedLevel.level,
+    rubricMaxLevel: levels.length,
     rubricLabel: isProvisional && totalAutoAnswered > 0 ? `${assignedLevel.label} (Provisional)` : assignedLevel.label,
     rubricDescription: assignedLevel.description,
     isProvisional,

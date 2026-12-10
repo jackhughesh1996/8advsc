@@ -18,6 +18,7 @@ import {
   evaluateTurnResponse,
 } from './adaptive-engine.js';
 import { decodeStimulusFromFirestore } from './question-stimulus-renderer.js';
+import { deriveScRubric, getSubCriteria, getDefaultLevelLabel } from './lesson-criteria.js';
 
 const UNIT_BANKS = {
   'elements-and-compounds': {
@@ -444,11 +445,56 @@ export function computeCoverageMatrix({ items = [], slideIndex = {}, auditNotes 
       const gapCount = notesByKey.get(key) || 0;
       const autoMarked = list.filter((x) => x.kind !== 'written_synthesis').length;
       const written = list.filter((x) => x.kind === 'written_synthesis').length;
+
+      const rubric = deriveScRubric(sc, lesson);
+      const declaredSubs = getSubCriteria(sc);
+      const subCriteria = declaredSubs.map((sub) => {
+        const subItems = list.filter((x) => x.skillId === sub.id);
+        const srsCount = subItems.filter(
+          (x) => x.kind !== 'written_synthesis' && x.eligibility?.spacedPractice !== false
+        ).length;
+        const formativeCount = subItems.filter((x) => x.eligibility?.formative !== false).length;
+        const missingSrs = Boolean(sub.requiredModes?.spacedPractice) && srsCount === 0;
+        const missingFmt = Boolean(sub.requiredModes?.formative) && formativeCount === 0;
+        const gapReason =
+          missingSrs && missingFmt
+            ? 'Missing SRS & Formative'
+            : missingSrs
+              ? 'Missing SRS'
+              : missingFmt
+                ? 'Missing Formative'
+                : 'Complete';
+        return {
+          skillId: sub.id,
+          level: sub.level,
+          levelLabel: sub.levelLabel || getDefaultLevelLabel(sub.level, rubric.maxLevel),
+          maxLevel: rubric.maxLevel,
+          label: sub.label,
+          canDo: sub.canDo,
+          requiredModes: sub.requiredModes,
+          recommendedFormats: sub.recommendedFormats || [],
+          total: subItems.length,
+          approved: subItems.filter((x) => x.reviewStatus === 'approved' && !x.needsRecheck).length,
+          draft: subItems.filter((x) => x.reviewStatus === 'draft').length,
+          needsRecheck: subItems.filter((x) => x.needsRecheck).length,
+          srsCount,
+          formativeCount,
+          hasGap: missingSrs || missingFmt,
+          gapReason,
+        };
+      });
+
+      const subGapCount = subCriteria.filter((s) => s.hasGap).length;
+
       return {
         lessonId: lesson.lessonId,
         scId: sc.id,
         label: sc.label,
         text: sc.text,
+        maxLevel: rubric.maxLevel,
+        rubric,
+        subCriteria,
+        subGapCount,
         total: list.length,
         approved,
         needsRecheck,

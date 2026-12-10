@@ -72,7 +72,8 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
         await expect(sandbox.locator('[data-stimulus-kind="nuclide_equation"]')).toBeVisible();
         await sandbox.locator('#sp-structured-input').fill('fusion');
       } else if (itemId === 'qb_l5_sc3_balance_fission_draft') {
-        await sandbox.locator('#sp-structured-input').fill('3');
+        const prompt = (await sandbox.locator('.ft-question-prompt').textContent()) || '';
+        await sandbox.locator('#sp-structured-input').fill(/Ba-141|Te-137/.test(prompt) ? '3' : '2');
       } else if (await sandbox.locator('[data-sp-mcq]').count() > 0) {
         await sandbox.locator('[data-sp-mcq="0"]').check();
       } else if (await sandbox.locator('#sp-structured-input').count() > 0) {
@@ -215,6 +216,8 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     if ((await l4Details.getAttribute('open')) === null) {
       await l4Details.locator('summary').click();
     }
+    await expect(l4Details).toContainText('Level 0 of 3');
+    await expect(l4Details.locator('.sp-subskill-level').first()).toContainText('L1');
     await sandbox.locator('[data-sp-practice-sc="lesson-4::sc-1"]').click();
     let sawMixedTableCloze = false;
     for (let step = 0; step < 3; step += 1) {

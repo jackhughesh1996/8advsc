@@ -297,3 +297,66 @@ test('adaptive worker session and cutoff marking support short_clozes multi_blan
   expect(advanced.turnHistory[0].fieldResults.parent.isCorrect).toBe(true);
   expect(advanced.turnHistory[0].fieldResults.daughter.isCorrect).toBe(true);
 });
+
+test('adaptive builder derives variable-depth rubrics from Sub-SCs and preserves 1..6 bands', async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  const { normalizeAdaptiveBank } = await import('../assets/formative-test-service.js');
+  const { deriveTestRubric } = await import('../assets/lesson-criteria.js');
+
+  // Verify normalizeAdaptiveBank preserves 2-band and 5-band rubrics without clamping to 4
+  const twoBand = deriveTestRubric([
+    { skillId: 'l1-symbol-identify', level: 1, levelLabel: 'Core', canDo: 'Match common element symbols' },
+    { skillId: 'l1-symbol-latin', level: 2, levelLabel: 'Proficient', canDo: 'Recall Latin symbols' },
+  ]);
+  const fiveBand = [1, 2, 3, 4, 5].map((lvl) => ({
+    level: lvl,
+    label: `Band ${lvl}`,
+    minAccuracyPct: lvl * 15,
+    minAvgTier: 1,
+    requireAllSkillsMet: lvl > 1,
+    description: `Level ${lvl} mastery`,
+  }));
+  const sampleItem = { itemId: 'it1', skillId: 'l1-symbol-identify', tier: 1, kind: 'static_mcq', prompt: 'Symbol for Gold?', options: ['Au', 'Ag'], correctOptionIndex: 0 };
+  const norm2 = normalizeAdaptiveBank({
+    rubricLevels: twoBand,
+    microSkills: [{ skillId: 'l1-symbol-identify', label: 'Standard symbols', level: 1 }],
+    items: [sampleItem],
+  });
+  expect(norm2.rubricLevels).toHaveLength(2);
+  const norm5 = normalizeAdaptiveBank({
+    rubricLevels: fiveBand,
+    microSkills: [{ skillId: 'l1-symbol-identify', label: 'Standard symbols', level: 1 }],
+    items: [sampleItem],
+  });
+  expect(norm5.rubricLevels).toHaveLength(5);
+
+  const harness = createVirtualFirebaseHarness();
+  await mountVirtualFirebase(page, harness);
+  await page.goto('/my-classes.html');
+  await page.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+  await page.locator('#pilot-auth-password').fill('pilot-pass');
+  await page.locator('#pilot-email-submit').click();
+  await page.locator('#new-class-name').fill('8B Rubric Depth Test');
+  await page.locator('#create-class-form button[type="submit"]').click();
+
+  await page.locator('#ft-load-adaptive-sample-btn').click();
+  await expect(page.locator('.ft-rubric-tier-box')).toHaveCount(4);
+
+  // Lessons 1–4 adaptive sample spans Levels 1, 2, 3 -> Generate Rubric from Sub-SCs yields natural K=3 bands
+  await page.locator('#ft-generate-subsc-rubric-btn').click();
+  await expect(page.locator('.ft-rubric-tier-box')).toHaveCount(3);
+  await expect(page.locator('#ft-generate-rubric-status')).toContainText('3 levels');
+
+  await page.locator('#ft-add-rubric-band-btn').click();
+  await page.locator('#ft-add-rubric-band-btn').click();
+  await expect(page.locator('.ft-rubric-tier-box')).toHaveCount(5);
+  await expect(page.locator('#ft-generate-rubric-status')).toContainText('5 levels');
+
+  await page.locator('[data-ft-remove-rubric="4"]').click();
+  await page.locator('[data-ft-remove-rubric="3"]').click();
+  await page.locator('[data-ft-remove-rubric="2"]').click();
+  await expect(page.locator('.ft-rubric-tier-box')).toHaveCount(2);
+});

@@ -1049,7 +1049,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
                           <span>· ${escapeHtml(sc.label)}</span>
                         </div>
                         <p class="pilot-muted sp-sc-summary-line ft-tabular">
-                          ${sc.masteredSubSkills} of ${sc.totalSubSkills} sub-skills mastered${sc.dueSubSkills > 0 ? ` · ${sc.dueSubSkills} due` : ''}${sc.nextRecommended ? ` · Next: ${escapeHtml(sc.nextRecommended.label)}` : ''}
+                          ${sc.attainedLevel > 0 ? `Level ${sc.attainedLevel} of ${sc.maxLevel} (${escapeHtml(sc.attainedLevelLabel)}) · ` : `Level 0 of ${sc.maxLevel} · `}${sc.masteredSubSkills} of ${sc.totalSubSkills} sub-skills mastered${sc.dueSubSkills > 0 ? ` · ${sc.dueSubSkills} due` : ''}${sc.nextRecommended ? ` · Next: ${escapeHtml(sc.nextRecommended.label)}` : ''}
                         </p>
                       </div>
                       ${
@@ -1065,6 +1065,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
                         <li class="sp-subskill-row" data-sp-subskill="${escapeHtml(sk.skillId)}" data-sp-stage="${escapeHtml(sk.stage)}">
                           <div class="sp-subskill-main">
                             <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${stageGlyph[sk.stage] || '○'} ${escapeHtml(sk.stageLabel)}</span>
+                            <span class="sp-subskill-level ft-tabular">L${sk.level}</span>
                             <span class="sp-subskill-name">${escapeHtml(sk.label)}</span>
                           </div>
                           <span class="pilot-muted ft-tabular sp-subskill-stat">${sk.attempts > 0 ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)` : `${sk.totalItems} ${sk.totalItems === 1 ? 'card' : 'cards'}`}</span>

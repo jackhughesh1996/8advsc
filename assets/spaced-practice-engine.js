@@ -11,6 +11,11 @@ import {
   materializeUnifiedItemTurn,
   evaluateUnifiedItemResponse,
 } from './question-bank-engine.js';
+import {
+  deriveScRubric,
+  computeScLevelAttainment,
+  getDefaultLevelLabel,
+} from './lesson-criteria.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const LAPSE_RETRY_MS = 10 * 60 * 1000;
@@ -565,11 +570,25 @@ export function computeScProgression({ bank, slideIndex = null, progressDoc = nu
 
   return lessons.map((lesson) => {
     const criteria = (lesson.successCriteria || []).map((sc) => {
+      const scRubric = deriveScRubric(sc, lesson);
+      const subById = new Map((sc.subCriteria || []).map((sub) => [sub.id, sub]));
+
       const scSkills = skills
         .filter((sk) => sk.lessonId === lesson.lessonId && sk.scId === sc.id && enabledSet.has(sk.skillId))
-        .sort((a, b) => Number(a.stageOrder || 99) - Number(b.stageOrder || 99) || String(a.label).localeCompare(String(b.label)));
+        .sort((a, b) => {
+          const lvlA = Number(subById.get(a.skillId)?.level || a.level || a.stageOrder || 1);
+          const lvlB = Number(subById.get(b.skillId)?.level || b.level || b.stageOrder || 1);
+          if (lvlA !== lvlB) return lvlA - lvlB;
+          return Number(a.stageOrder || 99) - Number(b.stageOrder || 99) || String(a.label).localeCompare(String(b.label));
+        });
 
       const subSkills = scSkills.map((sk) => {
+        const subMeta = subById.get(sk.skillId) || null;
+        const level = Number(subMeta?.level || sk.level || 1);
+        const maxLevel = Number(scRubric.maxLevel || subMeta?.maxLevel || sk.maxLevel || 1);
+        const levelLabel = subMeta?.levelLabel || sk.levelLabel || getDefaultLevelLabel(level, maxLevel);
+        const canDo = subMeta?.canDo || sk.canDo || sk.description || '';
+
         const skItems = itemsBySkill.get(sk.skillId) || [];
         let attempts = 0;
         let correct = 0;
@@ -619,7 +638,11 @@ export function computeScProgression({ bank, slideIndex = null, progressDoc = nu
           scId: sc.id,
           label: sk.label,
           description: sk.description || '',
-          stageOrder: Number(sk.stageOrder || 1),
+          canDo,
+          level,
+          levelLabel,
+          maxLevel,
+          stageOrder: Number(sk.stageOrder || level || 1),
           stage,
           stageLabel: STAGE_META[stage].label,
           totalItems: skItems.length,
@@ -637,17 +660,23 @@ export function computeScProgression({ bank, slideIndex = null, progressDoc = nu
       const buildingSubSkills = subSkills.filter((s) => s.stage === 'building').length;
       const dueSubSkills = subSkills.filter((s) => s.stage === 'due').length;
       const practiseItemCount = subSkills.reduce((acc, s) => acc + s.totalItems, 0);
+      const attainment = computeScLevelAttainment(subSkills, scRubric);
 
       const nextRecommended =
         [...subSkills]
           .filter((s) => s.totalItems > 0 && s.stage !== 'mastered')
-          .sort((a, b) => STAGE_META[a.stage].order - STAGE_META[b.stage].order || a.stageOrder - b.stageOrder)[0] || null;
+          .sort((a, b) => STAGE_META[a.stage].order - STAGE_META[b.stage].order || a.level - b.level || a.stageOrder - b.stageOrder)[0] || null;
 
       return {
         lessonId: lesson.lessonId,
         scId: sc.id,
         label: sc.label,
         text: sc.text,
+        maxLevel: attainment.maxLevel,
+        attainedLevel: attainment.attainedLevel,
+        attainedLevelLabel: attainment.attainedLevelLabel,
+        buildingLevel: attainment.buildingLevel,
+        rubricBands: scRubric.bands,
         subSkills,
         totalSubSkills: subSkills.length,
         masteredSubSkills,

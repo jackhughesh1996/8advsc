@@ -140,6 +140,29 @@ test('Phase 5 scheduler progresses intervals across days, resets lapses, and sep
   expect(subDay2).toBeTruthy();
   expect(subDay2.stage).toBe('mastered');
 
+  // Variable-depth SC level progression (L2 SC-4 has K=3: L1 +1 -> L2 +2 -> L3 -1)
+  const l2Prog0 = progDay1.find((l) => l.lessonId === 'lesson-2')?.criteria.find((c) => c.scId === 'sc-4');
+  expect(l2Prog0).toBeTruthy();
+  expect(l2Prog0.maxLevel).toBe(3);
+  expect(l2Prog0.subSkills.map((s) => s.level)).toEqual([1, 2, 3, 3]);
+  expect(l2Prog0.attainedLevel).toBe(0);
+
+  // Master L1 + L3 items on L2 SC-4 while L2 remains unstarted -> sequential attainment stops at Level 1
+  const l2Cards = {};
+  for (const it of bank.items.filter((i) => i.lessonId === 'lesson-2' && i.scId === 'sc-4' && (i.skillId === 'l2-ion-loss-1e' || i.skillId === 'l2-ion-gain-1e'))) {
+    l2Cards[it.itemId] = { ...card2, itemId: it.itemId, skillId: it.skillId };
+  }
+  const l2ProgBlocked = computeScProgression({
+    bank,
+    slideIndex: bank.slideIndex,
+    progressDoc: { cards: l2Cards },
+    nowMs: day2 + 1000,
+  })
+    .find((l) => l.lessonId === 'lesson-2')
+    ?.criteria.find((c) => c.scId === 'sc-4');
+  expect(l2ProgBlocked.attainedLevel).toBe(1);
+  expect(l2ProgBlocked.maxLevel).toBe(3);
+
   // Reviewed questions log & missed-question revision queue helpers
   const tableItem = bank.items.find((it) => it.itemId === 'sp_l6_sc1_conservation_clozes') || bank.items[1];
   let progressDoc = null;

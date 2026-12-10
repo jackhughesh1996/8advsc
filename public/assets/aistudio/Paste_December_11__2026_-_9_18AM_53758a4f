@@ -1,0 +1,3021 @@
+1. Top 12 Highest-Impact Missing Question Types (Ranked)
+Mass Number (
+A
+A
+), Proton Number (
+Z
+Z
+), Neutron Count & Full 
+(
+p
+,
+n
+,
+e
+)
+(p,n,e)
+ Calculations for Atoms and Ions (L2 SC-4)
+Why it is #1: Two-thirds of the published SC ("Calculate mass number, proton number, and net charge for atoms and ions") currently have zero items—all 7 existing items focus exclusively on +1/+2/−1 ion charge. Without 
+A
+=
+p
++
+n
+A=p+n
+ and 
+(
+p
+,
+n
+,
+e
+)
+(p,n,e)
+ fluency across neutral atoms and ions, students enter Lesson 4 (isotopes & nuclide equations) and Lesson 5 (nuclear reactions) without a foundation.
+Recommended Format / Mode: parametric_structured (Spaced Practice + Formative) + parametric_mcq (Formative only).
+Curve of Binding Energy Interpretation & Causal Explanation (L5 SC-2)
+Why it is #2: L5 SC-2 is currently reduced to a single one-word recall blank (Iron). There are zero items requiring students to read fusion vs. fission regions on the curve, diagnose the classic "higher binding energy = less stable" reversal misconception, or explain why moving up toward Iron-56 releases energy for both light-element fusion and heavy-element fission.
+Recommended Format / Mode: short_clozes (Spaced Practice + Formative), static_mcq (Formative only), and written_synthesis (Formative only).
+Parametric Nuclear Fission & Fusion Equation Balancing (L5 SC-3)
+Why it is #3: Currently zero fusion-balancing items and zero missing-daughter fission items exist (only one static draft counting free neutrons). Students are never tested on the two classic Year 9–10 exam errors: forgetting the incident neutron (
+0
+1
+n
+0
+1
+​
+ n
+) on the LHS of fission, and failing to multiply by neutron coefficients (
+3
+0
+1
+n
+3 
+0
+1
+​
+ n
+).
+Recommended Format / Mode: Two parametric_structured drills (Spaced Practice + Formative) + parametric_mcq (Formative only).
+Calculating Half-Life (
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+) from Data & Reading Decay Graphs with 
+t
+=
+0
+t=0
+ Missing (L6 SC-2)
+Why it is #4: Both skills are explicitly taught in Lesson 6 slides and required by L6 SC-2, yet currently have zero items. Meanwhile, the sole graph-reading item (sp_l6_sc2_read_graph_halflife) is a single static 
+t
+=
+0
+t=0
+ curve that students quickly memorise in Spaced Practice.
+Recommended Format / Mode: Two parametric_structured items (Spaced Practice + Formative).
+Non-Exact Half-Life Calculations — Powers & Logarithms (L6 SC-2, Tier 3)
+Why it is #5: Explicitly written into the published SC ("...for both exact and non-exact half-lives") and taught across two dedicated extension slides, yet completely unassessed. Adding parametric power (
+N
+=
+N
+0
+(
+0.5
+)
+t
+/
+T
+1
+/
+2
+N=N 
+0
+​
+ (0.5) 
+t/T 
+1/2
+​
+ 
+ 
+) and logarithm (
+t
+=
+T
+1
+/
+2
+⋅
+log
+⁡
+(
+N
+/
+N
+0
+)
+log
+⁡
+(
+0.5
+)
+t=T 
+1/2
+​
+ ⋅ 
+log(0.5)
+log(N/N 
+0
+​
+ )
+​
+ 
+) items closes the top-band assessment gap.
+Recommended Format / Mode: parametric_structured (Spaced Practice + Formative, Tier 3).
+Electronegativity Trends, Noble Gas Exclusion & Non-Metal Electron Gain (L7 SC-2)
+Why it is #6: Electronegativity is the conceptual bridge directly into Lesson 8 bonding, yet it has zero items in L7 SC-2—alongside zero items on why Noble Gases are excluded, atomic mass trends, why non-metals gain electrons more strongly going up a group (F vs. Cl), and why atomic radius shrinks across a period.
+Recommended Format / Mode: short_clozes (Spaced Practice + Formative) + static_mcq (Formative only).
+Bonding Structures (particle_box & Table) and Conductivity Explanation via Mobile Charge Carriers (L8 SC-2)
+Why it is #7: The explicit SC clause "...identify the structure formed in each" (ionic lattice, discrete molecules, metallic lattice) has zero items, and Lesson 8 has zero written_synthesis items explaining why solid metals and aqueous/molten ionic compounds conduct while solid ionic crystals and covalent molecules do not (directly targeting the "salt water conducts via free electrons" misconception).
+Recommended Format / Mode: parametric_structured (Spaced Practice + Formative, particle_box) + written_synthesis (Formative only).
+Formula Meaning (Molecules vs. Lattices), Covalent Formulas & "Spot the Mistake" (L8 SC-3)
+Why it is #8: Two of the three taught slides in L8 SC-3 have zero items. Students are never assessed on distinguishing a molecular count (
+H
+2
+O
+H 
+2
+​
+ O
+) from an ionic simplest ratio (
+NaCl
+NaCl
+), writing simple covalent formulas, or diagnosing capitalisation/symbol/subscript errors (
+CO
+CO
+ vs. 
+Co
+Co
+, 
+Ca
+2
+O
+2
+Ca 
+2
+​
+ O 
+2
+​
+ 
+, retained charges, swapped subscripts).
+Recommended Format / Mode: parametric_structured (Spaced Practice + Formative) + static_mcq (Formative only).
+Identifying Isotopes from Nuclide Notation & Explaining Nuclear Instability (L4 SC-1)
+Why it is #9: "Isotopes and nuclide notation" is Slide 1 of Lesson 4 and is not tested anywhere in the Question Bank (missing the classic same-
+A
+A
+ isobar vs. same-
+Z
+Z
+ isotope distractor). Paired with parametric N:Z ratio analysis and a written_synthesis explaining nuclear instability via N:Z imbalance and competing nuclear forces.
+Recommended Format / Mode: parametric_structured (Spaced Practice + Formative) + written_synthesis (Formative only).
+Explaining Ionisation & Comparing Internal vs. External Tissue Hazard (L4 SC-3)
+Why it is #10: The first clause of L4 SC-3 ("Explain ionisation...") has zero items, and Lesson 4 currently has zero written_synthesis items. Testing the definition of ionisation, the inverse ranking of ionising vs. penetrating power, and a written comparison of internal vs. external tissue exposure directly aligns with Year 9–10 exam rubrics.
+Recommended Format / Mode: short_clozes (Spaced Practice + Formative) + written_synthesis (Formative only).
+Relative Mass (and Atomic Location) of Protons, Neutrons, and Electrons (L2 SC-1)
+Why it is #11: Half of L2 SC-1 ("State the relative mass and charge...") currently has zero items—both existing items test charge only, leaving the ubiquitous "neutrons have mass 0 because their charge is 0" and "electrons have mass −1" misconceptions completely undiagnosed.
+Recommended Format / Mode: short_clozes (Spaced Practice + Formative) + static_mcq (Formative only).
+Cosmic Origins Sequence: Big Bang (H/He) → Gravity Forming Stars → Hotter Core Fusion → Supernovae (L3 SC-1)
+Why it is #12: Two of the three clauses in L3 SC-1 (Big Bang nucleosynthesis and gravity forming stars, plus why heavier fusion needs hotter cores) have zero items, and 6 of the 8 lessons (L1, L3, L4, L5, L6, L8) currently contain zero written_synthesis items.
+Recommended Format / Mode: short_clozes (Spaced Practice + Formative) + written_synthesis (Formative only).
+2. Complete SC-by-SC Audit Matrix (All 28 SCs: L1 SC-1 → L8 SC-3)
+Lesson & SC	Current Coverage Rating	What Is Already Covered	Missing Question Types / Sub-Skills
+L1 SC-1	Partial Gap	Visual classification of pure elements (parametric_structured, SP+F), pure compounds (parametric_mcq, F), and mixtures (parametric_structured, SP+F).	Verbal/conceptual definitions of element, compound, and mixture in terms of atom types & chemical bonding (probing 
+O
+2
+O 
+2
+​
+ 
+ vs. 
+H
+2
+O
+H 
+2
+​
+ O
+ vs. 
+H
+2
++
+O
+2
+H 
+2
+​
+ +O 
+2
+​
+ 
+); pure compounds missing from SP constructed recall (splitting elements/mixtures into separate SP items also cues the answer).
+L1 SC-2	Partial Gap	Arrangement classification (lattice, plus draft molecules and single atoms parametric items) and counting atoms of one named element in a formula.	Explaining what chemical subscripts mean (implied subscript 1, 
+H
+2
+O
+H 
+2
+​
+ O
+ "2 belongs to H, not O", 
+O
+2
+O 
+2
+​
+ 
+ vs. 
+2
+O
+2O
+); counting distinct elements vs. total atoms per formula (without countable spheres).
+L1 SC-3	Partial Gap	Static MCQ picking classification + justification; SP cloze counting unbonded particle types in Sample Y.	Exam-authentic constructed written_synthesis justification using explicit diagram features (atom types, bonding/touching, particle identity), ideally parametric so diagrams remain genuinely unfamiliar.
+L1 SC-4	Partial Gap	Parametric name → symbol for standard first-20 elements and Latin-root symbols.	Reverse direction (symbol → name) for the first 20 elements (explicitly taught in "Quick Check: Name These Symbols"), targeting confusable pairs (S/Si/Na, P/K, C/Ca/Cl, Be/B).
+L2 SC-1	Major Gap	Relative charge of protons, neutrons, and electrons (static_mcq F + short_clozes SP+F).	Relative mass of protons, neutrons, and electrons (explicit SC clause, zero items!) and subatomic particle location; MCQ probing charge-vs-mass confusion (neutron mass = 1 despite 0 charge; electron mass negligible, not −1).
+L2 SC-2	Strong	Parametric shell arrangements for 
+Z
+=
+5
+–
+17
+Z=5–17
+ (parametric_mcq F + parametric_structured SP+F) and K/Ca 4th-shell rule (parametric_structured SP+F).	Only minor gaps: ad_l2_shells_t1 MCQ stops at 
+Z
+=
+17
+Z=17
+ (extend pool to 
+Z
+=
+18
+–
+20
+Z=18–20
+ to test 2, 8, 9 trap in Formative MCQs); optional Nice-to-Have reverse check (shell arrangement → neutral element within 
+Z
+=
+1
+–
+20
+Z=1–20
+).
+L2 SC-3	Partial Gap	Naming strong nuclear force vs. electrostatic force (static_mcq F + short_clozes SP+F).	Explain cognitive level (written_synthesis); explicit (with neutrons) clause (neutrons add strong attraction without adding proton repulsion); taught slide "Mixing vs. Chemical vs. Nuclear Change" (which particles/forces change) has zero coverage.
+L2 SC-4	Major Gap	Extensive coverage of +1, +2, and −1 ion net charges (6 parametric items + 1 written synthesis).	Mass number (
+A
+A
+), proton number (
+Z
+Z
+), neutron count (
+A
+−
+Z
+A−Z
+), and full 
+(
+p
+,
+n
+,
+e
+)
+(p,n,e)
+ calculations for neutral atoms and ions (including −2 and +3 ions like 
+O
+2
+−
+,
+S
+2
+−
+,
+Al
+3
++
+O 
+2−
+ ,S 
+2−
+ ,Al 
+3+
+ 
+) currently have zero items.
+L3 SC-1	Major Gap	Iron barrier (
+Z
+>
+26
+Z>26
+) MCQ on full abundance graph; SP cloze naming iron and supernovae.	Big Bang nucleosynthesis (H & He, not heavy elements), gravity forming first stars, why heavier core fusion needs hotter cores (stronger proton-proton repulsion), and a written_synthesis explaining the cosmic origins sequence.
+L3 SC-2	Partial Gap	Even-
+Z
+Z
+ sawtooth pattern & alpha-particle building block (static_mcq F + short_clozes SP+F on zoomed graph).	Why light elements dominate overall cosmic abundances (log-scale trend on full 
+Z
+=
+1
+–
+92
+Z=1–92
+ curve) and why oversized or imbalanced nuclei are unstable and rare (explicit SC clause + taught slide, currently zero items).
+L3 SC-3	Strong	Naming most abundant element in Universe vs. Earth's crust (short_clozes SP+F) and explaining why Earth's crust is O/Si rather than H/He (static_mcq F).	Core comparison and explanation are both assessed; only an optional Nice-to-Have written_synthesis if teachers want a data-table extended comparison for Lesson 3.
+L4 SC-1	Major Gap	Static MCQ on what causes spontaneous decay; static C-14 neutron/N:Z cloze.	Isotopes & nuclide notation identification (Slide 1 of Lesson 4 — zero items unit-wide!); parametric N:Z stability ratio across light and heavy isotopes; written_synthesis explaining decay via N:Z imbalance + competing nuclear forces.
+L4 SC-2	Partial Gap	Parametric A/Z balancing for 
+α
+α
+ and 
+β
+−
+β 
+−
+ 
+ (published) plus 
+β
++
+β 
++
+ 
+ and 
+γ
+γ
+ (drafts) in both MCQ and structured modes.	Describing what leaves the nucleus (composition/charge/nuclear origin, e.g., 
+n
+→
+p
++
+e
+−
+n→p+e 
+−
+ 
+ inside nucleus in 
+β
+−
+β 
+−
+ 
+); reverse direction — identifying the unknown decay type/particle from parent 
+→
+→
+ daughter equations.
+L4 SC-3	Major Gap	Static MCQ on inhaled alpha hazard; SP cloze matching shielding observations to 
+α
+,
+β
+,
+γ
+α,β,γ
+.	Explaining ionisation (knocking off electrons 
+→
+→
+ ions 
+→
+→
+ bond/DNA damage — zero items!); inverse ranking of ionising vs. penetrating power; written_synthesis comparing internal vs. external tissue exposure for 
+α
+α
+ vs. 
+γ
+γ
+.
+L4 SC-4	Strong	Formative MCQ distinguishing activity (Bq) from absorbed dose; SP cloze matching activity vs. dose.	Well-covered; only one optional Nice-to-Have scenario MCQ testing the misconception that moving away or adding lead shielding reduces a source's activity rather than the person's dose.
+L5 SC-1	Partial Gap	Static MCQ on why products weigh less despite conserved 
+A
+A
+; SP cloze on key terms in 
+E
+=
+m
+c
+2
+E=mc 
+2
+ 
+.	Calculating mass defect (
+Δ
+m
+Δm
+) from a reactant/product mass table (taught slide "The Missing Mass Puzzle"); explaining why a tiny 
+Δ
+m
+Δm
+ releases huge energy via 
+c
+2
+c 
+2
+ 
+ without nucleons disappearing.
+L5 SC-2	Major Gap	Single one-word short_auto naming Iron at the peak near 
+A
+=
+56
+A=56
+.	Using the Curve of Binding Energy to distinguish left-of-peak (fusion) vs. right-of-peak (fission) energy release; probing the "higher BE/nucleon = less stable" misconception; Explain written_synthesis.
+L5 SC-3	Major Gap	One short_auto naming fusion from a D–T equation; one static draft counting free neutrons in one U-235 fission equation.	Balancing nuclear fusion equations (zero items!); balancing fission equations for missing daughter 
+(
+A
+,
+Z
+)
+(A,Z)
+ (zero items!); parametric free-neutron count drills; Formative MCQ targeting incident-neutron & coefficient traps.
+L5 SC-4	Major Gap	Single binary short_clozes classifying comparison-table rows as fission or fusion.	Formative MCQ probing why fusion requires extreme ignition conditions (electrostatic barrier) and how chain-reaction control differs (control rods vs. plasma quench); Compare written_synthesis across all 4 SC criteria.
+L6 SC-1	Partial Gap	Static MCQ and static 2-half-life cloze on conservation of parent + daughter nuclei.	Explaining how random individual decays produce a predictable half-life pattern (large sample size vs. noisy small samples; single-nucleus unpredictability); Parent Falls, Daughter Rises graph reading (crossing at 
+1
+T
+1
+/
+2
+1T 
+1/2
+​
+ 
+); parametric upgrade of conservation drill.
+L6 SC-2	Major Gap	Parametric exact-integer remaining mass and elapsed age; one static 
+t
+=
+0
+t=0
+ graph; two redundant static items.	Five unassessed skills: (1) calculating 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+ from data; (2) reading a decay graph with 
+t
+=
+0
+t=0
+ missing; (3) non-exact half-lives using powers; (4) non-exact half-lives using logarithms; (5) Spot the Misconception (linear subtraction / finding initial 
+N
+0
+N 
+0
+​
+ 
+).
+L6 SC-3	Partial Gap	Static MCQ on Tc-99m vs. U-238 medical tracer choice; SP cloze matching contexts to Tc-99m or C-14.	Nuclear waste storage (zero items!); Carbon-14 dating timescale/material limits (why C-14 fails for dinosaurs or rocks); written_synthesis evaluating isotope suitability/risk across medical, dating, and waste contexts.
+L7 SC-1	Partial Gap	Static Group 1 similarity MCQ; static Mg shells/valence cloze.	Parametric upgrade of periodic_snippet shells & valence across Groups 1–2 & 13–18 (
+Z
+=
+1
+–
+20
+Z=1–20
+, probing "Group 17 = 7, not 17" & Group/Period swap); reverse direction (shells + valence → Period, Group, element / similar-property pair).
+L7 SC-2	Major Gap	Static MCQ on Na vs. Li losing outer electron; SP cloze on atomic radius directions.	Electronegativity (definition, trend, and Noble Gas exclusion — zero items!); non-metal electron gain (F vs. Cl — zero items!); atomic mass trend (zero items!); why atomic radius decreases across a period (increasing nuclear charge, same shells).
+L7 SC-3	Partial Gap	Static K vs. Li reactivity/EN cloze; two parametric written_synthesis drafts predicting atomic radius (across period & down group).	Unknown "Element X" property prediction (metal/non-metal, ion charge, reactivity trend — contrasting Group 1 increasing down vs. Group 17 increasing up); parametric upgrade for SP property prediction.
+L8 SC-1	Partial Gap	Static MCQ predicting C + O covalent bond; static cloze predicting ionic/covalent/metallic for pairs.	Explaining bond type via electronegativity tug-of-war (explicit SC clause, zero items!); parametric bond-type prediction including the Hydrogen-on-the-left trap (
+H
++
+Cl
+,
+H
++
+O
+H+Cl,H+O
+ are covalent, not ionic).
+L8 SC-2	Major Gap	SP cloze on electron action (transferred, shared, delocalised); SP cloze matching Cu, solid NaCl, dissolved NaCl to conductivity.	Identifying the structure formed (ionic lattice, discrete molecules, metallic lattice — explicit SC clause, zero items, including particle_box); Formative MCQ & written_synthesis explaining why conductivity differs via mobile charge carriers (delocalised 
+e
+−
+e 
+−
+ 
+ vs. mobile ions vs. fixed ions).
+L8 SC-3	Major Gap	Static Mg²⁺ + Cl⁻ formula blank + parametric ionic formula balancing.	Reading formulas: molecules vs. lattices (exact atom count vs. simplest lattice ratio); writing/reading simple covalent formulas; "Spot the Mistake" targeting capitalisation (
+CO
+CO
+ vs. 
+Co
+Co
+), symbols, ratio simplification (
+Ca
+2
+O
+2
+Ca 
+2
+​
+ O 
+2
+​
+ 
+), retained charges, and swapped subscripts.
+3. Implementation-Ready Blueprint for Recommended Additions
+Lesson 1 — What is an Element?
+L1 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l1_sc1_define_matter_classes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Present a 3-row definition comparison table (Substance class | Kinds of atoms present | Chemically bonded together? | Example) comparing O₂, H₂O, and H₂ + O₂ with 4 inline blanks (element, compound, mixture, plus one vs. two or more / bonded vs. not bonded). Directly targets the misconception that 
+O
+2
+O 
+2
+​
+ 
+ is a compound because it contains two bonded atoms, or that 
+H
+2
++
+O
+2
+H 
+2
+​
+ +O 
+2
+​
+ 
+ is a compound because two elements are present in the same container.
+Priority: Must-Have
+Proposed Micro-Skill: l1_sc1_unified_classify_box
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: particle_box
+Task & Variation Design: Consolidate/expand SP diagram classification under a single neutral prompt ("Classify the sample shown as an element, compound, or mixture.") drawing equally from 12 variants: 4 elements (He, Ar, O₂, N₂), 4 compounds (H₂O, CO₂, NH₃, CH₄), and 4 mixtures (O₂ + He, H₂ + O₂, N₂ + H₂O, CO₂ + Ar). Fixes both the missing pure-compound SP coverage and the cueing flaw where separate items leak the answer.
+L1 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l1_sc2_formula_elements_and_total_atoms
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table (formula-only—no countable spheres)
+Task & Variation Design: Given one chemical formula from a 6-variant pool (H₂O, NH₃, H₂SO₄, CaCO₃, NaHCO₃, C₆H₁₂O₆), fill two independent blanks: (1) number of different elements present, and (2) total number of atoms represented by the formula. Diagnoses the "missing subscript = 0 atoms" error (e.g., answering 2 total atoms for 
+H
+2
+O
+H 
+2
+​
+ O
+) and confusing element count with atom count.
+Priority: Must-Have
+Proposed Micro-Skill: l1_sc2_subscript_meaning_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Ask students to select the correct interpretation of H₂O (or contrast O₂ vs. 2O). Four symmetric options: (A) Two hydrogen atoms chemically bonded to one oxygen atom in each molecule [correct]; (B) One hydrogen atom chemically bonded to two oxygen atoms in each molecule [targets subscript-belongs-to-following-symbol error]; (C) Two separate hydrogen atoms mixed with zero oxygen atoms [targets implied-1 and bonding errors]; (D) Two water molecules joined together in a crystal lattice [targets subscript-vs-coefficient and lattice confusion].
+L1 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l1_sc3_unfamiliar_justify_written
+Format: written_synthesis (parametric, 4 variants; 3 marks)
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: particle_box
+Task & Variation Design: Prompt: "Classify Sample X (element, compound, or mixture; and arrangement where applicable) and justify your answer using at least two specific features visible in the diagram." Pool of 4 genuinely unfamiliar diagrams: (1) mixture of a monatomic element and a diatomic element; (2) pure diatomic compound molecules (e.g., 
+HCl
+HCl
+-like); (3) extended alternating 2-colour lattice (pure compound); (4) mixture of two different compound molecules. Rubric: 1 mark correct classification, 1 mark evidence on atom types (colours/sizes), 1 mark evidence on bonding/particle uniformity. Diagnoses tautological answers ("it's a mixture because things are mixed") lacking diagram evidence.
+L1 SC-4
+Priority: Must-Have
+Proposed Micro-Skill: l1_sc4_symbol_to_name_first20
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Reverse-direction recall: given a chemical symbol from the first 20 elements (weighted toward high-confusion symbols: S, Si, Na, P, K, C, Ca, Cl, Be, B, Mg, Al, N, Ne, F, Ar), enter the element's full name (accepting standard spelling tolerances such as sulfur/sulphur). Directly matches "Quick Check: Name These Symbols" and diagnoses S/Si/Na and P/K swaps.
+Lesson 2 — Inside the Atom & Fundamental Forces
+L2 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l2_sc1_relative_mass_location_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Subatomic particle summary table (Proton, Neutron, Electron) showing relative charges (+1, 0, −1) already filled in, with 4 blanks testing relative mass (1, 1, negligible / ~0 / 1/1836) and location (nucleus vs. shells / electron cloud). Diagnoses the error of entering 0 for neutron mass or -1 for electron mass when charge is visible right beside it.
+Priority: Must-Have
+Proposed Micro-Skill: l2_sc1_mass_vs_charge_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Ask why almost all of an atom's mass is concentrated in the tiny nucleus while electrons determine its size/volume. Four symmetric options targeting misconceptions: (A) Protons and neutrons in the nucleus each have relative mass ~1, whereas electrons have negligible relative mass [correct]; (B) Only protons have mass because neutrons have zero charge and electrons have negative mass; (C) Protons and electrons have equal mass, but nuclei contain far more protons than electrons; (D) Electrons have the largest mass, but they cancel out because they move rapidly around the outside.
+L2 SC-2
+Priority: Nice-to-Have
+Proposed Micro-Skill: l2_sc2_shells_to_element_reverse
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: periodic_snippet (Periods 1–4, strictly 
+Z
+=
+1
+–
+20
+Z=1–20
+)
+Task & Variation Design: Reverse direction: "A neutral atom has the electron arrangement 2, 8, 6. Use the Periodic Table excerpt to state its atomic number and element symbol." Pool of 6 variants strictly within 
+Z
+=
+1
+–
+20
+Z=1–20
+: 2, 5 (N), 2, 8, 2 (Mg), 2, 8, 6 (S), 2, 8, 8 (Ar), 2, 8, 8, 1 (K), 2, 8, 8, 2 (Ca). Diagnoses misreading the outer-shell number as atomic number instead of summing all electrons. (Also upgrade existing ad_l2_shells_t1 pool to include 
+Z
+=
+18
+–
+20
+Z=18–20
+ rather than creating a separate K/Ca MCQ.)
+L2 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l2_sc3_explain_forces_and_neutrons_written
+Format: written_synthesis (3–4 marks)
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Prompt: "A helium nucleus contains two positively charged protons packed tightly together alongside two neutrons, surrounded by two negatively charged electrons. Explain (a) why the two protons do not fly apart, including the role of neutrons, and (b) what keeps the electrons bound to the atom." Rubric awards marks for proton-proton electrostatic repulsion, short-range strong nuclear force overcoming repulsion, neutrons contributing strong nuclear attraction without adding repulsion, and electrostatic attraction between positive nucleus and negative electrons. Diagnoses the misconception that "neutrons neutralise or cancel proton charge."
+Priority: Nice-to-Have
+Proposed Micro-Skill: l2_sc3_physical_chemical_nuclear_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table
+Task & Variation Design: Aligns directly with taught slide "Mixing vs. Chemical vs. Nuclear Change": 3-row table comparing Physical mixing, Chemical reaction, and Nuclear change with blanks identifying what changes (particle arrangement, valence electrons / chemical bonds, protons & neutrons in the nucleus) and whether new elements are formed (no, no, yes). Diagnoses confusion between chemical reactions and nuclear transmutation.
+L2 SC-4
+Priority: Must-Have
+Proposed Micro-Skill: l2_sc4_atom_ion_pne_from_notation
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table
+Task & Variation Design: Given full nuclide/ion notation in a table header, enter protons, neutrons, and electrons (3 independent blanks). Pool of 6 variants spanning neutral atoms and −2/+3/+2 ions: 
+11
+23
+Na
+11
+23
+​
+ Na
+ (11, 12, 11), 
+15
+31
+P
+15
+31
+​
+ P
+ (15, 16, 15), 
+13
+27
+Al
+3
++
+13
+27
+​
+ Al 
+3+
+ 
+ (13, 14, 10), 
+8
+16
+O
+2
+−
+8
+16
+​
+ O 
+2−
+ 
+ (8, 8, 10), 
+16
+32
+S
+2
+−
+16
+32
+​
+ S 
+2−
+ 
+ (16, 16, 18), 
+20
+40
+Ca
+2
++
+20
+40
+​
+ Ca 
+2+
+ 
+ (20, 20, 18). Diagnoses using 
+A
+A
+ as neutron count, changing proton count to form an ion, and reversing electron gain/loss signs (+3 → adding 3 electrons).
+Priority: Must-Have
+Proposed Micro-Skill: l2_sc4_calc_mass_proton_charge_from_counts
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table
+Task & Variation Design: Reverse calculation: given a table row with protons, neutrons, and electrons (or mass number, neutrons, electrons), calculate mass number (A), proton number (Z), and net charge (e.g., 0, +2, -1). Pool of 5 variants: (p=17, n=20, e=18 → A=37, Z=17, -1), (p=12, n=12, e=10 → A=24, Z=12, +2), (p=8, n=10, e=10 → A=18, Z=8, -2), (p=13, n=14, e=10 → A=27, Z=13, +3), (p=19, n=20, e=19 → A=39, Z=19, 0). Diagnoses including electrons in mass number (
+A
+=
+p
++
+n
++
+e
+A=p+n+e
+) or computing 
+e
+−
+p
+e−p
+ instead of 
+p
+−
+e
+p−e
+ for net charge.
+Priority: Must-Have
+Proposed Micro-Skill: l2_sc4_mass_number_ion_mcq
+Format: parametric_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table
+Task & Variation Design: Exam-authentic MCQ asking for 
+(
+p
+,
+n
+,
+e
+)
+(p,n,e)
+ of a given ion (4-variant pool: 
+13
+27
+Al
+3
++
+13
+27
+​
+ Al 
+3+
+ 
+, 
+16
+32
+S
+2
+−
+16
+32
+​
+ S 
+2−
+ 
+, 
+20
+40
+Ca
+2
++
+20
+40
+​
+ Ca 
+2+
+ 
+, 
+9
+19
+F
+−
+9
+19
+​
+ F 
+−
+ 
+) with 4 symmetric (p, n, e) options targeting: (1) correct answer; (2) reversed charge sign (e added instead of subtracted); (3) n = A instead of A - Z; (4) protons altered instead of electrons.
+Lesson 3 — Where Elements Come From & Why Abundances Vary
+L3 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l3_sc1_bigbang_gravity_fusion_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Cosmic Origins Timeline table (Stage | Driving force / condition | Elements produced) with 4 blanks: Big Bang produces mostly hydrogen and helium; gravity pulls gas clouds together to form the first stars; fusion in massive star cores builds elements up to iron because heavier nuclei have more protons and need hotter cores; supernovae (or neutron star mergers) forge elements heavier than iron. Directly diagnoses the misconception that all elements formed in the Big Bang.
+Priority: Must-Have
+Proposed Micro-Skill: l3_sc1_hotter_cores_and_origins_written
+Format: written_synthesis (4 marks)
+Delivery Mode: Formative only
+Tier: 3
+Stimulus: svg_graph (full cosmic abundance curve 
+Z
+=
+1
+–
+92
+Z=1–92
+)
+Task & Variation Design: Prompt: "Explain how the Universe went from containing mostly hydrogen and helium after the Big Bang to containing heavy elements such as carbon, iron, and gold today. In your answer, explain the role of gravity, why fusing heavier nuclei requires hotter stellar cores, and why gold cannot be produced by normal core fusion." Rubric: 1 mark Big Bang (H/He); 1 mark gravitational collapse heating core to ignite fusion; 1 mark higher proton number 
+→
+→
+ stronger electrostatic repulsion 
+→
+→
+ hotter core needed up to Fe; 1 mark beyond Fe fusion absorbs energy so explosive supernovae/mergers are required.
+L3 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l3_sc2_light_and_unstable_rarity_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: svg_graph (full cosmic abundance curve 
+Z
+=
+1
+–
+92
+Z=1–92
+)
+Task & Variation Design: Ask why overall cosmic abundance drops steeply from hydrogen/helium down to very heavy elements (
+Z
+>
+83
+Z>83
+), including gaps where certain nuclei are virtually absent. Four symmetric options contrasting: (A) Light H/He were left over from the Big Bang, heavier fusion steps occur in fewer/shorter-lived stages, and oversized/imbalanced nuclei decay away because electrostatic repulsion overcomes the strong nuclear force [correct]; (B) Heavy atoms are destroyed by gravity inside stars, turning them back into hydrogen; (C) Only even-numbered elements can survive in space, while all odd-numbered elements immediately decay; (D) Heavy elements are just as common as hydrogen in stars, but cannot be detected on the logarithmic graph.
+Priority: Nice-to-Have
+Proposed Micro-Skill: l3_sc2_oversized_nucleus_rarity_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: svg_graph (full cosmic abundance curve 
+Z
+=
+1
+–
+92
+Z=1–92
+)
+Task & Variation Design: Complete 3 blanks connecting nuclear stability to cosmic rarity: as nuclei grow oversized, long-range electrostatic repulsion between protons overwhelms the short-range strong nuclear force, making oversized or imbalanced nuclei unstable (radioactive) and therefore rare in the Universe.
+Lesson 4 — Radiation: Alpha, Beta & Gamma Decay
+L4 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc1_identify_isotopes_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Display a 4-row table of anonymous nuclides (W, X, Y, Z) showing 
+A
+A
+ and 
+Z
+Z
+ (e.g., Set 1: 
+6
+12
+W
+,
+6
+14
+X
+,
+7
+14
+Y
+,
+8
+16
+Z
+6
+12
+​
+ W, 
+6
+14
+​
+ X, 
+7
+14
+​
+ Y, 
+8
+16
+​
+ Z
+; Set 2: 
+17
+35
+W
+,
+17
+37
+X
+,
+18
+37
+Y
+,
+16
+36
+Z
+17
+35
+​
+ W, 
+17
+37
+​
+ X, 
+18
+37
+​
+ Y, 
+16
+36
+​
+ Z
+; Set 3: 
+92
+235
+W
+,
+92
+238
+X
+,
+93
+238
+Y
+,
+90
+234
+Z
+92
+235
+​
+ W, 
+92
+238
+​
+ X, 
+93
+238
+​
+ Y, 
+90
+234
+​
+ Z
+; Set 4: 
+1
+2
+W
+,
+1
+3
+X
+,
+2
+3
+Y
+,
+3
+7
+Z
+1
+2
+​
+ W, 
+1
+3
+​
+ X, 
+2
+3
+​
+ Y, 
+3
+7
+​
+ Z
+). Student enters the two letters that are isotopes of the same element and the particle that differs between them (neutrons). Specifically traps the same-
+A
+A
+ isobar distractor (X and Y).
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc1_nz_ratio_stability_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table
+Task & Variation Design: Parametric upgrade of static C-14 stability check: given a nuclide from a 4-variant pool (¹⁴₆C, ¹⁸₉F, ³¹H, ²⁴₁₁Na), calculate neutron count N, compute N:Z ratio (to 2 d.p. or fraction), and state whether it has too many neutrons or too many protons relative to a stable light nucleus (
+N
+:
+Z
+≈
+1
+N:Z≈1
+). Diagnoses confusing 
+A
+A
+ with 
+N
+N
+ when forming the ratio.
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc1_explain_instability_written
+Format: written_synthesis (3 marks)
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (comparing stable 
+6
+12
+C
+6
+12
+​
+ C
+, unstable 
+6
+14
+C
+6
+14
+​
+ C
+, and unstable 
+92
+238
+U
+92
+238
+​
+ U
+)
+Task & Variation Design: Prompt: "Carbon-12 is stable, whereas Carbon-14 and Uranium-238 are radioactive. Explain why Carbon-14 and Uranium-238 are unstable in terms of proton-to-neutron balance and nuclear forces." Rubric: 1 mark defining C-12 vs. C-14 as isotopes with differing neutron count; 1 mark explaining N:Z imbalance in C-14; 1 mark explaining how in oversized U-238 long-range proton electrostatic repulsion overcomes short-range strong nuclear attraction.
+L4 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc2_identify_emission_from_equation
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: nuclide_equation
+Task & Variation Design: Reverse direction: show parent 
+→
+→
+ daughter + [ ? ] and ask student to name the emitted radiation (alpha, beta-minus, beta-plus, or gamma). Pool of 8 balanced equations (2 per mode), e.g., 
+88
+226
+Ra
+→
+86
+222
+Rn
++
+?
+88
+226
+​
+ Ra→ 
+86
+222
+​
+ Rn+?
+, 
+53
+131
+I
+→
+54
+131
+Xe
++
+?
+53
+131
+​
+ I→ 
+54
+131
+​
+ Xe+?
+, 
+9
+18
+F
+→
+8
+18
+O
++
+?
+9
+18
+​
+ F→ 
+8
+18
+​
+ O+?
+, 
+43
+99
+m
+Tc
+→
+43
+99
+Tc
++
+?
+43
+99m
+​
+ Tc→ 
+43
+99
+​
+ Tc+?
+. Diagnoses mechanical rule-following without understanding how 
+Δ
+A
+ΔA
+ and 
+Δ
+Z
+ΔZ
+ identify the emission.
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc2_emission_identity_and_origin_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (comparing 
+α
+,
+β
+−
+,
+β
++
+,
+γ
+α,β 
+−
+ ,β 
++
+ ,γ
+)
+Task & Variation Design: Test "what leaves the nucleus" — specifically how 
+β
+−
+β 
+−
+ 
+ decay increases proton number 
+Z
+Z
+ by 1 while keeping mass number 
+A
+A
+ unchanged. Four symmetric options targeting the classic misconceptions: (A) A neutron inside the nucleus converts into a proton and a high-speed electron (
+β
+−
+β 
+−
+ 
+) that is ejected [correct]; (B) An electron from the innermost electron shell escapes, turning an inner shell into a proton; (C) A proton is absorbed from outside the atom while a neutron disappears; (D) A helium nucleus splits in half, leaving one extra proton behind.
+L4 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc3_ionisation_and_ranking_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Four structured blanks: (1) Ionisation occurs when radiation knocks electrons off neutral atoms to form charged ions; (2) Most strongly ionising radiation = alpha; (3) Most deeply penetrating radiation = gamma. Directly fixes the unassessed "Explain ionisation" clause and tests the inverse ionisation-vs-penetration relationship.
+Priority: Must-Have
+Proposed Micro-Skill: l4_sc3_internal_vs_external_tissue_written
+Format: written_synthesis (4 marks)
+Delivery Mode: Formative only
+Tier: 3
+Stimulus: data_table (properties of 
+α
+,
+β
+,
+γ
+α,β,γ
+: penetration, ionising power)
+Task & Variation Design: Prompt: "Explain what ionisation means at the atomic level, and compare the biological risk to human tissue of an alpha source and a gamma source when (a) held outside the body, and (b) swallowed or inhaled inside the body." Rubric: 1 mark ionisation definition (knocking off electrons 
+→
+→
+ DNA/cell damage); 1 mark external hazard (
+α
+α
+ stopped by outer dead skin; 
+γ
+γ
+ penetrates deep organs); 1 mark internal hazard (
+α
+α
+ directly contacts living cells and deposits high energy intensely in tiny volume due to high ionising power); 1 mark clear comparative reasoning. Diagnoses "gamma is always more dangerous" and "ionisation makes body cells radioactive."
+L4 SC-4
+Priority: Nice-to-Have
+Proposed Micro-Skill: l4_sc4_shielding_activity_vs_dose_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Scenario transfer: A radiographer steps from 1 m to 4 m away and places a lead apron between themselves and a Cobalt-60 source. Ask what happens to (i) the source's activity (Bq) and (ii) the radiographer's absorbed dose. Diagnoses the misconception that distance or shielding lowers the activity of a radioactive source.
+Lesson 5 — Nuclear Fission, Fusion & the Curve of Binding Energy
+L5 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc1_calc_mass_defect_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table (exact nuclear masses in u)
+Task & Variation Design: Directly implements "The Missing Mass Puzzle": given a nuclear reaction and a table of reactant/product masses in atomic mass units (u), calculate (1) total reactant mass, (2) total product mass, and (3) mass defect 
+Δ
+m
+Δm
+ (u). Pool of 4 verified reactions: D–T fusion (
+Δ
+m
+=
+0.0188
+ u
+Δm=0.0188 u
+), D–D fusion (
+Δ
+m
+=
+0.0035
+ u
+Δm=0.0035 u
+), U-235 fission (
+Δ
+m
+=
+0.1859
+ u
+Δm=0.1859 u
+), Ra-226 alpha decay (
+Δ
+m
+=
+0.0052
+ u
+Δm=0.0052 u
+). Diagnoses subtracting products from reactants backwards or forgetting to multiply neutron mass by 3 in fission.
+Priority: Nice-to-Have
+Proposed Micro-Skill: l5_sc1_c_squared_energy_scale_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Ask why a tiny mass defect of 
+0.0188
+ u
+0.0188 u
+ in nuclear fusion releases millions of times more energy per kilogram than burning coal, even though total nucleon number 
+A
+A
+ does not change. Four options probing the role of 
+c
+2
+=
+(
+3
+×
+10
+8
+)
+2
+c 
+2
+ =(3×10 
+8
+ ) 
+2
+ 
+ and countering the "a proton/neutron gets annihilated" misconception.
+L5 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc2_curve_regions_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: svg_graph (Curve of Binding Energy with Iron-56 peak marked)
+Task & Variation Design: Four blanks anchored directly to the graph: nuclei to the left of Iron-56 release energy by fusion; nuclei to the right of Iron-56 release energy by fission; moving up the curve means binding energy per nucleon increases and nuclei become more stable.
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc2_binding_stability_misconception_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: svg_graph (Curve of Binding Energy)
+Task & Variation Design: Ask what happens energetically if two Iron-56 nuclei are forced to fuse—or why Uranium-235 releases energy when split into Barium-141 and Krypton-92. Four symmetric options explicitly targeting the reversal misconception ("higher binding energy means more stored energy so it is less stable") versus the true principle ("higher binding energy per nucleon means nucleons are more tightly bound/stable, so moving upward toward Fe-56 releases energy while moving downward absorbs energy").
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc2_explain_curve_fission_fusion_written
+Format: written_synthesis (4 marks)
+Delivery Mode: Formative only
+Tier: 3
+Stimulus: svg_graph (Curve of Binding Energy)
+Task & Variation Design: Prompt: "Using the Curve of Binding Energy, explain why BOTH fusing light nuclei (such as deuterium and tritium) and splitting heavy nuclei (such as Uranium-235) release energy, whereas Iron-56 releases energy by neither process." Rubric: 1 mark interpreting higher BE/nucleon = more tightly bound/stable; 1 mark light nuclei left of Fe-56 move up the curve via fusion; 1 mark heavy nuclei right of Fe-56 move up the curve via fission; 1 mark linking increase in binding energy to mass defect/energy release and explaining why Fe-56 sits at the peak.
+L5 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc3_balance_fusion_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: nuclide_equation
+Task & Variation Design: Balance a nuclear fusion equation by entering missing 
+A
+A
+ and 
+Z
+Z
+ (2 blanks) of the unknown product nucleus. Pool of 5 balanced fusion equations: 
+1
+2
+H
++
+1
+3
+H
+→
+?
+?
+He
++
+0
+1
+n
+1
+2
+​
+ H+ 
+1
+3
+​
+ H→ 
+?
+?
+​
+ He+ 
+0
+1
+​
+ n
+ (
+4
+,
+2
+4,2
+); 
+1
+2
+H
++
+1
+2
+H
+→
+?
+?
+He
++
+0
+1
+n
+1
+2
+​
+ H+ 
+1
+2
+​
+ H→ 
+?
+?
+​
+ He+ 
+0
+1
+​
+ n
+ (
+3
+,
+2
+3,2
+); 
+1
+2
+H
++
+1
+2
+H
+→
+?
+?
+H
++
+1
+1
+p
+1
+2
+​
+ H+ 
+1
+2
+​
+ H→ 
+?
+?
+​
+ H+ 
+1
+1
+​
+ p
+ (
+3
+,
+1
+3,1
+); 
+2
+3
+He
++
+2
+3
+He
+→
+?
+?
+He
++
+2
+1
+1
+H
+2
+3
+​
+ He+ 
+2
+3
+​
+ He→ 
+?
+?
+​
+ He+2 
+1
+1
+​
+ H
+ (
+4
+,
+2
+4,2
+); 
+6
+12
+C
++
+2
+4
+He
+→
+?
+?
+O
+6
+12
+​
+ C+ 
+2
+4
+​
+ He→ 
+?
+?
+​
+ O
+ (
+16
+,
+8
+16,8
+). Diagnoses omitting the RHS neutron/proton or coefficient 2.
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc3_balance_fission_daughter_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: nuclide_equation
+Task & Variation Design: Balance a nuclear fission equation by entering the missing daughter's 
+A
+A
+ and 
+Z
+Z
+ (2 blanks). Pool of 5 verified reactions: 
+92
+235
+U
++
+0
+1
+n
+→
+56
+141
+Ba
++
+?
+?
+Kr
++
+3
+0
+1
+n
+92
+235
+​
+ U+ 
+0
+1
+​
+ n→ 
+56
+141
+​
+ Ba+ 
+?
+?
+​
+ Kr+3 
+0
+1
+​
+ n
+ (
+92
+,
+36
+92,36
+); 
+92
+235
+U
++
+0
+1
+n
+→
+56
+144
+Ba
++
+?
+?
+Kr
++
+3
+0
+1
+n
+92
+235
+​
+ U+ 
+0
+1
+​
+ n→ 
+56
+144
+​
+ Ba+ 
+?
+?
+​
+ Kr+3 
+0
+1
+​
+ n
+ (
+89
+,
+36
+89,36
+); 
+92
+235
+U
++
+0
+1
+n
+→
+54
+140
+Xe
++
+?
+?
+Sr
++
+2
+0
+1
+n
+92
+235
+​
+ U+ 
+0
+1
+​
+ n→ 
+54
+140
+​
+ Xe+ 
+?
+?
+​
+ Sr+2 
+0
+1
+​
+ n
+ (
+94
+,
+38
+94,38
+); 
+92
+235
+U
++
+0
+1
+n
+→
+55
+137
+Cs
++
+?
+?
+Rb
++
+3
+0
+1
+n
+92
+235
+​
+ U+ 
+0
+1
+​
+ n→ 
+55
+137
+​
+ Cs+ 
+?
+?
+​
+ Rb+3 
+0
+1
+​
+ n
+ (
+96
+,
+37
+96,37
+); 
+94
+239
+Pu
++
+0
+1
+n
+→
+52
+134
+Te
++
+?
+?
+Mo
++
+3
+0
+1
+n
+94
+239
+​
+ Pu+ 
+0
+1
+​
+ n→ 
+52
+134
+​
+ Te+ 
+?
+?
+​
+ Mo+3 
+0
+1
+​
+ n
+ (
+103
+,
+42
+103,42
+). Diagnoses forgetting the incident neutron (getting 
+A
+−
+1
+A−1
+) and failing to multiply free neutrons by 2 or 3.
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc3_balance_fission_neutrons_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: nuclide_equation
+Task & Variation Design: Parametric replacement for static draft qb_l5_sc3_balance_fission_draft: find the integer number of free neutrons k released in 
+92
+235
+U
++
+0
+1
+n
+→
+56
+141
+Ba
++
+36
+92
+Kr
++
+k
+0
+1
+n
+92
+235
+​
+ U+ 
+0
+1
+​
+ n→ 
+56
+141
+​
+ Ba+ 
+36
+92
+​
+ Kr+k 
+0
+1
+​
+ n
+ (
+k
+=
+3
+k=3
+), 
+54
+140
+Xe
++
+38
+94
+Sr
+54
+140
+​
+ Xe+ 
+38
+94
+​
+ Sr
+ (
+k
+=
+2
+k=2
+), 
+56
+138
+Ba
++
+36
+94
+Kr
+56
+138
+​
+ Ba+ 
+36
+94
+​
+ Kr
+ (
+k
+=
+4
+k=4
+), and 
+94
+239
+Pu
++
+0
+1
+n
+→
+54
+137
+Xe
++
+40
+100
+Zr
++
+k
+0
+1
+n
+94
+239
+​
+ Pu+ 
+0
+1
+​
+ n→ 
+54
+137
+​
+ Xe+ 
+40
+100
+​
+ Zr+k 
+0
+1
+​
+ n
+ (
+k
+=
+3
+k=3
+). Directly traps the "LHS mass = 235 instead of 236" error.
+Priority: Nice-to-Have
+Proposed Micro-Skill: l5_sc3_fission_fusion_balance_mcq
+Format: parametric_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: nuclide_equation
+Task & Variation Design: Formative MCQ counterpart (4 variants from the fission/fusion pools above) whose 3 distractors are deterministically generated from the exact student errors: (1) omitted incident neutron (A - 1), (2) ignored neutron coefficient (A + 2), and (3) added Z instead of subtracting.
+L5 SC-4
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc4_ignition_and_control_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Two-part conceptual check (or single crisp MCQ focused on chain-reaction control & ignition barrier): "Why is nuclear fusion far harder to ignite on Earth than nuclear fission, yet incapable of a runaway chain-reaction meltdown?" Four symmetric options targeting the misconceptions that fusion uses radioactive uranium or that control rods are used to cool plasma, vs. the correct physics (positively charged nuclei strongly repel so extreme temperature/pressure is required, whereas fission is triggered by uncharged neutrons; if magnetic confinement fails, plasma cools and fusion stops immediately).
+Priority: Must-Have
+Proposed Micro-Skill: l5_sc4_compare_fission_fusion_written
+Format: written_synthesis (4–6 marks)
+Delivery Mode: Formative only
+Tier: 3
+Stimulus: data_table (brief prompt data comparing U-235 fission vs. D–T fusion)
+Task & Variation Design: Prompt: "Compare nuclear fission and nuclear fusion as energy sources across four criteria: (1) ignition conditions, (2) chain-reaction control/safety, (3) fuel availability, and (4) radioactive waste." Rubric directly maps 1 mark per criterion + 1–2 marks for accurate scientific reasoning (electrostatic repulsion vs. neutron capture; control rods vs. plasma quench; limited U-235 vs. abundant seawater deuterium/lithium; long-lived high-level fission products vs. helium ash & shorter-lived activated reactor walls).
+Lesson 6 — Half-life and Random Decay
+L6 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc1_random_vs_sample_size_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (comparing simulated 1-half-life outcomes for 10 nuclei vs. 1,000,000 nuclei)
+Task & Variation Design: Ask why the 10-nucleus sample deviated significantly from 50% remaining while the 1,000,000-nucleus sample stayed extremely close to 50%, and what can be predicted about one specific parent nucleus. Four symmetric options diagnosing: "a single nucleus is guaranteed to decay within two half-lives" and "large samples decay faster due to collisions."
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc1_parent_daughter_graph_clozes
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: svg_graph (half-life decay curve showing both Parent falling and Daughter rising)
+Task & Variation Design: Parametric curves (4 variants with 
+N
+0
+∈
+{
+200
+,
+400
+,
+800
+,
+1000
+}
+N 
+0
+​
+ ∈{200,400,800,1000}
+ and 
+T
+1
+/
+2
+∈
+{
+2
+ h
+,
+5
+ d
+,
+10
+ min
+,
+6
+ h
+}
+T 
+1/2
+​
+ ∈{2 h,5 d,10 min,6 h}
+) showing both parent and daughter curves. Student fills 3 blanks: (1) time at which the two curves cross (
+=
+1
+T
+1
+/
+2
+=1T 
+1/2
+​
+ 
+), (2) daughter count after 
+n
+=
+2
+n=2
+ or 
+3
+3
+ half-lives, and (3) total parent + daughter nuclei at any time (
+=
+N
+0
+=N 
+0
+​
+ 
+). Simultaneously covers "Parent Falls, Daughter Rises" and upgrades the static conservation cloze.
+L6 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc2_calc_halflife_from_data_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: data_table
+Task & Variation Design: Calculate 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+ from initial amount, final amount, and elapsed time. Pool of 5 variants: (1) 
+640
+ g
+→
+80
+ g
+640 g→80 g
+ in 
+18
+ h
+18 h
+ (
+n
+=
+3
+,
+T
+1
+/
+2
+=
+6
+ h
+n=3,T 
+1/2
+​
+ =6 h
+); (2) 
+400
+ Bq
+→
+25
+ Bq
+400 Bq→25 Bq
+ in 
+32
+ d
+32 d
+ (
+n
+=
+4
+,
+T
+1
+/
+2
+=
+8
+ d
+n=4,T 
+1/2
+​
+ =8 d
+); (3) 
+100
+%
+→
+25
+%
+100%→25%
+ in 
+11,460
+ y
+11,460 y
+ (
+n
+=
+2
+,
+T
+1
+/
+2
+=
+5730
+ y
+n=2,T 
+1/2
+​
+ =5730 y
+); (4) 
+480
+ mg
+→
+60
+ mg
+480 mg→60 mg
+ in 
+90
+ min
+90 min
+ (
+n
+=
+3
+,
+T
+1
+/
+2
+=
+30
+ min
+n=3,T 
+1/2
+​
+ =30 min
+); (5) 
+320
+ g
+→
+10
+ g
+320 g→10 g
+ in 
+25
+ h
+25 h
+ (
+n
+=
+5
+,
+T
+1
+/
+2
+=
+5
+ h
+n=5,T 
+1/2
+​
+ =5 h
+). Diagnoses dividing elapsed time by the fraction (
+18
+/
+8
+18/8
+) or by 2 instead of by the number of halvings 
+n
+n
+.
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc2_read_graph_missing_start_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: svg_graph (half-life decay curve starting at 
+t
+>
+0
+t>0
+)
+Task & Variation Design: Directly implements "Read a graph with the start missing": graph begins at 
+t
+1
+>
+0
+t 
+1
+​
+ >0
+ (no 
+t
+=
+0
+t=0
+ plotted). Student finds 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+ using any halving interval 
+t
+2
+−
+t
+1
+t 
+2
+​
+ −t 
+1
+​
+ 
+ (Blank 1) and extrapolates backward to initial amount at 
+t
+=
+0
+t=0
+ where 
+t
+1
+=
+T
+1
+/
+2
+t 
+1
+​
+ =T 
+1/2
+​
+ 
+ or 
+2
+T
+1
+/
+2
+2T 
+1/2
+​
+ 
+ (Blank 2, or keep as a single 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+ blank for strict single-task focus!). Let's keep Blank 1 strictly on finding 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+: Pool of 4 curves: t = 4–16 h (
+80
+→
+40
+→
+20
+→
+10
+ g
+80→40→20→10 g
+, 
+T
+1
+/
+2
+=
+4
+ h
+T 
+1/2
+​
+ =4 h
+); t = 10–40 d (
+60
+→
+30
+→
+15
+ Bq
+60→30→15 Bq
+, 
+T
+1
+/
+2
+=
+15
+ d
+T 
+1/2
+​
+ =15 d
+); t = 6–30 min (
+120
+→
+60
+→
+30
+→
+15
+120→60→30→15
+, 
+T
+1
+/
+2
+=
+8
+ min
+T 
+1/2
+​
+ =8 min
+); t = 2–17 h (
+100
+→
+50
+→
+25
+→
+12.5
+100→50→25→12.5
+, 
+T
+1
+/
+2
+=
+5
+ h
+T 
+1/2
+​
+ =5 h
+). Diagnoses reading 
+t
+2
+t 
+2
+​
+ 
+ directly off the x-axis (e.g., answering 8 h instead of 8 - 4 = 4 h).
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc2_non_exact_powers_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 3
+Stimulus: none
+Task & Variation Design: Extension calculation using 
+N
+=
+N
+0
+(
+0.5
+)
+t
+/
+T
+1
+/
+2
+N=N 
+0
+​
+ (0.5) 
+t/T 
+1/2
+​
+ 
+ 
+ when 
+t
+/
+T
+1
+/
+2
+t/T 
+1/2
+​
+ 
+ is non-integer (rounded to 1 d.p.). Pool of 4 variants: (1) 
+N
+0
+=
+200
+ g
+,
+T
+1
+/
+2
+=
+4
+ d
+,
+t
+=
+10
+ d
+→
+35.4
+ g
+N 
+0
+​
+ =200 g,T 
+1/2
+​
+ =4 d,t=10 d→35.4 g
+; (2) 
+N
+0
+=
+800
+ Bq
+,
+T
+1
+/
+2
+=
+6
+ h
+,
+t
+=
+9
+ h
+→
+282.8
+ Bq
+N 
+0
+​
+ =800 Bq,T 
+1/2
+​
+ =6 h,t=9 h→282.8 Bq
+; (3) 
+N
+0
+=
+100
+%
+,
+T
+1
+/
+2
+=
+5730
+ y
+,
+t
+=
+10,000
+ y
+→
+29.8
+%
+N 
+0
+​
+ =100%,T 
+1/2
+​
+ =5730 y,t=10,000 y→29.8%
+; (4) 
+N
+0
+=
+500
+ mg
+,
+T
+1
+/
+2
+=
+8
+ d
+,
+t
+=
+12
+ d
+→
+176.8
+ mg
+N 
+0
+​
+ =500 mg,T 
+1/2
+​
+ =8 d,t=12 d→176.8 mg
+. Diagnoses linear interpolation halfway between integer half-lives (e.g., averaging 
+25
+%
+25%
+ and 
+12.5
+%
+12.5%
+ to get 
+18.75
+%
+18.75%
+ instead of 
+(
+0.5
+)
+2.5
+=
+17.68
+%
+(0.5) 
+2.5
+ =17.68%
+).
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc2_non_exact_logs_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 3
+Stimulus: none
+Task & Variation Design: Extension calculation using logarithms 
+n
+=
+log
+⁡
+(
+N
+/
+N
+0
+)
+log
+⁡
+(
+0.5
+)
+n= 
+log(0.5)
+log(N/N 
+0
+​
+ )
+​
+ 
+ and 
+t
+=
+n
+⋅
+T
+1
+/
+2
+t=n⋅T 
+1/2
+​
+ 
+. Pool of 4 variants: (1) C-14 (
+5730
+ y
+5730 y
+), 
+30
+%
+30%
+ remaining 
+→
+9950
+ y
+→9950 y
+ (accept 
+9950
+–
+9955
+9950–9955
+); (2) I-131 (
+8.0
+ d
+8.0 d
+), 
+100
+ g
+→
+20
+ g
+→
+18.6
+ d
+100 g→20 g→18.6 d
+; (3) Tc-99m (
+6.0
+ h
+6.0 h
+), 
+40
+%
+40%
+ remaining 
+→
+7.9
+ h
+→7.9 h
+; (4) Cs-137 (
+30
+ y
+30 y
+), 
+10
+%
+10%
+ remaining 
+→
+99.7
+ y
+→99.7 y
+. Diagnoses flipping the log ratio (
+log
+⁡
+(
+0.5
+)
+/
+log
+⁡
+(
+0.3
+)
+log(0.5)/log(0.3)
+) or using 
+log
+⁡
+(
+30
+)
+log(30)
+ instead of 
+log
+⁡
+(
+0.30
+)
+log(0.30)
+.
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc2_spot_linear_decay_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: none
+Task & Variation Design: Directly implements "Spot the Misconception": A student writes "A 120 g sample has a half-life of 4 hours. After 4 hours, 60 g has decayed, so after 8 hours the remaining 60 g will also decay, leaving 0 g." Ask which statement correctly identifies and fixes the student's error. Four symmetric options diagnosing linear subtraction vs. exponential halving (after 8 h, half of the remaining 60 g decays, leaving 30 g—never reaching 0 g via halving in 2 half-lives).
+L6 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc3_c14_limits_and_waste_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (isotopes table: Tc-99m 6 h, Cs-137 30 y, C-14 5730 y, Pu-239 24,100 y, U-238 4.5 billion y)
+Task & Variation Design: Ask why Carbon-14 cannot be used to date a 65-million-year-old dinosaur fossil (and which isotope from the table is suited to ancient rock strata). Four symmetric options targeting: (A) After 65 million years (>11,000 half-lives), virtually no measurable C-14 remains—and fossilised bone is mineralised rock, so U-238 in surrounding volcanic rock is used instead [correct]; (B) C-14 decays too slowly so almost none has decayed yet; (C) C-14 only forms inside volcanic rocks; (D) Dinosaurs did not contain carbon when alive.
+Priority: Must-Have
+Proposed Micro-Skill: l6_sc3_waste_and_isotope_choice_written
+Format: written_synthesis (parametric, 3 variants; 3–4 marks)
+Delivery Mode: Formative only
+Tier: 3
+Stimulus: data_table (isotope half-lives, radiation types, and contexts)
+Task & Variation Design: Parametric 3-variant extended response: Variant 1 — explain why nuclear fission waste containing Cs-137 (
+30
+ y
+30 y
+) and Pu-239 (
+24,100
+ y
+24,100 y
+) requires multi-century/geological containment compared with hospital Tc-99m waste; Variant 2 — select and justify the best medical tracer from 4 candidates (balancing short 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+ + penetrating 
+γ
+γ
+ vs. 
+α
+α
+ emitter or million-year 
+T
+1
+/
+2
+T 
+1/2
+​
+ 
+); Variant 3 — evaluate why archaeologists use C-14 for a 15,000-year-old wooden spear while geologists use U-238 for a 2-billion-year-old rock. Gives Lesson 6 its first written_synthesis and directly closes the unassessed nuclear waste storage clause.
+Lesson 7 — Trends in the Periodic Table
+L7 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l7_sc1_shells_valence_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: periodic_snippet (Periods 1–4, strictly 
+Z
+=
+1
+–
+20
+Z=1–20
+)
+Task & Variation Design: Parametric upgrade replacing static Mg cloze: highlight one element from an 8-variant pool strictly within 
+Z
+=
+1
+–
+20
+Z=1–20
+ (Li, Mg, Al, O, Cl, Ar, K, Ca). Student enters occupied electron shells (from Period) and valence electrons (from Group: explicitly testing Groups 13–18 where Group 16 = 6, Group 17 = 7, Group 18 Ar = 8). Diagnoses entering 17 valence electrons for Group 17 Cl and swapping Period vs. Group.
+Priority: Must-Have
+Proposed Micro-Skill: l7_sc1_reverse_position_and_group_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: periodic_snippet (Periods 1–4, strictly 
+Z
+=
+1
+–
+20
+Z=1–20
+)
+Task & Variation Design: Reverse direction: given "An element has 3 occupied electron shells and 7 valence electrons" (or electron arrangement 2, 8, 7), enter its Period, Group (1–18), and element symbol. Pool of 6 variants strictly within 
+Z
+=
+1
+–
+20
+Z=1–20
+: (2 shells, 1 valence → P2, G1, Li), (2 shells, 6 valence → P2, G16, O), (3 shells, 2 valence → P3, G2, Mg), (3 shells, 5 valence → P3, G15, P), (3 shells, 7 valence → P3, G17, Cl), (4 shells, 1 valence → P4, G1, K). Diagnoses confusing Group 17 with Group 7 (or Period with valence electrons).
+L7 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l7_sc2_en_mass_trends_clozes
+Format: short_clozes
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: periodic_snippet (Periods 1–4)
+Task & Variation Design: Summary trend table covering the unassessed L7 SC-2 clauses with 5 inline blanks: Atomic mass increases across a period and increases down a group; Electronegativity increases across a period (up to Group 17) and decreases down a group; Group 18 (noble gases) are excluded because they already have a full valence shell. Diagnoses thinking He/Ne has the highest electronegativity.
+Priority: Must-Have
+Proposed Micro-Skill: l7_sc2_nonmetal_gain_f_vs_cl_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: periodic_snippet (highlighting F and Cl, 
+Z
+=
+9
+,
+17
+Z=9,17
+)
+Task & Variation Design: Exact non-metal mirror of qb_l7_sc2_radius_trend_mcq (aligning with taught slide "Gaining vs. Sharing: F vs. Cl"): "Why does fluorine (F) attract and gain an extra electron more strongly than chlorine (Cl)?" Four symmetric options: (A) Fluorine has fewer electron shells, so its valence shell is closer to the positive nucleus and attracts an incoming electron more strongly [correct]; (B) Fluorine has more protons than chlorine, giving it a stronger nuclear pull; (C) Chlorine has a full outer shell whereas fluorine needs two electrons; (D) Fluorine has a larger atomic radius, making it easier for electrons to enter.
+Priority: Must-Have
+Proposed Micro-Skill: l7_sc2_period_radius_mechanism_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: periodic_snippet (highlighting Na → Cl across Period 3, 
+Z
+=
+11
+–
+17
+Z=11–17
+)
+Task & Variation Design: Target the #1 periodic trend misconception: "Moving left to right from sodium (Na) to chlorine (Cl) across Period 3, atomic mass increases yet atomic radius decreases. Why?" Four symmetric options: (A) Both atoms have 3 electron shells, but chlorine has more protons pulling those shells closer to the nucleus [correct]; (B) Chlorine has fewer electron shells than sodium; (C) Chlorine loses electrons across the period, shrinking its electron cloud; (D) Extra neutrons in chlorine pull the electrons inward via the strong nuclear force.
+L7 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l7_sc3_unknown_element_x_predict_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: periodic_snippet (Periods 1–4, strictly 
+Z
+=
+1
+–
+20
+Z=1–20
+, highlighting an unlabelled box X)
+Task & Variation Design: Highlight an unlabelled box X (4-variant pool: Period 4 Group 1 [K], Period 2 Group 17 [F], Period 3 Group 2 [Mg], Period 3 Group 18 [Ar]). Student predicts 3 properties via short blanks: (1) metal / non-metal, (2) valence electron tendency (lose, gain, or neither), and (3) expected ion charge (+1, -1, +2, 0). Upgrades static K vs. Li prediction into true positional transfer.
+Priority: Nice-to-Have
+Proposed Micro-Skill: l7_sc3_opposite_reactivity_trends_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: periodic_snippet (highlighting Li/K in Group 1 and F/Cl in Group 17)
+Task & Variation Design: Ask which statement correctly predicts the most reactive metal in Group 1 (Li vs. K) and the most reactive non-metal in Group 17 (F vs. Cl) and why. Diagnoses students overgeneralising "more reactive going down" from Group 1 to Group 17.
+Lesson 8 — Chemical Bonding & Basic Formulas
+L8 SC-1
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc1_predict_bond_param_with_h_trap
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 2
+Stimulus: periodic_snippet (Periods 1–4 highlighting a pair of elements)
+Task & Variation Design: Parametric upgrade of static bond-type prediction: highlight 2 elements (or 1 metallic element) from an 8-variant pool (Na + Cl → ionic; Mg + O → ionic; K + F → ionic; C + O → covalent; H + Cl → covalent; H + O → covalent; Fe + Fe / pure Cu → metallic; Mg + Al → metallic). Specifically embeds H + Cl and H + O to diagnose the classic "Hydrogen is on the left so it's a metal forming ionic bonds" misconception.
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc1_electronegativity_tugofwar_mcq
+Format: parametric_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: periodic_snippet (highlighting pair with relative EN values shown)
+Task & Variation Design: Directly tests the unassessed clause "...explain how strongly atoms pull on valence electrons" across 3 variants: (1) Na + Cl (large EN difference: Cl pulls valence electron completely away from Na 
+→
+→
+ ionic transfer); (2) C + O or H + Cl (both high EN, small/moderate difference: neither strips the other completely 
+→
+→
+ shared covalent bond); (3) Cu + Cu / Mg (both low EN: atoms hold valence electrons weakly 
+→
+→
+ delocalised metallic sea). Diagnoses thinking covalent bonds occur because atoms have weak pull on electrons.
+L8 SC-2
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc2_identify_bonding_structure_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: particle_box
+Task & Variation Design: Closes the explicit unassessed clause "...identify the structure formed in each." Show a neutral particle-level bonding diagram from a 6-variant pool: (1–2) 3D alternating +/− ions (ionic bonding, ionic lattice); (3–4) discrete clusters of atoms sharing electron pairs (covalent bonding, molecules); (5–6) regular array of positive metal cations in a sea of mobile e⁻ (metallic bonding, metallic lattice). Two blanks: bonding type and structure formed. Diagnoses calling NaCl "ionic molecules."
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc2_conductivity_charge_carriers_written
+Format: written_synthesis (4 marks)
+Delivery Mode: Formative only
+Tier: 3
+Stimulus: data_table (electrical conductivity results for solid copper, solid NaCl, dissolved NaCl(aq), and pure liquid water/sugar solution)
+Task & Variation Design: Prompt: "Use bonding structure and mobile charge carriers to explain why (a) solid copper conducts electricity, (b) solid sodium chloride does NOT conduct electricity, and (c) sodium chloride conducts electricity once dissolved in water." Rubric: 1 mark conductivity requires charged particles that are free to move; 1 mark copper has delocalised valence electrons free to move through the metallic lattice; 1 mark solid NaCl has ions locked in fixed positions in the ionic lattice; 1 mark dissolved NaCl releases free-moving positive and negative ions (explicitly penalising "free electrons" in salt water).
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc2_conductivity_misconception_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (conductivity observations of solid NaCl vs. NaCl(aq) vs. Cu(s))
+Task & Variation Design: Ask what carries the electric current in dissolved sodium chloride solution compared with a solid copper wire. Four symmetric options targeting the two top misconceptions: (A) Mobile ions in dissolved NaCl; delocalised electrons in solid copper [correct]; (B) Delocalised electrons in both dissolved NaCl and solid copper; (C) Mobile ions in both dissolved NaCl and solid copper; (D) Neutral NaCl molecules in water; vibrating metal atoms in solid copper.
+L8 SC-3
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc3_covalent_formulas_param
+Format: parametric_structured
+Delivery Mode: Spaced Practice + Formative
+Tier: 1
+Stimulus: data_table
+Task & Variation Design: Directly implements "Covalent Formulas": given a systematic covalent compound name or atom description (8-variant pool: carbon dioxide → CO2, carbon monoxide → CO, sulfur dioxide → SO2, sulfur trioxide → SO3, nitrogen dioxide → NO2, phosphorus trichloride → PCl3, silicon dioxide → SiO2, dinitrogen tetroxide → N2O4), write the correct chemical formula (case-sensitive check on capitalisation!). Diagnoses capitalisation errors (Co2, NO2 vs No2) and prefix misreading (di-, tri-, tetra-).
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc3_spot_formula_mistake_mcq
+Format: parametric_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (ion charge table when ionic)
+Task & Variation Design: Directly implements "Spot the Mistake" & SC clause ("correct element symbols, capitalisation, and subscripts"). Pool of 4 error-diagnosis variants: (1) Student writes Co for carbon monoxide 
+→
+→
+ diagnoses capitalisation error (Co = cobalt element vs. CO = carbon monoxide compound); (2) Student writes Ca2O2 for calcium oxide 
+→
+→
+ diagnoses unsimplified ionic ratio (CaO); (3) Student writes Mg2Cl for magnesium chloride (
+Mg
+2
++
+,
+Cl
+−
+Mg 
+2+
+ ,Cl 
+−
+ 
+) 
+→
+→
+ diagnoses swapped subscripts (MgCl2); (4) Student writes Al3+O2- or Mg2+Cl2- 
+→
+→
+ diagnoses leaving ion charges inside a neutral formula (Al2O3, MgCl2).
+Priority: Must-Have
+Proposed Micro-Skill: l8_sc3_molecule_vs_lattice_formula_mcq
+Format: static_mcq
+Delivery Mode: Formative only
+Tier: 2
+Stimulus: data_table (comparing H₂O [covalent] and MgCl₂ [ionic]—no countable spheres!)
+Task & Variation Design: Directly implements Slide 1 ("Reading Chemical Formulas: Molecules vs. Lattices"): Ask how the meaning of the formula H₂O differs from the meaning of the formula MgCl₂. Four symmetric options: (A) H₂O gives the exact atoms in one discrete molecule, whereas MgCl₂ gives the simplest 1 : 2 ratio of 
+Mg
+2
++
+Mg 
+2+
+ 
+ to 
+Cl
+−
+Cl 
+−
+ 
+ ions in a giant crystal lattice [correct]; (B) MgCl₂ represents a single discrete molecule of 3 atoms, whereas H₂O is an extended lattice ratio; (C) Both formulas show the exact number of atoms in one isolated molecule; (D) Both formulas show approximate ratios of unbonded mixtures.
+4. Where NOT to Add Questions (Anti-Bloat Check)
+To keep Spaced Practice decks sharp and Formative assessments uncluttered, do not add new question types in the following already-saturated areas, and actively retire/consolidate the redundant items listed below:
+A. SCs Already Sufficiently Covered (Do Not Expand Further)
+L2 SC-2 (Strong): Three parametric items already cover electron shells across 
+Z
+=
+5
+–
+17
+Z=5–17
+ and the 4th-shell rule (K, Ca) in both Formative MCQ and SP constructed recall. Action: Simply expand the existing ad_l2_shells_t1 MCQ pool to include 
+Z
+=
+18
+–
+20
+Z=18–20
+ (catching 2, 8, 9 and 2, 8, 10 traps); do not add new shell-writing drills.
+L3 SC-3 (Strong): Both comparison (sp_l3_sc3_crust_clozes) and causal explanation (ad_l3_abund_diff) are already covered cleanly. Put Lesson 3's written_synthesis bandwidth into L3 SC-1 rather than duplicating L3 SC-3.
+L4 SC-4 (Strong): Activity vs. dose is already well-covered in both Formative MCQ (qb_l4_sc4_activity_vs_dose) and SP constructed recall (sp_l4_sc4_activity_dose_clozes). Avoid creating a written_synthesis here; L4 SC-1 and L4 SC-3 carry far greater exam value.
+B. Saturated Sub-Skills Within Partially Covered SCs (Publish Drafts Instead of Adding More)
+L1 SC-2 — Particle Arrangement Classification: Once drafts sp_l1_sc2_molecules_param and sp_l1_sc2_single_atoms_param are published alongside sp_l1_sc2_structures_clozes, all three arrangements (single atoms, molecules, lattice) are thoroughly covered with neutral prompts. Do not add more arrangement-classification items.
+L1 SC-4 — Name → Symbol & MCQs: Do not add an MCQ version of element symbols—constructed recall (parametric_structured) is superior in both SP and Formative. Only add the reverse symbol → name drill.
+L2 SC-4 — Simple +1 / +2 / −1 Ion Charge Calculations: Six parametric items plus ad_syn_l2_forces already saturate simple net-charge calculations. Stop adding charge-only items and invest exclusively in mass number (
+A
+A
+), proton number (
+Z
+Z
+), neutrons, and 
+(
+p
+,
+n
+,
+e
+)
+(p,n,e)
+ counts.
+L4 SC-2 — Standard A & Z Decay Equation Balancing: Once drafts ad_l4_beta_plus_param, sp_l4_beta_plus_blank, ad_l4_gamma_param, and sp_l4_gamma_blank are published, 8 parametric items cover all four decay modes. Do not add more forward-balancing drills—only add reverse-direction emission identification and nuclear-origin identity.
+L6 SC-2 — Exact-Integer Remaining Mass & Age: Already covered parametrically by sp_l6_halflife_two and sp_l6_sc2_age_param_blank. Do not add more exact-integer remaining-mass or age drills.
+L7 SC-3 — Atomic Radius Written Explanations: Once drafts qb_l7_sc3_predict_written_draft (across a period) and qb_l7_sc3_predict_group_written (down a group) are published, radius-prediction extended responses are completely covered. Do not add additional radius written_synthesis items.
+C. Redundant Static Items & Drafts to Retire, Merge, or Fix
+Retire qb_l6_sc2_age_draft_short (L6 SC-2): Static draft asking exact-integer C-14 age from 12.5% remaining—completely superseded by parametric sp_l6_sc2_age_param_blank.
+Retire or Parametrise qb_l6_sc2_remaining_mcq (L6 SC-2): Static 80 g / 6 h remaining-mass MCQ duplicates sp_l6_halflife_two. Either retire it in favour of structured calculation in Formative, or replace it with l6_sc2_spot_linear_decay_mcq (which actually diagnoses a misconception).
+Retire qb_l8_sc3_ionic_formula_short (L8 SC-3): Static Mg²⁺ + Cl⁻ blank is a strict subset of sp_l8_sc3_ionic_formula_param. Confirm the parametric pool covers 1:1, 1:2, 2:1, 1:3, 2:3, and simplified 2:2 ratios (CaO), then retire the static item.
+Supersede qb_l5_sc3_balance_fission_draft (L5 SC-3): Do not publish as a single static U-235 equation; replace directly with parametric l5_sc3_balance_fission_neutrons_param.
+Merge sp_l1_sc1_element_blank and sp_l1_sc1_compound_mix_blank (L1 SC-1): Keeping elements and mixtures in two separate SP items (while leaving compounds out of SP) allows students to guess the answer from the card template. Consolidate all three classes into l1_sc1_unified_classify_box.
+Replace sp_l7_sc1_groups_periods_clozes (L7 SC-1), sp_l4_sc1_stability_clozes (L4 SC-1), sp_l6_sc1_conservation_clozes (L6 SC-1), and sp_l8_sc1_predict_bond_clozes (L8 SC-1) in Spaced Practice once their parametric equivalents above go live, preventing single-example memorisation (Mg, C-14, 2 half-lives, static bond pairs).
+Housekeeping Fix — Rename ad_syn_l2_forces (L2 SC-4): Its item ID implies L2 SC-3 fundamental forces, though its actual prompt assesses L2 SC-4 ion charge formation (
+Ca
+2
++
+Ca 
+2+
+ 
+ vs. 
+Cl
+−
+Cl 
+−
+ 
+). Renaming or clearly tagging its microSkill prevents future curriculum-mapping confusion once a true L2 SC-3 forces written_synthesis is added.

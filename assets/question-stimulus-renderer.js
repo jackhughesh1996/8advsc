@@ -221,9 +221,12 @@ const SPECIES_PALETTE = {
   red: { fill: '#dc2626', stroke: '#991b1b', text: '#ffffff' },
   amber: { fill: '#d97706', stroke: '#92400e', text: '#ffffff' },
   emerald: { fill: '#059669', stroke: '#065f46', text: '#ffffff' },
+  green: { fill: '#059669', stroke: '#065f46', text: '#ffffff' },
+  teal: { fill: '#0d9488', stroke: '#115e59', text: '#ffffff' },
   slate: { fill: '#475569', stroke: '#1e293b', text: '#ffffff' },
   white: { fill: '#f8fafc', stroke: '#334155', text: '#0f172a' },
   violet: { fill: '#7c3aed', stroke: '#5b21b6', text: '#ffffff' },
+  purple: { fill: '#7c3aed', stroke: '#5b21b6', text: '#ffffff' },
 };
 
 function renderParticleBox(stimulus) {
@@ -617,6 +620,7 @@ function renderCosmicAbundanceSvg(stimulus) {
 
 function renderBindingEnergySvg(stimulus) {
   const hidePeakLabel = Boolean(stimulus.hidePeakLabel);
+  const hideRegionLabels = Boolean(stimulus.hideRegionLabels);
   return `
     <svg viewBox="0 0 400 186" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || 'Curve of binding energy per nucleon versus mass number A')}">
       <rect x="0" y="0" width="400" height="186" rx="8" fill="#f8fafc"/>
@@ -634,10 +638,14 @@ function renderBindingEnergySvg(stimulus) {
       <text x="146" y="160" text-anchor="middle" font-size="8.5" font-weight="700" fill="#991b1b">56</text>
       <text x="248" y="160" text-anchor="middle" font-size="8.5" fill="#475569">150</text>
       <text x="355" y="160" text-anchor="middle" font-size="8.5" fill="#475569">235</text>
-      <text x="92" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">Fusion →</text>
+      ${
+        hideRegionLabels
+          ? ''
+          : `<text x="92" y="114" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669">Fusion →</text>
       <text x="92" y="126" text-anchor="middle" font-size="8.5" fill="#065f46">releases energy</text>
       <text x="268" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d97706">← Fission</text>
-      <text x="268" y="100" text-anchor="middle" font-size="8.5" fill="#92400e">releases energy</text>
+      <text x="268" y="100" text-anchor="middle" font-size="8.5" fill="#92400e">releases energy</text>`
+      }
     </svg>
   `;
 }
@@ -647,6 +655,9 @@ function renderDecayCurveSvg(stimulus) {
   const unit = String(stimulus.unit || 'g');
   const halfLife = Number(stimulus.halfLife || 6);
   const timeUnit = String(stimulus.timeUnit || 'h');
+  const startOffset = Number(stimulus.startTimeOffset || 0);
+  const spanHalfLives = Number(stimulus.spanHalfLives || (startOffset > 0 ? 3 : 4));
+  const dualSeries = Boolean(stimulus.dualSeries || stimulus.showDaughter);
   const hideHalfLifeAxis = Boolean(stimulus.hideHalfLifeAxis);
   const cleanGrid = Boolean(stimulus.cleanGrid);
   const highlightHalfLives = cleanGrid
@@ -655,7 +666,7 @@ function renderDecayCurveSvg(stimulus) {
       ? stimulus.highlightHalfLives
       : null;
 
-  // Plot n = 0..4 half-lives
+  // Plot hl = 0..spanHalfLives half-lives relative to graph left edge (t = startOffset)
   const x0 = 54;
   const xSpan = 304;
   const yTop = 26;
@@ -663,17 +674,38 @@ function renderDecayCurveSvg(stimulus) {
   const ySpan = yBot - yTop;
 
   const curvePts = [];
+  const daughterPts = [];
   for (let k = 0; k <= 40; k += 1) {
-    const hl = (k / 40) * 4;
-    const x = x0 + (hl / 4) * xSpan;
+    const hl = (k / 40) * spanHalfLives;
+    const x = x0 + (hl / spanHalfLives) * xSpan;
     const frac = Math.pow(0.5, hl);
     const y = yBot - frac * ySpan;
     curvePts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    if (dualSeries) {
+      const yDaughter = yBot - (1 - frac) * ySpan;
+      daughterPts.push(`${x.toFixed(1)},${yDaughter.toFixed(1)}`);
+    }
   }
 
+  const xAxisTitle = hideHalfLifeAxis
+    ? 'Time elapsed (half-lives)'
+    : startOffset > 0
+      ? `Clock time (${timeUnit})`
+      : `Time elapsed (${timeUnit})`;
+  const yAxisTitle = dualSeries ? `Nuclei (${unit})` : `Remaining (${unit})`;
+
   if (cleanGrid) {
-    const xSteps = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+    const xSteps = [];
+    for (let s = 0; s <= spanHalfLives * 2; s += 1) {
+      xSteps.push(s / 2);
+    }
     const yFracs = [1, 0.75, 0.5, 0.25];
+    const legendHtml = dualSeries
+      ? `<line x1="234" y1="15" x2="250" y2="15" stroke="#0284c7" stroke-width="2.4"/>
+         <text x="254" y="18" font-size="8.5" font-weight="600" fill="#0369a1">Parent</text>
+         <line x1="296" y1="15" x2="312" y2="15" stroke="#059669" stroke-width="2.4" stroke-dasharray="5 3"/>
+         <text x="316" y="18" font-size="8.5" font-weight="600" fill="#065f46">Daughter</text>`
+      : '';
     return `
       <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || `Radioactive decay curve starting at ${n0} ${unit}`)}">
         <rect x="0" y="0" width="400" height="184" rx="8" fill="#f8fafc"/>
@@ -690,8 +722,8 @@ function renderDecayCurveSvg(stimulus) {
           .join('')}
         ${xSteps
           .map((step) => {
-            const x = x0 + (step / 4) * xSpan;
-            const tVal = step * halfLife;
+            const x = x0 + (step / spanHalfLives) * xSpan;
+            const tVal = startOffset + step * halfLife;
             const tLabel = hideHalfLifeAxis
               ? `${step}`
               : Number.isInteger(tVal)
@@ -706,18 +738,22 @@ function renderDecayCurveSvg(stimulus) {
         <text x="${x0 - 6}" y="${yBot + 3}" text-anchor="end" font-size="8.5" fill="#475569">0</text>
         <line x1="${x0}" y1="18" x2="${x0}" y2="${yBot}" stroke="#334155" stroke-width="1.5"/>
         <line x1="${x0}" y1="${yBot}" x2="374" y2="${yBot}" stroke="#334155" stroke-width="1.5"/>
-        <text x="14" y="84" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 14 84)" text-anchor="middle">Remaining (${esc(unit)})</text>
-        <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Time elapsed (${esc(hideHalfLifeAxis ? 'half-lives' : timeUnit)})</text>
+        <text x="14" y="84" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 14 84)" text-anchor="middle">${esc(yAxisTitle)}</text>
+        <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">${esc(xAxisTitle)}</text>
+        ${legendHtml}
         <polyline points="${curvePts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+        ${dualSeries ? `<polyline points="${daughterPts.join(' ')}" fill="none" stroke="#059669" stroke-width="2.4" stroke-dasharray="5 3"/>` : ''}
       </svg>
     `;
   }
 
-  const ticks = [0, 1, 2, 3, 4].map((n) => {
-    const x = x0 + (n / 4) * xSpan;
+  const tickCount = Math.max(1, Math.round(spanHalfLives));
+  const ticks = Array.from({ length: tickCount + 1 }, (_, n) => {
+    const x = x0 + (n / spanHalfLives) * xSpan;
     const val = n0 / Math.pow(2, n);
     const y = yBot - (1 / Math.pow(2, n)) * ySpan;
-    const tLabel = hideHalfLifeAxis ? `${n} T` : `${n * halfLife} ${timeUnit}`;
+    const tVal = startOffset + n * halfLife;
+    const tLabel = hideHalfLifeAxis ? `${n} T` : `${Number.isInteger(tVal) ? tVal : tVal.toFixed(1)} ${timeUnit}`;
     const isHi = highlightHalfLives === n;
     return { n, x, y, val, tLabel, isHi };
   });
@@ -738,9 +774,10 @@ function renderDecayCurveSvg(stimulus) {
           `;
         })
         .join('')}
-      <text x="14" y="84" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 14 84)" text-anchor="middle">Remaining (${esc(unit)})</text>
-      <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Time elapsed (${esc(hideHalfLifeAxis ? 'half-lives' : timeUnit)})</text>
+      <text x="14" y="84" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 14 84)" text-anchor="middle">${esc(yAxisTitle)}</text>
+      <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">${esc(xAxisTitle)}</text>
       <polyline points="${curvePts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+      ${dualSeries ? `<polyline points="${daughterPts.join(' ')}" fill="none" stroke="#059669" stroke-width="2.4" stroke-dasharray="5 3"/>` : ''}
       ${ticks
         .map(
           (tk) => `
@@ -860,6 +897,7 @@ const MAIN_GROUPS = [1, 2, 13, 14, 15, 16, 17, 18];
 function renderPeriodicSnippet(stimulus) {
   const hiSet = new Set(Array.isArray(stimulus.highlightSymbols) ? stimulus.highlightSymbols : []);
   const maskSet = new Set(Array.isArray(stimulus.maskSymbols) ? stimulus.maskSymbols : []);
+  const maskLabels = stimulus.maskLabels && typeof stimulus.maskLabels === 'object' ? stimulus.maskLabels : null;
   const byKey = new Map(MAIN_GROUP_CELLS.map((c) => [`${c.p}:${c.g}`, c]));
 
   return `
@@ -876,10 +914,13 @@ function renderPeriodicSnippet(stimulus) {
             const cell = byKey.get(`${p}:${g}`);
             if (!cell) return '<div class="qb-pt-empty" aria-hidden="true"></div>';
             const isHi = hiSet.has(cell.sym);
-            const isMasked = maskSet.has(cell.sym);
+            const customLabel = maskLabels && Object.prototype.hasOwnProperty.call(maskLabels, cell.sym) ? maskLabels[cell.sym] : null;
+            const isMasked = customLabel != null || maskSet.has(cell.sym);
+            const displayZ = customLabel != null && !stimulus.showZWhenMasked ? '?' : String(cell.z);
+            const displaySym = customLabel != null ? String(customLabel) : isMasked ? '?' : cell.sym;
             return `<div class="qb-pt-cell ${isHi ? 'is-highlight' : ''}">
-              <span class="qb-pt-z ft-tabular">${cell.z}</span>
-              <span class="qb-pt-sym">${isMasked ? '?' : esc(cell.sym)}</span>
+              <span class="qb-pt-z ft-tabular">${esc(displayZ)}</span>
+              <span class="qb-pt-sym">${esc(displaySym)}</span>
             </div>`;
           }).join('')}
         `

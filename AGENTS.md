@@ -19,7 +19,14 @@ This repository hosts a multi-page interactive classroom slideshow unit built wi
      - `planHref`: `'./lesson-N-plan.html'` (automatically adds a **Lesson Plan** link to the Unit Hub card and the slideshow presenter topbar)
      - `worksheetHref`: `'./lesson-N-worksheet.html'` (when a worksheet exists; automatically adds a **Worksheet** link to the Unit Hub card and presenter topbar)
      - `summary`: 1–2 sentence overview
-     - `successCriteria`: Array of `{ id: 'sc-N', label: 'Short projector label', text: 'Full criterion statement' }` objects (supporting legacy plain strings where not yet structured)
+     - `successCriteria`: Array of `{ id: 'sc-N', label: 'Short projector label', text: 'Full criterion statement', subCriteria: [...] }` objects (supporting legacy plain strings where not yet structured). Each `subCriteria[]` entry defines one granular assessment sub-skill and mastery level:
+       - `id`: Unique kebab-case ID matching `question-bank.json` `microSkills[].skillId` 1-to-1
+       - `level`: Contiguous positive integer (`1..K`) representing mastery progression for that SC (rubric depth `K` comes naturally from the number of distinct levels needed, rather than forcing 4 fixed bands on every SC)
+       - `levelLabel` (optional): Custom level title; otherwise defaults dynamically to `Core` (`K=1`), `Core / Proficient` (`K=2`), `Foundational / Core / Extending` (`K=3`), or `Foundational / Core / Proficient / Extending` (`K=4`)
+       - `label`: Short sub-skill label shown in checklists and Review Studio
+       - `canDo`: Student-facing `"I can ..."` statement used to compose SC and test rubrics
+       - `requiredModes`: `{ spacedPractice: boolean, formative: boolean }`
+       - `recommendedFormats`: Suggested item kinds (e.g. `['short_auto', 'static_mcq']`)
      - The hub enables Compass exports and includes the lesson in progress totals when its status is `'published'`. When publishing a deck or changing a published activity ID, run `bun run generate:activity-manifest` and commit the generated file. GitHub Pages serves that file directly. The build verifies that it matches the published decks and that simulation slots link to existing HTML files in `sims/`.
      - On a published deck, add `data-published-lesson-link="lesson-N" hidden` to links to an upcoming lesson. The shared app reveals the links when that lesson is published.
 3. **Shared Styles & Assets**
@@ -83,6 +90,7 @@ Every lesson plan must follow the exact **South Oakleigh College LEARN** single-
        - `Do Now & Clarity`: Brief note referencing Slide 01 Do Now (2–4 min prerequisite retrieval) and Slide 02 Title/Success Criteria.
        - `Learning Intention`: 1 clear sentence describing what students will learn.
        - `Success Criteria`: Bulleted `"I can ..."` statements matching the lesson's Slide 02 criteria.
+       - `Sub-SC & Skill-Level Blueprint`: Concise breakdown mapping each SC's `subCriteria[]` (`L1..LK`), SRS vs. Formative target item formats, and natural rubric depth `K` so assessment design begins with the lesson plan.
      - **`E` — Explain**:
        - Bulleted direct-instruction talking points citing exact slide numbers (e.g., `Slide 02`, `Slide 04`) and key definitions/models to emphasise.
      - **`A` — Activities**:
@@ -110,8 +118,12 @@ When generating a worksheet alongside a lesson (use `elements-and-compounds/less
 
 Whenever you create or edit a published lesson, you MUST add or update corresponding question items in `<unit>/assets/question-bank.json` and run `bun run verify:question-bank` (automatically checked during `bun run build`):
 
-1. **Mandatory Slide Grounding & Single-SC Granular Sub-Skills (Enforced at Build Time)**:
-   - Every `microSkills[]` entry MUST represent ONE fine-grained sub-skill bound to a single `(lessonId, scId)` (never a catch-all skill spanning multiple SCs or bundling distinct cognitive tasks). Distinct question types under the same SC (e.g. standard symbols vs. Latin symbols; finding remaining mass vs. number of half-lives vs. radiometric age) MUST use distinct `skillId`s so students see accurate per-SC sub-skill checklists and mastery stages.
+1. **Sub-SC Single Source of Truth, Mandatory Slide Grounding & Published Coverage Enforcement (Enforced at Build Time)**:
+   - Every SC on a **published** lesson MUST define `subCriteria[]` in `<unit>/assets/lessons.js` with contiguous `level` integers starting at `1` (`1..K`) and `requiredModes`.
+   - `question-bank.json` `microSkills[]` MUST maintain **1-to-1 parity** with `<unit>/assets/lessons.js` `subCriteria[]` across all lessons defining `subCriteria`: every `(lessonId, scId, skillId)` must match its `subCriteria[].id`, represent ONE fine-grained cognitive task under a single `(lessonId, scId)`, and have zero cross-SC catch-all skills.
+   - Whenever a Sub-SC specifies `requiredModes.spacedPractice: true`, the bank must contain at least 1 active (non-archived) SRS-eligible item (`eligibility.spacedPractice: true`, not `written_synthesis`) for that `skillId`. Whenever `requiredModes.formative: true`, it must contain at least 1 active Formative item (`eligibility.formative: true`).
+   - **Published vs. Draft Enforcement**: Violations (missing `subCriteria[]`, non-contiguous levels, `subCriteria` ↔ `microSkills` parity mismatches, or `0` SRS/Formative items for a required mode) **fail `verify:question-bank` and `vite build` on `published` lessons**, and emit **non-blocking warnings on `draft` lessons**.
+   - Variable-depth SC rubrics (`1..K` bands via `assets/lesson-criteria.js`) and Adaptive Formative Test rubrics (`deriveTestRubric`) are derived directly from `subCriteria[]` levels without forcing every SC into 4 fixed bands.
    - Every item MUST cite `lessonId`, `scId` (matching `LESSONS[].successCriteria[].id`), `skillId` (matching its `(lessonId, scId)`), `tier` (`1` | `2` | `3`), and `grounding: { sourceSlideIds: [...], groundingNote: "..." }`.
    - Every `sourceSlideIds` entry MUST match a real `data-slide-id` in the lesson's HTML file, and at least one linked slide must cover the item's `scId` (when the slide declares `data-sc-ids`).
    - Every published lesson's Success Criterion MUST have at least one valid grounded item (100% SC coverage across all published lessons).

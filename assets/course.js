@@ -2,7 +2,18 @@
 import { LESSONS as ELEMENTS_LESSONS } from '../elements-and-compounds/assets/lessons.js';
 import { LESSONS as FIXTURE_LESSONS } from '../fixtures/second-unit/assets/lessons.js';
 
-export { getCriterionText, getLessonCriteria, resolveSlideSection } from './lesson-criteria.js';
+export {
+  getCriterionText,
+  getDefaultLevelLabel,
+  getSubCriteria,
+  getLessonCriteria,
+  deriveScRubric,
+  deriveLessonRubrics,
+  deriveTestRubric,
+  computeScLevelAttainment,
+  renderRubricsMarkdown,
+  resolveSlideSection,
+} from './lesson-criteria.js';
 
 export const COURSE = {
   id: 'year-8-advanced-science',

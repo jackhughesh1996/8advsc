@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
 import { UNITS } from '../assets/course.js';
+import { getSubCriteria, getDefaultLevelLabel } from '../assets/lesson-criteria.js';
 import {
   PARAMETRIC_TEMPLATE_CATALOG,
   materializeAdaptiveTurn,
@@ -92,46 +93,49 @@ export function extractUnitSlideIndex(unit, baseRootDir = rootDir) {
   for (const lesson of unit.lessons || []) {
     if (!lesson.href) continue;
     const deckPath = path.resolve(unitDir, lesson.href);
-    if (!fs.existsSync(deckPath)) continue;
-
-    const doc = parse(fs.readFileSync(deckPath, 'utf8'));
     const slides = [];
-    let slideNumber = 0;
 
-    function visit(node) {
-      if (node.tagName === 'section') {
-        const attrs = Object.fromEntries((node.attrs || []).map(({ name, value }) => [name, value]));
-        const classes = (attrs.class || '').split(/\s+/).filter(Boolean);
-        if (classes.includes('slide')) {
-          slideNumber += 1;
-          const slideId = String(attrs['data-slide-id'] || '').trim();
-          const title = String(attrs['data-slide-title'] || `Slide ${slideNumber}`).trim();
-          const scIds = String(attrs['data-sc-ids'] || '')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean);
-          const scMode = String(attrs['data-sc-mode'] || '').trim();
-          const normalized = normalizeSlideText(extractVisibleText(node));
-          const textHash = hashSlideText(normalized);
-          const excerpt = normalized.length > 620 ? `${normalized.slice(0, 617).trimEnd()}…` : normalized;
-          const hasVisual = containsVisualNode(node);
-          slides.push({
-            slideId,
-            slideNumber,
-            title,
-            scIds,
-            scMode,
-            hasVisual,
-            textHash,
-            excerpt,
-          });
-          return;
+    if (fs.existsSync(deckPath)) {
+      const doc = parse(fs.readFileSync(deckPath, 'utf8'));
+      let slideNumber = 0;
+
+      function visit(node) {
+        if (node.tagName === 'section') {
+          const attrs = Object.fromEntries((node.attrs || []).map(({ name, value }) => [name, value]));
+          const classes = (attrs.class || '').split(/\s+/).filter(Boolean);
+          if (classes.includes('slide')) {
+            slideNumber += 1;
+            const slideId = String(attrs['data-slide-id'] || '').trim();
+            const title = String(attrs['data-slide-title'] || `Slide ${slideNumber}`).trim();
+            const scIds = String(attrs['data-sc-ids'] || '')
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const scMode = String(attrs['data-sc-mode'] || '').trim();
+            const normalized = normalizeSlideText(extractVisibleText(node));
+            const textHash = hashSlideText(normalized);
+            const excerpt = normalized.length > 620 ? `${normalized.slice(0, 617).trimEnd()}…` : normalized;
+            const hasVisual = containsVisualNode(node);
+            slides.push({
+              slideId,
+              slideNumber,
+              title,
+              scIds,
+              scMode,
+              hasVisual,
+              textHash,
+              excerpt,
+            });
+            return;
+          }
         }
+        (node.childNodes || []).forEach(visit);
       }
-      (node.childNodes || []).forEach(visit);
-    }
 
-    visit(doc);
+      visit(doc);
+    } else if (lesson.status === 'published') {
+      continue;
+    }
 
     lessonsIndex[lesson.id] = {
       lessonId: lesson.id,
@@ -139,11 +143,20 @@ export function extractUnitSlideIndex(unit, baseRootDir = rootDir) {
       title: lesson.title,
       status: lesson.status,
       href: lesson.href,
-      successCriteria: (lesson.successCriteria || []).map((sc, i) =>
-        typeof sc === 'string'
-          ? { id: `sc-${i + 1}`, label: `SC ${i + 1}`, text: sc }
-          : { id: sc.id, label: sc.label, text: sc.text }
-      ),
+      successCriteria: (lesson.successCriteria || []).map((sc, i) => {
+        if (typeof sc === 'string') {
+          return { id: `sc-${i + 1}`, label: `SC ${i + 1}`, text: sc, maxLevel: 1, subCriteria: [] };
+        }
+        const subCriteria = getSubCriteria(sc);
+        const maxLevel = subCriteria.length > 0 ? Math.max(...subCriteria.map((s) => s.level)) : 1;
+        return {
+          id: sc.id,
+          label: sc.label,
+          text: sc.text,
+          maxLevel,
+          subCriteria,
+        };
+      }),
       slides,
     };
   }
@@ -172,8 +185,62 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
     errors.push('Bank must define at least one question item.');
   }
 
+  const subCriteriaByKey = new Map(); // `${lessonId}::${scId}` -> SubCriterion[]
+  const subCriteriaById = new Map(); // subId -> { lessonId, scId, sub, maxLevel, lessonStatus }
+  const seenSubIds = new Set();
+
+  for (const [lessonId, lessonInfo] of Object.entries(slideIndex || {})) {
+    const isPublished = lessonInfo.status === 'published';
+    for (const sc of lessonInfo.successCriteria || []) {
+      const key = `${lessonId}::${sc.id}`;
+      const subList = Array.isArray(sc.subCriteria) ? sc.subCriteria : [];
+      subCriteriaByKey.set(key, subList);
+
+      if (subList.length === 0) {
+        if (isPublished) {
+          errors.push(`Published Success Criterion ${lessonId} ${sc.id} must define at least one subCriteria[] entry in lessons.js.`);
+        } else {
+          warnings.push(`Draft Success Criterion ${lessonId} ${sc.id} does not yet define subCriteria[] in lessons.js.`);
+        }
+        continue;
+      }
+
+      const distinctLevels = [...new Set(subList.map((s) => Number(s.level)))].sort((a, b) => a - b);
+      const contiguous = distinctLevels.every((lvl, idx) => Number.isInteger(lvl) && lvl === idx + 1);
+      if (!contiguous) {
+        const msg = `Success Criterion ${lessonId} ${sc.id} subCriteria[] levels must form contiguous integers 1..K (found: ${distinctLevels.join(', ')}).`;
+        if (isPublished) errors.push(msg);
+        else warnings.push(msg);
+      }
+
+      const maxLevel = Number(sc.maxLevel || distinctLevels[distinctLevels.length - 1] || 1);
+      for (const sub of subList) {
+        if (!sub?.id || !/^[a-zA-Z0-9_-]{1,64}$/.test(sub.id)) {
+          errors.push(`Invalid subCriteria id "${sub?.id || ''}" on ${lessonId} ${sc.id}.`);
+          continue;
+        }
+        if (seenSubIds.has(sub.id)) {
+          errors.push(`Duplicate subCriteria id "${sub.id}" across lessons.js.`);
+        }
+        seenSubIds.add(sub.id);
+        if (!String(sub.label || '').trim() || !String(sub.canDo || '').trim()) {
+          errors.push(`Sub-criterion "${sub.id}" (${lessonId} ${sc.id}) must include non-empty label and canDo.`);
+        }
+        subCriteriaById.set(sub.id, {
+          lessonId,
+          scId: sc.id,
+          sub,
+          maxLevel,
+          lessonStatus: lessonInfo.status,
+        });
+      }
+    }
+  }
+
   const skillIds = new Set();
   const skillMap = new Map();
+  const skillsByScKey = new Map(); // `${lessonId}::${scId}` -> skill[]
+
   for (const sk of bank.microSkills || []) {
     if (!sk?.skillId || !/^[a-zA-Z0-9_-]{1,64}$/.test(sk.skillId)) {
       errors.push(`Invalid microSkill skillId: "${sk?.skillId || ''}".`);
@@ -186,10 +253,45 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
     skillMap.set(sk.skillId, sk);
     if (!sk.label || !sk.lessonId || !sk.scId) {
       errors.push(`microSkill "${sk.skillId}" must include lessonId, scId, and label (each sub-skill belongs to one Success Criterion).`);
-    } else if (slideIndex?.[sk.lessonId]) {
-      const validScs = new Set((slideIndex[sk.lessonId].successCriteria || []).map((c) => c.id));
-      if (!validScs.has(sk.scId)) {
-        errors.push(`microSkill "${sk.skillId}" references unknown scId "${sk.scId}" for ${sk.lessonId}.`);
+    } else {
+      const scKey = `${sk.lessonId}::${sk.scId}`;
+      if (!skillsByScKey.has(scKey)) skillsByScKey.set(scKey, []);
+      skillsByScKey.get(scKey).push(sk);
+
+      if (slideIndex?.[sk.lessonId]) {
+        const validScs = new Set((slideIndex[sk.lessonId].successCriteria || []).map((c) => c.id));
+        if (!validScs.has(sk.scId)) {
+          errors.push(`microSkill "${sk.skillId}" references unknown scId "${sk.scId}" for ${sk.lessonId}.`);
+        }
+      }
+    }
+  }
+
+  // Verify 1-to-1 parity between lessons.js subCriteria[] and question-bank.json microSkills[]
+  for (const [lessonId, lessonInfo] of Object.entries(slideIndex || {})) {
+    const isPublished = lessonInfo.status === 'published';
+    for (const sc of lessonInfo.successCriteria || []) {
+      const scKey = `${lessonId}::${sc.id}`;
+      const subList = subCriteriaByKey.get(scKey) || [];
+      const bankSkills = skillsByScKey.get(scKey) || [];
+      if (subList.length === 0) continue;
+
+      const bankIds = new Set(bankSkills.map((s) => s.skillId));
+      const subIds = new Set(subList.map((s) => s.id));
+
+      for (const sub of subList) {
+        if (!bankIds.has(sub.id)) {
+          const msg = `Sub-criterion "${sub.id}" (${lessonId} ${sc.id}) is missing a matching microSkills[] entry in question-bank.json.`;
+          if (isPublished) errors.push(msg);
+          else warnings.push(msg);
+        }
+      }
+      for (const sk of bankSkills) {
+        if (!subIds.has(sk.skillId)) {
+          const msg = `microSkill "${sk.skillId}" (${lessonId} ${sc.id}) does not match any subCriteria[].id in lessons.js.`;
+          if (isPublished) errors.push(msg);
+          else warnings.push(msg);
+        }
       }
     }
   }
@@ -199,6 +301,7 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
 
   const seenItemIds = new Set();
   const scCoverage = new Map(); // `${lessonId}::${scId}` -> count
+  const subModeCoverage = new Map(); // skillId -> { sp: number, fmt: number }
 
   for (const [lessonId, lessonInfo] of Object.entries(slideIndex || {})) {
     if (lessonInfo.status !== 'published') continue;
@@ -226,6 +329,13 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
     }
     if (!skillIds.has(item.skillId)) {
       errors.push(`Item "${id}" references unknown skillId "${item.skillId}".`);
+    } else {
+      const linkedSkill = skillMap.get(item.skillId);
+      if (linkedSkill && (linkedSkill.lessonId !== item.lessonId || linkedSkill.scId !== item.scId)) {
+        errors.push(
+          `Item "${id}" (${item.lessonId} ${item.scId}) uses skillId "${item.skillId}" which belongs to ${linkedSkill.lessonId} ${linkedSkill.scId}.`
+        );
+      }
     }
     if (item.defaultReviewStatus && !VALID_DEFAULT_STATUSES.has(item.defaultReviewStatus)) {
       errors.push(`Item "${id}" has invalid defaultReviewStatus "${item.defaultReviewStatus}".`);
@@ -279,10 +389,17 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
       }
     }
 
-    // Eligibility contract
+    // Eligibility contract & per-sub-SC mode tallies
     const spEligible = item.eligibility?.spacedPractice;
     if (item.kind === 'written_synthesis' && spEligible !== false) {
       errors.push(`Item "${id}" is written_synthesis so eligibility.spacedPractice must be false.`);
+    }
+    const isArchived = item.defaultReviewStatus === 'archived' || item.reviewStatus === 'archived';
+    if (!isArchived && item.skillId) {
+      if (!subModeCoverage.has(item.skillId)) subModeCoverage.set(item.skillId, { sp: 0, fmt: 0 });
+      const tally = subModeCoverage.get(item.skillId);
+      if (item.kind !== 'written_synthesis' && spEligible !== false) tally.sp += 1;
+      if (item.eligibility?.formative !== false) tally.fmt += 1;
     }
 
     // Format-specific validation
@@ -415,7 +532,7 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
     warnings.push(...lint.warnings);
   }
 
-  // Enforce full published Success Criteria coverage!
+  // Enforce full published Success Criteria & Sub-SC mode coverage!
   for (const [key, count] of scCoverage.entries()) {
     if (count === 0) {
       const [lessonId, scId] = key.split('::');
@@ -423,11 +540,49 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
     }
   }
 
-  // Build normalized bank attaching live slide hashes for drift detection
+  for (const { lessonId, scId, sub, lessonStatus } of subCriteriaById.values()) {
+    const isPublished = lessonStatus === 'published';
+    const tally = subModeCoverage.get(sub.id) || { sp: 0, fmt: 0 };
+    if (sub.requiredModes?.spacedPractice && tally.sp === 0) {
+      const msg = `Sub-criterion "${sub.id}" (${lessonId} ${scId}, L${sub.level}) requires spacedPractice coverage but has 0 eligible SRS questions.`;
+      if (isPublished) errors.push(msg);
+      else warnings.push(msg);
+    }
+    if (sub.requiredModes?.formative && tally.fmt === 0) {
+      const msg = `Sub-criterion "${sub.id}" (${lessonId} ${scId}, L${sub.level}) requires formative coverage but has 0 eligible formative questions.`;
+      if (isPublished) errors.push(msg);
+      else warnings.push(msg);
+    }
+  }
+
+  // Build normalized bank attaching live slide hashes + sub-SC rubric metadata
   const normalizedBank =
     errors.length === 0
       ? {
           ...bank,
+          microSkills: (bank.microSkills || []).map((sk) => {
+            const matched = subCriteriaById.get(sk.skillId);
+            if (matched && matched.lessonId === sk.lessonId && matched.scId === sk.scId) {
+              return {
+                ...sk,
+                level: matched.sub.level,
+                levelLabel: matched.sub.levelLabel,
+                maxLevel: matched.maxLevel,
+                canDo: matched.sub.canDo,
+                requiredModes: matched.sub.requiredModes,
+                recommendedFormats: matched.sub.recommendedFormats,
+              };
+            }
+            const fallbackLvl = Number.isInteger(Number(sk.level)) ? Number(sk.level) : Number(sk.stageOrder || 1);
+            const fallbackMax = Number.isInteger(Number(sk.maxLevel)) ? Number(sk.maxLevel) : 1;
+            return {
+              ...sk,
+              level: fallbackLvl,
+              levelLabel: sk.levelLabel || getDefaultLevelLabel(fallbackLvl, fallbackMax),
+              maxLevel: fallbackMax,
+              canDo: sk.canDo || sk.description || '',
+            };
+          }),
           items: bank.items.map((item) => {
             const lessonInfo = slideIndex[item.lessonId];
             const slidesById = new Map((lessonInfo?.slides || []).map((s) => [s.slideId, s]));

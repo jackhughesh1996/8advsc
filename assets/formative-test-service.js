@@ -223,7 +223,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
   };
 
   const cleanRubric = (Array.isArray(rubricLevels) && rubricLevels.length > 0 ? rubricLevels : DEFAULT_RUBRIC_LEVELS)
-    .slice(0, 4)
+    .slice(0, 6)
     .map((lvl, idx) => ({
       id: String(lvl?.id || `level_${idx + 1}`).trim().slice(0, 32) || `level_${idx + 1}`,
       level: Number.isInteger(Number(lvl?.level)) ? Number(lvl.level) : idx + 1,
@@ -232,7 +232,8 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
       minAvgTier: Math.max(1, Math.min(3, Number(lvl?.minAvgTier ?? 1))),
       requireAllSkillsMet: Boolean(lvl?.requireAllSkillsMet),
       description: String(lvl?.description || '').trim().slice(0, 400),
-    }));
+    }))
+    .sort((a, b) => a.level - b.level);
 
   if (!Array.isArray(microSkills) || microSkills.length === 0) {
     throw new Error('Define at least one micro-skill before saving an adaptive test.');
@@ -242,9 +243,15 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
     const skillId = /^[a-zA-Z0-9_-]{1,40}$/.test(rawId) ? rawId : `skill-${idx + 1}`;
     const label = String(sk?.label || '').trim().slice(0, 120);
     if (!label) throw new Error(`Micro-skill ${idx + 1} requires a label.`);
+    const parsedLvl = Number.parseInt(String(sk?.level ?? ''), 10);
     return {
       skillId,
       lessonRef: String(sk?.lessonRef || '').trim().slice(0, 40),
+      ...(sk?.lessonId ? { lessonId: String(sk.lessonId).trim().slice(0, 40) } : {}),
+      ...(sk?.scId ? { scId: String(sk.scId).trim().slice(0, 40) } : {}),
+      ...(Number.isInteger(parsedLvl) && parsedLvl >= 1 ? { level: parsedLvl } : {}),
+      ...(sk?.levelLabel ? { levelLabel: String(sk.levelLabel).trim().slice(0, 60) } : {}),
+      ...(sk?.canDo ? { canDo: String(sk.canDo).trim().slice(0, 320) } : {}),
       label,
       minChecks: Math.max(1, Math.min(5, Number.parseInt(String(sk?.minChecks ?? cfg.minChecksPerSkill), 10) || cfg.minChecksPerSkill)),
     };

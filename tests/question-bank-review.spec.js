@@ -12,6 +12,12 @@ import {
   evaluateUnifiedItemResponse,
 } from '../assets/question-bank-engine.js';
 import {
+  deriveScRubric,
+  deriveTestRubric,
+  computeScLevelAttainment,
+  renderRubricsMarkdown,
+} from '../assets/lesson-criteria.js';
+import {
   validateStimulus,
   renderStimulusHtml,
   renderInteractiveStimulus,
@@ -89,20 +95,23 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   expect(driftedItem.needsRecheck).toBe(true);
   expect(driftedItem.groundingMeta.changedSlideIds).toContain(citedSlideId);
 
-  // 7. short_auto materialization & evaluation normalizes subscripts, case, and numeric tolerance
+  // 7. short_auto / parametric_structured materialization & evaluation normalizes subscripts, case, and numeric tolerance
   const shortItem = canonicalBank.items.find((i) => i.itemId === 'qb_l5_sc3_balance_fission_draft');
   const turn = materializeUnifiedItemTurn({ item: shortItem, studentUid: 'stu-1', reviewNumber: 1 });
   expect(turn.renderedKind).toBe('structured');
-  expect(evaluateUnifiedItemResponse({ turn, response: { text: '3' }, bank: canonicalBank }).isCorrect).toBe(true);
-  expect(evaluateUnifiedItemResponse({ turn, response: { text: '3 neutrons' }, bank: canonicalBank }).isCorrect).toBe(true);
-  expect(evaluateUnifiedItemResponse({ turn, response: { text: '2' }, bank: canonicalBank }).isCorrect).toBe(false);
+  const expectedK = turn.evalMeta.numericAnswer;
+  const wrongK = expectedK === 3 ? 2 : 3;
+  expect(evaluateUnifiedItemResponse({ turn, response: { text: String(expectedK) }, bank: canonicalBank }).isCorrect).toBe(true);
+  expect(evaluateUnifiedItemResponse({ turn, response: { text: `${expectedK} neutrons` }, bank: canonicalBank }).isCorrect).toBe(true);
+  expect(evaluateUnifiedItemResponse({ turn, response: { text: String(wrongK) }, bank: canonicalBank }).isCorrect).toBe(false);
 
-  const formulaItem = canonicalBank.items.find((i) => i.itemId === 'qb_l8_sc3_ionic_formula_short');
+  const formulaItem = canonicalBank.items.find((i) => i.itemId === 'sp_l8_sc3_ionic_formula_param');
   expect(formulaItem).toBeTruthy();
   const formulaTurn = materializeUnifiedItemTurn({ item: formulaItem, studentUid: 'stu-1', reviewNumber: 1 });
-  expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: 'MgCl₂' }, bank: canonicalBank }).isCorrect).toBe(true);
-  expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: 'MgCl2' }, bank: canonicalBank }).isCorrect).toBe(true);
-  expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: 'mgcl2' }, bank: canonicalBank }).isCorrect).toBe(false);
+  const asciiFormula = formulaTurn.evalMeta.acceptedAnswers[0];
+  expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: formulaTurn.evalMeta.expectedDisplay }, bank: canonicalBank }).isCorrect).toBe(true);
+  expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: asciiFormula }, bank: canonicalBank }).isCorrect).toBe(true);
+  expect(evaluateUnifiedItemResponse({ turn: formulaTurn, response: { text: asciiFormula.toLowerCase() }, bank: canonicalBank }).isCorrect).toBe(false);
 
   // 8. Quality linter blocks severe leaks (hint leak, asymmetric MCQ paren, missing visual, raw ÷, cross-SC skill) and warns on option length bias
   const skillMap = new Map(canonicalBank.microSkills.map((sk) => [sk.skillId, sk]));
@@ -246,10 +255,13 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
     expect(resLegacy.isCorrect).toBe(true);
   }
 
-  // Case sensitivity must still be enforced for chemical symbols/formulas
-  const ionicItem = canonicalBank.items.find((i) => i.itemId === 'qb_l8_sc3_ionic_formula_short');
-  const ionicTurn = materializeUnifiedItemTurn({ item: ionicItem, studentUid: 'stu-1', reviewNumber: 1 });
-  expect(evaluateUnifiedItemResponse({ turn: ionicTurn, response: { text: 'mgcl2' }, bank: canonicalBank }).isCorrect).toBe(false);
+  // Case sensitivity must still be enforced for chemical symbols/formulas (ionic & covalent)
+  const covItem = canonicalBank.items.find((i) => i.itemId === 'sp_l8_sc3_covalent_param');
+  const covTurn = materializeUnifiedItemTurn({ item: covItem, studentUid: 'stu-1', reviewNumber: 1 });
+  const covAscii = covTurn.evalMeta.acceptedAnswers[0];
+  expect(evaluateUnifiedItemResponse({ turn: covTurn, response: { text: covTurn.evalMeta.expectedDisplay }, bank: canonicalBank }).isCorrect).toBe(true);
+  expect(evaluateUnifiedItemResponse({ turn: covTurn, response: { text: covAscii }, bank: canonicalBank }).isCorrect).toBe(true);
+  expect(evaluateUnifiedItemResponse({ turn: covTurn, response: { text: covAscii.toLowerCase() }, bank: canonicalBank }).isCorrect).toBe(false);
 
   // 12. Interactive data_table rendering: pure table, mixed table+below, inline sentence, conductivity no-spoiler, structured single-blank, and static MCQ
   const consItem = canonicalBank.items.find((i) => i.itemId === 'sp_l6_sc1_conservation_clozes');
@@ -300,12 +312,12 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   expect(condTable.renderedKeys.has('solidSalt')).toBe(true);
   expect(condTable.renderedKeys.has('aqCarriers')).toBe(true);
 
-  const hlAgeItem = canonicalBank.items.find((i) => i.itemId === 'qb_l6_sc2_age_draft_short');
+  const hlAgeItem = canonicalBank.items.find((i) => i.itemId === 'sp_l6_sc2_from_data_param');
   const hlAgeTurn = materializeUnifiedItemTurn({ item: hlAgeItem, studentUid: 'stu-1', reviewNumber: 1 });
   const hlAgeTable = renderInteractiveStimulus(hlAgeTurn.stimulus, {
     enabled: true,
     mode: 'structured',
-    value: '3',
+    value: String(hlAgeTurn.evalMeta.numericAnswer),
     inputId: 'sp-structured-input',
   });
   expect(hlAgeTable.usedStructuredInput).toBe(true);
@@ -333,6 +345,82 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
     expect(renderStimulusHtml(encoded)).toContain(`data-stimulus-kind="${item.stimulus.kind}"`);
   }
   expect(encodedCount).toBeGreaterThanOrEqual(28);
+
+  // 14. Variable-depth Sub-SC rubrics (natural K = 1, 2, 3), sequential level attainment, & Markdown export
+  const l3Sc3Rubric = deriveScRubric(slideIndex['lesson-3'].successCriteria.find((c) => c.id === 'sc-3'), slideIndex['lesson-3']);
+  expect(l3Sc3Rubric.maxLevel).toBe(1);
+  expect(l3Sc3Rubric.bands.map((b) => b.label)).toEqual(['Core']);
+
+  const l1Sc3Rubric = deriveScRubric(slideIndex['lesson-1'].successCriteria.find((c) => c.id === 'sc-3'), slideIndex['lesson-1']);
+  expect(l1Sc3Rubric.maxLevel).toBe(2);
+  expect(l1Sc3Rubric.bands.map((b) => b.label)).toEqual(['Foundation', 'Proficient']);
+
+  const l1Sc2Rubric = deriveScRubric(slideIndex['lesson-1'].successCriteria.find((c) => c.id === 'sc-2'), slideIndex['lesson-1']);
+  expect(l1Sc2Rubric.maxLevel).toBe(2);
+  expect(l1Sc2Rubric.bands.map((b) => b.label)).toEqual(['Foundation', 'Proficient']);
+
+  const l4Sc2Rubric = deriveScRubric(slideIndex['lesson-4'].successCriteria.find((c) => c.id === 'sc-2'), slideIndex['lesson-4']);
+  expect(l4Sc2Rubric.maxLevel).toBe(3);
+  expect(l4Sc2Rubric.bands.map((b) => b.label)).toEqual(['Developing', 'Proficient', 'Extending']);
+
+  const testRubric2 = deriveTestRubric([
+    { skillId: 'l1-symbol-identify', level: 1, levelLabel: 'Foundation', canDo: 'Match common element symbols' },
+    { skillId: 'l1-symbol-latin', level: 2, levelLabel: 'Proficient', canDo: 'Recall Latin symbols' },
+  ]);
+  expect(testRubric2.map((b) => [b.level, b.label])).toEqual([
+    [1, 'Foundation'],
+    [2, 'Proficient'],
+  ]);
+
+  const seqBlocked = computeScLevelAttainment(
+    [
+      { level: 1, stage: 'mastered' },
+      { level: 2, stage: 'building' },
+      { level: 3, stage: 'mastered' },
+    ],
+    l4Sc2Rubric
+  );
+  expect(seqBlocked.attainedLevel).toBe(1);
+  expect(seqBlocked.buildingLevel).toBe(2);
+
+  const mdExport = renderRubricsMarkdown({
+    unitTitle: 'Elements and Compounds',
+    lessons: Object.values(slideIndex).filter((l) => l.status === 'published'),
+  });
+  expect(mdExport).toContain('# Elements and Compounds — Success Criteria & Variable-Depth Mastery Rubrics');
+  expect(mdExport).toContain('(3 levels)');
+  expect(mdExport).toContain('(1 level)');
+
+  // 15. Build validation enforces Sub-SC completeness & mode coverage on published lessons, warns on drafts
+  const noSubSlideIndex = structuredClone(slideIndex);
+  delete noSubSlideIndex['lesson-8'].successCriteria[2].subCriteria;
+  const pubMissingSubRes = validateQuestionBank({ unit, bank: canonicalBank, slideIndex: noSubSlideIndex });
+  expect(pubMissingSubRes.ok).toBe(false);
+  expect(pubMissingSubRes.errors.some((e) => e.includes('must define at least one subCriteria[]'))).toBe(true);
+
+  const nonContigSlideIndex = structuredClone(slideIndex);
+  nonContigSlideIndex['lesson-4'].successCriteria[1].subCriteria[4].level = 5;
+  const nonContigRes = validateQuestionBank({ unit, bank: canonicalBank, slideIndex: nonContigSlideIndex });
+  expect(nonContigRes.ok).toBe(false);
+  expect(nonContigRes.errors.some((e) => e.includes('contiguous integers 1..K'))).toBe(true);
+
+  const missingMicroSkillBank = structuredClone(canonicalBank);
+  missingMicroSkillBank.microSkills = missingMicroSkillBank.microSkills.filter((sk) => sk.skillId !== 'l4-decay-alpha');
+  const parityRes = validateQuestionBank({ unit, bank: missingMicroSkillBank, slideIndex });
+  expect(parityRes.ok).toBe(false);
+  expect(parityRes.errors.some((e) => e.includes('"l4-decay-alpha"') && e.includes('missing a matching microSkills[]'))).toBe(true);
+
+  const missingSrsBank = structuredClone(canonicalBank);
+  missingSrsBank.items = missingSrsBank.items.map((it) =>
+    it.skillId === 'l1-sc4-symbols-standard'
+      ? { ...it, eligibility: { ...it.eligibility, spacedPractice: false } }
+      : it
+  );
+  const missingSrsRes = validateQuestionBank({ unit, bank: missingSrsBank, slideIndex });
+  expect(missingSrsRes.ok).toBe(false);
+  expect(missingSrsRes.errors.some((e) => e.includes('requires spacedPractice coverage') && e.includes('l1-sc4-symbols-standard'))).toBe(true);
+
+  expect(validResult.warnings.some((w) => w.includes('Draft Success Criterion lesson-9'))).toBe(true);
 });
 
 test('Slide deep-link (#slide=<slideId>) opens lesson deck directly on the referenced slide', async ({ page, baseURL }) => {
@@ -464,11 +552,11 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await teacherPage.locator('#ft-toggle-bank-picker-btn').click();
     await expect(teacherPage.locator('[data-ft-bank-drawer]')).toBeVisible();
     await expect(teacherPage.locator('[data-ft-bank-item="qb_l5_sc3_balance_fission_draft"]')).toBeVisible();
-    await expect(teacherPage.locator('[data-ft-bank-item="qb_l6_sc2_age_draft_short"]')).toHaveCount(0);
+    await expect(teacherPage.locator('[data-ft-bank-item="sp_l6_sc2_from_data_param"]')).toHaveCount(0);
 
     // Insert approved item into the Formative Test draft
     await teacherPage.locator('[data-ft-bank-add="qb_l5_sc3_balance_fission_draft"]').click();
-    await expect(teacherPage.locator('[data-ft-q-prompt="0"]')).toHaveValue(/Uranium-235/);
+    await expect(teacherPage.locator('[data-ft-q-prompt="0"]')).toHaveValue(/nuclear fission equation/i);
 
     // 5. Student refreshes Spaced Practice -> newly approved short_auto item now appears (2 new items!) with visual stimulus and auto-marks both blanks
     await studentPage.reload();
@@ -485,7 +573,9 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
       const structInput = studentPage.locator('#sp-structured-input');
       if (await structInput.isVisible()) {
         sawShortAuto = true;
-        const ans = /Uranium-235|neutrons/i.test(promptText) ? '3' : 'Nuclear fusion';
+        const ans = /free neutrons/i.test(promptText)
+          ? (/Ba-141|Te-137/.test(promptText) ? '3' : '2')
+          : 'Nuclear fusion';
         await structInput.fill(ans);
         await studentPage.locator('#sp-check-btn').click();
         await expect(studentPage.locator('[data-sp-feedback]')).toContainText('Correct!');
@@ -527,7 +617,7 @@ test('groupItemsByLessonAndSc orders strictly by Lesson -> SC -> itemId and buil
         auditState: 'verified',
       },
       {
-        itemId: 'qb_l6_sc2_age_draft_short',
+        itemId: 'sp_l6_sc2_from_data_param',
         status: 'draft',
         auditState: 'needs_ai_revision',
         aiFeedbackTags: ['wrong_sc', 'needs_visual'],
@@ -579,7 +669,7 @@ test('groupItemsByLessonAndSc orders strictly by Lesson -> SC -> itemId and buil
   expect(brief).toContain('1 flagged question(s) · 1 SC gap request(s) · 1 verified');
   expect(brief).toContain('## Global Teacher Instructions');
   expect(brief).toContain('Prioritise visual stimulus additions first.');
-  expect(brief).toContain('### `qb_l6_sc2_age_draft_short` — Lesson 6 · SC-2');
+  expect(brief).toContain('### `sp_l6_sc2_from_data_param` — Lesson 6 · SC-2');
   expect(brief).toContain('**Requested Target SC**: SC-3');
   expect(brief).toContain('Wrong SC (`wrong_sc`), Needs visual (`needs_visual`)');
   expect(brief).toContain('Move this to SC-3 and add a half-life decay curve stimulus.');
@@ -649,7 +739,9 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('[data-qb-inline-status]')).toContainText('Saved AI feedback');
     await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Flagged for AI');
 
-    // Verify Save & Next advanced to next L1 SC-2 item (sp_l1_sc2_molecules_param) with neutral prompt & molecular bonds
+    // Verify Save & Next advanced to next L1 SC-2 item alphabetically, then verify L1 SC-2 particle_box molecule item
+    await expect(teacherPage.locator('[data-qb-inspector="qb_l1_sc2_subscripts_mcq"]')).toBeVisible();
+    await teacherPage.locator('[data-qb-select-item="sp_l1_sc2_molecules_param"]').click();
     await expect(teacherPage.locator('[data-qb-inspector="sp_l1_sc2_molecules_param"]')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-student-preview] .qb-prompt-display')).toContainText('Classify its structural arrangement');
     await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg')).toBeVisible();
@@ -781,9 +873,9 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('[data-qb-inline-status]')).toHaveAttribute('data-tone', 'ok');
     await assertZeroScrollViewport();
 
-    // 6. Jump to qb_l6_sc2_age_draft_short (data_table stimulus!), tag Wrong SC + Needs visual, set Target SC, and Save AI Feedback & Next
+    // 6. Jump to sp_l6_sc2_from_data_param (data_table stimulus!), tag Wrong SC + Needs visual, set Target SC, and Save AI Feedback & Next
     await teacherPage.locator('[data-qb-open-drawer="queue"]').click();
-    await teacherPage.locator('[data-qb-select-item="qb_l6_sc2_age_draft_short"]').click();
+    await teacherPage.locator('[data-qb-select-item="sp_l6_sc2_from_data_param"]').click();
     await teacherPage.locator('[data-qb-feedback-tag="wrong_sc"]').click();
     await teacherPage.locator('[data-qb-feedback-tag="needs_visual"]').click();
     await expect(teacherPage.locator('#qb-feedback-target-sc')).toBeVisible();
@@ -796,9 +888,24 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (2)');
     await expect(teacherPage.locator('[data-qb-inline-status]')).toHaveAttribute('data-tone', 'ok');
 
-    // 7. Open Matrix drawer (shortcut M) & log an SC-level gap request
+    // 7. Open Matrix drawer (shortcut M), verify Sub-SC expansion, SC Rubrics tab, & log an SC-level gap request
     await teacherPage.keyboard.press('m');
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-matrix-row][data-lesson-id="lesson-4"][data-sc-id="sc-2"]')).toContainText('3L · 5 sub');
+    await teacherPage.locator('[data-qb-toggle-sc="lesson-4::sc-2"]').click();
+    await expect(teacherPage.locator('[data-qb-subsc-row="l4-decay-alpha"]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-subsc-row="l4-decay-beta"]')).toBeVisible();
+
+    await teacherPage.locator('[data-qb-matrix-tab="rubrics"]').click();
+    await expect(teacherPage.locator('[data-qb-rubrics-view]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-rubric-sc="lesson-4::sc-2"]')).toContainText('3 levels');
+    await expect(teacherPage.locator('[data-qb-rubric-sc="lesson-1::sc-3"]')).toContainText('2 levels');
+    await expect(teacherPage.locator('[data-qb-rubric-sc="lesson-3::sc-3"]')).toContainText('1 level');
+    await teacherCtx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await teacherPage.locator('#qb-copy-rubrics-btn').click();
+    await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toContainText('Copied SC Rubrics Markdown');
+    await teacherPage.locator('[data-qb-matrix-tab="coverage"]').click();
+
     await teacherPage.locator('[data-qb-add-gap="lesson-8::sc-3"]').click();
     await expect(teacherPage.locator('[data-qb-gap-composer]')).toBeVisible();
     await teacherPage.locator('#qb-gap-note').fill('Add two more ionic formula blanks for Group 13 ions.');
@@ -823,7 +930,7 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     expect(await teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg line').count()).toBeGreaterThan(0);
 
     // Re-select L6 SC-2 data_table item and verify saved feedback + table rows survived Firestore round-trip
-    await teacherPage.locator('[data-qb-select-item="qb_l6_sc2_age_draft_short"]').click();
+    await teacherPage.locator('[data-qb-select-item="sp_l6_sc2_from_data_param"]').click();
     await expect(teacherPage.locator('#qb-feedback-text')).toHaveValue('Re-assign to SC-3 and attach a decay curve graph.');
     await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="data_table"] tbody tr').first()).toBeVisible();
 
@@ -831,12 +938,12 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await teacherPage.locator('#qb-open-brief-drawer-btn').click();
     await expect(teacherPage.locator('[data-qb-brief-drawer]')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-brief-item="qb_l1_sc2_subscript_short"]')).toBeVisible();
-    await expect(teacherPage.locator('[data-qb-brief-item="qb_l6_sc2_age_draft_short"]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-brief-item="sp_l6_sc2_from_data_param"]')).toBeVisible();
 
     await teacherPage.locator('#qb-brief-global-note').fill('Apply all Lesson 6 fixes before adding new Lesson 8 items.');
     const briefText = await teacherPage.locator('#qb-brief-preview').inputValue();
     expect(briefText).toContain('qb_l1_sc2_subscript_short');
-    expect(briefText).toContain('qb_l6_sc2_age_draft_short');
+    expect(briefText).toContain('sp_l6_sc2_from_data_param');
     expect(briefText).toContain('Requested Target SC**: SC-3');
     expect(briefText).toContain('Re-assign to SC-3 and attach a decay curve graph.');
     expect(briefText).toContain('Add two more ionic formula blanks for Group 13 ions.');
