@@ -14,8 +14,10 @@ test('course registry links to published lessons and isolates the second unit', 
   await expect(page.locator('.storyline-strip')).toHaveCount(0);
   await expect(page.locator('.course-unit-card .course-primary')).toHaveCount(1);
   await expect(page.locator('.course-lesson-link')).toHaveCount(8);
-  await expect(page.locator('.course-school-logo')).toHaveJSProperty('complete', true);
-  expect(await page.locator('.course-school-logo').evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+  const crestSvg = page.locator('.brand-crest-svg').first();
+  await expect(crestSvg).toBeVisible();
+  const crestBox = await crestSvg.boundingBox();
+  expect(crestBox && crestBox.width > 0 && crestBox.height > 0).toBe(true);
   await page.getByRole('link', {name:/^Open unit hub/}).click();
   await expect(page.getByRole('link', {name:'Year 8 Advanced Science'})).toBeVisible();
   await page.goto('/fixtures/second-unit/');

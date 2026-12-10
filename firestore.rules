@@ -594,7 +594,9 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'unitId', 'itemId', 'status', 'overrides', 'approvedSlideHashes',
-          'reviewNote', 'reviewedByUid', 'reviewedByEmail', 'reviewedAt', 'updatedAt'
+          'reviewNote', 'reviewedByUid', 'reviewedByEmail', 'reviewedAt', 'updatedAt',
+          'auditState', 'aiFeedbackTags', 'aiFeedbackText', 'aiFeedbackTargetScId',
+          'auditedByUid', 'auditedAt'
         ])
         && isValidLessonId(data.unitId)
         && data.unitId == unitId
@@ -614,7 +616,47 @@ service cloud.firestore {
         && data.reviewedAt is timestamp
         && data.reviewedAt == request.time
         && data.updatedAt is timestamp
-        && data.updatedAt == request.time;
+        && data.updatedAt == request.time
+        && (!('auditState' in data) || data.auditState in ['unreviewed', 'verified', 'needs_ai_revision'])
+        && (!('aiFeedbackTags' in data) || (
+          data.aiFeedbackTags is list
+          && data.aiFeedbackTags.size() <= 8
+          && data.aiFeedbackTags.hasOnly([
+            'wrong_sc', 'off_curriculum', 'wording_unclear', 'answer_or_distractors',
+            'needs_visual', 'parametric_bug', 'difficulty_tier', 'change_format'
+          ])
+        ))
+        && (!('aiFeedbackText' in data) || (data.aiFeedbackText is string && data.aiFeedbackText.size() <= 1200))
+        && (!('aiFeedbackTargetScId' in data) || (data.aiFeedbackTargetScId is string && data.aiFeedbackTargetScId.size() <= 32))
+        && (!('auditedByUid' in data) || (isValidId(data.auditedByUid) && data.auditedByUid == request.auth.uid))
+        && (!('auditedAt' in data) || (data.auditedAt is timestamp && data.auditedAt == request.time));
+    }
+
+    function isValidUnitAuditNote(data, unitId, noteId) {
+      return data.keys().hasAll([
+          'unitId', 'noteId', 'lessonId', 'scId', 'noteText',
+          'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'unitId', 'noteId', 'lessonId', 'scId', 'noteText',
+          'createdByUid', 'createdByEmail', 'createdAt', 'updatedAt'
+        ])
+        && isValidLessonId(data.unitId)
+        && data.unitId == unitId
+        && isValidId(data.noteId)
+        && data.noteId == noteId
+        && isValidLessonId(data.lessonId)
+        && data.scId is string
+        && data.scId.size() >= 1
+        && data.scId.size() <= 32
+        && data.noteText is string
+        && data.noteText.size() >= 1
+        && data.noteText.size() <= 1200
+        && isValidId(data.createdByUid)
+        && data.createdByEmail is string
+        && data.createdByEmail.size() <= 254
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function isValidApprovedBankItem(data, unitId, itemId) {
@@ -1442,6 +1484,33 @@ service cloud.firestore {
           && isValidQuestionReview(incoming(), unitId, itemId);
         allow delete: if isValidLessonId(unitId)
           && isValidId(itemId)
+          && isVerifiedUser()
+          && isClassTeacherRole();
+      }
+
+      match /auditNotes/{noteId} {
+        allow get, list: if isValidLessonId(unitId) && isVerifiedUser() && isClassTeacherRole();
+        allow create: if isValidLessonId(unitId)
+          && isValidId(noteId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && isValidUnitAuditNote(incoming(), unitId, noteId)
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidLessonId(unitId)
+          && isValidId(noteId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && isValidUnitAuditNote(incoming(), unitId, noteId)
+          && incoming().unitId == existing().unitId
+          && incoming().noteId == existing().noteId
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['lessonId', 'scId', 'noteText', 'updatedAt']);
+        allow delete: if isValidLessonId(unitId)
+          && isValidId(noteId)
           && isVerifiedUser()
           && isClassTeacherRole();
       }

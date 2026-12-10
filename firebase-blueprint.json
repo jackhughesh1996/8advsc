@@ -712,9 +712,32 @@
         "reviewedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
         "reviewedByEmail": { "type": "string", "maxLength": 254 },
         "reviewedAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "auditState": { "type": "string", "enum": ["unreviewed", "verified", "needs_ai_revision"] },
+        "aiFeedbackTags": { "type": "array" },
+        "aiFeedbackText": { "type": "string", "maxLength": 1200 },
+        "aiFeedbackTargetScId": { "type": "string", "maxLength": 32 },
+        "auditedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "auditedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["unitId", "itemId", "status", "overrides", "approvedSlideHashes", "reviewNote", "reviewedByUid", "reviewedByEmail", "reviewedAt", "updatedAt"]
+    },
+    "UnitAuditNote": {
+      "title": "UnitAuditNote",
+      "description": "Teacher/Admin-only SC-level missing question or curriculum gap request for AI agent follow-up.",
+      "type": "object",
+      "properties": {
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "noteId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "noteText": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdByEmail": { "type": "string", "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["unitId", "noteId", "lessonId", "scId", "noteText", "createdByUid", "createdByEmail", "createdAt", "updatedAt"]
     },
     "ApprovedQuestionBankItem": {
       "title": "ApprovedQuestionBankItem",
@@ -815,7 +838,11 @@
     },
     "/units/{unitId}/questionReviews/{itemId}": {
       "schema": { "$ref": "#/entities/QuestionBankReview" },
-      "description": "Teacher/Admin-only review gate status, slide-drift hashes, and edits for unit question bank items."
+      "description": "Teacher/Admin-only review gate status, slide-drift hashes, audit checkmarks, AI feedback, and edits for unit question bank items."
+    },
+    "/units/{unitId}/auditNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/UnitAuditNote" },
+      "description": "Teacher/Admin-only SC-level missing question requests and gap notes for AI follow-up."
     },
     "/units/{unitId}/approvedBank/{itemId}": {
       "schema": { "$ref": "#/entities/ApprovedQuestionBankItem" },

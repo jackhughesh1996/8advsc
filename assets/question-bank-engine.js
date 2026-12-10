@@ -227,6 +227,11 @@ export function resolveUnifiedQuestionBank({
         : { ...rawItem };
 
     const effectiveStatus = overlay?.status || item.defaultReviewStatus || 'draft';
+    const validAuditStates = new Set(['unreviewed', 'verified', 'needs_ai_revision']);
+    const auditState = validAuditStates.has(overlay?.auditState) ? overlay.auditState : 'unreviewed';
+    const aiFeedbackTags = Array.isArray(overlay?.aiFeedbackTags) ? overlay.aiFeedbackTags : [];
+    const aiFeedbackText = typeof overlay?.aiFeedbackText === 'string' ? overlay.aiFeedbackText : '';
+    const aiFeedbackTargetScId = typeof overlay?.aiFeedbackTargetScId === 'string' ? overlay.aiFeedbackTargetScId : '';
     const groundingMeta = resolveItemSlideGrounding({
       item,
       unitDir: unitEntry.unitDir,
@@ -244,6 +249,12 @@ export function resolveUnifiedQuestionBank({
       reviewedByUid: overlay?.reviewedByUid || null,
       reviewedByEmail: overlay?.reviewedByEmail || '',
       reviewedAt: overlay?.reviewedAt || null,
+      auditState,
+      aiFeedbackTags,
+      aiFeedbackText,
+      aiFeedbackTargetScId,
+      auditedByUid: overlay?.auditedByUid || null,
+      auditedAt: overlay?.auditedAt || null,
       approvedSlideHashes: overlay?.approvedSlideHashes || item.grounding?.sourceSlideHashes || {},
       groundingMeta,
     });
@@ -286,6 +297,11 @@ export function resolveUnifiedQuestionBank({
       defaultReviewStatus: 'draft',
     };
     const effectiveStatus = overlay?.status || 'draft';
+    const validAuditStates = new Set(['unreviewed', 'verified', 'needs_ai_revision']);
+    const auditState = validAuditStates.has(overlay?.auditState) ? overlay.auditState : 'unreviewed';
+    const aiFeedbackTags = Array.isArray(overlay?.aiFeedbackTags) ? overlay.aiFeedbackTags : [];
+    const aiFeedbackText = typeof overlay?.aiFeedbackText === 'string' ? overlay.aiFeedbackText : '';
+    const aiFeedbackTargetScId = typeof overlay?.aiFeedbackTargetScId === 'string' ? overlay.aiFeedbackTargetScId : '';
     const groundingMeta = resolveItemSlideGrounding({
       item,
       unitDir: unitEntry.unitDir,
@@ -302,6 +318,12 @@ export function resolveUnifiedQuestionBank({
       reviewedByUid: overlay?.reviewedByUid || null,
       reviewedByEmail: overlay?.reviewedByEmail || '',
       reviewedAt: overlay?.reviewedAt || null,
+      auditState,
+      aiFeedbackTags,
+      aiFeedbackText,
+      aiFeedbackTargetScId,
+      auditedByUid: overlay?.auditedByUid || null,
+      auditedAt: overlay?.auditedAt || null,
       approvedSlideHashes: overlay?.approvedSlideHashes || {},
       groundingMeta,
     });
@@ -322,10 +344,68 @@ export function resolveUnifiedQuestionBank({
   };
 }
 
+export function groupItemsByLessonAndSc({ items = [], slideIndex = {} }) {
+  const lessons = Object.values(slideIndex)
+    .filter((l) => l.status === 'published')
+    .sort((a, b) => a.lessonNumber - b.lessonNumber);
+
+  const byKey = new Map();
+  for (const it of items) {
+    const key = `${it.lessonId}::${it.scId}`;
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push(it);
+  }
+
+  const groups = [];
+  const usedKeys = new Set();
+
+  for (const lesson of lessons) {
+    for (const sc of lesson.successCriteria || []) {
+      const key = `${lesson.lessonId}::${sc.id}`;
+      usedKeys.add(key);
+      const groupItems = [...(byKey.get(key) || [])].sort((a, b) =>
+        String(a.itemId || '').localeCompare(String(b.itemId || ''))
+      );
+      if (groupItems.length === 0) continue;
+      groups.push({
+        key,
+        lessonId: lesson.lessonId,
+        lessonNumber: lesson.lessonNumber,
+        lessonTitle: lesson.title,
+        scId: sc.id,
+        scLabel: sc.label || sc.id.toUpperCase(),
+        scText: sc.text || '',
+        items: groupItems,
+        verifiedCount: groupItems.filter((x) => x.auditState === 'verified').length,
+        flaggedCount: groupItems.filter((x) => x.auditState === 'needs_ai_revision').length,
+      });
+    }
+  }
+
+  for (const [key, list] of byKey.entries()) {
+    if (usedKeys.has(key) || list.length === 0) continue;
+    const first = list[0];
+    groups.push({
+      key,
+      lessonId: first.lessonId,
+      lessonNumber: first.groundingMeta?.lessonNumber || 99,
+      lessonTitle: first.groundingMeta?.lessonTitle || first.lessonId,
+      scId: first.scId,
+      scLabel: first.groundingMeta?.scMeta?.label || String(first.scId || '').toUpperCase(),
+      scText: first.groundingMeta?.scMeta?.text || '',
+      items: [...list].sort((a, b) => String(a.itemId || '').localeCompare(String(b.itemId || ''))),
+      verifiedCount: list.filter((x) => x.auditState === 'verified').length,
+      flaggedCount: list.filter((x) => x.auditState === 'needs_ai_revision').length,
+    });
+  }
+
+  return groups;
+}
+
 /**
  * Compute per-lesson, per-SC coverage matrix for the Teacher Review Studio.
  */
-export function computeCoverageMatrix({ items = [], slideIndex = {} }) {
+export function computeCoverageMatrix({ items = [], slideIndex = {}, auditNotes = [] }) {
   const lessons = Object.values(slideIndex)
     .filter((l) => l.status === 'published')
     .sort((a, b) => a.lessonNumber - b.lessonNumber);
@@ -338,12 +418,23 @@ export function computeCoverageMatrix({ items = [], slideIndex = {} }) {
     byKey.get(key).push(it);
   }
 
+  const notesByKey = new Map();
+  for (const note of auditNotes) {
+    const key = `${note.lessonId}::${note.scId}`;
+    notesByKey.set(key, (notesByKey.get(key) || 0) + 1);
+  }
+
   return lessons.map((lesson) => {
     const criteria = (lesson.successCriteria || []).map((sc) => {
-      const list = byKey.get(`${lesson.lessonId}::${sc.id}`) || [];
+      const key = `${lesson.lessonId}::${sc.id}`;
+      const list = byKey.get(key) || [];
       const approved = list.filter((x) => x.reviewStatus === 'approved' && !x.needsRecheck).length;
       const needsRecheck = list.filter((x) => x.needsRecheck).length;
       const draft = list.filter((x) => x.reviewStatus === 'draft').length;
+      const verified = list.filter((x) => x.auditState === 'verified').length;
+      const flagged = list.filter((x) => x.auditState === 'needs_ai_revision').length;
+      const unreviewed = list.filter((x) => !x.auditState || x.auditState === 'unreviewed').length;
+      const gapCount = notesByKey.get(key) || 0;
       const autoMarked = list.filter((x) => x.kind !== 'written_synthesis').length;
       const written = list.filter((x) => x.kind === 'written_synthesis').length;
       return {
@@ -355,6 +446,10 @@ export function computeCoverageMatrix({ items = [], slideIndex = {} }) {
         approved,
         needsRecheck,
         draft,
+        verified,
+        flagged,
+        unreviewed,
+        gapCount,
         autoMarked,
         written,
       };
@@ -367,6 +462,8 @@ export function computeCoverageMatrix({ items = [], slideIndex = {} }) {
       totalApproved: criteria.reduce((s, c) => s + c.approved + c.needsRecheck, 0),
       totalDraft: criteria.reduce((s, c) => s + c.draft, 0),
       totalRecheck: criteria.reduce((s, c) => s + c.needsRecheck, 0),
+      totalVerified: criteria.reduce((s, c) => s + c.verified, 0),
+      totalFlagged: criteria.reduce((s, c) => s + c.flagged, 0),
     };
   });
 }

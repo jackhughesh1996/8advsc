@@ -1,0 +1,4390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>South Oakleigh College · Year 8 Advanced Science</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --bg-mineral: #F2F3F5;
+      --bg-mineral-hover: #E8EAEE;
+      --ink-obsidian: #141618;
+      --ink-body: #2A2E33;
+      --ink-muted: #5C636C;
+      --ink-faint: #848C96;
+      --rule-hairline: #D8DCE2;
+      --rule-subtle: #E8EBEF;
+      --soc-green: #0F6644;
+      --soc-green-soft: #EBF4F0;
+      --soc-ochre: #C29B27;
+      --soc-ochre-dark: #8C6D11;
+      --soc-maroon: #882924;
+      --soc-maroon-soft: #F9EFEF;
+
+      --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius: 4px;
+      --nav-height: 56px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-body);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-display);
+      color: var(--ink-obsidian);
+      margin: 0;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .meta-line {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .meta-sep {
+      color: var(--ink-faint);
+      margin: 0 6px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* ============================================================
+       TOP NAVIGATION BAR (56px Obsidian)
+    ============================================================ */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      height: var(--nav-height);
+      background: var(--ink-obsidian);
+      color: #FFFFFF;
+      border-bottom: 1px solid #262A2F;
+    }
+
+    .top-bar-inner {
+      max-width: 1280px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      color: #FFFFFF;
+      text-align: left;
+    }
+
+    .brand-crest-tile {
+      width: 32px;
+      height: 32px;
+      border-radius: 2px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text-stack {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-school {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #B4BBC4;
+    }
+
+    .brand-program {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: #FFFFFF;
+      letter-spacing: -0.015em;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      gap: 4px;
+    }
+
+    .top-nav-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #B9C0C8;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 0 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .top-nav-btn:hover {
+      color: #FFFFFF;
+    }
+
+    .top-nav-btn.is-active {
+      color: #FFFFFF;
+      border-bottom-color: var(--soc-ochre);
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .top-util-btn {
+      background: none;
+      border: none;
+      color: #C7CDD4;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 6px 0;
+      transition: color 0.12s ease;
+    }
+
+    .top-util-btn:hover {
+      color: #FFFFFF;
+    }
+
+    .top-user-meta {
+      font-size: 12.5px;
+      color: #9FA7B2;
+      white-space: nowrap;
+    }
+
+    .top-user-meta strong {
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+
+    .top-divider {
+      width: 1px;
+      height: 16px;
+      background: #2F343A;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: none;
+      border: 1px solid #353B42;
+      border-radius: var(--radius);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .mobile-drawer {
+      display: none;
+      background: #1B1E22;
+      border-bottom: 1px solid #2D3238;
+      padding: 12px 16px 16px;
+    }
+
+    .mobile-drawer.is-open {
+      display: block;
+    }
+
+    .mobile-drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mobile-drawer-btn {
+      background: none;
+      border: none;
+      border-bottom: 1px solid #2A2E34;
+      color: #D2D7DE;
+      text-align: left;
+      padding: 11px 4px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mobile-drawer-btn.is-active {
+      color: #FFFFFF;
+    }
+
+    .mobile-drawer-btn.is-active::after {
+      content: "ACTIVE";
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--soc-ochre);
+      letter-spacing: 0.08em;
+    }
+
+    .mobile-drawer-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: #9DA5B0;
+    }
+
+    /* ============================================================
+       LAYOUT SHELL: ASYMMETRIC BROADSHEET (68% / 32%)
+    ============================================================ */
+    .app-view {
+      display: none;
+      padding-bottom: 92px;
+    }
+
+    .app-view.is-active {
+      display: block;
+    }
+
+    .broadsheet {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 68%) minmax(0, 32%);
+      align-items: start;
+    }
+
+    .main-stage {
+      padding: 36px 40px 48px 0;
+      min-width: 0;
+    }
+
+    .utility-rail {
+      border-left: 1px solid var(--rule-hairline);
+      padding: 36px 0 48px 32px;
+      position: sticky;
+      top: var(--nav-height);
+      min-width: 0;
+    }
+
+    .masthead {
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--ink-obsidian);
+      margin-bottom: 28px;
+    }
+
+    .masthead-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .display-title {
+      font-size: clamp(32px, 4vw, 46px);
+      font-weight: 700;
+      margin-top: 8px;
+      color: var(--ink-obsidian);
+    }
+
+    .section-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink-obsidian);
+    }
+
+    .subnav-strip {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-subtle);
+    }
+
+    .subnav-link {
+      background: none;
+      border: none;
+      padding: 0 0 3px 0;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-bottom: 1.5px solid transparent;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .subnav-link:hover {
+      color: var(--ink-obsidian);
+    }
+
+    .subnav-link.is-active {
+      color: var(--ink-obsidian);
+      border-bottom-color: var(--soc-green);
+    }
+
+    /* ============================================================
+       BUTTONS & FORM CONTROLS (Flat 4px, Zero Shadows)
+    ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--ink-obsidian);
+      color: #FFFFFF;
+      border-color: var(--ink-obsidian);
+    }
+
+    .btn-primary:hover {
+      background: #282C31;
+      border-color: #282C31;
+    }
+
+    .btn-green {
+      background: var(--soc-green);
+      color: #FFFFFF;
+      border-color: var(--soc-green);
+    }
+
+    .btn-green:hover {
+      background: #0B5236;
+      border-color: #0B5236;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--ink-obsidian);
+      border-color: var(--ink-obsidian);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-mineral);
+    }
+
+    .btn-subtle {
+      background: var(--bg-mineral);
+      color: var(--ink-obsidian);
+      border-color: var(--rule-hairline);
+    }
+
+    .btn-subtle:hover {
+      background: var(--bg-mineral-hover);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12.5px;
+    }
+
+    .text-action {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--soc-green);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .text-action:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .text-action-muted {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .text-action-muted:hover {
+      color: var(--ink-obsidian);
+    }
+
+    .input-field, .select-field {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #BFC5CE;
+      border-radius: var(--radius);
+      background: #FFFFFF;
+      color: var(--ink-obsidian);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .input-field:focus, .select-field:focus {
+      border-color: var(--ink-obsidian);
+    }
+
+    .rail-section {
+      padding-bottom: 24px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .rail-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .stage-section {
+      margin-bottom: 36px;
+    }
+
+    .stage-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .stage-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    /* ============================================================
+       VIEW 1: SIGN IN
+    ============================================================ */
+    .signin-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 60%) minmax(0, 40%);
+      min-height: calc(100vh - var(--nav-height) - 92px);
+    }
+
+    .signin-editorial {
+      padding: 56px 52px 48px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 40px;
+    }
+
+    .signin-crest-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .signin-wordmark-top {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--soc-green);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.05;
+    }
+
+    .signin-wordmark-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--soc-ochre-dark);
+      margin-top: 2px;
+    }
+
+    .signin-headline {
+      font-size: clamp(38px, 4.8vw, 56px);
+      font-weight: 700;
+      line-height: 1.04;
+      margin: 18px 0 18px;
+      max-width: 14ch;
+    }
+
+    .signin-lead {
+      font-size: 16px;
+      color: var(--ink-body);
+      max-width: 52ch;
+      line-height: 1.6;
+    }
+
+    .signin-index-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      padding-top: 22px;
+      border-top: 2px solid var(--ink-obsidian);
+    }
+
+    .signin-index-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+      margin-top: 6px;
+    }
+
+    .signin-index-desc {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    .signin-form-col {
+      border-left: 1px solid var(--rule-hairline);
+      padding: 56px 0 48px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .signin-form-wrap {
+      max-width: 390px;
+      width: 100%;
+    }
+
+    .google-btn {
+      width: 100%;
+      margin-top: 22px;
+      padding: 11px 16px;
+      background: #FFFFFF;
+      border: 1px solid var(--ink-obsidian);
+      border-radius: var(--radius);
+      color: var(--ink-obsidian);
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .google-btn:hover {
+      background: var(--bg-mineral);
+    }
+
+    .form-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-faint);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .form-divider::before,
+    .form-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--rule-hairline);
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+    }
+
+    .signin-feedback {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--soc-maroon);
+      min-height: 18px;
+    }
+
+    .demo-quick-strip {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule-hairline);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .demo-quick-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    /* ============================================================
+       VIEW 2: STUDENT DASHBOARD
+    ============================================================ */
+    .focus-band {
+      background: var(--bg-mineral);
+      border-top: 2px solid var(--soc-green);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    }
+
+    .focus-pane {
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .focus-pane + .focus-pane {
+      border-left: 1px solid var(--rule-hairline);
+    }
+
+    .focus-title {
+      font-size: 23px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .focus-desc {
+      font-size: 14px;
+      color: var(--ink-body);
+      margin-top: 8px;
+    }
+
+    .focus-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .list-table {
+      border-top: 1px solid var(--ink-obsidian);
+    }
+
+    .list-row {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 16px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .list-row-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .list-row-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+    }
+
+    .list-row-meta {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .unit-progress-track {
+      height: 3px;
+      background: var(--rule-hairline);
+      width: 100%;
+      margin: 12px 0 18px;
+    }
+
+    .unit-progress-fill {
+      height: 100%;
+      background: var(--soc-green);
+      width: 37.5%;
+    }
+
+    .metric-trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-hairline);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+      line-height: 1.15;
+    }
+
+    .metric-label {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    /* 21-Day Consistency Heatmap */
+    .streak-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 12px 0 18px;
+    }
+
+    .streak-big {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--ink-obsidian);
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .streak-big.is-green {
+      color: var(--soc-green);
+    }
+
+    .heatmap-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .heatmap-wd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-faint);
+      text-align: center;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .heatmap-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 2px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.08s ease, border-color 0.08s ease;
+    }
+
+    .heatmap-cell:hover,
+    .heatmap-cell.is-selected {
+      border-color: var(--ink-obsidian);
+    }
+
+    .heatmap-cell[data-level="0"] { background: #EBEEF2; }
+    .heatmap-cell[data-level="1"] { background: #B8DACB; }
+    .heatmap-cell[data-level="2"] { background: #3E8E6E; }
+    .heatmap-cell[data-level="3"] { background: var(--soc-green); }
+    .heatmap-cell[data-streak-today="true"] {
+      background: var(--soc-green);
+      box-shadow: inset 0 -3px 0 var(--soc-ochre);
+    }
+
+    .heatmap-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .heatmap-detail {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-body);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule-subtle);
+      min-height: 28px;
+    }
+
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-faint);
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Quiet Collapsed Formative Test Strip */
+    .past-test-strip {
+      background: var(--bg-mineral);
+      border-radius: var(--radius);
+      border: 1px solid var(--rule-hairline);
+    }
+
+    .past-test-trigger {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 13px 14px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .past-test-trigger:hover {
+      background: var(--bg-mineral-hover);
+    }
+
+    .past-test-label {
+      font-size: 13px;
+      color: var(--ink-obsidian);
+      line-height: 1.4;
+    }
+
+    .past-test-label strong {
+      font-weight: 600;
+    }
+
+    .past-test-cta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--soc-green);
+      font-weight: 500;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .past-test-body {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px solid var(--rule-hairline);
+    }
+
+    .past-test-strip.is-open .past-test-body {
+      display: block;
+    }
+
+    .past-test-summary {
+      padding: 12px 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .past-test-q {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule-subtle);
+      font-size: 12.5px;
+    }
+
+    .past-test-q:last-of-type {
+      border-bottom: none;
+    }
+
+    .past-test-q-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+    }
+
+    .past-test-q-ans {
+      margin-top: 3px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .mark-ok { color: var(--soc-green); }
+    .mark-err { color: var(--soc-maroon); }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--rule-subtle);
+    }
+
+    .kv-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .kv-key {
+      color: var(--ink-muted);
+    }
+
+    .kv-val {
+      color: var(--ink-obsidian);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    /* ============================================================
+       VIEW 3: SPACED PRACTICE
+    ============================================================ */
+    .mode-switch {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(0, auto));
+      background: var(--bg-mineral);
+      border: 1px solid var(--rule-hairline);
+      border-radius: var(--radius);
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 24px;
+    }
+
+    .mode-tab {
+      background: none;
+      border: none;
+      border-radius: 3px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .mode-tab.is-active {
+      background: var(--ink-obsidian);
+      color: #FFFFFF;
+    }
+
+    .surge-strip {
+      display: none;
+      background: var(--bg-mineral);
+      border-top: 2px solid var(--soc-ochre);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+
+    .surge-strip.is-visible {
+      display: block;
+    }
+
+    .surge-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .surge-metrics {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .surge-stat-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+    }
+
+    .question-stage {
+      border-top: 2px solid var(--ink-obsidian);
+      border-bottom: 1px solid var(--rule-hairline);
+      padding: 26px 0 28px;
+      margin-bottom: 36px;
+    }
+
+    .repractice-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 9px 12px;
+      background: var(--bg-mineral);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-obsidian);
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .repractice-banner.is-visible {
+      display: flex;
+    }
+
+    .question-prompt {
+      font-size: clamp(24px, 3vw, 31px);
+      font-weight: 700;
+      margin: 12px 0 8px;
+      color: var(--ink-obsidian);
+    }
+
+    .question-hint-line {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      margin-bottom: 22px;
+      min-height: 20px;
+    }
+
+    .answer-form {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      max-width: 520px;
+      flex-wrap: wrap;
+    }
+
+    .answer-input {
+      flex: 1 1 220px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 500;
+      border: 1.5px solid var(--ink-obsidian);
+      border-radius: var(--radius);
+      background: #FFFFFF;
+      color: var(--ink-obsidian);
+      outline: none;
+    }
+
+    .answer-input:focus {
+      border-color: var(--soc-green);
+    }
+
+    .answer-aux-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .feedback-panel {
+      display: none;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule-hairline);
+    }
+
+    .feedback-panel.is-visible {
+      display: block;
+    }
+
+    .feedback-status {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .feedback-status.is-correct { color: var(--soc-green); }
+    .feedback-status.is-warn { color: var(--soc-ochre-dark); }
+    .feedback-status.is-wrong { color: var(--soc-maroon); }
+
+    .feedback-tip {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--ink-body);
+      max-width: 62ch;
+    }
+
+    .feedback-meta {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .feedback-actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Reviewed Questions & Mistakes Accordion */
+    .mistake-list {
+      border-top: 1px solid var(--ink-obsidian);
+    }
+
+    .mistake-item {
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .mistake-trigger {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 15px 0;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: baseline;
+    }
+
+    .mistake-trigger:hover .mistake-q-title {
+      color: var(--soc-green);
+    }
+
+    .mistake-q-title {
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+      transition: color 0.12s ease;
+    }
+
+    .mistake-q-summary {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .mistake-expand-cue {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .mistake-body {
+      display: none;
+      padding: 14px 18px 18px;
+      margin-bottom: 16px;
+      background: var(--bg-mineral);
+      border-radius: var(--radius);
+    }
+
+    .mistake-item.is-open .mistake-body {
+      display: block;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .compare-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* SC Sub-Skill Checklist */
+    .sc-list {
+      margin-top: 12px;
+    }
+
+    .sc-item {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule-subtle);
+      cursor: pointer;
+    }
+
+    .sc-item:last-child {
+      border-bottom: none;
+    }
+
+    .sc-checkbox {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--soc-green);
+      cursor: pointer;
+    }
+
+    .sc-title {
+      font-size: 13px;
+      color: var(--ink-obsidian);
+      line-height: 1.35;
+    }
+
+    .sc-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: block;
+      margin-bottom: 1px;
+    }
+
+    .sc-score {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .sc-score.is-focus {
+      color: var(--soc-maroon);
+      font-weight: 500;
+    }
+
+    /* ============================================================
+       VIEW 4: COURSE & UNIT HUB
+    ============================================================ */
+    .storyline-band {
+      background: var(--bg-mineral);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin: 20px 0 28px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-obsidian);
+      line-height: 1.7;
+    }
+
+    .storyline-label {
+      color: var(--soc-green);
+      font-weight: 600;
+      margin-right: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .lesson-index {
+      border-top: 1px solid var(--ink-obsidian);
+    }
+
+    .lesson-item {
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .lesson-trigger {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 16px 0;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: baseline;
+    }
+
+    .lesson-trigger:hover .lesson-title {
+      color: var(--soc-green);
+    }
+
+    .lesson-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .lesson-item.is-current .lesson-num {
+      color: var(--soc-green);
+    }
+
+    .lesson-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+      transition: color 0.12s ease;
+    }
+
+    .lesson-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .lesson-status {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .lesson-item.is-current .lesson-status {
+      color: var(--soc-green);
+      font-weight: 600;
+    }
+
+    .lesson-body {
+      display: none;
+      padding: 0 0 18px 56px;
+    }
+
+    .lesson-item.is-open .lesson-body {
+      display: block;
+    }
+
+    .lesson-sc-list {
+      margin: 0 0 14px;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--ink-body);
+    }
+
+    .lesson-sc-list li {
+      margin-bottom: 4px;
+    }
+
+    .lesson-links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule-subtle);
+    }
+
+    .resource-rail-item {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--rule-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .resource-rail-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .resource-rail-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-obsidian);
+    }
+
+    .resource-rail-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .catalogue-future {
+      margin-top: 36px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule-hairline);
+    }
+
+    .catalogue-future-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--rule-subtle);
+      font-size: 14px;
+    }
+
+    /* ============================================================
+       VIEW 5: TEACHER CONSOLE
+    ============================================================ */
+    .class-tabs {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-subtle);
+    }
+
+    .class-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 0 6px 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .class-tab:hover {
+      color: var(--ink-obsidian);
+    }
+
+    .class-tab.is-active {
+      color: var(--ink-obsidian);
+      border-bottom-color: var(--soc-green);
+    }
+
+    .formative-control-strip {
+      background: var(--bg-mineral);
+      border-top: 2px solid var(--ink-obsidian);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .segmented-ctrl {
+      display: inline-flex;
+      background: #FFFFFF;
+      border: 1px solid var(--rule-hairline);
+      border-radius: var(--radius);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      background: none;
+      border: none;
+      border-radius: 3px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--ink-obsidian);
+    }
+
+    .seg-btn.is-active {
+      background: var(--ink-obsidian);
+      color: #FFFFFF;
+    }
+
+    .seg-btn.is-active[data-state="live"] {
+      background: var(--soc-ochre-dark);
+    }
+
+    .seg-btn.is-active[data-state="released"] {
+      background: var(--soc-green);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-top: 1px solid var(--ink-obsidian);
+    }
+
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+    }
+
+    .roster-table th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      background: var(--bg-mineral);
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--rule-hairline);
+      white-space: nowrap;
+    }
+
+    .roster-table th.is-right,
+    .roster-table td.is-right {
+      text-align: right;
+    }
+
+    .roster-table td {
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--rule-hairline);
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    .roster-row {
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+
+    .roster-row:hover {
+      background: #F7F8FA;
+    }
+
+    .roster-row.is-selected {
+      background: var(--soc-green-soft);
+    }
+
+    .roster-student-name {
+      font-weight: 600;
+      color: var(--ink-obsidian);
+    }
+
+    .roster-student-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .acc-high { color: var(--soc-green); font-weight: 600; }
+    .acc-watch { color: var(--soc-maroon); font-weight: 600; }
+    .surge-col { color: var(--ink-obsidian); font-weight: 500; }
+
+    .assign-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .assign-toolbar .select-field {
+      flex: 1 1 240px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .assigned-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--rule-hairline);
+    }
+
+    .assigned-title {
+      font-weight: 600;
+      color: var(--ink-obsidian);
+      font-size: 14.5px;
+    }
+
+    .assigned-meta {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* ============================================================
+       MODALS (Periodic Table & Document Preview — Flat Architectural)
+    ============================================================ */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(20, 22, 24, 0.56);
+      padding: 24px 16px;
+      overflow-y: auto;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 820px;
+      background: #FFFFFF;
+      border: 1px solid var(--ink-obsidian);
+      border-radius: var(--radius);
+      margin: 24px auto;
+      padding: 24px 26px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--ink-obsidian);
+      margin-bottom: 20px;
+    }
+
+    .pt-grid {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .pt-cell {
+      border: 1px solid var(--rule-hairline);
+      border-radius: 3px;
+      background: #FFFFFF;
+      padding: 7px 6px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .pt-cell:hover {
+      border-color: var(--ink-obsidian);
+      background: var(--bg-mineral);
+    }
+
+    .pt-cell.is-selected {
+      border-color: var(--soc-green);
+      background: var(--soc-green-soft);
+    }
+
+    .pt-z {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .pt-sym {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-obsidian);
+      line-height: 1.1;
+    }
+
+    .pt-name {
+      font-size: 10px;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pt-inspector {
+      background: var(--bg-mineral);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+
+    .pt-inspector-tile {
+      border: 1px solid var(--ink-obsidian);
+      background: #FFFFFF;
+      border-radius: 3px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    /* ============================================================
+       FLOATING PROTOTYPE VIEW SWITCHER
+    ============================================================ */
+    .proto-switcher {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 900;
+      background: var(--ink-obsidian);
+      border: 1px solid #343A42;
+      border-radius: var(--radius);
+      padding: 5px 6px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .proto-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #8E97A3;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0 8px 0 6px;
+      border-right: 1px solid #2D333A;
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .proto-btn {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      color: #C2C9D1;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 5px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.1s ease, color 0.1s ease;
+    }
+
+    .proto-btn:hover {
+      color: #FFFFFF;
+      background: #23272C;
+    }
+
+    .proto-btn.is-active {
+      background: #FFFFFF;
+      color: var(--ink-obsidian);
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       RESPONSIVE BREAKPOINTS (Clean down to 390px)
+    ============================================================ */
+    @media (max-width: 960px) {
+      .broadsheet {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .main-stage {
+        padding: 28px 0 32px;
+      }
+
+      .utility-rail {
+        position: static;
+        border-left: none;
+        border-top: 2px solid var(--ink-obsidian);
+        padding: 28px 0 36px;
+      }
+
+      .signin-grid {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: auto;
+      }
+
+      .signin-editorial {
+        padding: 32px 0 28px;
+        gap: 28px;
+      }
+
+      .signin-form-col {
+        border-left: none;
+        border-top: 1px solid var(--ink-obsidian);
+        padding: 32px 0 36px;
+      }
+
+      .signin-form-wrap {
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .top-nav,
+      .top-bar-right {
+        display: none;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .top-bar-inner,
+      .broadsheet,
+      .signin-grid {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .focus-band {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .focus-pane {
+        padding: 20px 18px;
+      }
+
+      .focus-pane + .focus-pane {
+        border-left: none;
+        border-top: 1px solid var(--rule-hairline);
+      }
+
+      .signin-index-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      .metric-trio {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .metric-val {
+        font-size: 18px;
+      }
+
+      .list-row {
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .list-row > :last-child {
+        grid-column: 2;
+        justify-self: start;
+        margin-top: 4px;
+      }
+
+      .lesson-trigger {
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .lesson-status {
+        grid-column: 2;
+        justify-self: start;
+      }
+
+      .lesson-body {
+        padding-left: 0;
+      }
+
+      .mistake-trigger {
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .mistake-expand-cue {
+        grid-column: 2;
+        justify-self: start;
+      }
+
+      .compare-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+
+      .pt-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .pt-inspector {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .mode-switch {
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .mode-tab {
+        padding: 8px 8px;
+        font-size: 12px;
+      }
+
+      .segmented-ctrl {
+        width: 100%;
+      }
+
+      .seg-btn {
+        flex: 1;
+        padding: 7px 6px;
+        font-size: 11.5px;
+      }
+
+      .proto-switcher {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        justify-content: space-between;
+        padding: 4px;
+        gap: 2px;
+      }
+
+      .proto-label {
+        display: none;
+      }
+
+      .proto-btn {
+        flex: 1;
+        text-align: center;
+        padding: 6px 2px;
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       SLIM 56px OBSIDIAN TOP NAVIGATION BAR
+  ============================================================ -->
+  <header class="top-bar" id="topBar">
+    <div class="top-bar-inner">
+      <button type="button" class="brand-link" id="brandHomeBtn" aria-label="South Oakleigh College Year 8 Science">
+        <span class="brand-crest-tile" aria-hidden="true">
+          <!-- South Oakleigh College Crest SVG -->
+          <svg width="26" height="26" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="socDiamondClipNav">
+                <polygon points="24,5 45,26 24,47 3,26" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#socDiamondClipNav)">
+              <rect x="2" y="4" width="44" height="44" fill="#852923" />
+              <path d="M24 47 C21 31 25 18 34 12 L46 26 L24 47 Z" fill="#0F6644" />
+              <path d="M23 47 C13 33 12 20 17 9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M24 47 C18 32 20 19 29 9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M25 46 C22 33 26 22 36 14" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
+              <path d="M19 32 C22 25 26 19 33 13" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <path d="M20 58 L20 51.5 L60 13.5 L25 53 Z" fill="#C29B27" />
+          </svg>
+        </span>
+        <span class="brand-text-stack">
+          <span class="brand-school">South Oakleigh College</span>
+          <span class="brand-program">Year 8 Science</span>
+        </span>
+      </button>
+
+      <nav class="top-nav" id="desktopNav" aria-label="Primary Navigation">
+        <button type="button" class="top-nav-btn" data-nav-view="dashboard">Dashboard</button>
+        <button type="button" class="top-nav-btn" data-nav-view="practice">Spaced Practice</button>
+        <button type="button" class="top-nav-btn" data-nav-view="course">Course Hub</button>
+        <button type="button" class="top-nav-btn" data-nav-view="teacher">Teacher Console</button>
+      </nav>
+
+      <div class="top-bar-right" id="desktopRight">
+        <button type="button" class="top-util-btn" data-open-pt>Periodic Table</button>
+        <span class="top-divider" aria-hidden="true"></span>
+        <span class="top-user-meta" id="topUserMeta"><strong>Maya L.</strong> · 8A</span>
+        <button type="button" class="top-util-btn" id="signOutBtn">Sign out</button>
+      </div>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileDrawer">
+        Menu
+      </button>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <div class="mobile-drawer-list">
+        <button type="button" class="mobile-drawer-btn" data-nav-view="dashboard">Student Dashboard</button>
+        <button type="button" class="mobile-drawer-btn" data-nav-view="practice">Spaced Practice</button>
+        <button type="button" class="mobile-drawer-btn" data-nav-view="course">Course &amp; Unit Hub</button>
+        <button type="button" class="mobile-drawer-btn" data-nav-view="teacher">Teacher Console</button>
+        <button type="button" class="mobile-drawer-btn" data-open-pt>Periodic Table Reference</button>
+      </div>
+      <div class="mobile-drawer-footer">
+        <span id="mobileUserMeta">Maya L. · 8A Advanced Science</span>
+        <button type="button" class="top-util-btn" id="mobileSignOutBtn">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       VIEW 1: SIGN IN
+  ============================================================ -->
+  <section class="app-view" id="view-signin" aria-label="Sign In">
+    <div class="signin-grid">
+      <div class="signin-editorial">
+        <div>
+          <div class="signin-crest-lockup">
+            <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="South Oakleigh College Crest">
+              <defs>
+                <clipPath id="socDiamondClipHero">
+                  <polygon points="24,5 45,26 24,47 3,26" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#socDiamondClipHero)">
+                <rect x="2" y="4" width="44" height="44" fill="#852923" />
+                <path d="M24 47 C21 31 25 18 34 12 L46 26 L24 47 Z" fill="#0F6644" />
+                <path d="M23 47 C13 33 12 20 17 9" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+                <path d="M24 47 C18 32 20 19 29 9" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+                <path d="M25 46 C22 33 26 22 36 14" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M19 32 C22 25 26 19 33 13" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" />
+              </g>
+              <path d="M20 58 L20 51.5 L60 13.5 L25 53 Z" fill="#C29B27" />
+            </svg>
+            <div>
+              <div class="signin-wordmark-top">South Oakleigh</div>
+              <div class="signin-wordmark-sub">College · Science Faculty</div>
+            </div>
+          </div>
+
+          <h1 class="signin-headline">Year 8 Advanced Science</h1>
+          <p class="signin-lead">
+            Digital workbook, spaced retrieval practice, and classroom lesson hub for the
+            <strong>Elements &amp; Compounds</strong> unit. Trace matter from subatomic structure
+            and stellar nucleosynthesis through to Periodic Table trends and chemical bonding.
+          </p>
+        </div>
+
+        <div class="signin-index-row">
+          <div>
+            <div class="kicker">Unit 01 · Term 2</div>
+            <div class="signin-index-title">Elements &amp; Compounds</div>
+            <div class="signin-index-desc">8 published lessons · slideshows, worksheets &amp; LEARN plans.</div>
+          </div>
+          <div>
+            <div class="kicker">Daily Retrieval</div>
+            <div class="signin-index-title">Spaced Practice</div>
+            <div class="signin-index-desc">Targeted symbol, isotope &amp; decay recall with misconception review.</div>
+          </div>
+          <div>
+            <div class="kicker">Active Cohorts</div>
+            <div class="signin-index-title">8A &amp; 8B Science</div>
+            <div class="signin-index-desc">Formative checks, classroom roster &amp; separate Isotope Surge metrics.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="signin-form-col">
+        <div class="signin-form-wrap">
+          <div class="kicker">Portal Access · Term 2</div>
+          <h2 style="font-size: 28px; margin-top: 8px;">Sign in to continue</h2>
+          <p class="meta-line" style="margin-top: 6px;">Use your South Oakleigh College Google account or school email.</p>
+
+          <button type="button" class="google-btn" id="googleSignInBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Continue with Google
+          </button>
+
+          <div class="form-divider">Or email &amp; password</div>
+
+          <form id="signInForm" novalidate>
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="signInEmail">School email</label>
+              </div>
+              <input class="input-field" id="signInEmail" type="email" autocomplete="email" placeholder="maya.l@southoakleigh.vic.edu.au" value="maya.l@southoakleigh.vic.edu.au" required />
+            </div>
+
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="signInPassword">Password</label>
+                <button type="button" class="text-action text-action-muted" id="togglePasswordBtn" style="font-size: 12px;">Show</button>
+              </div>
+              <input class="input-field" id="signInPassword" type="password" autocomplete="current-password" value="••••••••••••" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Sign in to workspace</button>
+            <div class="signin-feedback" id="signInFeedback" role="alert"></div>
+          </form>
+
+          <div class="demo-quick-strip">
+            <div>Quick preview access:</div>
+            <div class="demo-quick-actions">
+              <button type="button" class="text-action" data-nav-view="dashboard">Enter as Maya L. (8A Student)</button>
+              <span class="meta-sep">·</span>
+              <button type="button" class="text-action" data-nav-view="teacher">Enter as Jack Hughes (Staff)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       VIEW 2: STUDENT DASHBOARD
+  ============================================================ -->
+  <section class="app-view" id="view-dashboard" aria-label="Student Dashboard">
+    <div class="broadsheet">
+      <!-- LEFT 68% MAIN STAGE -->
+      <main class="main-stage">
+        <div class="masthead">
+          <div class="kicker">Student Workspace · 8A Advanced Science · Term 2, Week 5</div>
+          <div class="masthead-row">
+            <h1 class="display-title">Good morning, Maya.</h1>
+            <div class="meta-line mono">Elements &amp; Compounds · Lesson 04 of 08</div>
+          </div>
+          <nav class="subnav-strip" aria-label="Dashboard sections">
+            <button type="button" class="subnav-link is-active" data-dash-filter="all">Overview</button>
+            <button type="button" class="subnav-link" data-nav-view="practice">Spaced Practice · <span class="mono" id="dashDueNavCount">7</span> due</button>
+            <button type="button" class="subnav-link" data-nav-view="course">Elements &amp; Compounds Hub</button>
+            <button type="button" class="subnav-link" data-open-pt>Periodic Table</button>
+          </nav>
+        </div>
+
+        <!-- TODAY'S FOCUS -->
+        <section class="stage-section" aria-labelledby="todaysFocusHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="todaysFocusHeading">Today's Focus</h2>
+            <span class="meta-line mono">Thu 14 May · Period 3 · Lab B2</span>
+          </div>
+
+          <div class="focus-band">
+            <div class="focus-pane">
+              <div>
+                <div class="kicker">Next Class Lesson · 04</div>
+                <h3 class="focus-title">Radiation: Alpha, Beta &amp; Gamma Decay</h3>
+                <p class="focus-desc">
+                  Investigate why unstable nuclei emit particles or energy, compare penetrating power, and balance nuclear decay equations.
+                </p>
+              </div>
+              <div class="focus-actions">
+                <button type="button" class="btn btn-primary" id="openLesson04Btn">Open Lesson 04 &rarr;</button>
+                <button type="button" class="text-action text-action-muted" data-preview-doc="ws4">Preview worksheet</button>
+              </div>
+            </div>
+
+            <div class="focus-pane">
+              <div>
+                <div class="kicker">Spaced Retrieval · Due Today</div>
+                <h3 class="focus-title"><span class="num" id="dashDueCount">7</span> questions ready</h3>
+                <p class="focus-desc">
+                  Estimated 4 min · Covers element symbols (Potassium, Sodium), neutron calculations, and alpha decay.
+                </p>
+              </div>
+              <div class="focus-actions">
+                <button type="button" class="btn btn-green" data-nav-view="practice">Launch Practice &rarr;</button>
+                <span class="meta-line mono">Science Accuracy 86%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AVAILABLE CLASS WORK -->
+        <section class="stage-section" aria-labelledby="classWorkHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="classWorkHeading">Available Class Work</h2>
+            <div class="meta-line">
+              Assigned by Jack Hughes <span class="meta-sep">·</span> 8A Advanced Science
+            </div>
+          </div>
+
+          <div class="list-table">
+            <div class="list-row">
+              <div class="list-row-index">04</div>
+              <div>
+                <div class="list-row-title">Radiation: Alpha, Beta &amp; Gamma Decay</div>
+                <div class="list-row-meta">Slideshow &amp; Worksheet <span class="meta-sep">·</span> Current lesson <span class="meta-sep">·</span> Due Fri 15 May</div>
+              </div>
+              <button type="button" class="text-action" data-jump-lesson="4">Open lesson</button>
+            </div>
+
+            <div class="list-row">
+              <div class="list-row-index">03</div>
+              <div>
+                <div class="list-row-title">Where Elements Come From</div>
+                <div class="list-row-meta">Slideshow &amp; Summary Notes <span class="meta-sep">·</span> Completed 11 May</div>
+              </div>
+              <button type="button" class="text-action text-action-muted" data-jump-lesson="3">Review</button>
+            </div>
+
+            <div class="list-row">
+              <div class="list-row-index">WS2</div>
+              <div>
+                <div class="list-row-title">Inside the Atom &amp; Isotope Notation Worksheet</div>
+                <div class="list-row-meta">Printable &amp; Digital Sheet <span class="meta-sep">·</span> 12 / 12 checked</div>
+              </div>
+              <button type="button" class="text-action text-action-muted" data-preview-doc="ws2">View sheet</button>
+            </div>
+
+            <div class="list-row">
+              <div class="list-row-index">05</div>
+              <div>
+                <div class="list-row-title">Nuclear Fission, Fusion &amp; Binding Energy</div>
+                <div class="list-row-meta">Reading preview available <span class="meta-sep">·</span> Scheduled Week 6</div>
+              </div>
+              <button type="button" class="text-action text-action-muted" data-jump-lesson="5">Preview</button>
+            </div>
+
+            <div class="list-row">
+              <div class="list-row-index">REF</div>
+              <div>
+                <div class="list-row-title">Periodic Table Reference (Elements 1–36)</div>
+                <div class="list-row-meta">Atomic numbers, symbols &amp; standard masses <span class="meta-sep">·</span> Always open</div>
+              </div>
+              <button type="button" class="text-action" data-open-pt>Open table</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- UNIT PROGRESS INDEX -->
+        <section class="stage-section" aria-labelledby="unitProgressHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="unitProgressHeading">Unit Mastery · Elements &amp; Compounds</h2>
+            <span class="meta-line mono">3 / 8 lessons completed · 38%</span>
+          </div>
+          <div class="unit-progress-track" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100">
+            <div class="unit-progress-fill"></div>
+          </div>
+          <div class="metric-trio">
+            <div>
+              <div class="metric-val">86%</div>
+              <div class="metric-label">Science Accuracy · 21d</div>
+            </div>
+            <div>
+              <div class="metric-val">92%</div>
+              <div class="metric-label">SC 1.1 Element Symbols</div>
+            </div>
+            <div>
+              <div class="metric-val">24</div>
+              <div class="metric-label">Isotope Surge Best</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT 32% STICKY UTILITY RAIL -->
+      <aside class="utility-rail" aria-label="Study Consistency and Class Summary">
+        <!-- 21-DAY ACTIVITY CONSISTENCY HEATMAP -->
+        <div class="rail-section">
+          <div class="kicker">Activity Consistency · Last 21 Days</div>
+          <div class="streak-stats">
+            <div>
+              <div class="streak-big is-green">4 days</div>
+              <div class="meta-line">Current streak</div>
+            </div>
+            <div>
+              <div class="streak-big">11 / 21</div>
+              <div class="meta-line">Active days</div>
+            </div>
+          </div>
+
+          <div class="heatmap-weekdays" aria-hidden="true">
+            <span class="heatmap-wd">M</span>
+            <span class="heatmap-wd">T</span>
+            <span class="heatmap-wd">W</span>
+            <span class="heatmap-wd">T</span>
+            <span class="heatmap-wd">F</span>
+            <span class="heatmap-wd">S</span>
+            <span class="heatmap-wd">S</span>
+          </div>
+          <div class="heatmap-grid" id="heatmapGrid" role="grid" aria-label="21-day study activity heatmap"></div>
+
+          <div class="heatmap-footer">
+            <span class="meta-line mono" style="font-size: 11px;">24 Apr — 14 May</span>
+            <div class="heatmap-legend" aria-label="Activity scale">
+              <span>Rest</span>
+              <span class="legend-swatch" style="background: #EBEEF2;"></span>
+              <span class="legend-swatch" style="background: #B8DACB;"></span>
+              <span class="legend-swatch" style="background: #3E8E6E;"></span>
+              <span class="legend-swatch" style="background: #0F6644;"></span>
+              <span>High</span>
+            </div>
+          </div>
+
+          <div class="heatmap-detail" id="heatmapDetail">
+            Thu 14 May (Today) · 9 items reviewed · 89% accuracy
+          </div>
+        </div>
+
+        <!-- QUIET COLLAPSED PAST FORMATIVE TEST BAR -->
+        <div class="rail-section">
+          <div class="kicker" style="margin-bottom: 10px;">Past Formative Check</div>
+          <div class="past-test-strip" id="pastTestStrip">
+            <button type="button" class="past-test-trigger" id="pastTestToggle" aria-expanded="false" aria-controls="pastTestBody">
+              <span class="past-test-label">
+                <strong>Week 4 Atomic Check</strong> <span class="meta-sep">·</span> Results released
+              </span>
+              <span class="past-test-cta" id="pastTestCta">View answers +</span>
+            </button>
+
+            <div class="past-test-body" id="pastTestBody">
+              <div class="past-test-summary">
+                <span class="mono" style="font-size: 15px; font-weight: 600; color: var(--soc-green);">9 / 10 · 90%</span>
+                <span class="meta-line">Released 12 May · J. Hughes</span>
+              </div>
+
+              <div class="past-test-q">
+                <div class="past-test-q-head">
+                  <span>Q1. Relative charge of a proton</span>
+                  <span class="mono mark-ok">1/1</span>
+                </div>
+                <div class="past-test-q-ans">Your answer: +1 · Expected: +1</div>
+              </div>
+
+              <div class="past-test-q">
+                <div class="past-test-q-head">
+                  <span>Q2. Neutrons in Carbon-14 (Z = 6)</span>
+                  <span class="mono mark-ok">1/1</span>
+                </div>
+                <div class="past-test-q-ans">Your answer: 8 · Expected: 8</div>
+              </div>
+
+              <div class="past-test-q">
+                <div class="past-test-q-head">
+                  <span>Q3. Chemical symbol for Potassium</span>
+                  <span class="mono mark-err">0/1</span>
+                </div>
+                <div class="past-test-q-ans">Your answer: P · Expected: K (Kalium)</div>
+              </div>
+
+              <div class="past-test-q">
+                <div class="past-test-q-head">
+                  <span>Q4. Force binding protons in nucleus</span>
+                  <span class="mono mark-ok">1/1</span>
+                </div>
+                <div class="past-test-q-ans">Your answer: Strong nuclear force</div>
+              </div>
+
+              <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="meta-line" style="font-size: 12px;">6 other questions full marks</span>
+                <button type="button" class="text-action" data-nav-view="practice" style="font-size: 12.5px;">Practise Potassium &rarr;</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLASS SUMMARY -->
+        <div class="rail-section">
+          <div class="kicker">Class Summary</div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Class</span>
+              <span class="kv-val">8A Advanced Science</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Teacher</span>
+              <span class="kv-val">Jack Hughes</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Current Unit</span>
+              <span class="kv-val">Elements &amp; Compounds</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Next Lab</span>
+              <span class="kv-val mono">Thu P3 · Lab B2</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Next Check</span>
+              <span class="kv-val mono">Week 7 Decay Quiz</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       VIEW 3: SPACED PRACTICE (ACTIVE QUESTION + MISTAKES REVIEW)
+  ============================================================ -->
+  <section class="app-view" id="view-practice" aria-label="Spaced Practice">
+    <div class="broadsheet">
+      <!-- LEFT 68% MAIN STAGE -->
+      <main class="main-stage">
+        <div class="masthead">
+          <div class="kicker">Spaced Practice · Elements &amp; Compounds · 8A Advanced Science</div>
+          <div class="masthead-row">
+            <h1 class="display-title" id="practiceTitle">Active Retrieval</h1>
+            <div class="meta-line mono" id="practiceHeaderMeta">7 due today · Next scheduled review active</div>
+          </div>
+        </div>
+
+        <!-- MODE TOGGLE: SPACED PRACTICE vs ISOTOPE SURGE -->
+        <div class="mode-switch" role="tablist" aria-label="Practice mode">
+          <button type="button" class="mode-tab is-active" id="modeSpacedBtn" role="tab" aria-selected="true">Spaced Practice</button>
+          <button type="button" class="mode-tab" id="modeSurgeBtn" role="tab" aria-selected="false">Isotope Surge</button>
+        </div>
+
+        <!-- ISOTOPE SURGE LIVE CONTROL STRIP (Shown when toggled on) -->
+        <div class="surge-strip" id="surgeStrip">
+          <div class="surge-top-row">
+            <div>
+              <div class="kicker" style="color: var(--soc-ochre-dark);">Isotope Surge · 60-Second Rapid Recall</div>
+              <p class="meta-line" style="margin-top: 3px;">
+                Fluency speed drill · Best score is recorded separately from your Science Accuracy.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="surgeStartBtn">Start 60s Surge</button>
+              <button type="button" class="btn btn-subtle btn-sm" id="surgeResetBtn">Reset</button>
+            </div>
+          </div>
+          <div class="surge-metrics" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-hairline);">
+            <div>
+              <div class="kicker">Time Left</div>
+              <div class="surge-stat-val" id="surgeTimerVal">60.0s</div>
+            </div>
+            <div>
+              <div class="kicker">Session Score</div>
+              <div class="surge-stat-val" id="surgeScoreVal">0</div>
+            </div>
+            <div>
+              <div class="kicker">Current Run</div>
+              <div class="surge-stat-val" id="surgeRunVal">0</div>
+            </div>
+            <div>
+              <div class="kicker">Personal Best</div>
+              <div class="surge-stat-val" id="surgeBestVal">24</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIVE QUESTION STAGE -->
+        <section class="question-stage" aria-label="Active Chemistry Question">
+          <div class="repractice-banner" id="repracticeBanner">
+            <span id="repracticeBannerText">Practising reviewed mistake · scheduled due date unchanged</span>
+            <button type="button" class="text-action text-action-muted" id="returnQueueBtn" style="font-size: 12px;">Return to queue</button>
+          </div>
+
+          <div class="meta-line mono" id="questionMetaLine">
+            Item 1 of 7 · SC 1.1 Element Symbols · Current interval 3d &rarr; 6d
+          </div>
+
+          <h2 class="question-prompt" id="questionPrompt">Write the chemical symbol for Potassium</h2>
+
+          <div class="question-hint-line" id="questionHintLine">
+            Use standard IUPAC capitalisation (e.g. Na for Sodium).
+          </div>
+
+          <form class="answer-form" id="answerForm" autocomplete="off">
+            <label for="answerInput" class="sr-only">Your chemistry answer</label>
+            <input
+              type="text"
+              class="answer-input"
+              id="answerInput"
+              placeholder="Type symbol..."
+              aria-describedby="questionHintLine"
+              spellcheck="false"
+            />
+            <button type="submit" class="btn btn-primary" id="checkAnswerBtn">Check Answer</button>
+          </form>
+
+          <div class="answer-aux-links">
+            <button type="button" class="text-action text-action-muted" id="showHintBtn" style="font-size: 12.5px;">Show atomic number hint</button>
+            <button type="button" class="text-action text-action-muted" id="nextQuestionQuickBtn" style="font-size: 12.5px;">Cycle next sample question</button>
+            <button type="button" class="text-action text-action-muted" data-open-pt style="font-size: 12.5px;">Open Periodic Table</button>
+          </div>
+
+          <!-- INLINE CHECK ANSWER FEEDBACK -->
+          <div class="feedback-panel" id="feedbackPanel" aria-live="polite">
+            <div class="feedback-status" id="feedbackStatus"></div>
+            <p class="feedback-tip" id="feedbackTip"></p>
+            <div class="feedback-meta" id="feedbackMeta"></div>
+            <div class="feedback-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="feedbackNextBtn">Next question &rarr;</button>
+              <button type="button" class="btn btn-subtle btn-sm" id="feedbackRetryBtn">Try again</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- REVIEWED QUESTIONS & MISTAKES -->
+        <section class="stage-section" aria-labelledby="mistakesHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="mistakesHeading">Reviewed Questions &amp; Mistakes</h2>
+            <span class="meta-line mono">3 recent misses · Click any row to inspect</span>
+          </div>
+
+          <div class="mistake-list" id="mistakeList">
+            <!-- Populated cleanly via JS so expand/collapse + Practise Again stay synced -->
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT 32% STICKY UTILITY RAIL -->
+      <aside class="utility-rail" aria-label="Practice Metrics and SC Sub-Skills">
+        <div class="rail-section">
+          <div class="kicker">Practice Metrics · Separate Tracks</div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Science Accuracy</span>
+              <span class="kv-val mono" style="color: var(--soc-green);" id="railScienceAcc">86%</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Isotope Surge Best</span>
+              <span class="kv-val mono" id="railSurgeBest">24</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Answered This Session</span>
+              <span class="kv-val mono" id="railSessionCount">0</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Due Queue Remaining</span>
+              <span class="kv-val mono" id="railDueRemaining">7</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SC SUB-SKILL CHECKLIST -->
+        <div class="rail-section">
+          <div class="kicker">SC Sub-Skill Checklist</div>
+          <p class="meta-line" style="margin-top: 6px;">
+            Tick criteria you want prioritised in your next spaced session.
+          </p>
+
+          <div class="sc-list" id="scChecklist">
+            <label class="sc-item">
+              <input type="checkbox" class="sc-checkbox" checked data-sc="SC 1.1" />
+              <span class="sc-title">
+                <span class="sc-code">SC 1.1 · Lesson 01</span>
+                Identify first 20 elements &amp; IUPAC symbols
+              </span>
+              <span class="sc-score">92%</span>
+            </label>
+
+            <label class="sc-item">
+              <input type="checkbox" class="sc-checkbox" checked data-sc="SC 2.1" />
+              <span class="sc-title">
+                <span class="sc-code">SC 2.1 · Lesson 02</span>
+                Relate atomic number (Z) to proton count
+              </span>
+              <span class="sc-score">88%</span>
+            </label>
+
+            <label class="sc-item">
+              <input type="checkbox" class="sc-checkbox" checked data-sc="SC 2.3" />
+              <span class="sc-title">
+                <span class="sc-code">SC 2.3 · Lesson 02</span>
+                Calculate neutrons from mass number (A &minus; Z)
+              </span>
+              <span class="sc-score is-focus">71%</span>
+            </label>
+
+            <label class="sc-item">
+              <input type="checkbox" class="sc-checkbox" data-sc="SC 3.1" />
+              <span class="sc-title">
+                <span class="sc-code">SC 3.1 · Lesson 03</span>
+                Explain stellar fusion &amp; element abundances
+              </span>
+              <span class="sc-score">90%</span>
+            </label>
+
+            <label class="sc-item">
+              <input type="checkbox" class="sc-checkbox" checked data-sc="SC 4.1" />
+              <span class="sc-title">
+                <span class="sc-code">SC 4.1 · Lesson 04</span>
+                Compare alpha, beta &amp; gamma decay changes
+              </span>
+              <span class="sc-score is-focus">68%</span>
+            </label>
+
+            <label class="sc-item">
+              <input type="checkbox" class="sc-checkbox" data-sc="SC 6.1" />
+              <span class="sc-title">
+                <span class="sc-code">SC 6.1 · Lesson 06</span>
+                Interpret half-life decay graphs
+              </span>
+              <span class="sc-score">Not due</span>
+            </label>
+          </div>
+
+          <div class="meta-line mono" id="scSelectionNote" style="margin-top: 12px; font-size: 11.5px;">
+            4 sub-skills active in retrieval queue
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       VIEW 4: COURSE & UNIT HUB
+  ============================================================ -->
+  <section class="app-view" id="view-course" aria-label="Course and Unit Hub">
+    <div class="broadsheet">
+      <!-- LEFT 68% MAIN STAGE -->
+      <main class="main-stage">
+        <div class="masthead">
+          <div class="kicker">South Oakleigh College · Course Catalogue · Chemical Sciences</div>
+          <div class="masthead-row">
+            <h1 class="display-title">Elements and Compounds</h1>
+            <div class="meta-line mono">Year 8 Advanced Science · 8 Published Lessons</div>
+          </div>
+          <p style="margin-top: 14px; font-size: 15.5px; color: var(--ink-body); max-width: 64ch;">
+            Trace how matter works from the inside out: start with atoms and fundamental forces, see how stars forge elements,
+            why unstable nuclei emit radiation, how fission and fusion release nuclear energy, and how half-life tracks random
+            decay over time — then decode Periodic Table trends and predict chemical bonding.
+          </p>
+        </div>
+
+        <div class="storyline-band">
+          <span class="storyline-label">Unit Storyline</span>
+          Atoms &rarr; Stars &rarr; Radiation &rarr; Fission &amp; Fusion &rarr; Half-Life &rarr; Periodic Trends &rarr; Bonding &amp; Formulas
+        </div>
+
+        <!-- 8-LESSON CURRICULUM LIST -->
+        <section class="stage-section" aria-labelledby="lessonsListHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="lessonsListHeading">Unit Lessons &amp; Success Criteria</h2>
+            <span class="meta-line mono">01 — 08 · Select a lesson to view resources</span>
+          </div>
+
+          <div class="lesson-index" id="lessonIndex">
+            <!-- Populated cleanly via JS -->
+          </div>
+        </section>
+
+        <!-- COURSE CATALOGUE CONTEXT -->
+        <section class="catalogue-future" aria-label="Full Year 8 Advanced Science Catalogue">
+          <div class="kicker" style="margin-bottom: 10px;">Year 8 Advanced Science · Full Catalogue</div>
+          <div class="catalogue-future-row">
+            <span><strong class="mono" style="margin-right: 10px;">UNIT 01</strong> Elements &amp; Compounds</span>
+            <span class="meta-line mono" style="color: var(--soc-green);">Active · Term 2 · 8 published lessons</span>
+          </div>
+          <div class="catalogue-future-row">
+            <span><strong class="mono" style="margin-right: 10px;">UNIT 02</strong> Energy Transformations &amp; Wave Physics</span>
+            <span class="meta-line mono">Term 3 · Syllabus in preparation</span>
+          </div>
+          <div class="catalogue-future-row">
+            <span><strong class="mono" style="margin-right: 10px;">UNIT 03</strong> Cellular Systems &amp; Body Regulation</span>
+            <span class="meta-line mono">Term 4 · Syllabus in preparation</span>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT 32% STICKY UTILITY RAIL -->
+      <aside class="utility-rail" aria-label="Unit Tools and Overview">
+        <div class="rail-section">
+          <div class="kicker">Unit Tools &amp; Documents</div>
+          <div style="margin-top: 8px;">
+            <div class="resource-rail-item">
+              <div>
+                <div class="resource-rail-title">Periodic Table</div>
+                <div class="resource-rail-sub">Interactive reference · Elements 1–36</div>
+              </div>
+              <button type="button" class="text-action" data-open-pt>Open</button>
+            </div>
+
+            <div class="resource-rail-item">
+              <div>
+                <div class="resource-rail-title">Student Worksheets Pack</div>
+                <div class="resource-rail-sub">Printable exercises for Lessons 01–08</div>
+              </div>
+              <button type="button" class="text-action" data-preview-doc="wsPack">Open</button>
+            </div>
+
+            <div class="resource-rail-item">
+              <div>
+                <div class="resource-rail-title">LEARN Lesson Plans</div>
+                <div class="resource-rail-sub">Timing, lab equipment &amp; safety notes</div>
+              </div>
+              <button type="button" class="text-action" data-preview-doc="learnPlan">Open</button>
+            </div>
+
+            <div class="resource-rail-item">
+              <div>
+                <div class="resource-rail-title">Unit Summary &amp; Formulas</div>
+                <div class="resource-rail-sub">Atomic notation, decay &amp; bonding key</div>
+              </div>
+              <button type="button" class="text-action" data-preview-doc="unitSummary">View</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-section">
+          <div class="kicker">Unit Specification</div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Discipline</span>
+              <span class="kv-val">Secondary Chemistry</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Sequence</span>
+              <span class="kv-val">Bottom-Up Chemistry</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Published</span>
+              <span class="kv-val mono">08 lessons ready</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Deck Format</span>
+              <span class="kv-val">Projector slideshows</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Unit Lead</span>
+              <span class="kv-val">Jack Hughes</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-section">
+          <div class="kicker">Quick Launch</div>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
+            <button type="button" class="btn btn-primary" id="hubStartLesson04">Continue Lesson 04 &rarr;</button>
+            <button type="button" class="btn btn-outline" data-nav-view="practice">Open Spaced Practice</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       VIEW 5: TEACHER CONSOLE
+  ============================================================ -->
+  <section class="app-view" id="view-teacher" aria-label="Teacher Console">
+    <div class="broadsheet">
+      <!-- LEFT 68% MAIN STAGE -->
+      <main class="main-stage">
+        <div class="masthead">
+          <div class="kicker">Staff Console · Year 8 Advanced Science · Owner: jackhughes@southoakleigh.vic.edu.au</div>
+          <div class="masthead-row">
+            <h1 class="display-title">My Teaching Classes</h1>
+            <div class="meta-line mono" id="teacherCohortMeta">Term 2 · Elements &amp; Compounds</div>
+          </div>
+
+          <!-- CLASS SELECTOR -->
+          <div class="class-tabs" role="tablist" aria-label="Select Teaching Class">
+            <button type="button" class="class-tab is-active" data-class-id="8A" role="tab" aria-selected="true">8A Advanced Science</button>
+            <button type="button" class="class-tab" data-class-id="8B" role="tab" aria-selected="false">8B Science</button>
+          </div>
+        </div>
+
+        <!-- FORMATIVE TEST: LIVE / RELEASE RESULTS CONTROL STRIP -->
+        <section class="formative-control-strip" aria-label="Formative Test Control">
+          <div>
+            <div class="kicker">Formative Test Control · Week 4 Atomic Check</div>
+            <div style="font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--ink-obsidian); margin-top: 4px;" id="formativeStatusTitle">
+              Results Released · 24 / 24 submitted
+            </div>
+            <div class="meta-line" id="formativeStatusNote">
+              Students in 8A Advanced Science can now view marked answers and tips on their dashboard.
+            </div>
+          </div>
+
+          <div class="segmented-ctrl" role="group" aria-label="Formative test release state">
+            <button type="button" class="seg-btn" data-state="closed">Closed</button>
+            <button type="button" class="seg-btn" data-state="live">Live</button>
+            <button type="button" class="seg-btn is-active" data-state="released">Release Results</button>
+          </div>
+        </section>
+
+        <!-- ACTIVE STUDENT ROSTER TABLE -->
+        <section class="stage-section" aria-labelledby="rosterHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="rosterHeading">Active Student Roster · <span id="rosterClassName">8A Advanced Science</span></h2>
+            <div class="meta-line">
+              Sort:
+              <button type="button" class="text-action text-action-muted" data-sort-roster="name" style="margin-left: 6px; font-size: 12.5px;">Name</button>
+              <span class="meta-sep">/</span>
+              <button type="button" class="text-action text-action-muted" data-sort-roster="accuracy" style="font-size: 12.5px;">Accuracy</button>
+              <span class="meta-sep">/</span>
+              <button type="button" class="text-action text-action-muted" data-sort-roster="surge" style="font-size: 12.5px;">Surge</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="roster-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th class="is-right">Science Accuracy</th>
+                  <th class="is-right">Isotope Surge Best</th>
+                  <th class="is-right">Due Items</th>
+                  <th class="is-right">Last Active</th>
+                </tr>
+              </thead>
+              <tbody id="rosterTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+          <p class="meta-line" style="margin-top: 10px;">
+            Note: Science Accuracy measures conceptual spaced retrieval; Isotope Surge Best tracks timed 60s symbol fluency independently. Click any student row to inspect.
+          </p>
+        </section>
+
+        <!-- ASSIGNED RESOURCES LIST -->
+        <section class="stage-section" aria-labelledby="assignedHeading">
+          <div class="stage-section-header">
+            <h2 class="section-title" id="assignedHeading">Assigned Resources</h2>
+            <span class="meta-line mono" id="assignedCountMeta">4 resources linked</span>
+          </div>
+
+          <div class="assign-toolbar">
+            <label for="resourceSelect" class="sr-only">Assign resource from course catalogue</label>
+            <select class="select-field" id="resourceSelect">
+              <option value="05|Nuclear Fission, Fusion &amp; Binding Energy|Slideshow &amp; Worksheet">05 · Nuclear Fission, Fusion &amp; Binding Energy</option>
+              <option value="06|Half-life and Random Decay|Slideshow &amp; Decay Lab">06 · Half-life and Random Decay</option>
+              <option value="07|Trends in the Periodic Table|Slideshow &amp; Worksheet">07 · Trends in the Periodic Table</option>
+              <option value="08|Chemical Bonding &amp; Basic Formulas|Slideshow &amp; Formula Sheet">08 · Chemical Bonding &amp; Basic Formulas</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="assignResourceBtn">Assign to class</button>
+          </div>
+
+          <div id="assignedResourcesList" style="border-top: 1px solid var(--ink-obsidian);">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT 32% STICKY UTILITY RAIL -->
+      <aside class="utility-rail" aria-label="Class Metrics and Student Inspector">
+        <!-- COHORT SNAPSHOT -->
+        <div class="rail-section">
+          <div class="kicker">Cohort Summary · <span id="railClassShort">8A</span></div>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Mean Science Accuracy</span>
+              <span class="kv-val mono" style="color: var(--soc-green);" id="cohortMeanAcc">85.8%</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Median Surge Best</span>
+              <span class="kv-val mono" id="cohortMedianSurge">26</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Formative Check Status</span>
+              <span class="kv-val mono" id="cohortFormativeState">Results Released</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Needs Concept Check</span>
+              <span class="kv-val" style="color: var(--soc-maroon);" id="cohortWatchStudent">Jordan T. (72%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECTED STUDENT INSPECTOR -->
+        <div class="rail-section" id="studentInspector">
+          <div class="kicker">Selected Student Diagnostic</div>
+          <h3 style="font-size: 20px; margin-top: 8px;" id="inspName">Maya L.</h3>
+          <div class="meta-line mono" id="inspSub">8A Advanced Science · 11/21 active days · 4-day streak</div>
+
+          <div class="kv-list" style="margin-top: 14px;">
+            <div class="kv-row">
+              <span class="kv-key">Science Accuracy</span>
+              <span class="kv-val mono" id="inspAcc">86%</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Isotope Surge Best</span>
+              <span class="kv-val mono" id="inspSurge">24</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Week 4 Atomic Check</span>
+              <span class="kv-val mono" id="inspCheck">9 / 10 (90%)</span>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-subtle);">
+            <div class="kicker">Recent Misconception Pattern</div>
+            <p style="font-size: 13px; color: var(--ink-body); margin-top: 5px;" id="inspNote">
+              Confused Potassium (K) with Phosphorus (P) on Week 4 check; strong grasp of atomic structure and stellar abundances.
+            </p>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <button type="button" class="btn btn-subtle btn-sm" id="flagCheckInBtn" style="width: 100%;">Add to Thursday lab check-in</button>
+          </div>
+        </div>
+
+        <!-- STAFF LINKS -->
+        <div class="rail-section">
+          <div class="kicker">Staff Shortcuts</div>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
+            <button type="button" class="text-action" data-nav-view="course">Open Course &amp; Unit Hub &rarr;</button>
+            <button type="button" class="text-action text-action-muted" data-nav-view="dashboard">Preview Student Dashboard &rarr;</button>
+            <button type="button" class="text-action text-action-muted" data-preview-doc="learnPlan">Open LEARN Lesson Plans &rarr;</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       INTERACTIVE PERIODIC TABLE MODAL
+  ============================================================ -->
+  <div class="modal-backdrop" id="ptModal" role="dialog" aria-modal="true" aria-labelledby="ptModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="kicker">Classroom Reference · Elements &amp; Compounds</div>
+          <h2 style="font-size: 26px; margin-top: 4px;" id="ptModalTitle">Periodic Table · Elements 1–20 &amp; Key Metals</h2>
+          <p class="meta-line" style="margin-top: 4px;">Select any element tile to inspect atomic number, symbol origin, and standard mass.</p>
+        </div>
+        <button type="button" class="btn btn-subtle btn-sm" data-close-modal="ptModal">Close</button>
+      </div>
+
+      <div class="pt-grid" id="ptGrid"></div>
+
+      <div class="pt-inspector" id="ptInspector">
+        <div class="pt-inspector-tile">
+          <div class="mono" style="font-size: 11px; color: var(--ink-muted);" id="ptInspZ">19</div>
+          <div style="font-family: var(--font-display); font-size: 30px; font-weight: 700; color: var(--ink-obsidian); line-height: 1.05;" id="ptInspSym">K</div>
+          <div class="mono" style="font-size: 11px; color: var(--ink-muted);" id="ptInspMass">39.10</div>
+        </div>
+        <div>
+          <div style="font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--ink-obsidian);" id="ptInspName">Potassium</div>
+          <div class="meta-line mono" id="ptInspGroup" style="margin-top: 2px;">Group 1 · Alkali Metal · Shells: 2, 8, 8, 1</div>
+          <p style="font-size: 13.5px; color: var(--ink-body); margin-top: 8px;" id="ptInspNote">
+            Symbol K comes from Neo-Latin Kalium. Often confused with Phosphorus (P, Z = 15).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       DOCUMENT / WORKSHEET / LEARN PLAN PREVIEW MODAL
+  ============================================================ -->
+  <div class="modal-backdrop" id="docModal" role="dialog" aria-modal="true" aria-labelledby="docModalTitle">
+    <div class="modal-sheet" style="max-width: 640px;">
+      <div class="modal-head">
+        <div>
+          <div class="kicker" id="docModalKicker">Unit Resource</div>
+          <h2 style="font-size: 24px; margin-top: 4px;" id="docModalTitle">Resource Preview</h2>
+        </div>
+        <button type="button" class="btn btn-subtle btn-sm" data-close-modal="docModal">Close</button>
+      </div>
+      <div id="docModalBody" style="font-size: 14px; color: var(--ink-body); line-height: 1.65;"></div>
+      <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule-hairline); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span class="meta-line mono" id="docModalFooterMeta">South Oakleigh College · Science Faculty</span>
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="docModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       DISCREET PROTOTYPE VIEW SWITCHER (Bottom-Right)
+  ============================================================ -->
+  <nav class="proto-switcher" aria-label="Prototype View Switcher">
+    <span class="proto-label">Views</span>
+    <button type="button" class="proto-btn" data-proto-view="signin">1 Sign In</button>
+    <button type="button" class="proto-btn" data-proto-view="dashboard">2 Dashboard</button>
+    <button type="button" class="proto-btn" data-proto-view="practice">3 Practice</button>
+    <button type="button" class="proto-btn" data-proto-view="course">4 Course Hub</button>
+    <button type="button" class="proto-btn" data-proto-view="teacher">5 Teacher</button>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         STATE & DATA
+      ============================================================ */
+      var currentView = 'dashboard';
+      var activeClassId = '8A';
+      var rosterSort = { key: 'name', dir: 1 };
+      var selectedStudentIndex = 0;
+
+      // 21-day activity heatmap data:
+      // Exact totals: 11 active days, trailing consecutive 4-day streak (days 18, 19, 20, 21)
+      var heatmapDays = [
+        // Week 1 (4 active)
+        { date: 'Thu 24 Apr', level: 2, items: 8, acc: '88%' },
+        { date: 'Fri 25 Apr', level: 1, items: 5, acc: '80%' },
+        { date: 'Sat 26 Apr', level: 0, items: 0, acc: '—' },
+        { date: 'Sun 27 Apr', level: 2, items: 9, acc: '89%' },
+        { date: 'Mon 28 Apr', level: 3, items: 14, acc: '93%' },
+        { date: 'Tue 29 Apr', level: 0, items: 0, acc: '—' },
+        { date: 'Wed 30 Apr', level: 0, items: 0, acc: '—' },
+        // Week 2 (3 active)
+        { date: 'Thu 1 May', level: 2, items: 10, acc: '80%' },
+        { date: 'Fri 2 May', level: 0, items: 0, acc: '—' },
+        { date: 'Sat 3 May', level: 1, items: 4, acc: '75%' },
+        { date: 'Sun 4 May', level: 0, items: 0, acc: '—' },
+        { date: 'Mon 5 May', level: 3, items: 12, acc: '92%' },
+        { date: 'Tue 6 May', level: 0, items: 0, acc: '—' },
+        { date: 'Wed 7 May', level: 0, items: 0, acc: '—' },
+        // Week 3 (4 active trailing streak: Mon 11, Tue 12, Wed 13, Thu 14)
+        { date: 'Thu 8 May', level: 0, items: 0, acc: '—' },
+        { date: 'Fri 9 May', level: 0, items: 0, acc: '—' },
+        { date: 'Sat 10 May', level: 0, items: 0, acc: '—' },
+        { date: 'Mon 11 May', level: 1, items: 6, acc: '83%' },
+        { date: 'Tue 12 May', level: 2, items: 10, acc: '90%' },
+        { date: 'Wed 13 May', level: 3, items: 13, acc: '92%' },
+        { date: 'Thu 14 May (Today)', level: 3, items: 9, acc: '89%', today: true }
+      ];
+
+      // Spaced Practice Question Queue
+      var spacedQueue = [
+        {
+          id: 'q-potassium',
+          sc: 'SC 1.1 Element Symbols',
+          interval: '3d → 6d',
+          prompt: 'Write the chemical symbol for Potassium',
+          expected: 'K',
+          hint: 'Atomic number 19 · Group 1 Alkali Metal · Named from Neo-Latin Kalium.',
+          correctTip: 'Potassium takes its symbol K from its Neo-Latin name, Kalium (Z = 19).',
+          misconceptions: {
+            'P': 'P is Phosphorus (Z = 15). Potassium derives its symbol K from its Neo-Latin name, Kalium.',
+            'Po': 'Po is Polonium (Z = 84). Potassium uses the single letter K from Kalium.',
+            'Pt': 'Pt is Platinum (Z = 78). Potassium is K (Kalium).'
+          },
+          defaultTip: 'Potassium (Z = 19) derives its symbol K from its Neo-Latin name, Kalium — not its English spelling.'
+        },
+        {
+          id: 'q-iron',
+          sc: 'SC 1.1 Element Symbols',
+          interval: '2d → 5d',
+          prompt: 'Write the chemical symbol for Iron',
+          expected: 'Fe',
+          hint: 'Atomic number 26 · Transition metal · Named from Latin Ferrum.',
+          correctTip: 'Iron takes its symbol Fe from the Latin word Ferrum (Z = 26).',
+          misconceptions: {
+            'I': 'I is Iodine (Z = 53). Iron uses Fe from Latin Ferrum.',
+            'Ir': 'Ir is Iridium (Z = 77). Iron uses Fe from Ferrum.'
+          },
+          defaultTip: 'Iron (Z = 26) takes its symbol Fe from Latin Ferrum.'
+        },
+        {
+          id: 'q-protons-oxygen',
+          sc: 'SC 2.1 Atomic Number',
+          interval: '4d → 9d',
+          prompt: 'How many protons are in a neutral Oxygen atom (Z = 8)?',
+          expected: '8',
+          hint: 'Atomic number Z always equals the number of protons in the nucleus.',
+          correctTip: 'Atomic number Z defines the element: every Oxygen atom has exactly 8 protons.',
+          misconceptions: {
+            '16': '16 is the common mass number of Oxygen-16 (protons + neutrons). Protons alone equal Z = 8.'
+          },
+          defaultTip: 'The atomic number Z = 8 directly gives the proton count of Oxygen.'
+        }
+      ];
+
+      var reviewedMistakes = [
+        {
+          id: 'm-sodium',
+          sc: 'SC 1.1',
+          scFull: 'SC 1.1 Element Symbols',
+          prompt: 'Write the chemical symbol for Sodium',
+          studentAnswer: 'So',
+          expected: 'Na',
+          hint: 'Atomic number 11 · Group 1 Alkali Metal · Named from Latin Natrium.',
+          tip: 'Sodium takes its symbol Na from Neo-Latin Natrium. Unlike Silicon (Si) or Neon (Ne), Sodium does not use its English initials.',
+          reviewedDate: '12 May'
+        },
+        {
+          id: 'm-carbon14',
+          sc: 'SC 2.3',
+          scFull: 'SC 2.3 Isotopes & Neutrons',
+          prompt: 'How many neutrons are in a Carbon-14 atom (Z = 6)?',
+          studentAnswer: '14',
+          expected: '8',
+          hint: 'Subtract the proton count (atomic number 6) from the mass number (14).',
+          tip: '14 is the mass number (protons + neutrons combined). Subtract Carbon’s 6 protons: 14 − 6 = 8 neutrons.',
+          reviewedDate: '11 May'
+        },
+        {
+          id: 'm-alpha',
+          sc: 'SC 4.1',
+          scFull: 'SC 4.1 Nuclear Decay',
+          prompt: 'By how much does atomic number (Z) change during alpha decay?',
+          studentAnswer: '-4',
+          expected: '-2',
+          hint: 'An alpha particle is a Helium-4 nucleus (2 protons and 2 neutrons).',
+          tip: 'Mass number drops by 4 (2 protons + 2 neutrons), whereas atomic number Z counts protons only, so Z changes by -2.',
+          reviewedDate: '10 May'
+        }
+      ];
+
+      // Isotope Surge Rapid Prompts
+      var surgePrompts = [
+        { prompt: 'Chemical symbol for Potassium', expected: 'K', tip: 'K = Kalium (Z = 19)' },
+        { prompt: 'Chemical symbol for Sodium', expected: 'Na', tip: 'Na = Natrium (Z = 11)' },
+        { prompt: 'Chemical symbol for Gold', expected: 'Au', tip: 'Au = Aurum (Z = 79)' },
+        { prompt: 'Protons in Carbon (Z = 6)', expected: '6', tip: 'Atomic number = proton count' },
+        { prompt: 'Chemical symbol for Chlorine', expected: 'Cl', tip: 'Cl = Chlorine (Z = 17)' },
+        { prompt: 'Chemical symbol for Iron', expected: 'Fe', tip: 'Fe = Ferrum (Z = 26)' },
+        { prompt: 'Neutrons in Helium-4 (Z = 2)', expected: '2', tip: '4 − 2 = 2 neutrons' },
+        { prompt: 'Chemical symbol for Silver', expected: 'Ag', tip: 'Ag = Argentum (Z = 47)' }
+      ];
+
+      // 8 Lessons for Elements & Compounds
+      var unitLessons = [
+        {
+          num: '01',
+          title: 'What is an Element?',
+          sub: 'Pure substances, IUPAC symbols & atomic identity',
+          status: 'Completed',
+          current: false,
+          sc: [
+            'Distinguish elements from compounds and mixtures using particle diagrams.',
+            'Write and recognise IUPAC symbols for the first 20 elements plus common metals (Fe, Cu, Ag, Au).'
+          ],
+          wsId: 'ws1'
+        },
+        {
+          num: '02',
+          title: 'Inside the Atom & Fundamental Forces',
+          sub: 'Protons, neutrons, electrons, isotopes & strong nuclear force',
+          status: 'Completed',
+          current: false,
+          sc: [
+            'Calculate protons, neutrons and electrons using mass number (A) and atomic number (Z).',
+            'Explain why the strong nuclear force holds positively charged protons together inside the nucleus.'
+          ],
+          wsId: 'ws2'
+        },
+        {
+          num: '03',
+          title: 'Where Elements Come From',
+          sub: 'Big Bang nucleosynthesis, stellar fusion & supernova abundances',
+          status: 'Completed',
+          current: false,
+          sc: [
+            'Trace how hydrogen and helium formed in the Big Bang while heavier nuclei form in stars.',
+            'Explain why iron marks the limit of energy-releasing stellar fusion.'
+          ],
+          wsId: 'ws3'
+        },
+        {
+          num: '04',
+          title: 'Radiation: Alpha, Beta & Gamma Decay',
+          sub: 'Unstable nuclei, nuclear decay equations & penetrating power',
+          status: 'Current · Week 5',
+          current: true,
+          sc: [
+            'Compare the composition, charge and penetrating power of alpha, beta and gamma radiation.',
+            'Predict daughter nuclei by balancing mass number and atomic number in decay equations.'
+          ],
+          wsId: 'ws4'
+        },
+        {
+          num: '05',
+          title: 'Nuclear Fission, Fusion & Binding Energy',
+          sub: 'Splitting heavy uranium nuclei vs fusing light hydrogen isotopes',
+          status: 'Up next · Week 6',
+          current: false,
+          sc: [
+            'Contrast nuclear fission and fusion using the curve of binding energy per nucleon.',
+            'Connect mass defect (E = mc²) to energy released in reactors and stars.'
+          ],
+          wsId: 'wsPack'
+        },
+        {
+          num: '06',
+          title: 'Half-life and Random Decay',
+          sub: 'Stochastic decay, exponential curves & radiometric dating',
+          status: 'Scheduled · Week 6',
+          current: false,
+          sc: [
+            'Define half-life as the time required for half of an unstable sample to decay.',
+            'Calculate remaining undecayed mass after whole-number half-lives and read decay graphs.'
+          ],
+          wsId: 'wsPack'
+        },
+        {
+          num: '07',
+          title: 'Trends in the Periodic Table',
+          sub: 'Groups, periods, valence electrons & alkali / halogen reactivity',
+          status: 'Scheduled · Week 7',
+          current: false,
+          sc: [
+            'Use group number to predict valence electron count and chemical family behaviour.',
+            'Describe atomic radius and reactivity trends across periods and down groups.'
+          ],
+          wsId: 'wsPack'
+        },
+        {
+          num: '08',
+          title: 'Chemical Bonding & Basic Formulas',
+          sub: 'Ionic electron transfer, covalent sharing & writing compound formulas',
+          status: 'Scheduled · Week 8',
+          current: false,
+          sc: [
+            'Distinguish ionic bonds (metal + non-metal) from covalent bonds (non-metal + non-metal).',
+            'Write balanced chemical formulas for binary ionic compounds such as NaCl and MgO.'
+          ],
+          wsId: 'wsPack'
+        }
+      ];
+
+      // Teacher Console Classes Data
+      var classesData = {
+        '8A': {
+          name: '8A Advanced Science',
+          short: '8A',
+          submitted: '24 / 24 submitted',
+          formativeState: 'released',
+          students: [
+            {
+              name: 'Maya L.',
+              email: 'maya.l@southoakleigh.vic.edu.au',
+              accuracy: 86,
+              surge: 24,
+              due: 7,
+              lastActive: 'Today',
+              activeDays: '11/21 active days · 4-day streak',
+              checkScore: '9 / 10 (90%)',
+              note: 'Confused Potassium (K) with Phosphorus (P) on Week 4 check; strong grasp of atomic structure and stellar abundances.',
+              flagged: false
+            },
+            {
+              name: 'Alex K.',
+              email: 'alex.k@southoakleigh.vic.edu.au',
+              accuracy: 94,
+              surge: 19,
+              due: 2,
+              lastActive: 'Today',
+              activeDays: '14/21 active days · 6-day streak',
+              checkScore: '10 / 10 (100%)',
+              note: 'Consistent conceptual mastery across SC 1.1–SC 3.1. Takes deliberate time on recall prompts rather than speed drills.',
+              flagged: false
+            },
+            {
+              name: 'Jordan T.',
+              email: 'jordan.t@southoakleigh.vic.edu.au',
+              accuracy: 72,
+              surge: 31,
+              due: 11,
+              lastActive: '2d ago',
+              activeDays: '8/21 active days · 0-day streak',
+              checkScore: '7 / 10 (70%)',
+              note: 'Highest Isotope Surge fluency in 8A (31), but confuses mass number with neutron count (SC 2.3). Recommend 5-min check-in before decay equations.',
+              flagged: false
+            },
+            {
+              name: 'Priya S.',
+              email: 'priya.s@southoakleigh.vic.edu.au',
+              accuracy: 91,
+              surge: 28,
+              due: 4,
+              lastActive: 'Yesterday',
+              activeDays: '13/21 active days · 3-day streak',
+              checkScore: '9 / 10 (90%)',
+              note: 'Balanced conceptual accuracy and strong symbol recall. Ready for extension reading on binding energy (Lesson 05).',
+              flagged: false
+            }
+          ],
+          resources: [
+            { code: '01', title: 'What is an Element?', meta: 'Slideshow & Worksheet', status: 'Assigned · Completed' },
+            { code: '02', title: 'Inside the Atom & Fundamental Forces', meta: 'Slideshow & Isotope Sheet', status: 'Assigned · Completed' },
+            { code: '03', title: 'Where Elements Come From', meta: 'Slideshow & Notes', status: 'Assigned · Completed' },
+            { code: '04', title: 'Radiation: Alpha, Beta & Gamma Decay', meta: 'Slideshow & Worksheet', status: 'Assigned · Active Week 5' }
+          ]
+        },
+        '8B': {
+          name: '8B Science',
+          short: '8B',
+          submitted: '19 / 22 submitted',
+          formativeState: 'live',
+          students: [
+            {
+              name: 'Sam R.',
+              email: 'sam.r@southoakleigh.vic.edu.au',
+              accuracy: 81,
+              surge: 21,
+              due: 5,
+              lastActive: 'Today',
+              activeDays: '10/21 active days · 2-day streak',
+              checkScore: 'In progress',
+              note: 'Steady improvement on first-20 element symbols; double-checking beta decay electron emission.',
+              flagged: false
+            },
+            {
+              name: 'Chloe W.',
+              email: 'chloe.w@southoakleigh.vic.edu.au',
+              accuracy: 89,
+              surge: 25,
+              due: 3,
+              lastActive: 'Today',
+              activeDays: '12/21 active days · 5-day streak',
+              checkScore: 'Submitted (pending release)',
+              note: 'Accurate atomic notation and proton/neutron calculations.',
+              flagged: false
+            },
+            {
+              name: 'Ethan M.',
+              email: 'ethan.m@southoakleigh.vic.edu.au',
+              accuracy: 69,
+              surge: 22,
+              due: 13,
+              lastActive: '3d ago',
+              activeDays: '6/21 active days · 0-day streak',
+              checkScore: 'Not yet submitted',
+              note: 'Missed Lesson 03 lab due to excursion; follow up on mass number vs atomic number worksheet.',
+              flagged: false
+            },
+            {
+              name: 'Nadia B.',
+              email: 'nadia.b@southoakleigh.vic.edu.au',
+              accuracy: 84,
+              surge: 18,
+              due: 6,
+              lastActive: 'Yesterday',
+              activeDays: '9/21 active days · 2-day streak',
+              checkScore: 'Submitted (pending release)',
+              note: 'Methodical work on worksheets; benefits from visual Periodic Table reference.',
+              flagged: false
+            }
+          ],
+          resources: [
+            { code: '01', title: 'What is an Element?', meta: 'Slideshow & Worksheet', status: 'Assigned · Completed' },
+            { code: '02', title: 'Inside the Atom & Fundamental Forces', meta: 'Slideshow & Isotope Sheet', status: 'Assigned · Completed' },
+            { code: '03', title: 'Where Elements Come From', meta: 'Slideshow & Notes', status: 'Assigned · Active Week 5' }
+          ]
+        }
+      };
+
+      // Periodic Table Reference Data (Elements 1-20 + Fe, Cu, Ag, Sn, Au, Pb, U)
+      var periodicElements = [
+        { z: 1, sym: 'H', name: 'Hydrogen', mass: '1.008', group: 'Group 1 · Non-metal · Shell: 1', note: 'Most abundant element in the universe; formed minutes after the Big Bang.' },
+        { z: 2, sym: 'He', name: 'Helium', mass: '4.003', group: 'Group 18 · Noble Gas · Shell: 2', note: 'An alpha particle emitted during nuclear decay is a Helium-4 nucleus.' },
+        { z: 3, sym: 'Li', name: 'Lithium', mass: '6.94', group: 'Group 1 · Alkali Metal · Shells: 2, 1', note: 'Lightest metal; reacts briskly with water.' },
+        { z: 4, sym: 'Be', name: 'Beryllium', mass: '9.012', group: 'Group 2 · Alkaline Earth · Shells: 2, 2', note: 'Stiff, lightweight metal used in X-ray windows.' },
+        { z: 5, sym: 'B', name: 'Boron', mass: '10.81', group: 'Group 13 · Metalloid · Shells: 2, 3', note: 'Used in borosilicate laboratory glassware (Pyrex).' },
+        { z: 6, sym: 'C', name: 'Carbon', mass: '12.01', group: 'Group 14 · Non-metal · Shells: 2, 4', note: 'Carbon-14 (6 protons, 8 neutrons) is used in radiometric dating.' },
+        { z: 7, sym: 'N', name: 'Nitrogen', mass: '14.01', group: 'Group 15 · Non-metal · Shells: 2, 5', note: 'Makes up ~78% of Earth’s atmosphere as N₂.' },
+        { z: 8, sym: 'O', name: 'Oxygen', mass: '16.00', group: 'Group 16 · Non-metal · Shells: 2, 6', note: 'Essential for combustion and cellular respiration.' },
+        { z: 9, sym: 'F', name: 'Fluorine', mass: '19.00', group: 'Group 17 · Halogen · Shells: 2, 7', note: 'Most reactive non-metal; 7 valence electrons.' },
+        { z: 10, sym: 'Ne', name: 'Neon', mass: '20.18', group: 'Group 18 · Noble Gas · Shells: 2, 8', note: 'Full outer valence shell makes Neon chemically inert.' },
+        { z: 11, sym: 'Na', name: 'Sodium', mass: '22.99', group: 'Group 1 · Alkali Metal · Shells: 2, 8, 1', note: 'Symbol Na comes from Neo-Latin Natrium. Forms NaCl with Chlorine.' },
+        { z: 12, sym: 'Mg', name: 'Magnesium', mass: '24.31', group: 'Group 2 · Alkaline Earth · Shells: 2, 8, 2', note: 'Burns with a bright white flame to form Magnesium Oxide (MgO).' },
+        { z: 13, sym: 'Al', name: 'Aluminium', mass: '26.98', group: 'Group 13 · Post-transition · Shells: 2, 8, 3', note: 'Thin aluminium sheet blocks beta radiation particles.' },
+        { z: 14, sym: 'Si', name: 'Silicon', mass: '28.09', group: 'Group 14 · Metalloid · Shells: 2, 8, 4', note: 'Core semiconductor element and major component of sand (SiO₂).' },
+        { z: 15, sym: 'P', name: 'Phosphorus', mass: '30.97', group: 'Group 15 · Non-metal · Shells: 2, 8, 5', note: 'Symbol is P — frequently confused with Potassium (K).' },
+        { z: 16, sym: 'S', name: 'Sulfur', mass: '32.06', group: 'Group 16 · Non-metal · Shells: 2, 8, 6', note: 'Bright yellow brittle non-metal solid at room temperature.' },
+        { z: 17, sym: 'Cl', name: 'Chlorine', mass: '35.45', group: 'Group 17 · Halogen · Shells: 2, 8, 7', note: 'Gains 1 electron to form Cl⁻ ions in ionic salts.' },
+        { z: 18, sym: 'Ar', name: 'Argon', mass: '39.95', group: 'Group 18 · Noble Gas · Shells: 2, 8, 8', note: 'Third most common gas in Earth’s dry atmosphere (~0.93%).' },
+        { z: 19, sym: 'K', name: 'Potassium', mass: '39.10', group: 'Group 1 · Alkali Metal · Shells: 2, 8, 8, 1', note: 'Symbol K comes from Neo-Latin Kalium. Often confused with Phosphorus (P, Z = 15).' },
+        { z: 20, sym: 'Ca', name: 'Calcium', mass: '40.08', group: 'Group 2 · Alkaline Earth · Shells: 2, 8, 8, 2', note: 'Forms Ca²⁺ ions; essential mineral in bone and limestone.' },
+        { z: 26, sym: 'Fe', name: 'Iron', mass: '55.85', group: 'Group 8 · Transition Metal · Peak binding energy', note: 'Symbol Fe from Latin Ferrum. Peak of the nuclear binding energy curve.' },
+        { z: 29, sym: 'Cu', name: 'Copper', mass: '63.55', group: 'Group 11 · Transition Metal', note: 'Symbol Cu from Latin Cuprum; high electrical conductivity.' },
+        { z: 47, sym: 'Ag', name: 'Silver', mass: '107.9', group: 'Group 11 · Transition Metal', note: 'Symbol Ag from Latin Argentum; forged in neutron star mergers.' },
+        { z: 79, sym: 'Au', name: 'Gold', mass: '197.0', group: 'Group 11 · Transition Metal', note: 'Symbol Au from Latin Aurum; heavy r-process element.' },
+        { z: 82, sym: 'Pb', name: 'Lead', mass: '207.2', group: 'Group 14 · Heavy Metal', note: 'Symbol Pb from Latin Plumbum; thick lead attenuates gamma radiation.' },
+        { z: 92, sym: 'U', name: 'Uranium', mass: '238.0', group: 'Actinide · Radioactive Heavy Nucleus', note: 'U-235 undergoes neutron-induced nuclear fission; U-238 decays via alpha emission.' },
+        { z: 84, sym: 'Po', name: 'Polonium', mass: '209', group: 'Group 16 · Radioactive', note: 'Discovered by Marie & Pierre Curie; symbol Po (not Potassium!).' }
+      ];
+
+      var docsCatalog = {
+        ws1: {
+          kicker: 'Lesson 01 · Student Worksheet',
+          title: 'What is an Element? — Classification & Symbols',
+          meta: 'PDF / Print · 2 pages · SC 1.1',
+          html: '<p><strong>Section A:</strong> Classify 10 particle diagrams as element, compound, or mixture and justify each choice in one sentence.</p><p style="margin-top:10px;"><strong>Section B:</strong> Match Neo-Latin origins (<em>Kalium, Natrium, Ferrum, Aurum, Argentum</em>) to modern IUPAC element symbols.</p><p style="margin-top:10px;"><strong>Extension:</strong> Why must the second letter of a two-letter symbol always be lowercase (e.g. Co vs CO)?</p>'
+        },
+        ws2: {
+          kicker: 'Lesson 02 · Student Worksheet',
+          title: 'Inside the Atom & Isotope Notation Sheet',
+          meta: 'Completed by Maya L. · 12 / 12 checked · SC 2.1, SC 2.3',
+          html: '<p><strong>Part 1:</strong> Complete the atomic table for Carbon-12, Carbon-14, Potassium-39, and Sodium-23 using <code>Neutrons = Mass Number (A) − Atomic Number (Z)</code>.</p><p style="margin-top:10px;"><strong>Part 2:</strong> Explain why like-charged protons remain bound inside the nucleus despite electrostatic repulsion.</p><p style="margin-top:10px; color: var(--soc-green);"><strong>Status:</strong> Checked in class 09 May · All 12 subatomic table calculations verified.</p>'
+        },
+        ws3: {
+          kicker: 'Lesson 03 · Student Summary Sheet',
+          title: 'Where Elements Come From — Cosmic Origins',
+          meta: 'PDF / Print · 2 pages · SC 3.1',
+          html: '<p><strong>Timeline Map:</strong> Big Bang (H, He, trace Li) &rarr; Main-sequence &amp; giant star fusion (C, O, Si up to Fe-56) &rarr; Supernovae &amp; neutron star mergers (Cu, Ag, Au, U).</p><p style="margin-top:10px;"><strong>Data Analysis:</strong> Interpret the logarithmic cosmic abundance chart and account for the iron peak at Z = 26.</p>'
+        },
+        ws4: {
+          kicker: 'Lesson 04 · Active Worksheet · Due Fri 15 May',
+          title: 'Radiation: Alpha, Beta & Gamma Decay Practice',
+          meta: 'Assigned to 8A · Lab B2 · SC 4.1',
+          html: '<p><strong>1. Penetration Barrier Table:</strong> Match paper, 3 mm aluminium, and thick lead shielding to alpha, beta, and gamma emissions.</p><p style="margin-top:10px;"><strong>2. Balancing Decay Equations:</strong> Complete 6 nuclear equations including Uranium-238 alpha decay (Z decreases by 2, A decreases by 4) and Carbon-14 beta-minus decay (Z increases by 1, A unchanged).</p>'
+        },
+        wsPack: {
+          kicker: 'Unit 01 · Worksheets Pack',
+          title: 'Elements & Compounds — Complete Student Sheets (01–08)',
+          meta: '8 printable sheets · South Oakleigh College Year 8 Advanced Science',
+          html: '<p>Includes structured classroom worksheets aligned to each published lesson:</p><ul style="margin:10px 0 0; padding-left:18px;"><li>01 Element Symbols &amp; Particle Classification</li><li>02 Subatomic Structure &amp; Isotope Notation</li><li>03 Cosmic Element Abundances Data Sheet</li><li>04 Nuclear Decay Equations &amp; Shielding</li><li>05 Fission, Fusion &amp; Binding Energy Curve</li><li>06 Coin-Flip Half-Life Simulation &amp; Graphing</li><li>07 Periodic Table Group Trends Investigation</li><li>08 Ionic &amp; Covalent Formula Builder</li></ul>'
+        },
+        learnPlan: {
+          kicker: 'Teacher Reference · LEARN Instructional Model',
+          title: 'Elements & Compounds — LEARN Lesson Plans',
+          meta: 'Coordinator: Jack Hughes · Lab B2 / B4',
+          html: '<p><strong>Structure per 60-minute period:</strong></p><ul style="margin:10px 0 0; padding-left:18px;"><li><strong>L — Launch (5 min):</strong> 3-item spaced retrieval check projected on board.</li><li><strong>E — Explore (15 min):</strong> Demonstration or hands-on data set (e.g. half-life dice decay, alkali metal video analysis).</li><li><strong>A — Apply (25 min):</strong> Guided worksheet + targeted misconception checks.</li><li><strong>R — Review (10 min):</strong> Exit ticket &amp; SC checklist self-rating.</li><li><strong>N — Next (5 min):</strong> Preview next storyline link.</li></ul>'
+        },
+        unitSummary: {
+          kicker: 'Reference Sheet · Elements & Compounds',
+          title: 'Unit Summary & Key Formulas',
+          meta: 'Term 2 Revision Reference',
+          html: '<p><strong>Atomic Notation:</strong> Mass number A = protons + neutrons; Atomic number Z = protons.</p><p style="margin-top:8px;"><strong>Alpha Decay:</strong> Mass number &minus;4, Atomic number &minus;2 (emits ⁴₂He).</p><p style="margin-top:8px;"><strong>Beta-Minus Decay:</strong> Mass number unchanged, Atomic number +1 (neutron converts to proton + electron).</p><p style="margin-top:8px;"><strong>Gamma Decay:</strong> High-energy photon emitted; A and Z unchanged.</p><p style="margin-top:8px;"><strong>Half-Life:</strong> N = N₀ &times; (1/2)ⁿ where n = elapsed time / half-life.</p>'
+        }
+      };
+
+      /* ============================================================
+         VIEW SWITCHING & NAVIGATION
+      ============================================================ */
+      var viewMap = {
+        signin: document.getElementById('view-signin'),
+        dashboard: document.getElementById('view-dashboard'),
+        practice: document.getElementById('view-practice'),
+        course: document.getElementById('view-course'),
+        teacher: document.getElementById('view-teacher')
+      };
+
+      function switchView(viewName) {
+        if (!viewMap[viewName]) return;
+        currentView = viewName;
+
+        Object.keys(viewMap).forEach(function (key) {
+          viewMap[key].classList.toggle('is-active', key === viewName);
+        });
+
+        // Update top nav & mobile nav active states
+        document.querySelectorAll('[data-nav-view]').forEach(function (el) {
+          el.classList.toggle('is-active', el.getAttribute('data-nav-view') === viewName);
+        });
+
+        // Update floating prototype switcher
+        document.querySelectorAll('[data-proto-view]').forEach(function (el) {
+          el.classList.toggle('is-active', el.getAttribute('data-proto-view') === viewName);
+        });
+
+        // Context-aware top bar elements
+        var desktopNav = document.getElementById('desktopNav');
+        var desktopRight = document.getElementById('desktopRight');
+        var topUserMeta = document.getElementById('topUserMeta');
+        var mobileUserMeta = document.getElementById('mobileUserMeta');
+
+        if (viewName === 'signin') {
+          desktopNav.style.visibility = 'hidden';
+          desktopRight.style.visibility = 'hidden';
+        } else {
+          desktopNav.style.visibility = 'visible';
+          desktopRight.style.visibility = 'visible';
+          if (viewName === 'teacher') {
+            topUserMeta.innerHTML = '<strong>Jack Hughes</strong> · Staff';
+            mobileUserMeta.textContent = 'Jack Hughes · Staff Console';
+          } else {
+            topUserMeta.innerHTML = '<strong>Maya L.</strong> · 8A';
+            mobileUserMeta.textContent = 'Maya L. · 8A Advanced Science';
+          }
+        }
+
+        closeMobileMenu();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      // Wire all nav triggers
+      document.querySelectorAll('[data-nav-view]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchView(btn.getAttribute('data-nav-view'));
+        });
+      });
+
+      document.querySelectorAll('[data-proto-view]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchView(btn.getAttribute('data-proto-view'));
+        });
+      });
+
+      document.getElementById('brandHomeBtn').addEventListener('click', function () {
+        switchView(currentView === 'signin' ? 'signin' : 'dashboard');
+      });
+
+      document.getElementById('signOutBtn').addEventListener('click', function () {
+        switchView('signin');
+      });
+
+      document.getElementById('mobileSignOutBtn').addEventListener('click', function () {
+        switchView('signin');
+      });
+
+      // Mobile drawer
+      var mobileMenuBtn = document.getElementById('mobileMenuBtn');
+      var mobileDrawer = document.getElementById('mobileDrawer');
+
+      function closeMobileMenu() {
+        mobileDrawer.classList.remove('is-open');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        mobileMenuBtn.textContent = 'Menu';
+      }
+
+      mobileMenuBtn.addEventListener('click', function () {
+        var open = mobileDrawer.classList.toggle('is-open');
+        mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        mobileMenuBtn.textContent = open ? 'Close' : 'Menu';
+      });
+
+      /* ============================================================
+         VIEW 1: SIGN IN LOGIC
+      ============================================================ */
+      document.getElementById('googleSignInBtn').addEventListener('click', function () {
+        switchView('dashboard');
+      });
+
+      var togglePasswordBtn = document.getElementById('togglePasswordBtn');
+      var signInPassword = document.getElementById('signInPassword');
+      togglePasswordBtn.addEventListener('click', function () {
+        var isPwd = signInPassword.type === 'password';
+        signInPassword.type = isPwd ? 'text' : 'password';
+        togglePasswordBtn.textContent = isPwd ? 'Hide' : 'Show';
+      });
+
+      document.getElementById('signInForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = document.getElementById('signInEmail').value.trim().toLowerCase();
+        var pwd = signInPassword.value.trim();
+        var feedback = document.getElementById('signInFeedback');
+
+        if (!email || email.indexOf('@') === -1) {
+          feedback.textContent = 'Enter a valid South Oakleigh College email address.';
+          return;
+        }
+        if (!pwd) {
+          feedback.textContent = 'Enter your password to continue.';
+          return;
+        }
+        feedback.textContent = '';
+        if (email.indexOf('hughes') !== -1 || email.indexOf('staff') !== -1 || email.indexOf('teacher') !== -1) {
+          switchView('teacher');
+        } else {
+          switchView('dashboard');
+        }
+      });
+
+      /* ============================================================
+         VIEW 2: DASHBOARD — 21-DAY HEATMAP & COLLAPSED FORMATIVE TEST
+      ============================================================ */
+      var heatmapGrid = document.getElementById('heatmapGrid');
+      var heatmapDetail = document.getElementById('heatmapDetail');
+
+      function renderHeatmap() {
+        heatmapGrid.innerHTML = '';
+        heatmapDays.forEach(function (d, idx) {
+          var cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'heatmap-cell' + (d.today ? ' is-selected' : '');
+          cell.setAttribute('data-level', String(d.level));
+          if (d.today) cell.setAttribute('data-streak-today', 'true');
+          cell.setAttribute('aria-label', d.date + ': ' + d.items + ' items');
+          cell.title = d.date + ' · ' + (d.items ? d.items + ' items (' + d.acc + ')' : 'Rest day');
+
+          function selectDay() {
+            heatmapGrid.querySelectorAll('.heatmap-cell').forEach(function (c) {
+              c.classList.remove('is-selected');
+            });
+            cell.classList.add('is-selected');
+            if (d.items > 0) {
+              heatmapDetail.textContent = d.date + ' · ' + d.items + ' items reviewed · ' + d.acc + ' accuracy';
+            } else {
+              heatmapDetail.textContent = d.date + ' · Rest day · 0 items';
+            }
+          }
+
+          cell.addEventListener('click', selectDay);
+          cell.addEventListener('mouseenter', selectDay);
+          heatmapGrid.appendChild(cell);
+        });
+      }
+
+      // Quiet collapsed past formative test strip
+      var pastTestStrip = document.getElementById('pastTestStrip');
+      var pastTestToggle = document.getElementById('pastTestToggle');
+      var pastTestCta = document.getElementById('pastTestCta');
+
+      pastTestToggle.addEventListener('click', function () {
+        var isOpen = pastTestStrip.classList.toggle('is-open');
+        pastTestToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        pastTestCta.textContent = isOpen ? 'Hide answers −' : 'View answers +';
+      });
+
+      document.getElementById('openLesson04Btn').addEventListener('click', function () {
+        openCourseLesson(4);
+      });
+
+      document.querySelectorAll('[data-jump-lesson]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openCourseLesson(parseInt(btn.getAttribute('data-jump-lesson'), 10));
+        });
+      });
+
+      /* ============================================================
+         VIEW 3: SPACED PRACTICE + ISOTOPE SURGE + MISTAKES REVIEW
+      ============================================================ */
+      var practiceMode = 'spaced'; // 'spaced' | 'surge'
+      var queueIndex = 0;
+      var activeMistakePractice = null;
+      var sessionAnswered = 0;
+      var dueRemaining = 7;
+
+      // Surge timer state
+      var surgeRunning = false;
+      var surgeTimeLeft = 60.0;
+      var surgeScore = 0;
+      var surgeRun = 0;
+      var surgeBest = 24;
+      var surgePromptIndex = 0;
+      var surgeIntervalId = null;
+
+      var modeSpacedBtn = document.getElementById('modeSpacedBtn');
+      var modeSurgeBtn = document.getElementById('modeSurgeBtn');
+      var surgeStrip = document.getElementById('surgeStrip');
+      var practiceTitle = document.getElementById('practiceTitle');
+      var practiceHeaderMeta = document.getElementById('practiceHeaderMeta');
+      var repracticeBanner = document.getElementById('repracticeBanner');
+      var questionMetaLine = document.getElementById('questionMetaLine');
+      var questionPrompt = document.getElementById('questionPrompt');
+      var questionHintLine = document.getElementById('questionHintLine');
+      var answerInput = document.getElementById('answerInput');
+      var feedbackPanel = document.getElementById('feedbackPanel');
+      var feedbackStatus = document.getElementById('feedbackStatus');
+      var feedbackTip = document.getElementById('feedbackTip');
+      var feedbackMeta = document.getElementById('feedbackMeta');
+
+      function getCurrentQuestion() {
+        if (practiceMode === 'surge') {
+          return surgePrompts[surgePromptIndex % surgePrompts.length];
+        }
+        if (activeMistakePractice) {
+          return activeMistakePractice;
+        }
+        return spacedQueue[queueIndex % spacedQueue.length];
+      }
+
+      function renderActiveQuestion() {
+        var q = getCurrentQuestion();
+        feedbackPanel.classList.remove('is-visible');
+        answerInput.value = '';
+
+        if (practiceMode === 'surge') {
+          repracticeBanner.classList.remove('is-visible');
+          questionMetaLine.textContent = 'Isotope Surge · Prompt ' + (surgePromptIndex + 1) + ' · Rapid Recall';
+          questionPrompt.textContent = q.prompt;
+          questionHintLine.textContent = surgeRunning
+            ? 'Type answer and press Enter immediately.'
+            : 'Press "Start 60s Surge" above or type directly to begin.';
+          answerInput.placeholder = 'Fast answer...';
+        } else if (activeMistakePractice) {
+          repracticeBanner.classList.add('is-visible');
+          questionMetaLine.textContent = 'Mistake Review · ' + q.scFull + ' · Scheduled due date unchanged';
+          questionPrompt.textContent = q.prompt;
+          questionHintLine.textContent = 'Use standard IUPAC capitalisation or numerical values.';
+          answerInput.placeholder = 'Type answer...';
+        } else {
+          repracticeBanner.classList.remove('is-visible');
+          questionMetaLine.textContent = 'Item ' + ((queueIndex % spacedQueue.length) + 1) + ' of ' + dueRemaining + ' · ' + q.sc + ' · Interval ' + q.interval;
+          questionPrompt.textContent = q.prompt;
+          questionHintLine.textContent = 'Use standard IUPAC capitalisation (e.g. Na for Sodium).';
+          answerInput.placeholder = 'Type symbol...';
+        }
+      }
+
+      function setPracticeMode(mode) {
+        practiceMode = mode;
+        modeSpacedBtn.classList.toggle('is-active', mode === 'spaced');
+        modeSpacedBtn.setAttribute('aria-selected', mode === 'spaced' ? 'true' : 'false');
+        modeSurgeBtn.classList.toggle('is-active', mode === 'surge');
+        modeSurgeBtn.setAttribute('aria-selected', mode === 'surge' ? 'true' : 'false');
+        surgeStrip.classList.toggle('is-visible', mode === 'surge');
+
+        if (mode === 'surge') {
+          practiceTitle.textContent = 'Isotope Surge';
+          practiceHeaderMeta.textContent = '60s timed fluency · Best ' + surgeBest + ' · Separate from Science Accuracy';
+        } else {
+          stopSurgeTimer();
+          practiceTitle.textContent = 'Active Retrieval';
+          practiceHeaderMeta.textContent = dueRemaining + ' due today · Next scheduled review active';
+        }
+        renderActiveQuestion();
+      }
+
+      modeSpacedBtn.addEventListener('click', function () { setPracticeMode('spaced'); });
+      modeSurgeBtn.addEventListener('click', function () { setPracticeMode('surge'); });
+
+      function updateSurgeDisplays() {
+        document.getElementById('surgeTimerVal').textContent = surgeTimeLeft.toFixed(1) + 's';
+        document.getElementById('surgeScoreVal').textContent = String(surgeScore);
+        document.getElementById('surgeRunVal').textContent = String(surgeRun);
+        document.getElementById('surgeBestVal').textContent = String(surgeBest);
+        document.getElementById('railSurgeBest').textContent = String(surgeBest);
+      }
+
+      function stopSurgeTimer() {
+        if (surgeIntervalId) {
+          clearInterval(surgeIntervalId);
+          surgeIntervalId = null;
+        }
+        surgeRunning = false;
+        document.getElementById('surgeStartBtn').textContent = 'Start 60s Surge';
+      }
+
+      function startSurgeTimer() {
+        if (surgeRunning) {
+          stopSurgeTimer();
+          return;
+        }
+        if (surgeTimeLeft <= 0) {
+          surgeTimeLeft = 60.0;
+          surgeScore = 0;
+          surgeRun = 0;
+        }
+        surgeRunning = true;
+        document.getElementById('surgeStartBtn').textContent = 'Pause Surge';
+        questionHintLine.textContent = 'Timer running — type answer and press Enter.';
+        answerInput.focus();
+
+        surgeIntervalId = setInterval(function () {
+          surgeTimeLeft = Math.max(0, surgeTimeLeft - 0.1);
+          updateSurgeDisplays();
+          if (surgeTimeLeft <= 0) {
+            stopSurgeTimer();
+            feedbackPanel.classList.add('is-visible');
+            feedbackStatus.className = 'feedback-status is-correct';
+            feedbackStatus.textContent = 'Surge complete — ' + surgeScore + ' correct in 60 seconds';
+            feedbackTip.textContent = 'Personal best: ' + surgeBest + '. Your Science Accuracy remains untouched at 86%.';
+            feedbackMeta.textContent = 'Click Reset to run another 60s Isotope Surge.';
+          }
+        }, 100);
+      }
+
+      document.getElementById('surgeStartBtn').addEventListener('click', startSurgeTimer);
+      document.getElementById('surgeResetBtn').addEventListener('click', function () {
+        stopSurgeTimer();
+        surgeTimeLeft = 60.0;
+        surgeScore = 0;
+        surgeRun = 0;
+        surgePromptIndex = 0;
+        updateSurgeDisplays();
+        renderActiveQuestion();
+      });
+
+      document.getElementById('showHintBtn').addEventListener('click', function () {
+        var q = getCurrentQuestion();
+        questionHintLine.textContent = 'Hint: ' + (q.hint || q.tip);
+      });
+
+      document.getElementById('nextQuestionQuickBtn').addEventListener('click', function () {
+        if (practiceMode === 'surge') {
+          surgePromptIndex++;
+        } else {
+          activeMistakePractice = null;
+          queueIndex = (queueIndex + 1) % spacedQueue.length;
+        }
+        renderActiveQuestion();
+      });
+
+      document.getElementById('returnQueueBtn').addEventListener('click', function () {
+        activeMistakePractice = null;
+        renderActiveQuestion();
+      });
+
+      document.getElementById('answerForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var raw = answerInput.value.trim();
+        if (!raw) {
+          answerInput.focus();
+          return;
+        }
+        var q = getCurrentQuestion();
+
+        // In Isotope Surge mode, auto-start timer if student answers directly
+        if (practiceMode === 'surge') {
+          if (!surgeRunning && surgeTimeLeft > 0) startSurgeTimer();
+          var surgeCorrect = raw === q.expected;
+          feedbackPanel.classList.add('is-visible');
+          if (surgeCorrect) {
+            surgeScore++;
+            surgeRun++;
+            if (surgeScore > surgeBest) surgeBest = surgeScore;
+            updateSurgeDisplays();
+            feedbackStatus.className = 'feedback-status is-correct';
+            feedbackStatus.textContent = 'Correct — ' + q.expected;
+            feedbackTip.textContent = q.tip;
+            feedbackMeta.textContent = 'Isotope Surge run: ' + surgeRun + ' · Moving to next prompt';
+            surgePromptIndex++;
+            setTimeout(function () {
+              if (practiceMode === 'surge' && surgeTimeLeft > 0) {
+                renderActiveQuestion();
+                answerInput.focus();
+              }
+            }, 650);
+          } else {
+            surgeRun = 0;
+            updateSurgeDisplays();
+            feedbackStatus.className = 'feedback-status is-wrong';
+            feedbackStatus.textContent = 'Not quite — expected ' + q.expected + ' (you entered ' + raw + ')';
+            feedbackTip.textContent = q.tip;
+            feedbackMeta.textContent = 'Run reset to 0 · Science Accuracy unchanged';
+          }
+          return;
+        }
+
+        // Standard Spaced Practice or Re-practising Mistake
+        feedbackPanel.classList.add('is-visible');
+        sessionAnswered++;
+        document.getElementById('railSessionCount').textContent = String(sessionAnswered);
+
+        var normalizedExpected = q.expected;
+        var isExact = raw === normalizedExpected || (normalizedExpected.indexOf('-') === 0 && raw.replace('−', '-') === normalizedExpected);
+        var isCaseOnlyDiff = !isExact && raw.toLowerCase() === normalizedExpected.toLowerCase();
+
+        if (isExact) {
+          feedbackStatus.className = 'feedback-status is-correct';
+          feedbackStatus.textContent = 'Correct — ' + normalizedExpected;
+          feedbackTip.textContent = q.correctTip || q.tip;
+          if (activeMistakePractice) {
+            feedbackMeta.textContent = 'Reviewed mistake resolved · Scheduled due date unchanged';
+          } else {
+            if (dueRemaining > 1) dueRemaining--;
+            document.getElementById('railDueRemaining').textContent = String(dueRemaining);
+            document.getElementById('dashDueCount').textContent = String(dueRemaining);
+            document.getElementById('dashDueNavCount').textContent = String(dueRemaining);
+            practiceHeaderMeta.textContent = dueRemaining + ' due today · Next scheduled review active';
+            feedbackMeta.textContent = 'Scheduled next spaced review: ' + (q.interval ? q.interval.split('→')[1].trim() : '6d');
+          }
+        } else if (isCaseOnlyDiff) {
+          feedbackStatus.className = 'feedback-status is-warn';
+          feedbackStatus.textContent = 'Check IUPAC capitalisation — write ' + normalizedExpected + ', not ' + raw;
+          feedbackTip.textContent = 'Element symbols always start with an uppercase letter (and use a lowercase second letter when present).';
+          feedbackMeta.textContent = 'Try entering "' + normalizedExpected + '" with exact casing.';
+        } else {
+          feedbackStatus.className = 'feedback-status is-wrong';
+          feedbackStatus.textContent = 'Not quite — you entered "' + raw + '" · Expected: ' + normalizedExpected;
+          var specificTip = q.misconceptions && q.misconceptions[raw];
+          feedbackTip.textContent = 'Misconception tip: ' + (specificTip || q.defaultTip || q.tip);
+          feedbackMeta.textContent = activeMistakePractice
+            ? 'Reviewing mistake · Scheduled due date unchanged'
+            : 'Re-queued in today’s session for follow-up retrieval.';
+        }
+      });
+
+      document.getElementById('feedbackNextBtn').addEventListener('click', function () {
+        if (practiceMode === 'surge') {
+          surgePromptIndex++;
+        } else if (activeMistakePractice) {
+          activeMistakePractice = null;
+        } else {
+          queueIndex = (queueIndex + 1) % spacedQueue.length;
+        }
+        renderActiveQuestion();
+        answerInput.focus();
+      });
+
+      document.getElementById('feedbackRetryBtn').addEventListener('click', function () {
+        feedbackPanel.classList.remove('is-visible');
+        answerInput.value = '';
+        answerInput.focus();
+      });
+
+      // Render Reviewed Questions & Mistakes Accordion
+      var mistakeListEl = document.getElementById('mistakeList');
+      function renderMistakes() {
+        mistakeListEl.innerHTML = '';
+        reviewedMistakes.forEach(function (m, idx) {
+          var item = document.createElement('div');
+          item.className = 'mistake-item' + (idx === 0 ? ' is-open' : '');
+
+          item.innerHTML =
+            '<button type="button" class="mistake-trigger" aria-expanded="' + (idx === 0 ? 'true' : 'false') + '">' +
+              '<span class="mono" style="font-size:12px; font-weight:600; color:var(--ink-muted);">' + m.sc + '</span>' +
+              '<span>' +
+                '<span class="mistake-q-title">' + m.prompt + '</span>' +
+                '<span class="mistake-q-summary" style="display:block;">Your answer: ' + m.studentAnswer + ' · Expected: ' + m.expected + ' · ' + m.reviewedDate + '</span>' +
+              '</span>' +
+              '<span class="mistake-expand-cue">' + (idx === 0 ? 'Hide −' : 'Inspect +') + '</span>' +
+            '</button>' +
+            '<div class="mistake-body">' +
+              '<div class="compare-grid">' +
+                '<div>' +
+                  '<div class="kicker">Student Answer</div>' +
+                  '<div class="compare-val mark-err">' + m.studentAnswer + '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="kicker">Expected Answer</div>' +
+                  '<div class="compare-val mark-ok">' + m.expected + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="kicker">Misconception Tip</div>' +
+              '<p style="font-size:13.5px; color:var(--ink-body); margin-top:4px;">' + m.tip + '</p>' +
+              '<div style="margin-top:14px;">' +
+                '<button type="button" class="btn btn-outline btn-sm" data-practise-mistake="' + m.id + '">Practise Again (due date unchanged)</button>' +
+              '</div>' +
+            '</div>';
+
+          var trigger = item.querySelector('.mistake-trigger');
+          var cue = item.querySelector('.mistake-expand-cue');
+          trigger.addEventListener('click', function () {
+            var open = item.classList.toggle('is-open');
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            cue.textContent = open ? 'Hide −' : 'Inspect +';
+          });
+
+          var practiseBtn = item.querySelector('[data-practise-mistake]');
+          practiseBtn.addEventListener('click', function () {
+            setPracticeMode('spaced');
+            activeMistakePractice = m;
+            renderActiveQuestion();
+            answerInput.focus();
+            document.querySelector('#view-practice .question-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+
+          mistakeListEl.appendChild(item);
+        });
+      }
+
+      // SC Sub-skill checklist counter
+      document.querySelectorAll('#scChecklist .sc-checkbox').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var count = document.querySelectorAll('#scChecklist .sc-checkbox:checked').length;
+          document.getElementById('scSelectionNote').textContent =
+            count + (count === 1 ? ' sub-skill' : ' sub-skills') + ' active in retrieval queue';
+        });
+      });
+
+      /* ============================================================
+         VIEW 4: COURSE & UNIT HUB (8 LESSONS)
+      ============================================================ */
+      var lessonIndexEl = document.getElementById('lessonIndex');
+
+      function renderUnitLessons(openNum) {
+        lessonIndexEl.innerHTML = '';
+        unitLessons.forEach(function (lesson) {
+          var isOpen = Number(lesson.num) === openNum;
+          var item = document.createElement('div');
+          item.className = 'lesson-item' + (lesson.current ? ' is-current' : '') + (isOpen ? ' is-open' : '');
+          item.id = 'course-lesson-' + Number(lesson.num);
+
+          var scHtml = lesson.sc.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+          item.innerHTML =
+            '<button type="button" class="lesson-trigger" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+              '<span class="lesson-num">' + lesson.num + '</span>' +
+              '<span>' +
+                '<span class="lesson-title" style="display:block;">' + lesson.title + '</span>' +
+                '<span class="lesson-sub" style="display:block;">' + lesson.sub + '</span>' +
+              '</span>' +
+              '<span class="lesson-status">' + lesson.status + '</span>' +
+            '</button>' +
+            '<div class="lesson-body">' +
+              '<div class="kicker" style="margin-bottom:6px;">Success Criteria</div>' +
+              '<ul class="lesson-sc-list">' + scHtml + '</ul>' +
+              '<div class="lesson-links-row">' +
+                '<button type="button" class="text-action" data-launch-slide="' + lesson.num + '">Projector Slideshow</button>' +
+                '<button type="button" class="text-action text-action-muted" data-preview-doc="' + lesson.wsId + '">Worksheet</button>' +
+                '<button type="button" class="text-action text-action-muted" data-preview-doc="learnPlan">LEARN Lesson Plan</button>' +
+                '<button type="button" class="text-action text-action-muted" data-open-pt>Periodic Table</button>' +
+                '<button type="button" class="text-action text-action-muted" data-nav-view="practice">Spaced Practice</button>' +
+              '</div>' +
+            '</div>';
+
+          var trigger = item.querySelector('.lesson-trigger');
+          trigger.addEventListener('click', function () {
+            var nowOpen = item.classList.toggle('is-open');
+            trigger.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+          });
+
+          // Wire nested links inside dynamically created lesson row
+          item.querySelectorAll('[data-preview-doc]').forEach(function (b) {
+            b.addEventListener('click', function () { openDocModal(b.getAttribute('data-preview-doc')); });
+          });
+          item.querySelectorAll('[data-open-pt]').forEach(function (b) {
+            b.addEventListener('click', openPeriodicTable);
+          });
+          item.querySelectorAll('[data-nav-view]').forEach(function (b) {
+            b.addEventListener('click', function () { switchView(b.getAttribute('data-nav-view')); });
+          });
+          item.querySelector('[data-launch-slide]').addEventListener('click', function () {
+            openCustomDoc(
+              'Lesson ' + lesson.num + ' · Projector Deck Ready',
+              lesson.title,
+              'South Oakleigh College · Interactive Classroom Slideshow',
+              '<p><strong>Deck sequence:</strong> 14 slides prepared for classroom projection in Lab B2.</p>' +
+              '<ul style="margin:10px 0 0; padding-left:18px;">' + scHtml + '</ul>' +
+              '<p style="margin-top:12px; color: var(--ink-muted);">Includes embedded check-for-understanding pauses and worked whiteboard examples.</p>'
+            );
+          });
+
+          lessonIndexEl.appendChild(item);
+        });
+      }
+
+      function openCourseLesson(num) {
+        switchView('course');
+        renderUnitLessons(num);
+        var el = document.getElementById('course-lesson-' + num);
+        if (el) {
+          setTimeout(function () {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 40);
+        }
+      }
+
+      document.getElementById('hubStartLesson04').addEventListener('click', function () {
+        openCourseLesson(4);
+      });
+
+      /* ============================================================
+         VIEW 5: TEACHER CONSOLE
+      ============================================================ */
+      function renderTeacherConsole() {
+        var cls = classesData[activeClassId];
+        document.getElementById('rosterClassName').textContent = cls.name;
+        document.getElementById('railClassShort').textContent = cls.short;
+
+        // Class tab active styling
+        document.querySelectorAll('.class-tab').forEach(function (tab) {
+          var active = tab.getAttribute('data-class-id') === activeClassId;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        // Formative Test control strip state
+        renderFormativeStrip(cls);
+
+        // Sort students copy for display while keeping reference
+        var sorted = cls.students.slice().sort(function (a, b) {
+          if (rosterSort.key === 'accuracy') return (b.accuracy - a.accuracy) * rosterSort.dir;
+          if (rosterSort.key === 'surge') return (b.surge - a.surge) * rosterSort.dir;
+          return a.name.localeCompare(b.name) * rosterSort.dir;
+        });
+
+        if (selectedStudentIndex >= sorted.length) selectedStudentIndex = 0;
+
+        // Render roster table
+        var tbody = document.getElementById('rosterTableBody');
+        tbody.innerHTML = '';
+        sorted.forEach(function (st, idx) {
+          var tr = document.createElement('tr');
+          tr.className = 'roster-row' + (idx === selectedStudentIndex ? ' is-selected' : '');
+          var accClass = st.accuracy >= 85 ? 'acc-high' : (st.accuracy < 75 ? 'acc-watch' : '');
+          tr.innerHTML =
+            '<td>' +
+              '<div class="roster-student-name">' + st.name + (st.flagged ? ' · <span style="color:var(--soc-ochre-dark); font-family:var(--font-mono); font-size:11px;">CHECK-IN</span>' : '') + '</div>' +
+              '<div class="roster-student-sub">' + st.email + '</div>' +
+            '</td>' +
+            '<td class="is-right mono ' + accClass + '">' + st.accuracy + '%</td>' +
+            '<td class="is-right mono surge-col">' + st.surge + '</td>' +
+            '<td class="is-right mono">' + st.due + '</td>' +
+            '<td class="is-right mono" style="color:var(--ink-muted);">' + st.lastActive + '</td>';
+
+          tr.addEventListener('click', function () {
+            selectedStudentIndex = idx;
+            renderTeacherConsole();
+          });
+          tbody.appendChild(tr);
+        });
+
+        // Cohort summary calculations
+        var sumAcc = cls.students.reduce(function (acc, s) { return acc + s.accuracy; }, 0);
+        var meanAcc = (sumAcc / cls.students.length).toFixed(1) + '%';
+        var surgeVals = cls.students.map(function (s) { return s.surge; }).sort(function (a, b) { return a - b; });
+        var mid = Math.floor(surgeVals.length / 2);
+        var medSurge = surgeVals.length % 2 === 0 ? Math.round((surgeVals[mid - 1] + surgeVals[mid]) / 2) : surgeVals[mid];
+        var lowest = cls.students.reduce(function (min, s) { return s.accuracy < min.accuracy ? s : min; }, cls.students[0]);
+
+        document.getElementById('cohortMeanAcc').textContent = meanAcc;
+        document.getElementById('cohortMedianSurge').textContent = String(medSurge);
+        document.getElementById('cohortWatchStudent').textContent = lowest.name + ' (' + lowest.accuracy + '%)';
+
+        // Selected Student Inspector
+        var sel = sorted[selectedStudentIndex];
+        document.getElementById('inspName').textContent = sel.name;
+        document.getElementById('inspSub').textContent = cls.name + ' · ' + sel.activeDays;
+        document.getElementById('inspAcc').textContent = sel.accuracy + '%';
+        document.getElementById('inspSurge').textContent = String(sel.surge);
+        document.getElementById('inspCheck').textContent = sel.checkScore;
+        document.getElementById('inspNote').textContent = sel.note;
+
+        var flagBtn = document.getElementById('flagCheckInBtn');
+        flagBtn.textContent = sel.flagged ? 'Remove from Thursday lab check-in' : 'Add to Thursday lab check-in';
+        flagBtn.onclick = function () {
+          sel.flagged = !sel.flagged;
+          renderTeacherConsole();
+        };
+
+        // Assigned resources list
+        var resList = document.getElementById('assignedResourcesList');
+        resList.innerHTML = '';
+        document.getElementById('assignedCountMeta').textContent = cls.resources.length + ' resources linked';
+        cls.resources.forEach(function (res, rIdx) {
+          var row = document.createElement('div');
+          row.className = 'assigned-row';
+          row.innerHTML =
+            '<div>' +
+              '<div class="assigned-title"><span class="mono" style="color:var(--ink-muted); margin-right:10px;">' + res.code + '</span>' + res.title + '</div>' +
+              '<div class="assigned-meta">' + res.meta + ' <span class="meta-sep">·</span> ' + res.status + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:14px; align-items:center;">' +
+              '<button type="button" class="text-action text-action-muted" data-toggle-res="' + rIdx + '" style="font-size:12.5px;">' + (res.status.indexOf('Draft') !== -1 ? 'Publish' : 'Set Draft') + '</button>' +
+              '<button type="button" class="text-action text-action-muted" data-remove-res="' + rIdx + '" style="font-size:12.5px;">Remove</button>' +
+            '</div>';
+
+          row.querySelector('[data-toggle-res]').addEventListener('click', function () {
+            res.status = res.status.indexOf('Draft') !== -1 ? 'Assigned · Active' : 'Draft · Staff only';
+            renderTeacherConsole();
+          });
+
+          row.querySelector('[data-remove-res]').addEventListener('click', function () {
+            cls.resources.splice(rIdx, 1);
+            renderTeacherConsole();
+          });
+
+          resList.appendChild(row);
+        });
+      }
+
+      function renderFormativeStrip(cls) {
+        var titleEl = document.getElementById('formativeStatusTitle');
+        var noteEl = document.getElementById('formativeStatusNote');
+        var railEl = document.getElementById('cohortFormativeState');
+
+        if (cls.formativeState === 'closed') {
+          titleEl.textContent = 'Closed · ' + cls.submitted;
+          noteEl.textContent = 'Submission window closed for ' + cls.name + '. Student results remain hidden until released.';
+          railEl.textContent = 'Closed';
+        } else if (cls.formativeState === 'live') {
+          titleEl.textContent = 'Live Now · ' + cls.submitted;
+          noteEl.textContent = 'Students in ' + cls.name + ' can currently sit Week 4 Atomic Check during class time.';
+          railEl.textContent = 'Live Now';
+        } else {
+          titleEl.textContent = 'Results Released · ' + cls.submitted;
+          noteEl.textContent = 'Students in ' + cls.name + ' can now view marked answers and tips on their dashboard.';
+          railEl.textContent = 'Results Released';
+        }
+
+        document.querySelectorAll('.segmented-ctrl .seg-btn').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-state') === cls.formativeState);
+        });
+      }
+
+      // Wire class selector tabs
+      document.querySelectorAll('.class-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeClassId = tab.getAttribute('data-class-id');
+          selectedStudentIndex = 0;
+          renderTeacherConsole();
+        });
+      });
+
+      // Wire formative test control buttons
+      document.querySelectorAll('.segmented-ctrl .seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          classesData[activeClassId].formativeState = btn.getAttribute('data-state');
+          renderFormativeStrip(classesData[activeClassId]);
+        });
+      });
+
+      // Wire roster sorting
+      document.querySelectorAll('[data-sort-roster]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-sort-roster');
+          if (rosterSort.key === key) {
+            rosterSort.dir *= -1;
+          } else {
+            rosterSort.key = key;
+            rosterSort.dir = 1;
+          }
+          renderTeacherConsole();
+        });
+      });
+
+      // Wire assign resource button
+      document.getElementById('assignResourceBtn').addEventListener('click', function () {
+        var val = document.getElementById('resourceSelect').value.split('|');
+        var cls = classesData[activeClassId];
+        var exists = cls.resources.some(function (r) { return r.code === val[0]; });
+        if (!exists) {
+          cls.resources.push({
+            code: val[0],
+            title: val[1],
+            meta: val[2],
+            status: 'Assigned · Just added'
+          });
+          renderTeacherConsole();
+        }
+      });
+
+      /* ============================================================
+         MODALS: PERIODIC TABLE & DOCUMENT PREVIEW
+      ============================================================ */
+      var ptModal = document.getElementById('ptModal');
+      var ptGrid = document.getElementById('ptGrid');
+      var docModal = document.getElementById('docModal');
+
+      function renderPeriodicTable(selectedSym) {
+        ptGrid.innerHTML = '';
+        periodicElements.forEach(function (el) {
+          var cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'pt-cell' + (el.sym === selectedSym ? ' is-selected' : '');
+          cell.innerHTML =
+            '<span class="pt-z">' + el.z + '</span>' +
+            '<span class="pt-sym">' + el.sym + '</span>' +
+            '<span class="pt-name">' + el.name + '</span>';
+
+          cell.addEventListener('click', function () {
+            renderPeriodicTable(el.sym);
+            inspectElement(el);
+          });
+          ptGrid.appendChild(cell);
+        });
+      }
+
+      function inspectElement(el) {
+        document.getElementById('ptInspZ').textContent = String(el.z);
+        document.getElementById('ptInspSym').textContent = el.sym;
+        document.getElementById('ptInspMass').textContent = el.mass;
+        document.getElementById('ptInspName').textContent = el.name;
+        document.getElementById('ptInspGroup').textContent = el.group;
+        document.getElementById('ptInspNote').textContent = el.note;
+      }
+
+      function openPeriodicTable() {
+        closeMobileMenu();
+        var potassium = periodicElements.find(function (e) { return e.sym === 'K'; }) || periodicElements[0];
+        renderPeriodicTable(potassium.sym);
+        inspectElement(potassium);
+        ptModal.classList.add('is-open');
+      }
+
+      function openDocModal(docKey) {
+        var doc = docsCatalog[docKey] || docsCatalog.wsPack;
+        openCustomDoc(doc.kicker, doc.title, doc.meta, doc.html);
+      }
+
+      function openCustomDoc(kicker, title, meta, html) {
+        document.getElementById('docModalKicker').textContent = kicker;
+        document.getElementById('docModalTitle').textContent = title;
+        document.getElementById('docModalBody').innerHTML = html;
+        document.getElementById('docModalFooterMeta').textContent = meta;
+        docModal.classList.add('is-open');
+      }
+
+      document.querySelectorAll('[data-open-pt]').forEach(function (btn) {
+        btn.addEventListener('click', openPeriodicTable);
+      });
+
+      document.querySelectorAll('[data-preview-doc]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openDocModal(btn.getAttribute('data-preview-doc'));
+        });
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.getElementById(btn.getAttribute('data-close-modal')).classList.remove('is-open');
+        });
+      });
+
+      [ptModal, docModal].forEach(function (backdrop) {
+        backdrop.addEventListener('click', function (e) {
+          if (e.target === backdrop) backdrop.classList.remove('is-open');
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          ptModal.classList.remove('is-open');
+          docModal.classList.remove('is-open');
+          closeMobileMenu();
+        }
+      });
+
+      /* ============================================================
+         INITIALISE ALL VIEWS
+      ============================================================ */
+      renderHeatmap();
+      renderActiveQuestion();
+      renderMistakes();
+      renderUnitLessons(4);
+      renderTeacherConsole();
+      switchView('dashboard');
+    })();
+  </script>
+</body>
+</html>

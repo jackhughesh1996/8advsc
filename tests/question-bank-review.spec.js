@@ -7,6 +7,7 @@ import {
 } from '../scripts/verify-question-bank.js';
 import {
   resolveUnifiedQuestionBank,
+  groupItemsByLessonAndSc,
   materializeUnifiedItemTurn,
   evaluateUnifiedItemResponse,
 } from '../assets/question-bank-engine.js';
@@ -17,6 +18,7 @@ import {
   isSafeImageSrc,
 } from '../assets/question-stimulus-renderer.js';
 import { lintQuestionItem } from '../assets/question-quality-linter.js';
+import { buildAiRevisionBrief } from '../assets/question-audit-brief.js';
 import { UNITS } from '../assets/course.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
@@ -386,29 +388,36 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     }
     expect(deniedReviews).toBe(true);
 
-    // 3. Teacher opens "Question Bank & Review" tab
+    // 3. Teacher opens "Question Bank & Review" tab (Coverage Matrix & Slides start collapsed in toolbar drawers)
     await teacherPage.locator('[data-pilot-tab="bank"]').click();
     await expect(teacherPage.locator('[data-qb-studio]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toHaveCount(0);
+    await teacherPage.locator('#qb-toggle-matrix-btn').click();
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toContainText('L1');
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toContainText('L8');
+    await teacherPage.locator('[data-qb-close-drawer]').click();
 
-    // Verify live parametric sample rolling
+    // Verify live parametric sample rolling + Variant 1|2|3 switcher tabs
     await teacherPage.locator('#qb-kind-filter').selectOption('parametric');
     await expect(teacherPage.locator('#qb-roll-variant-btn')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-inspector]')).toContainText('Sample variant #1');
+    await teacherPage.locator('[data-qb-variant-tab="1"]').click();
+    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 2 · Seed #2');
     await teacherPage.locator('#qb-roll-variant-btn').click();
     await expect(teacherPage.locator('[data-qb-inspector]')).toContainText('Sample variant #2');
     await teacherPage.locator('#qb-reset-filters-btn').click();
 
-    // Filter to Draft items and inspect qb_l5_sc3_balance_fission_draft side-by-side with its slide excerpt
+    // Filter to Draft items and inspect qb_l5_sc3_balance_fission_draft + open Slide Grounding drawer
     await teacherPage.locator('[data-qb-status-filter="draft"]').click();
     await teacherPage.locator('[data-qb-select-item="qb_l5_sc3_balance_fission_draft"]').click();
     await expect(teacherPage.locator('[data-qb-inspector="qb_l5_sc3_balance_fission_draft"]')).toBeVisible();
+    await teacherPage.locator('#qb-toggle-grounding-btn').click();
     await expect(teacherPage.locator('[data-qb-grounding-pane]')).toContainText('Nuclear Fission & Chain Reactions');
     await expect(teacherPage.locator('[data-qb-grounding-pane]')).toContainText('Uranium-235 Fission Equation');
     const openSlideHref = await teacherPage.locator('[data-qb-grounding-pane] a[href*="#slide=nuclear-fission"]').getAttribute('href');
     expect(openSlideHref).toContain('fission-fusion-binding.html#slide=nuclear-fission');
+    await teacherPage.locator('[data-qb-close-drawer]').click();
 
     // Verify visual nuclide equation renders on qb_l5_sc3_balance_fission_draft in Review Studio
     await expect(teacherPage.locator('[data-qb-inspector="qb_l5_sc3_balance_fission_draft"] [data-stimulus-kind="nuclide_equation"]')).toBeVisible();
@@ -474,5 +483,243 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
   } finally {
     await teacherCtx.close();
     await studentCtx.close();
+  }
+});
+
+test('groupItemsByLessonAndSc orders strictly by Lesson -> SC -> itemId and buildAiRevisionBrief compiles structured Markdown', () => {
+  const bank = resolveUnifiedQuestionBank({
+    unitId: 'elements-and-compounds',
+    reviewOverlays: [
+      {
+        itemId: 'qb_l5_sc3_balance_fission_draft',
+        status: 'draft',
+        auditState: 'verified',
+      },
+      {
+        itemId: 'qb_l6_sc2_age_draft_short',
+        status: 'draft',
+        auditState: 'needs_ai_revision',
+        aiFeedbackTags: ['wrong_sc', 'needs_visual'],
+        aiFeedbackText: 'Move this to SC-3 and add a half-life decay curve stimulus.',
+        aiFeedbackTargetScId: 'sc-3',
+      },
+    ],
+    includeUnapproved: true,
+  });
+
+  const groups = groupItemsByLessonAndSc({
+    items: bank.allBankItems,
+    slideIndex: bank.slideIndex,
+  });
+  expect(groups.length).toBeGreaterThan(8);
+
+  // Verify strict curriculum order: lessonNumber ascending, scId ascending, itemId ascending within group
+  for (let i = 1; i < groups.length; i += 1) {
+    const prev = groups[i - 1];
+    const curr = groups[i];
+    const cmp =
+      prev.lessonNumber !== curr.lessonNumber
+        ? prev.lessonNumber - curr.lessonNumber
+        : prev.scId.localeCompare(curr.scId, undefined, { numeric: true });
+    expect(cmp).toBeLessThanOrEqual(0);
+    const ids = curr.items.map((x) => x.itemId);
+    expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)));
+  }
+
+  const brief = buildAiRevisionBrief({
+    unitId: bank.unitId,
+    unitTitle: bank.unitTitle,
+    unitDir: bank.unitDir,
+    items: bank.allBankItems,
+    auditNotes: [
+      {
+        noteId: 'note_l8_gap',
+        lessonId: 'lesson-8',
+        scId: 'sc-3',
+        noteText: 'Add 2 ionic formula cloze items pairing Group 2 and Group 17 ions.',
+      },
+    ],
+    slideIndex: bank.slideIndex,
+    globalNote: 'Prioritise visual stimulus additions first.',
+    generatedAtIso: '2026-05-10',
+  });
+
+  expect(brief).toContain('# Question Bank AI Revision Brief — Elements & Compounds');
+  expect(brief).toContain('1 flagged question(s) · 1 SC gap request(s) · 1 verified');
+  expect(brief).toContain('## Global Teacher Instructions');
+  expect(brief).toContain('Prioritise visual stimulus additions first.');
+  expect(brief).toContain('### `qb_l6_sc2_age_draft_short` — Lesson 6 · SC-2');
+  expect(brief).toContain('**Requested Target SC**: SC-3');
+  expect(brief).toContain('Wrong SC (`wrong_sc`), Needs visual (`needs_visual`)');
+  expect(brief).toContain('Move this to SC-3 and add a half-life decay curve stimulus.');
+  expect(brief).toContain('### Lesson 8 · SC-3');
+  expect(brief).toContain('Add 2 ionic formula cloze items pairing Group 2 and Group 17 ions.');
+  expect(brief).toContain('`note_l8_gap`');
+});
+
+test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firestore Persistence & AI Brief E2E', async ({ browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs: Date.UTC(2026, 4, 12, 9, 0, 0) });
+  const teacherCtx = await browser.newContext({ baseURL, viewport: { width: 1366, height: 768 } });
+  const teacherPage = await teacherCtx.newPage();
+
+  try {
+    teacherPage.setDefaultTimeout(10_000);
+    await mountVirtualFirebase(teacherPage, harness);
+
+    // Confirm RBAC blocks non-teacher access to auditNotes
+    const studentUser = { uid: 'uid-stu-audit', email: 'student-audit@pilot.test', emailVerified: true };
+    let deniedAuditNotes = false;
+    try {
+      harness.listSync(studentUser, 'units/elements-and-compounds/auditNotes', []);
+    } catch (err) {
+      deniedAuditNotes = err?.code === 'permission-denied';
+    }
+    expect(deniedAuditNotes).toBe(true);
+
+    // 1. Teacher signs in and opens Question Bank & Review
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+    await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacherPage.locator('#pilot-email-submit').click();
+    await expect(teacherPage.locator('[data-pilot-tab="bank"]')).toBeVisible();
+    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('0 Verified');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('0 Flagged for AI');
+    await expect(teacherPage.locator('[data-qb-queue-group]').first()).toContainText('L1 · SC-1');
+    await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toHaveCount(0);
+    await expect(teacherPage.locator('[data-qb-grounding-pane]')).toHaveCount(0);
+
+    // 2. Variant 1|2|3 switcher tabs + Roll fresh button in standard view
+    await teacherPage.locator('#qb-kind-filter').selectOption('parametric');
+    await expect(teacherPage.locator('[data-qb-variant-tab]')).toHaveCount(3);
+    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 1 · Seed #1');
+    await teacherPage.locator('[data-qb-variant-tab="2"]').click();
+    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 3 · Seed #3');
+    await teacherPage.locator('#qb-roll-variant-btn').click();
+    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 1 · Seed #2');
+    await teacherPage.locator('#qb-reset-filters-btn').click();
+
+    // 3. Enter Zero-Scroll Full-Screen Focus Audit Mode on 1366x768 laptop viewport
+    await teacherPage.locator('#qb-enter-focus-btn').click();
+    await expect(teacherPage.locator('[data-qb-focus-shell]')).toBeVisible();
+    await expect(teacherPage.locator('body')).toHaveClass(/is-qb-focus-open/);
+
+    // Assert Student View, SC Banner, Feedback textarea, and Primary Next buttons are ALL simultaneously inside 1366x768 with zero scrolling!
+    const assertZeroScrollViewport = async () => {
+      const geometry = await teacherPage.evaluate(() => {
+        const ids = [
+          '[data-qb-sc-banner]',
+          '[data-qb-student-preview]',
+          '#qb-feedback-text',
+          '#qb-verify-next-btn',
+          '#qb-flag-ai-next-btn',
+        ];
+        const boxes = {};
+        for (const sel of ids) {
+          const rect = document.querySelector(sel)?.getBoundingClientRect();
+          boxes[sel] = rect ? { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } : null;
+        }
+        const leftPane = document.querySelector('.qb-focus-left');
+        const rightPane = document.querySelector('.qb-focus-right');
+        return {
+          scrollY: window.scrollY,
+          innerHeight: window.innerHeight,
+          leftOverflowY: leftPane ? leftPane.scrollHeight - leftPane.clientHeight : -1,
+          rightOverflowY: rightPane ? rightPane.scrollHeight - rightPane.clientHeight : -1,
+          leftOverflowX: leftPane ? leftPane.scrollWidth - leftPane.clientWidth : -1,
+          rightOverflowX: rightPane ? rightPane.scrollWidth - rightPane.clientWidth : -1,
+          boxes,
+        };
+      });
+      expect(geometry.scrollY).toBe(0);
+      expect(geometry.leftOverflowY).toBeLessThanOrEqual(1);
+      expect(geometry.rightOverflowY).toBeLessThanOrEqual(1);
+      expect(geometry.leftOverflowX).toBeLessThanOrEqual(1);
+      expect(geometry.rightOverflowX).toBeLessThanOrEqual(1);
+      for (const [, box] of Object.entries(geometry.boxes)) {
+        expect(box).toBeTruthy();
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBeLessThanOrEqual(geometry.innerHeight);
+      }
+    };
+    await assertZeroScrollViewport();
+
+    // 4. Focus Mode Keyboard navigation & Reference Drawers (G = Slides, M = Matrix, Esc = close)
+    await expect(teacherPage.locator('[data-qb-stepper]')).toContainText('Item 1 /');
+    await teacherPage.keyboard.press('ArrowRight');
+    await expect(teacherPage.locator('[data-qb-stepper]')).toContainText('Item 2 /');
+    await teacherPage.keyboard.press('ArrowLeft');
+    await expect(teacherPage.locator('[data-qb-stepper]')).toContainText('Item 1 /');
+
+    await teacherPage.keyboard.press('g');
+    await expect(teacherPage.locator('[data-qb-grounding-pane]')).toBeVisible();
+    await teacherPage.keyboard.press('Escape');
+    await expect(teacherPage.locator('[data-qb-grounding-pane]')).toHaveCount(0);
+    await expect(teacherPage.locator('[data-qb-focus-shell]')).toBeVisible();
+
+    // 5. Open Queue drawer in Focus Mode, jump to qb_l5_sc3_balance_fission_draft, and Mark Verified & Next
+    await teacherPage.locator('[data-qb-open-drawer="queue"]').click();
+    await teacherPage.locator('[data-qb-select-item="qb_l5_sc3_balance_fission_draft"]').click();
+    await expect(teacherPage.locator('[data-qb-drawer-overlay]')).toHaveCount(0);
+    await assertZeroScrollViewport();
+    await teacherPage.locator('#qb-verify-next-btn').click();
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Verified');
+
+    // 6. Jump to qb_l6_sc2_age_draft_short, tag Wrong SC + Needs visual, set Target SC, and Save AI Feedback & Next
+    await teacherPage.locator('[data-qb-open-drawer="queue"]').click();
+    await teacherPage.locator('[data-qb-select-item="qb_l6_sc2_age_draft_short"]').click();
+    await teacherPage.locator('[data-qb-feedback-tag="wrong_sc"]').click();
+    await teacherPage.locator('[data-qb-feedback-tag="needs_visual"]').click();
+    await expect(teacherPage.locator('#qb-feedback-target-sc')).toBeVisible();
+    await assertZeroScrollViewport();
+    await teacherPage.locator('#qb-feedback-target-sc').selectOption('sc-3');
+    await teacherPage.locator('#qb-feedback-text').fill('Re-assign to SC-3 and attach a decay curve graph.');
+    await teacherPage.locator('#qb-flag-ai-next-btn').click();
+
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Flagged');
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (1)');
+
+    // 7. Open Matrix drawer (shortcut M) & log an SC-level gap request
+    await teacherPage.keyboard.press('m');
+    await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toBeVisible();
+    await teacherPage.locator('[data-qb-add-gap="lesson-8::sc-3"]').click();
+    await expect(teacherPage.locator('[data-qb-gap-composer]')).toBeVisible();
+    await teacherPage.locator('#qb-gap-note').fill('Add two more ionic formula blanks for Group 13 ions.');
+    await teacherPage.locator('#qb-gap-form button[type="submit"]').click();
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (2)');
+    await teacherPage.keyboard.press('Escape');
+
+    // 8. Pause & Resume: reload page and confirm Firestore state persists
+    await teacherPage.reload();
+    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Verified');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Flagged for AI');
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Feedback Queue (2)');
+
+    // 9. Open AI Feedback Queue Drawer, inspect Markdown Brief, add global note, and clear flags cleanly
+    await teacherPage.locator('#qb-open-brief-drawer-btn').click();
+    await expect(teacherPage.locator('[data-qb-brief-drawer]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-brief-item="qb_l6_sc2_age_draft_short"]')).toBeVisible();
+
+    await teacherPage.locator('#qb-brief-global-note').fill('Apply all Lesson 6 fixes before adding new Lesson 8 items.');
+    const briefText = await teacherPage.locator('#qb-brief-preview').inputValue();
+    expect(briefText).toContain('qb_l6_sc2_age_draft_short');
+    expect(briefText).toContain('Requested Target SC**: SC-3');
+    expect(briefText).toContain('Re-assign to SC-3 and attach a decay curve graph.');
+    expect(briefText).toContain('Add two more ionic formula blanks for Group 13 ions.');
+    expect(briefText).toContain('Apply all Lesson 6 fixes before adding new Lesson 8 items.');
+
+    // Clear all question flags (two-step confirmation) and remove gap request
+    await teacherPage.locator('#qb-clear-all-flags-btn').click();
+    await teacherPage.locator('#qb-confirm-clear-flags-btn').click();
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('0 Flagged for AI');
+    await teacherPage.locator('[data-qb-delete-gap]').first().click();
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Feedback Queue (0)');
+  } finally {
+    await teacherCtx.close();
   }
 });

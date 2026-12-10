@@ -314,9 +314,9 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await teacherPage.locator('#sp-add-custom-item-form button[type="submit"]').click();
     await expect(teacherPage.locator('[data-teacher-spaced-practice] [role="status"]')).toContainText('Added custom question');
 
-    // 2. Device 1 (Day 1): Signed-out view shows centered welcome card, then Student A accepts invite
+    // 2. Device 1 (Day 1): Signed-out view shows Design 5 split sign-in grid, then Student A accepts invite
     await device1Page.goto('/my-classes.html');
-    await expect(device1Page.locator('.pilot-auth-card-center')).toBeVisible();
+    await expect(device1Page.locator('.signin-grid')).toBeVisible();
     await device1Page.locator('#pilot-auth-email').fill('student-sp@pilot.test');
     await device1Page.locator('#pilot-auth-password').fill('pilot-pass');
     await device1Page.locator('#pilot-email-submit').click();

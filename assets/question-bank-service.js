@@ -18,6 +18,20 @@ async function getPilotStore() {
 
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
+export const AI_FEEDBACK_TAGS = [
+  { id: 'wrong_sc', label: 'Wrong SC' },
+  { id: 'off_curriculum', label: 'Off-curriculum' },
+  { id: 'wording_unclear', label: 'Wording unclear' },
+  { id: 'answer_or_distractors', label: 'Answer / distractors' },
+  { id: 'needs_visual', label: 'Needs visual' },
+  { id: 'parametric_bug', label: 'Parametric bug' },
+  { id: 'difficulty_tier', label: 'Difficulty / tier' },
+  { id: 'change_format', label: 'Change format' },
+];
+
+const VALID_AUDIT_STATES = new Set(['unreviewed', 'verified', 'needs_ai_revision']);
+const VALID_TAG_IDS = new Set(AI_FEEDBACK_TAGS.map((t) => t.id));
+
 function sanitizeStimulusPayload(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const errs = validateStimulus(raw);
@@ -159,7 +173,7 @@ export async function loadUnitApprovedBankOverlays(unitId = 'elements-and-compou
 
 /**
  * Atomically persist a teacher's per-item review decision, optional edits, slide hashes,
- * and synchronized student-safe approvedBank entry.
+ * audit checkmark / AI revision feedback, and synchronized student-safe approvedBank entry.
  */
 export async function saveQuestionBankReview({
   unitId = 'elements-and-compounds',
@@ -169,6 +183,10 @@ export async function saveQuestionBankReview({
   slideHashes = {},
   reviewerUid,
   reviewerEmail = '',
+  auditState,
+  aiFeedbackTags,
+  aiFeedbackText,
+  aiFeedbackTargetScId,
 }) {
   if (!unitId || !SAFE_ID_RE.test(unitId)) throw new Error('Invalid unit ID.');
   const itemId = String(item?.itemId || '').trim();
@@ -186,6 +204,17 @@ export async function saveQuestionBankReview({
     }
   }
 
+  const rawAuditState = auditState !== undefined ? auditState : item?.auditState;
+  const cleanAuditState = VALID_AUDIT_STATES.has(rawAuditState) ? rawAuditState : 'unreviewed';
+  const rawTags = aiFeedbackTags !== undefined ? aiFeedbackTags : item?.aiFeedbackTags;
+  const cleanTags = Array.isArray(rawTags)
+    ? [...new Set(rawTags.map((t) => String(t || '').trim()).filter((t) => VALID_TAG_IDS.has(t)))].slice(0, 8)
+    : [];
+  const rawFeedbackText = aiFeedbackText !== undefined ? aiFeedbackText : item?.aiFeedbackText;
+  const cleanFeedbackText = String(rawFeedbackText || '').trim().slice(0, 1200);
+  const rawTargetSc = aiFeedbackTargetScId !== undefined ? aiFeedbackTargetScId : item?.aiFeedbackTargetScId;
+  const cleanTargetSc = String(rawTargetSc || '').trim().slice(0, 32);
+
   const reviewDoc = {
     unitId,
     itemId,
@@ -197,10 +226,16 @@ export async function saveQuestionBankReview({
     reviewedByEmail: String(reviewerEmail || '').trim().slice(0, 254),
     reviewedAt: store.serverTimestamp(),
     updatedAt: store.serverTimestamp(),
+    auditState: cleanAuditState,
+    aiFeedbackTags: cleanTags,
+    aiFeedbackText: cleanFeedbackText,
+    aiFeedbackTargetScId: cleanTargetSc,
+    auditedByUid: String(reviewerUid || ''),
+    auditedAt: store.serverTimestamp(),
   };
 
   // Student-safe approvedBank projection:
-  // - Never stores reviewNote or written markingGuide
+  // - Never stores reviewNote, teacher auditState/AI feedback, or written markingGuide
   // - Only exposes itemPayload when status === 'approved' AND spacedPractice === true
   const isApprovedPracticeItem =
     cleanStatus === 'approved' &&
@@ -238,4 +273,135 @@ export async function saveQuestionBankReview({
   }
 
   return { reviewDoc, approvedDoc };
+}
+
+/**
+ * Clear flagged AI revision state across a batch of items (e.g. after AI finishes a revision pass).
+ */
+export async function clearFlaggedItemFeedbackBatch({
+  unitId = 'elements-and-compounds',
+  items = [],
+  reviewerUid,
+  reviewerEmail = '',
+  slideHashesByItemId = {},
+}) {
+  if (!unitId || !SAFE_ID_RE.test(unitId)) throw new Error('Invalid unit ID.');
+  if (!Array.isArray(items) || items.length === 0) return;
+  const store = await getPilotStore();
+
+  for (let i = 0; i < items.length; i += 200) {
+    const chunk = items.slice(i, i + 200);
+    const batch = store.writeBatch(store.db);
+    for (const item of chunk) {
+      const itemId = String(item?.itemId || '').trim();
+      if (!SAFE_ID_RE.test(itemId)) continue;
+      const cleanStatus = ['draft', 'approved', 'archived'].includes(item.reviewStatus)
+        ? item.reviewStatus
+        : item.defaultReviewStatus || 'draft';
+      const sanitizedPayload = sanitizeItemPayload(item);
+      const rawHashes = slideHashesByItemId[itemId] || item.approvedSlideHashes || {};
+      const cleanHashes = {};
+      for (const [k, v] of Object.entries(rawHashes)) {
+        if (SAFE_ID_RE.test(k) && typeof v === 'string' && v.length <= 64) {
+          cleanHashes[k] = v;
+        }
+      }
+      batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), {
+        unitId,
+        itemId,
+        status: cleanStatus,
+        overrides: sanitizedPayload,
+        approvedSlideHashes: cleanStatus === 'approved' ? cleanHashes : {},
+        reviewNote: String(item.reviewNote || '').trim().slice(0, 600),
+        reviewedByUid: String(reviewerUid || ''),
+        reviewedByEmail: String(reviewerEmail || '').trim().slice(0, 254),
+        reviewedAt: store.serverTimestamp(),
+        updatedAt: store.serverTimestamp(),
+        auditState: 'unreviewed',
+        aiFeedbackTags: [],
+        aiFeedbackText: '',
+        aiFeedbackTargetScId: '',
+        auditedByUid: String(reviewerUid || ''),
+        auditedAt: store.serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews`);
+    }
+  }
+}
+
+/**
+ * Load all teacher SC-level gap requests for a unit (Teacher / Admin only).
+ */
+export async function loadUnitAuditNotes(unitId = 'elements-and-compounds') {
+  if (!unitId || !SAFE_ID_RE.test(unitId)) return [];
+  const store = await getPilotStore();
+  const path = `units/${unitId}/auditNotes`;
+  try {
+    const q = store.query(
+      store.collection(store.db, 'units', unitId, 'auditNotes'),
+      store.limit(100)
+    );
+    const snap = await store.getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    store.handleFirestoreError(err, store.OperationType.LIST, path);
+    return [];
+  }
+}
+
+/**
+ * Create a new SC-level missing question or gap note (Teacher / Admin only).
+ */
+export async function createUnitAuditNote({
+  unitId = 'elements-and-compounds',
+  lessonId,
+  scId,
+  noteText,
+  userUid,
+  userEmail = '',
+}) {
+  if (!unitId || !SAFE_ID_RE.test(unitId)) throw new Error('Invalid unit ID.');
+  const cleanLessonId = String(lessonId || '').trim().slice(0, 64);
+  const cleanScId = String(scId || '').trim().slice(0, 32);
+  const cleanNoteText = String(noteText || '').trim().slice(0, 1200);
+  if (!cleanLessonId || !cleanScId || !cleanNoteText) {
+    throw new Error('Lesson, Success Criterion, and request note are required.');
+  }
+  const noteId = `gap_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const store = await getPilotStore();
+  const docData = {
+    unitId,
+    noteId,
+    lessonId: cleanLessonId,
+    scId: cleanScId,
+    noteText: cleanNoteText,
+    createdByUid: String(userUid || ''),
+    createdByEmail: String(userEmail || '').trim().slice(0, 254),
+    createdAt: store.serverTimestamp(),
+    updatedAt: store.serverTimestamp(),
+  };
+  try {
+    await store.setDoc(store.doc(store.db, 'units', unitId, 'auditNotes', noteId), docData);
+  } catch (err) {
+    store.handleFirestoreError(err, store.OperationType.CREATE, `units/${unitId}/auditNotes/${noteId}`);
+  }
+  return docData;
+}
+
+/**
+ * Delete a resolved SC-level gap note (Teacher / Admin only).
+ */
+export async function deleteUnitAuditNote({ unitId = 'elements-and-compounds', noteId }) {
+  if (!unitId || !SAFE_ID_RE.test(unitId)) throw new Error('Invalid unit ID.');
+  if (!noteId || !SAFE_ID_RE.test(noteId)) throw new Error('Invalid note ID.');
+  const store = await getPilotStore();
+  try {
+    await store.deleteDoc(store.doc(store.db, 'units', unitId, 'auditNotes', noteId));
+  } catch (err) {
+    store.handleFirestoreError(err, store.OperationType.DELETE, `units/${unitId}/auditNotes/${noteId}`);
+  }
 }

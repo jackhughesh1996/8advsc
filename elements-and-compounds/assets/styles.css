@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600&display=swap');
 
 :root {
   --bg-canvas: #f8fafc;
@@ -11192,131 +11192,867 @@ body.my-classes-page #student-work-section.is-compact-overview .pilot-lesson-row
 }
 
 /* ==========================================================================
-   Portal Shell Redesign (Cobalt/Indigo Theme, Centered Login, Sidebar, Streak)
-   Scoped strictly to .portal-shell-page so slideshows, plans, and A4 worksheets
-   keep their original classroom palette and layout intact.
+   Portal Shell — Design 5 ("Science Gallery Broadsheet")
+   Scoped strictly to .portal-shell-page so slideshows, LEARN plans, and A4
+   worksheets keep their original classroom palette and layout intact.
    ========================================================================== */
 
 body.portal-shell-page {
-  --accent: #2563eb;
-  --accent-accessible: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #eff6ff;
-  --accent-border: #bfdbfe;
-  --accent-indigo: #4f46e5;
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.03);
-  --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
-  background-color: #f8fafc;
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f3f5;
+  --bg-mineral: #f2f3f5;
+  --bg-mineral-hover: #e8eaee;
+  --ink-obsidian: #141618;
+  --ink-body: #2a2e33;
+  --ink-muted: #5c636c;
+  --ink-faint: #848c96;
+  --rule-hairline: #d8dce2;
+  --rule-subtle: #e8ebef;
+  --border-hairline: #d8dce2;
+  --border-strong: #bfc5ce;
+  --text-heading: #141618;
+  --text-body: #2a2e33;
+  --text-muted: #5c636c;
+  --course-muted: #5c636c;
+  --soc-green: #0f6644;
+  --soc-green-soft: #ebf4f0;
+  --soc-ochre: #c29b27;
+  --soc-ochre-dark: #8c6d11;
+  --soc-maroon: #882924;
+  --soc-maroon-soft: #f9efef;
+  --accent: #0f6644;
+  --accent-accessible: #0f6644;
+  --accent-hover: #0b5236;
+  --accent-soft: #ebf4f0;
+  --accent-border: #b8dacb;
+  --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 4px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --nav-height: 56px;
+  --shadow-card: none;
+  --shadow-hover: none;
+
+  background: var(--bg-canvas);
+  color: var(--ink-body);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-x: hidden;
 }
 
-/* Centered Welcome & Sign-In Card */
-body.portal-shell-page .pilot-auth-stage {
-  min-height: 100vh;
+body.portal-shell-page h1,
+body.portal-shell-page h2,
+body.portal-shell-page h3,
+body.portal-shell-page h4 {
+  font-family: var(--font-display);
+  color: var(--ink-obsidian);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+body.portal-shell-page .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+body.portal-shell-page .num,
+body.portal-shell-page .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+body.portal-shell-page .kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+body.portal-shell-page .meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+body.portal-shell-page .meta-sep {
+  color: var(--ink-faint);
+  margin: 0 2px;
+}
+
+/* ==========================================================================
+   56px Dark Obsidian Sticky Top Navigation Bar & Mobile Drawer
+   ========================================================================== */
+body.portal-shell-page .top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  height: var(--nav-height);
+  background: var(--ink-obsidian);
+  color: #ffffff;
+  border-bottom: 1px solid #262a2f;
+}
+
+body.portal-shell-page .top-bar-inner {
+  max-width: 1280px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+body.portal-shell-page .brand-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #ffffff;
+  text-align: left;
+  text-decoration: none;
+}
+
+body.portal-shell-page .brand-link:hover {
+  text-decoration: none;
+}
+
+body.portal-shell-page .brand-crest-tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 2px;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
-  background:
-    radial-gradient(circle at top center, rgba(37, 99, 235, 0.07), transparent 52%),
-    #f8fafc;
+  flex-shrink: 0;
 }
 
-body.portal-shell-page .pilot-auth-card-center {
-  width: 100%;
-  max-width: 448px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 26px;
-  padding: 34px 32px;
-  box-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.1);
-  display: grid;
-  gap: 18px;
+body.portal-shell-page .brand-crest-svg {
+  display: block;
+  flex-shrink: 0;
 }
 
-body.portal-shell-page .pilot-auth-logo-wrap {
+body.portal-shell-page .brand-text-stack {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
+  line-height: 1.1;
 }
 
-body.portal-shell-page .pilot-auth-logo-wrap .course-school-logo {
-  height: 44px;
-  width: auto;
-}
-
-body.portal-shell-page .pilot-auth-kicker {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+body.portal-shell-page .brand-school {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent-indigo);
+  color: #b4bbc4;
 }
 
-body.portal-shell-page .pilot-auth-intro {
-  text-align: center;
-  display: grid;
-  gap: 6px;
-}
-
-body.portal-shell-page .pilot-auth-intro h1 {
-  font-size: clamp(1.55rem, 3vw, 1.85rem);
-  color: #0f172a;
-}
-
-body.portal-shell-page .pilot-btn-google {
-  width: 100%;
-  min-height: 44px;
-  border-radius: 12px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
+body.portal-shell-page .brand-program {
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.015em;
+}
+
+body.portal-shell-page .top-nav {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  gap: 4px;
+}
+
+body.portal-shell-page .top-nav-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #b9c0c8;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 0 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  transition: color 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .top-nav-btn:hover {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+body.portal-shell-page .top-nav-btn.is-active {
+  color: #ffffff;
+  border-bottom-color: var(--soc-ochre);
+}
+
+body.portal-shell-page .top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .top-util-btn {
+  background: none;
+  border: none;
+  color: #c7cdd4;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 6px 0;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+
+body.portal-shell-page .top-util-btn:hover {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+body.portal-shell-page .top-user-meta {
+  font-size: 12.5px;
+  color: #9fa7b2;
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.portal-shell-page .top-user-meta strong {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+body.portal-shell-page .top-divider {
+  width: 1px;
+  height: 16px;
+  background: #2f343a;
+}
+
+body.portal-shell-page .mobile-menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid #353b42;
+  border-radius: var(--radius);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+body.portal-shell-page .mobile-drawer {
+  display: none;
+  background: #1b1e22;
+  border-bottom: 1px solid #2d3238;
+  padding: 12px 16px 16px;
+}
+
+body.portal-shell-page .mobile-drawer.is-open {
+  display: block;
+}
+
+@media (min-width: 861px) {
+  body.portal-shell-page .mobile-drawer {
+    display: none !important;
+  }
+}
+
+body.portal-shell-page .mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #2a2e34;
+}
+
+body.portal-shell-page .portal-drawer-close {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius);
+  border: 1px solid #353b42;
+  background: transparent;
+  color: #d2d7de;
+  cursor: pointer;
+  font-size: 14px;
 }
 
-body.portal-shell-page .pilot-btn-google:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
+body.portal-shell-page .portal-drawer-close:hover {
+  color: #ffffff;
+  border-color: #5c636c;
 }
 
-body.portal-shell-page .pilot-auth-divider {
+body.portal-shell-page .mobile-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.portal-shell-page .mobile-drawer-btn {
+  background: none;
+  border: none;
+  border-bottom: 1px solid #2a2e34;
+  color: #d2d7de;
+  text-align: left;
+  padding: 11px 4px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-decoration: none;
+  width: 100%;
+}
+
+body.portal-shell-page .mobile-drawer-btn:hover {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+body.portal-shell-page .mobile-drawer-btn.is-active {
+  color: #ffffff;
+}
+
+body.portal-shell-page .mobile-drawer-btn.is-active::after {
+  content: 'ACTIVE';
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--soc-ochre);
+  letter-spacing: 0.08em;
+}
+
+body.portal-shell-page .mobile-drawer-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #9da5b0;
+}
+
+/* ==========================================================================
+   Asymmetric Broadsheet Layout (68% / 32%) & Single-Column Full-Width Mode
+   ========================================================================== */
+body.portal-shell-page .broadsheet {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 68%) minmax(0, 32%);
+  align-items: start;
+}
+
+body.portal-shell-page .broadsheet.broadsheet-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.portal-shell-page .main-stage {
+  padding: 34px 40px 56px 0;
+  min-width: 0;
+}
+
+body.portal-shell-page .broadsheet.broadsheet-single .main-stage {
+  padding-right: 0;
+}
+
+body.portal-shell-page .utility-rail {
+  border-left: 1px solid var(--rule-hairline);
+  padding: 34px 0 56px 32px;
+  position: sticky;
+  top: var(--nav-height);
+  min-width: 0;
+}
+
+body.portal-shell-page .rail-section {
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page .rail-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+body.portal-shell-page .stage-section {
+  margin-bottom: 32px;
+}
+
+body.portal-shell-page .stage-section:last-child {
+  margin-bottom: 0;
+}
+
+body.portal-shell-page .stage-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+body.portal-shell-page .masthead {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--ink-obsidian);
+  margin-bottom: 26px;
+}
+
+body.portal-shell-page .masthead-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .display-title {
+  font-size: clamp(30px, 3.8vw, 44px);
+  font-weight: 700;
+  margin-top: 8px;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .section-title {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .subnav-strip {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-subtle);
+}
+
+body.portal-shell-page .subnav-link {
+  background: none;
+  border: none;
+  padding: 0 0 4px 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .subnav-link:hover {
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .subnav-link.is-active {
+  color: var(--ink-obsidian);
+  border-bottom-color: var(--soc-green);
+  font-weight: 600;
+}
+
+body.portal-shell-page .subnav-link.is-live-tab:not(.is-active) {
+  color: var(--soc-ochre-dark);
+  font-weight: 600;
+}
+
+body.portal-shell-page .class-tabs {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-subtle);
+}
+
+body.portal-shell-page .class-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0 0 6px 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+body.portal-shell-page .class-tab:hover {
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .class-tab.is-active {
+  color: var(--ink-obsidian);
+  border-bottom-color: var(--soc-green);
+}
+
+/* ==========================================================================
+   Buttons, Text Actions, Inputs & Key-Value Specs (Flat 4px, Zero Shadows)
+   ========================================================================== */
+body.portal-shell-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border-radius: var(--radius);
+  padding: 9px 15px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  box-shadow: none;
+  text-decoration: none;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .btn:hover {
+  text-decoration: none;
+}
+
+body.portal-shell-page .btn-primary {
+  background: var(--ink-obsidian);
+  color: #ffffff;
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .btn-primary:hover:not(:disabled) {
+  background: #282c31;
+  border-color: #282c31;
+}
+
+body.portal-shell-page .btn-green {
+  background: var(--soc-green);
+  color: #ffffff;
+  border-color: var(--soc-green);
+}
+
+body.portal-shell-page .btn-green:hover:not(:disabled) {
+  background: #0b5236;
+  border-color: #0b5236;
+}
+
+body.portal-shell-page .btn-outline,
+body.portal-shell-page .btn-secondary {
+  background: #ffffff;
+  color: var(--ink-obsidian);
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .btn-outline:hover:not(:disabled),
+body.portal-shell-page .btn-secondary:hover:not(:disabled) {
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page .btn-subtle {
+  background: var(--bg-mineral);
+  color: var(--ink-obsidian);
+  border-color: var(--rule-hairline);
+}
+
+body.portal-shell-page .btn-subtle:hover:not(:disabled) {
+  background: var(--bg-mineral-hover);
+  border-color: var(--border-strong);
+}
+
+body.portal-shell-page .btn-danger-outline {
+  background: #ffffff;
+  color: var(--soc-maroon);
+  border-color: #d9b2af;
+}
+
+body.portal-shell-page .btn-danger-outline:hover:not(:disabled) {
+  background: var(--soc-maroon-soft);
+  border-color: var(--soc-maroon);
+}
+
+body.portal-shell-page .btn-sm {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+body.portal-shell-page .text-action {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soc-green);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+}
+
+body.portal-shell-page .text-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body.portal-shell-page .text-action-muted {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+body.portal-shell-page .text-action-muted:hover {
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .text-action-danger {
+  color: var(--soc-maroon);
+  font-weight: 600;
+}
+
+body.portal-shell-page .text-action-danger:hover {
+  color: #6b1d19;
+}
+
+body.portal-shell-page .input-field,
+body.portal-shell-page .select-field {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #bfc5ce;
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--ink-obsidian);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+
+body.portal-shell-page .input-field:focus,
+body.portal-shell-page .select-field:focus {
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+body.portal-shell-page .kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--rule-subtle);
+}
+
+body.portal-shell-page .kv-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+body.portal-shell-page .kv-key {
+  color: var(--ink-muted);
+}
+
+body.portal-shell-page .kv-val {
+  color: var(--ink-obsidian);
+  font-weight: 500;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Sign-In & Email Verification Split Grid
+   ========================================================================== */
+body.portal-shell-page .signin-grid {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 60%) minmax(0, 40%);
+  min-height: calc(100vh - var(--nav-height));
+}
+
+body.portal-shell-page .signin-editorial {
+  padding: 52px 52px 48px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 36px;
+}
+
+body.portal-shell-page .signin-crest-lockup {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+body.portal-shell-page .signin-wordmark-top {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--soc-green);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+body.portal-shell-page .signin-wordmark-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--soc-ochre-dark);
+  margin-top: 2px;
+}
+
+body.portal-shell-page .signin-headline {
+  font-size: clamp(36px, 4.6vw, 54px);
+  font-weight: 700;
+  line-height: 1.04;
+  margin: 18px 0 16px;
+  max-width: 14ch;
+}
+
+body.portal-shell-page .signin-lead {
+  font-size: 16px;
+  color: var(--ink-body);
+  max-width: 52ch;
+  line-height: 1.6;
+}
+
+body.portal-shell-page .signin-index-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 22px;
+  border-top: 2px solid var(--ink-obsidian);
+}
+
+body.portal-shell-page .signin-index-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-obsidian);
+  margin-top: 6px;
+}
+
+body.portal-shell-page .signin-index-desc {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+body.portal-shell-page .signin-form-col {
+  border-left: 1px solid var(--rule-hairline);
+  padding: 52px 0 48px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+body.portal-shell-page .signin-form-wrap {
+  max-width: 390px;
+  width: 100%;
+}
+
+body.portal-shell-page .signin-form-heading {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+body.portal-shell-page .google-btn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 11px 16px;
+  background: #ffffff;
+  border: 1px solid var(--ink-obsidian);
+  border-radius: var(--radius);
+  color: var(--ink-obsidian);
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+body.portal-shell-page .google-btn:hover {
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page .form-divider {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #64748b;
-  font-size: 0.78rem;
-  font-weight: 600;
+  margin: 20px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-body.portal-shell-page .pilot-auth-divider::before,
-body.portal-shell-page .pilot-auth-divider::after {
+body.portal-shell-page .form-divider::before,
+body.portal-shell-page .form-divider::after {
   content: '';
-  flex: 1 1 auto;
+  flex: 1;
   height: 1px;
-  background: #e2e8f0;
+  background: var(--rule-hairline);
 }
 
-body.portal-shell-page .pilot-btn-full {
-  width: 100%;
-  min-height: 44px;
-  border-radius: 12px;
+body.portal-shell-page .field-group {
+  margin-bottom: 16px;
 }
 
-body.portal-shell-page .pilot-btn-ghost-link {
-  width: 100%;
-  min-height: 36px;
-  border: 0;
-  background: transparent;
-  color: var(--accent-accessible);
+body.portal-shell-page .field-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+body.portal-shell-page .field-label {
+  font-size: 13px;
   font-weight: 600;
-}
-
-body.portal-shell-page .pilot-btn-ghost-link:hover:not(:disabled) {
-  background: #eff6ff;
+  color: var(--ink-obsidian);
 }
 
 body.portal-shell-page .pilot-btn-stack {
@@ -11324,552 +12060,2098 @@ body.portal-shell-page .pilot-btn-stack {
   gap: 10px;
 }
 
-/* Left Sidebar Portal Architecture */
-body.portal-shell-page .portal-app-layout {
-  display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-body.portal-shell-page .portal-sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
-  padding: 20px 16px;
+/* ==========================================================================
+   Student Workspace: Focus Band, Hairline Lists & 21-Day Heatmap
+   ========================================================================== */
+body.portal-shell-page.my-classes-page .pilot-student-stage {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
 }
 
-body.portal-shell-page .portal-brand-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-body.portal-shell-page .portal-brand-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  text-decoration: none;
-  color: #0f172a;
-}
-
-body.portal-shell-page .portal-brand-row .course-school-logo {
-  height: 34px;
-  width: auto;
-  flex: none;
-}
-
-body.portal-shell-page .portal-brand-text {
-  font-family: var(--font-display);
-  font-size: 0.94rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #0f172a;
-  line-height: 1.2;
-}
-
-body.portal-shell-page .portal-drawer-close,
-body.portal-shell-page .portal-mobile-bar,
-body.portal-shell-page .portal-sidebar-backdrop {
+body.portal-shell-page.my-classes-page .pilot-student-stage > [hidden] {
   display: none;
 }
 
-body.portal-shell-page .portal-profile-card {
+body.portal-shell-page .focus-band {
+  background: var(--bg-mineral);
+  border-top: 2px solid var(--soc-green);
+  border-radius: var(--radius);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+body.portal-shell-page .focus-pane {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+body.portal-shell-page .focus-pane + .focus-pane {
+  border-left: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page .focus-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 6px;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .focus-desc {
+  font-size: 14px;
+  color: var(--ink-body);
+  margin-top: 8px;
+}
+
+body.portal-shell-page .focus-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 4px;
 }
 
-body.portal-shell-page .portal-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  color: #ffffff;
+body.portal-shell-page .list-table {
+  border-top: 1px solid var(--ink-obsidian);
+}
+
+body.portal-shell-page .list-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page .list-row-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+body.portal-shell-page .list-row-title {
   font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  flex: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-obsidian);
 }
 
-body.portal-shell-page .portal-profile-meta {
+body.portal-shell-page .list-row-meta {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+/* 21-Day Consistency Heatmap */
+body.portal-shell-page .sp-streak-card {
+  display: block;
+}
+
+body.portal-shell-page .streak-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 12px 0 18px;
+}
+
+body.portal-shell-page .streak-big {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink-obsidian);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+body.portal-shell-page .streak-big.is-green {
+  color: var(--soc-green);
+}
+
+body.portal-shell-page .heatmap-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+body.portal-shell-page .heatmap-wd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+body.portal-shell-page .heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+body.portal-shell-page .heatmap-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.08s ease;
+}
+
+body.portal-shell-page .heatmap-cell:hover,
+body.portal-shell-page .heatmap-cell.is-selected {
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page .heatmap-cell[data-level='0'] {
+  background: #ebeef2;
+}
+
+body.portal-shell-page .heatmap-cell[data-level='1'] {
+  background: #b8dacb;
+}
+
+body.portal-shell-page .heatmap-cell[data-level='2'] {
+  background: #3e8e6e;
+}
+
+body.portal-shell-page .heatmap-cell[data-level='3'] {
+  background: var(--soc-green);
+}
+
+body.portal-shell-page .heatmap-cell[data-streak-today='true'][data-level='0'] {
+  background: #ebeef2;
+  box-shadow: inset 0 -3px 0 var(--soc-ochre);
+}
+
+body.portal-shell-page .heatmap-cell[data-streak-today='true']:not([data-level='0']) {
+  background: var(--soc-green);
+  box-shadow: inset 0 -3px 0 var(--soc-ochre);
+}
+
+body.portal-shell-page .heatmap-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+body.portal-shell-page .legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+body.portal-shell-page .heatmap-detail {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-body);
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-subtle);
+  min-height: 28px;
+}
+
+/* ==========================================================================
+   Architectural Overrides for Feature Modules Inside My Classes Workspace
+   (.pilot-*, .sp-*, .ft-*, .qb-*, .assigned-row)
+   ========================================================================== */
+body.portal-shell-page.my-classes-page .pilot-card {
+  background: #ffffff;
+  border: none;
+  border-top: 2px solid var(--ink-obsidian);
+  border-bottom: 1px solid var(--rule-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px 0 24px;
+}
+
+body.portal-shell-page.my-classes-page .pilot-card-accent {
+  border-top-color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .pilot-card.is-pinned-top {
+  border-top: 2px solid var(--soc-ochre);
+  background: var(--bg-mineral);
+  padding: 20px 22px;
+  border-radius: var(--radius);
+}
+
+body.portal-shell-page.my-classes-page .pilot-card.is-quiet-strip-card {
+  background: var(--bg-mineral);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  padding: 13px 16px;
+}
+
+body.portal-shell-page.my-classes-page .pilot-subpanel {
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+  padding: 18px 20px;
+}
+
+body.portal-shell-page.my-classes-page .pilot-form-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn {
+  border-radius: var(--radius);
+  min-height: 36px;
+  padding: 7px 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--ink-obsidian);
+  background: #ffffff;
+  color: var(--ink-obsidian);
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn:hover:not(:disabled) {
+  background: var(--bg-mineral);
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn-primary {
+  background: var(--ink-obsidian);
+  border-color: var(--ink-obsidian);
+  color: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn-primary:hover:not(:disabled) {
+  background: #282c31;
+  border-color: #282c31;
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn-danger {
+  border-color: var(--soc-maroon);
+  color: var(--soc-maroon);
+  background: var(--soc-maroon-soft);
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn-sm {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+
+body.portal-shell-page.my-classes-page .pilot-tabs {
+  border-bottom: 1px solid var(--rule-hairline);
+  padding-bottom: 10px;
+}
+
+body.portal-shell-page.my-classes-page .pilot-tab-btn[aria-selected='true'] {
+  background: var(--ink-obsidian);
+  border-color: var(--ink-obsidian);
+  color: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .pilot-badge {
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  border-color: var(--rule-hairline);
+  background: var(--bg-mineral);
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .pilot-badge-public {
+  background: var(--soc-green-soft);
+  border-color: var(--accent-border);
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .pilot-badge-private {
+  background: #f5f2e6;
+  border-color: #dec986;
+  color: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .pilot-badge-warn {
+  background: #fdf6e7;
+  border-color: #e2c574;
+  color: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .pilot-badge-withdrawn {
+  background: var(--soc-maroon-soft);
+  border-color: #e4b7b4;
+  color: var(--soc-maroon);
+}
+
+body.portal-shell-page.my-classes-page .pilot-status-msg {
+  border-radius: var(--radius);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-mineral);
+  color: var(--ink-obsidian);
+  margin-bottom: 18px;
+}
+
+body.portal-shell-page.my-classes-page .pilot-status-msg[data-tone='error'] {
+  border-color: #e4b7b4;
+  background: var(--soc-maroon-soft);
+  color: var(--soc-maroon);
+}
+
+body.portal-shell-page.my-classes-page .pilot-status-msg[data-tone='ok'] {
+  border-color: var(--accent-border);
+  background: var(--soc-green-soft);
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .pilot-field input,
+body.portal-shell-page.my-classes-page .pilot-field select,
+body.portal-shell-page.my-classes-page .pilot-field textarea,
+body.portal-shell-page.my-classes-page .ft-written-box,
+body.portal-shell-page.my-classes-page .ft-structured-input,
+body.portal-shell-page.my-classes-page .sp-blank-field input,
+body.portal-shell-page.my-classes-page .sp-rev-search-input,
+body.portal-shell-page.my-classes-page .sp-sandbox-select,
+body.portal-shell-page.my-classes-page .qb-filter-selects select,
+body.portal-shell-page.my-classes-page .qb-filter-selects input,
+body.portal-shell-page.my-classes-page .qb-table-input {
+  border-radius: var(--radius);
+  border-color: #bfc5ce;
+  background: #ffffff;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .pilot-field input:focus,
+body.portal-shell-page.my-classes-page .pilot-field select:focus,
+body.portal-shell-page.my-classes-page .pilot-field textarea:focus,
+body.portal-shell-page.my-classes-page .ft-written-box:focus,
+body.portal-shell-page.my-classes-page .ft-structured-input:focus,
+body.portal-shell-page.my-classes-page .sp-blank-field input:focus {
+  outline: none;
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .assigned-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .assigned-title {
+  font-weight: 600;
+  color: var(--ink-obsidian);
+  font-size: 14.5px;
+}
+
+body.portal-shell-page.my-classes-page .assigned-meta {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* Spaced Practice Cards, Isotope Surge, Reviewed Log & SC Sub-Skill Checklist */
+body.portal-shell-page.my-classes-page .sp-kpi-card {
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+  border: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .sp-kpi-card.sp-kpi-game {
+  background: #f6f1e0;
+  border-color: #dfcc91;
+}
+
+body.portal-shell-page.my-classes-page .sp-mode-card-game {
+  background: var(--bg-mineral);
+  border-color: var(--rule-hairline);
+  border-top: 2px solid var(--soc-ochre);
+}
+
+body.portal-shell-page.my-classes-page .sp-reactor-bar {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--rule-hairline);
+  border: none;
+}
+
+body.portal-shell-page.my-classes-page .sp-reactor-fill {
+  background: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .sp-opt-correct,
+body.portal-shell-page.my-classes-page .sp-feedback-box.is-correct {
+  border-color: var(--soc-green) !important;
+  background: var(--soc-green-soft) !important;
+}
+
+body.portal-shell-page.my-classes-page .sp-opt-wrong {
+  border-color: var(--soc-maroon) !important;
+  background: var(--soc-maroon-soft) !important;
+}
+
+body.portal-shell-page.my-classes-page .sp-feedback-box {
+  border-radius: var(--radius);
+}
+
+body.portal-shell-page.my-classes-page .sp-feedback-box.is-wrong {
+  border-color: #e2c574;
+  background: #fdf6e7;
+}
+
+body.portal-shell-page.my-classes-page .sp-table-wrap,
+body.portal-shell-page.my-classes-page .ft-table-wrap {
+  border-radius: var(--radius);
+  border: 1px solid var(--rule-hairline);
+  border-top: 1px solid var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .sp-analytics-table th,
+body.portal-shell-page.my-classes-page .ft-roster-table th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--bg-mineral);
+  color: var(--ink-muted);
+}
+
+body.portal-shell-page.my-classes-page .sp-analytics-table thead th.sp-group-science {
+  background: var(--soc-green-soft);
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .sp-analytics-table thead th.sp-group-game {
+  background: #f5f2e6;
+  color: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .sp-sc-lesson-group,
+body.portal-shell-page.my-classes-page .sp-rev-row,
+body.portal-shell-page.my-classes-page .sp-summary-item-card,
+body.portal-shell-page.my-classes-page .sp-sandbox-bar {
+  border-radius: var(--radius);
+  border-color: var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .sp-sc-lesson-summary,
+body.portal-shell-page.my-classes-page .sp-rev-row-summary,
+body.portal-shell-page.my-classes-page .sp-sandbox-bar {
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page.my-classes-page .sp-sc-card {
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page.my-classes-page .sp-stage-text.is-mastered,
+body.portal-shell-page.my-classes-page .sp-rev-status.is-correct {
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .sp-stage-text.is-building,
+body.portal-shell-page.my-classes-page .sp-sandbox-flag,
+body.portal-shell-page.my-classes-page .sp-sandbox-notice {
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .sp-stage-text.is-practising,
+body.portal-shell-page.my-classes-page .sp-stage-text.is-due,
+body.portal-shell-page.my-classes-page .sp-rev-status.is-lapse,
+body.portal-shell-page.my-classes-page .sp-sandbox-draft-inline {
+  color: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .sp-rev-status.is-wrong {
+  color: var(--soc-maroon);
+}
+
+/* Formative Tests */
+body.portal-shell-page.my-classes-page .ft-sticky-header {
+  top: var(--nav-height);
+  border-radius: var(--radius);
+  border: 1px solid var(--rule-hairline);
+  border-top: 2px solid var(--ink-obsidian);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: none;
+}
+
+body.portal-shell-page.my-classes-page .ft-countdown-pill {
+  border-radius: var(--radius);
+  border-color: var(--ink-obsidian);
+  background: var(--bg-mineral);
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .ft-question-card,
+body.portal-shell-page.my-classes-page .ft-builder-card,
+body.portal-shell-page.my-classes-page .ft-mark-item-card,
+body.portal-shell-page.my-classes-page .ft-diagnostic-card,
+body.portal-shell-page.my-classes-page .ft-summary-panel,
+body.portal-shell-page.my-classes-page .ft-adaptive-student-summary {
+  border-radius: var(--radius);
+  border-color: var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .ft-mcq-option {
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+  border-color: var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .ft-mcq-option.is-chosen {
+  border-color: var(--soc-green);
+  background: var(--soc-green-soft);
+}
+
+body.portal-shell-page.my-classes-page .ft-rubric-banner {
+  border-radius: var(--radius);
+  border-color: var(--rule-hairline);
+  border-left: 3px solid var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .ft-total-score-pill {
+  border-radius: var(--radius);
+  border-color: var(--accent-border);
+  background: var(--soc-green-soft);
+  color: var(--soc-green);
+}
+
+/* Question Bank Review Studio */
+body.portal-shell-page.my-classes-page .qb-segmented {
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+  border-color: var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-seg-btn {
+  border-radius: 3px;
+}
+
+body.portal-shell-page.my-classes-page .qb-seg-btn.is-active {
+  background: var(--ink-obsidian);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-item,
+body.portal-shell-page.my-classes-page .qb-inspector-pane,
+body.portal-shell-page.my-classes-page .qb-grounding-pane,
+body.portal-shell-page.my-classes-page .qb-slide-excerpt,
+body.portal-shell-page.my-classes-page .qb-opt-row,
+body.portal-shell-page.my-classes-page .qb-answer-block,
+body.portal-shell-page.my-classes-page .qb-explanation-box,
+body.portal-shell-page.my-classes-page .qb-param-bar,
+body.portal-shell-page.my-classes-page .qb-bank-drawer,
+body.portal-shell-page.my-classes-page .qb-bank-picker-row,
+body.portal-shell-page.my-classes-page .qb-empty-box {
+  border-radius: var(--radius);
+  border-color: var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-grounding-pane {
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-item.is-active {
+  border-color: var(--soc-green);
+  background: var(--soc-green-soft);
+}
+
+body.portal-shell-page.my-classes-page .qb-state-approved {
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .qb-state-recheck,
+body.portal-shell-page.my-classes-page .qb-txt-warn {
+  color: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .qb-opt-row.is-correct {
+  border-color: var(--soc-green);
+  background: var(--soc-green-soft);
+}
+
+body.portal-shell-page.my-classes-page .qb-stimulus,
+body.portal-shell-page.my-classes-page .qb-stim-svg-wrap,
+body.portal-shell-page.my-classes-page .qb-stim-table-scroll,
+body.portal-shell-page.my-classes-page .qb-eq-stage,
+body.portal-shell-page.my-classes-page .qb-pt-grid,
+body.portal-shell-page.my-classes-page .qb-stim-img-frame {
+  border-radius: var(--radius);
+  border-color: var(--rule-hairline);
+}
+
+/* Guided Audit Progress Strip, Walkthrough Stepper & AI Feedback Queue */
+body.portal-shell-page.my-classes-page .qb-audit-strip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--bg-mineral);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-progress-col {
+  flex: 1 1 280px;
   min-width: 0;
-  display: grid;
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
-body.portal-shell-page .portal-profile-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #0f172a;
+body.portal-shell-page.my-classes-page .qb-audit-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-body);
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-bar {
+  height: 6px;
+  width: 100%;
+  background: var(--rule-hairline);
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-bar-verified {
+  height: 100%;
+  background: var(--soc-green);
+  transition: width 180ms ease;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-bar-flagged {
+  height: 100%;
+  background: var(--soc-ochre-dark);
+  transition: width 180ms ease;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-verified {
+  color: var(--soc-green);
+  font-weight: 600;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-flagged {
+  color: var(--soc-ochre-dark);
+  font-weight: 600;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-unreviewed {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-badge.qb-audit-verified {
+  background: var(--soc-green-soft);
+  border-color: var(--accent-border);
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-badge.qb-audit-flagged {
+  background: #fdf6e7;
+  border-color: #e2c574;
+  color: var(--soc-ochre-dark);
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-badge.qb-audit-unreviewed {
+  background: var(--bg-mineral);
+  border-color: var(--rule-hairline);
+  color: var(--ink-muted);
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-inline {
+  font-weight: 600;
+}
+
+body.portal-shell-page.my-classes-page .qb-filter-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-group:last-child {
+  margin-bottom: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--bg-mineral);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  font-size: 11.5px;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-group-title strong {
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-group-title span {
+  color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-body.portal-shell-page .portal-profile-sub {
-  font-size: 0.76rem;
-  color: #64748b;
+body.portal-shell-page.my-classes-page .qb-queue-group-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-item.is-flagged {
+  border-color: #dec986;
+  background: #fdfaf2;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-item.is-flagged.is-active {
+  border-color: var(--soc-ochre-dark);
+  background: #fdf6e7;
+}
+
+body.portal-shell-page.my-classes-page .qb-queue-flag-line {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--soc-ochre-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.portal-shell-page.my-classes-page .qb-stepper-bar {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  line-height: 1.3;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-mineral);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
 }
 
-/* 21-Day Consistency Streak Heatmap */
-body.portal-shell-page .sp-streak-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 12px;
-  display: grid;
-  gap: 8px;
-}
-
-body.portal-shell-page .sp-streak-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-body.portal-shell-page .sp-streak-title {
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-}
-
-body.portal-shell-page .sp-streak-count {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--accent-accessible);
-}
-
-body.portal-shell-page .sp-streak-heatmap {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-}
-
-body.portal-shell-page .sp-streak-cell {
-  display: block;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  background: #e2e8f0;
-}
-
-body.portal-shell-page .sp-streak-cell.level-1 {
-  background: #bfdbfe;
-}
-
-body.portal-shell-page .sp-streak-cell.level-2 {
-  background: #60a5fa;
-}
-
-body.portal-shell-page .sp-streak-cell.level-3 {
-  background: #2563eb;
-}
-
-body.portal-shell-page .sp-streak-cell.level-4 {
-  background: #4f46e5;
-}
-
-body.portal-shell-page .sp-streak-cell.is-today {
-  outline: 2px solid #0f172a;
-  outline-offset: 1px;
-}
-
-body.portal-shell-page .sp-streak-foot {
+body.portal-shell-page.my-classes-page .qb-stepper-pos {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  color: #64748b;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-obsidian);
 }
 
-/* Sidebar Nav Links & Tab Items */
-body.portal-shell-page .portal-nav {
-  display: grid;
-  gap: 14px;
-  flex: 1 1 auto;
-  align-content: start;
-}
-
-body.portal-shell-page .portal-nav-section {
-  display: grid;
-  gap: 4px;
-}
-
-body.portal-shell-page .portal-nav-label {
-  margin: 0 0 2px;
-  padding-inline: 10px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-body.portal-shell-page .portal-nav-btn,
-body.portal-shell-page .portal-nav-link {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #475569;
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
-}
-
-body.portal-shell-page .portal-nav-btn:hover,
-body.portal-shell-page .portal-nav-link:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-  text-decoration: none;
-}
-
-body.portal-shell-page .portal-nav-btn[aria-selected='true'],
-body.portal-shell-page .portal-nav-link.is-active {
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-weight: 700;
-}
-
-body.portal-shell-page .portal-nav-btn.is-live-tab:not([aria-selected='true']) {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1d4ed8;
-}
-
-body.portal-shell-page .portal-sidebar-footer {
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
-  display: grid;
-  gap: 8px;
-}
-
-body.portal-shell-page .portal-sidebar-action {
-  width: 100%;
-  justify-content: center;
-}
-
-/* Main Workspace Canvas */
-body.portal-shell-page .portal-main-column {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-body.portal-shell-page .portal-main-canvas {
-  width: 100%;
-  max-width: 1120px;
-  margin-inline: auto;
-  padding: 26px 32px 56px;
-  display: grid;
-  gap: 20px;
-  align-content: start;
-}
-
-body.portal-shell-page .portal-page-header h1 {
-  font-size: clamp(1.65rem, 2.8vw, 2.15rem);
-  margin-top: 2px;
-}
-
-/* Rounded Card & Focus Spotlight Refinements */
-body.portal-shell-page.my-classes-page .pilot-card {
-  border-radius: 20px;
-  border: 1px solid #e2e8f0;
-  padding: 22px 24px;
-  box-shadow: var(--shadow-card);
-}
-
-body.portal-shell-page.my-classes-page .pilot-btn {
-  border-radius: 10px;
-  white-space: nowrap;
-}
-
-body.portal-shell-page.my-classes-page .pilot-btn-primary {
-  background: var(--accent-accessible);
-  border-color: var(--accent-accessible);
-}
-
-body.portal-shell-page.my-classes-page .pilot-btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
-body.portal-shell-page .sp-focus-hero h1 {
-  font-size: clamp(1.7rem, 3vw, 2.2rem);
-  margin: 2px 0 4px;
-}
-
-body.portal-shell-page .sp-focus-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-body.portal-shell-page .sp-focus-card {
+body.portal-shell-page.my-classes-page .qb-kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  padding: 1px 6px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: 3px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 20px 22px;
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
-body.portal-shell-page .sp-focus-card h3 {
-  font-size: 1.15rem;
-  color: #0f172a;
+body.portal-shell-page.my-classes-page .qb-sc-align-banner {
+  margin-top: 12px;
+  padding: 11px 13px;
+  background: var(--soc-green-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
 }
 
-body.portal-shell-page .sp-focus-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+body.portal-shell-page.my-classes-page .qb-sc-align-head {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--soc-green);
+  margin-bottom: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-sc-align-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-student-frame {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule-hairline);
+  border-top: 2px solid var(--ink-obsidian);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-student-frame-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+body.portal-shell-page.my-classes-page .qb-student-frame .qb-prompt-display {
+  margin-top: 8px;
+}
+
+body.portal-shell-page.my-classes-page .qb-student-input-preview {
+  margin-top: 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-student-input-preview input,
+body.portal-shell-page.my-classes-page .qb-student-input-preview textarea,
+body.portal-shell-page.my-classes-page .qb-student-blank-preview input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  cursor: default;
+}
+
+body.portal-shell-page.my-classes-page .qb-student-blanks-row {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px;
 }
 
-body.portal-shell-page .sp-focus-eyebrow {
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent-accessible);
+body.portal-shell-page.my-classes-page .qb-student-blank-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-body);
 }
 
-body.portal-shell-page .sp-focus-meta {
-  font-size: 0.8rem;
-  color: #64748b;
+body.portal-shell-page.my-classes-page .qb-variants-stack {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-variant-card {
+  padding: 12px 14px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page.my-classes-page .qb-variant-card.is-primary {
+  background: #ffffff;
+  border-color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-variant-head {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-variant-card .qb-prompt-display {
+  margin-top: 6px;
+  font-size: 0.94rem;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #dec986;
+  border-radius: var(--radius);
+  background: #fdfaf2;
+}
+
+body.portal-shell-page.my-classes-page .qb-tag-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+body.portal-shell-page.my-classes-page .qb-tag-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--ink-body);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+body.portal-shell-page.my-classes-page .qb-tag-btn:hover {
+  border-color: var(--ink-obsidian);
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-tag-btn.is-selected {
+  background: var(--ink-obsidian);
+  border-color: var(--ink-obsidian);
+  color: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-gap-composer {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--ink-obsidian);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-drawer {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--ink-obsidian);
+  border-top: 2px solid var(--ink-obsidian);
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-list-col,
+body.portal-shell-page.my-classes-page .qb-brief-export-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-group {
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  background: #ffffff;
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-group-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--bg-mineral);
+  border-bottom: 1px solid var(--rule-hairline);
+  font-size: 12px;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-item {
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule-subtle);
+  background: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-group .qb-brief-item:first-of-type {
+  border-top: none;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-list-col > .qb-brief-item {
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page.my-classes-page .qb-item-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-obsidian);
+  background: var(--bg-mineral);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-tags {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--soc-ochre-dark);
+  font-weight: 600;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-note {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-body);
+  white-space: pre-line;
+}
+
+body.portal-shell-page.my-classes-page .qb-brief-preview-box {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  background: #ffffff;
+  color: var(--ink-obsidian);
+  border: 1px solid #bfc5ce;
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+body.portal-shell-page.my-classes-page .qb-confirm-inline {
+  padding: 10px 12px;
+  border: 1px solid #e4b7b4;
+  border-radius: var(--radius);
+  background: var(--soc-maroon-soft);
+  color: var(--soc-maroon);
+  font-size: 13px;
+}
+
+body.is-qb-focus-open {
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .pilot-btn.is-drawer-active {
+  background: var(--ink-obsidian);
+  border-color: var(--ink-obsidian);
+  color: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-detail-main {
+  min-width: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-param-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page.my-classes-page .qb-variant-tabs {
+  padding: 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-audit-primary-actions {
+  margin-top: 10px;
+}
+
+/* Full-Screen Focus Audit Mode (100dvh zero-scroll cockpit) */
+body.portal-shell-page.my-classes-page .qb-focus-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--bg-mineral);
+  color: var(--ink-obsidian);
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-topbar {
+  background: var(--ink-obsidian);
+  color: #ffffff;
+  padding: 0 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #2a2e34;
+  min-height: 48px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #484f58;
+  border-radius: var(--radius);
+  background: #22262b;
+  color: #f3f4f6;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-exit-btn:hover {
+  background: #2f353c;
+  border-color: #6b7280;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #d2d7de;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-progress strong {
+  color: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-status {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #262b31;
+  color: #e5e7eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-status[data-tone='ok'] {
+  background: #143627;
+  color: #a7f3d0;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-status[data-tone='error'] {
+  background: #471d1b;
+  color: #fecaca;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #454b53;
+  border-radius: var(--radius);
+  background: transparent;
+  color: #e5e7eb;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
   white-space: nowrap;
 }
 
-body.portal-shell-page .sp-focus-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn:hover:not(:disabled) {
+  background: #282d33;
+  border-color: #7c8591;
+  color: #ffffff;
 }
 
-/* Course Hub Sidebar Adjustments (Keep 1366x768 Above-the-Fold Fit) */
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn.is-active {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn.is-accent {
+  background: var(--soc-green);
+  border-color: var(--soc-green);
+  color: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn.is-accent:hover:not(:disabled) {
+  background: #0b5236;
+  border-color: #0b5236;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-cmd-btn.is-accent.is-active {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-divider {
+  width: 1px;
+  height: 20px;
+  background: #373d45;
+  margin: 0 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 62%) minmax(0, 38%);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left {
+  padding: 10px 18px;
+  overflow-y: auto;
+  min-height: 0;
+  background: #ffffff;
+  border-right: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right {
+  padding: 10px 14px;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-mineral);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Compact vertical rhythm inside Focus Mode so items fit above the fold */
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-pane-header.is-compact {
+  padding-bottom: 6px;
+  align-items: center;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-pane-header.is-compact .qb-meta-line {
+  font-size: 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-pane-header.is-compact .qb-item-id-title {
+  margin-top: 2px;
+  font-size: 0.85rem;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-sc-align-banner.is-compact {
+  margin-top: 6px;
+  padding: 6px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-sc-align-banner.is-compact .qb-sc-align-head {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-sc-align-banner.is-compact .qb-sc-align-text {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-lint-stack.is-compact {
+  margin-top: 6px;
+  gap: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-lint-stack.is-compact .qb-lint-banner {
+  padding: 5px 9px;
+  font-size: 11.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-student-frame {
+  margin-top: 8px;
+  padding: 9px 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-student-frame-label {
+  font-size: 10.5px;
+  margin-bottom: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-param-bar {
+  margin-top: 0;
+  padding: 5px 8px;
+  gap: 6px;
+  font-size: 12px;
+  flex-wrap: nowrap;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-param-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-param-controls {
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-variants-stack,
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-variant-card {
+  margin-top: 6px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-variant-card {
+  padding: 8px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-variant-head {
+  font-size: 10.5px;
+  margin-bottom: 3px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-prompt-display {
+  margin-top: 5px;
+  font-size: 0.92rem;
+  line-height: 1.38;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-student-input-preview {
+  margin-top: 6px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-student-input-preview input,
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-student-blank-preview input {
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-student-input-preview textarea {
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-options-list {
+  margin-top: 6px;
+  gap: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-opt-row {
+  padding: 5px 9px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-opt-main {
+  font-size: 13px;
+  gap: 8px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-opt-misc {
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-answer-block,
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-explanation-box.is-compact {
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  gap: 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-field-kicker {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stimulus {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-title {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-svg-wrap {
+  padding: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-svg {
+  max-height: 132px;
+  width: auto;
+  max-width: 100%;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-img-frame img {
+  max-height: 140px;
+  width: auto;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-legend {
+  margin-top: 4px;
+  gap: 4px 12px;
+  font-size: 11.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-caption {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-eq-stage {
+  padding: 6px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-table th,
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-stim-table td {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-audit-panel.is-compact {
+  margin-top: 0;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-audit-panel-head {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  align-items: center;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-tag-grid {
+  gap: 4px;
+  margin-top: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-audit-panel.is-compact .qb-tag-btn {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-audit-primary-actions {
+  margin-top: 8px;
+  gap: 6px;
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-review-gate-bar.is-compact {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-focus-right .qb-review-gate-bar.is-compact input {
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+
+/* On-Demand Slide-Over Toolbar Drawers (Slides, Matrix, Queue, AI Brief) */
+body.portal-shell-page.my-classes-page .qb-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 21, 26, 0.42);
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-panel {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 94vw);
+  height: 100dvh;
+  background: #ffffff;
+  border-left: 1px solid var(--ink-obsidian);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-panel.is-wide {
+  width: min(880px, 95vw);
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-topbar {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--rule-hairline);
+  background: var(--bg-mineral);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-title {
+  margin: 2px 0 0;
+  font-size: 18px;
+  color: var(--ink-obsidian);
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-body .qb-matrix-wrap {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-body .qb-brief-drawer {
+  margin-top: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+body.portal-shell-page.my-classes-page .qb-drawer-queue-list {
+  max-height: calc(100dvh - 230px);
+}
+
+/* ==========================================================================
+   Course Hub (/course.html) — Compact Single-Viewport 1366x768 Broadsheet
+   ========================================================================== */
 body.course-home-page.portal-shell-page .course-main {
-  padding: 20px 28px 34px;
-  gap: 14px;
+  padding: 20px 0 36px;
 }
 
 body.course-home-page.portal-shell-page .course-intro-compact {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
 }
 
-body.course-home-page.portal-shell-page .course-intro-compact h1 {
-  margin: 2px 0 4px;
-  font-size: clamp(1.75rem, 3vw, 2.35rem);
+body.course-home-page.portal-shell-page .course-intro-compact .display-title {
+  font-size: clamp(28px, 3vw, 38px);
+  margin-top: 6px;
 }
 
 body.course-home-page.portal-shell-page .course-subtitle {
-  color: var(--text-body);
-  font-size: 0.95rem;
+  margin-top: 4px;
+  color: var(--ink-body);
+  font-size: 14.5px;
 }
 
-body.course-home-page.portal-shell-page .course-units {
-  margin-top: 0;
+body.course-home-page.portal-shell-page .course-term-heading {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
 }
 
 body.course-home-page.portal-shell-page .course-unit-card {
-  border-radius: 22px;
-  border: 1px solid #e2e8f0;
-  box-shadow: var(--shadow-card);
+  background: #ffffff;
+  border: 1px solid var(--rule-hairline);
+  border-top: 2px solid var(--ink-obsidian);
+  border-radius: var(--radius);
+  box-shadow: none;
 }
 
 body.course-home-page.portal-shell-page .course-unit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
   padding: 16px 22px;
 }
 
+body.course-home-page.portal-shell-page .course-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soc-green);
+}
+
+body.course-home-page.portal-shell-page .course-unit-title {
+  margin-block: 4px 4px;
+  font-size: clamp(22px, 2.2vw, 28px);
+  color: var(--ink-obsidian);
+}
+
+body.course-home-page.portal-shell-page .course-description {
+  font-size: 14px;
+  color: var(--ink-body);
+}
+
 body.course-home-page.portal-shell-page .course-primary {
-  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 9px 15px;
+  border-radius: var(--radius);
+  background: var(--soc-green);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+body.course-home-page.portal-shell-page .course-primary:hover {
+  background: #0b5236;
+  text-decoration: none;
 }
 
 body.course-home-page.portal-shell-page .course-unit-index {
   padding: 12px 22px 18px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+body.course-home-page.portal-shell-page .course-index-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+body.course-home-page.portal-shell-page .course-index-header span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+body.course-home-page.portal-shell-page .course-lesson-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
 }
 
 body.course-home-page.portal-shell-page .course-lesson-link {
-  border-radius: 11px;
-  min-height: 42px;
+  min-height: 40px;
   padding: 6px 11px;
+  border-radius: var(--radius);
+  background: var(--bg-mineral);
+  border: 1px solid var(--rule-hairline);
+  color: var(--ink-obsidian);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-/* Unit Hub Sidebar Adjustments */
-body.unit-hub-page.portal-shell-page .page-shell {
-  padding: 24px 28px 52px;
+body.course-home-page.portal-shell-page .course-lesson-link:hover {
+  background: var(--soc-green-soft);
+  border-color: var(--soc-green);
+  text-decoration: none;
 }
 
-body.unit-hub-page.portal-shell-page .hub-hero {
-  border-top: 1px solid #e2e8f0;
-  border-radius: 22px;
-  padding: 28px;
-  margin-bottom: 10px;
+body.course-home-page.portal-shell-page .course-lesson-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+body.course-home-page.portal-shell-page .course-lesson-arrow {
+  color: var(--soc-green);
+}
+
+/* ==========================================================================
+   Unit Hub (/elements-and-compounds/index.html)
+   ========================================================================== */
+body.unit-hub-page.portal-shell-page .lead-text {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--ink-body);
+  max-width: 68ch;
+}
+
+body.unit-hub-page.portal-shell-page .storyline-band {
+  background: var(--bg-mineral);
+  border: none;
+  border-radius: var(--radius);
+  padding: 13px 16px;
+  margin: 18px 0 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-obsidian);
+  line-height: 1.7;
+}
+
+body.unit-hub-page.portal-shell-page .storyline-label {
+  color: var(--soc-green);
+  font-weight: 600;
+  margin-right: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 body.unit-hub-page.portal-shell-page .hub-progress-panel {
-  border-radius: 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 0 24px 0;
+  gap: 10px;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-pct {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--soc-green);
+}
+
+body.unit-hub-page.portal-shell-page .progress-track {
+  height: 4px;
+  background: var(--rule-hairline);
+  border-radius: 0;
+}
+
+body.unit-hub-page.portal-shell-page .progress-fill {
+  background: var(--soc-green);
+  border-radius: 0;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+body.unit-hub-page.portal-shell-page .lesson-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--ink-obsidian);
 }
 
 body.unit-hub-page.portal-shell-page .lesson-card {
-  border-radius: 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px 0;
+  gap: 10px;
+  transform: none;
 }
 
-body.unit-hub-page.portal-shell-page .btn {
-  border-radius: 10px;
+body.unit-hub-page.portal-shell-page .lesson-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--rule-hairline);
 }
 
-@media (max-width: 880px) {
-  body.portal-shell-page .portal-app-layout {
-    display: block;
-    min-height: 100vh;
+body.unit-hub-page.portal-shell-page .lesson-index {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soc-green);
+}
+
+body.unit-hub-page.portal-shell-page .status-indicator {
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border-color: var(--rule-hairline);
+  background: var(--bg-mineral);
+  color: var(--ink-muted);
+}
+
+body.unit-hub-page.portal-shell-page .status-indicator.is-complete {
+  background: var(--soc-green-soft);
+  border-color: var(--accent-border);
+  color: var(--soc-green);
+}
+
+body.unit-hub-page.portal-shell-page .status-indicator.is-progress {
+  background: #f5f2e6;
+  border-color: #dec986;
+  color: var(--soc-ochre-dark);
+}
+
+body.unit-hub-page.portal-shell-page .lesson-card-title {
+  font-size: 19px;
+}
+
+body.unit-hub-page.portal-shell-page .criteria-block {
+  border-top: none;
+  padding-top: 4px;
+}
+
+body.unit-hub-page.portal-shell-page .criteria-heading {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+body.unit-hub-page.portal-shell-page .criteria-bullet {
+  color: var(--soc-green);
+}
+
+body.unit-hub-page.portal-shell-page .lesson-card-footer {
+  border-top: 1px solid var(--rule-subtle);
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+
+body.unit-hub-page.portal-shell-page .site-footer {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-hairline);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Clean down to 390px, Zero Horizontal Overflow)
+   ========================================================================== */
+@media (max-width: 960px) {
+  body.portal-shell-page .broadsheet {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  body.portal-shell-page .portal-mobile-bar {
-    display: flex;
-    position: sticky;
-    top: 0;
-    z-index: 45;
-    height: 54px;
-    padding: 0 14px;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid #e2e8f0;
+  body.portal-shell-page .main-stage {
+    padding: 26px 0 32px;
+  }
+
+  body.portal-shell-page .utility-rail {
+    position: static;
+    border-left: none;
+    border-top: 2px solid var(--ink-obsidian);
+    padding: 28px 0 36px;
+  }
+
+  body.portal-shell-page .signin-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  body.portal-shell-page .signin-editorial {
+    padding: 32px 0 28px;
+    gap: 28px;
+  }
+
+  body.portal-shell-page .signin-form-col {
+    border-left: none;
+    border-top: 1px solid var(--ink-obsidian);
+    padding: 32px 0 36px;
+  }
+
+  body.portal-shell-page .signin-form-wrap {
+    max-width: 100%;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-brief-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-focus-shell {
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow-y: auto;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-focus-topbar {
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-focus-actions {
+    flex-wrap: wrap;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-focus-grid {
+    grid-template-columns: 1fr;
+    overflow: visible;
+    height: auto;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-focus-left {
+    border-right: none;
+    border-bottom: 1px solid var(--rule-hairline);
+    overflow: visible;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-focus-right {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 860px) {
+  body.portal-shell-page .top-nav,
+  body.portal-shell-page .top-bar-right {
+    display: none;
+  }
+
+  body.portal-shell-page .mobile-menu-btn {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 680px) {
+  body.portal-shell-page .top-bar-inner,
+  body.portal-shell-page .broadsheet,
+  body.portal-shell-page .signin-grid {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  body.portal-shell-page .focus-band {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.portal-shell-page .focus-pane {
+    padding: 20px 18px;
+  }
+
+  body.portal-shell-page .focus-pane + .focus-pane {
+    border-left: none;
+    border-top: 1px solid var(--rule-hairline);
+  }
+
+  body.portal-shell-page .signin-index-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  body.portal-shell-page .list-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  body.portal-shell-page .list-row > :last-child {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 4px;
+  }
+
+  body.course-home-page.portal-shell-page .course-unit-header {
+    padding: 16px 18px;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 12px;
   }
 
-  body.portal-shell-page .portal-mobile-menu-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
-    color: #0f172a;
-    cursor: pointer;
-    flex: none;
+  body.course-home-page.portal-shell-page .course-unit-index {
+    padding: 12px 16px 16px;
   }
 
-  body.portal-shell-page .portal-mobile-title {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 0.95rem;
-    color: #0f172a;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  body.portal-shell-page .portal-mobile-role {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #64748b;
-    white-space: nowrap;
-  }
-
-  body.portal-shell-page .portal-sidebar {
-    position: fixed;
-    inset-block: 0;
-    left: 0;
-    z-index: 60;
-    width: min(296px, 86vw);
-    height: 100vh;
-    transform: translateX(-100%);
-    transition: transform 180ms var(--ease-out);
-  }
-
-  body.portal-shell-page .portal-sidebar.is-open {
-    transform: translateX(0);
-    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
-  }
-
-  body.portal-shell-page .portal-drawer-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    border: 1px solid #e2e8f0;
-    background: #f8fafc;
-    color: #475569;
-    cursor: pointer;
-  }
-
-  body.portal-shell-page .portal-sidebar-backdrop:not([hidden]) {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 55;
-    background: rgba(15, 23, 42, 0.36);
-  }
-
-  body.portal-shell-page .portal-main-canvas,
-  body.course-home-page.portal-shell-page .course-main,
-  body.unit-hub-page.portal-shell-page .page-shell {
-    padding: 18px 14px 40px;
-  }
-
-  body.portal-shell-page .sp-focus-grid {
+  body.course-home-page.portal-shell-page .course-lesson-list {
     grid-template-columns: 1fr;
-  }
-
-  body.unit-hub-page.portal-shell-page .hub-hero {
-    grid-template-columns: 1fr;
-    padding: 20px;
   }
 }
 
-@media (max-width: 520px) {
-  body.portal-shell-page .pilot-auth-card-center {
-    padding: 24px 20px;
-    border-radius: 20px;
-  }
-}
 
 
 

@@ -2,9 +2,13 @@
  * Teacher Question Bank & Slide-Grounded Review Studio
  *
  * Mounts inside the Teacher/Admin workspace in my-classes.html.
- * Lets teachers inspect every question side-by-side with its linked slideshow excerpt
- * and Success Criterion, roll live parametric variants, edit wording/grounding, and
- * enforce the per-item Draft -> Approved review gate stored in Firestore.
+ * Features:
+ *  - Zero-scroll Full-Screen Focus Audit Mode (100dvh side-by-side Student View + Feedback Dock)
+ *  - On-demand slide-over toolbar drawers for Slide Grounding, Coverage Matrix, Queue, and AI Brief
+ *  - Parametric Variant 1 | 2 | 3 switcher tabs + Roll fresh button
+ *  - Guided Lesson -> Success Criterion walkthrough with Prev/Next/Next Unreviewed stepper
+ *  - Firestore-synced teacher audit checkmarks (Unreviewed / Verified / Needs AI Revision)
+ *  - Copyable / downloadable Markdown AI Revision Brief + SC Gap Request tracking
  */
 
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
@@ -12,19 +16,27 @@ import {
   listRegisteredQuestionBankUnits,
   resolveUnifiedQuestionBank,
   computeCoverageMatrix,
+  groupItemsByLessonAndSc,
   materializeUnifiedItemTurn,
   getParametricTemplates,
 } from './question-bank-engine.js';
 import {
+  AI_FEEDBACK_TAGS,
   loadUnitQuestionReviews,
   saveQuestionBankReview,
+  clearFlaggedItemFeedbackBatch,
+  loadUnitAuditNotes,
+  createUnitAuditNote,
+  deleteUnitAuditNote,
 } from './question-bank-service.js';
 import {
   renderStimulusHtml,
+  renderInteractiveStimulus,
   validateStimulus,
   wireStimulusFallbacks,
 } from './question-stimulus-renderer.js';
 import { lintQuestionItem } from './question-quality-linter.js';
+import { buildAiRevisionBrief } from './question-audit-brief.js';
 
 const KIND_LABELS = {
   static_mcq: 'Static MCQ',
@@ -34,6 +46,8 @@ const KIND_LABELS = {
   parametric_structured: 'Parametric Structured',
   written_synthesis: 'Written Response',
 };
+
+const TAG_LABEL_MAP = new Map(AI_FEEDBACK_TAGS.map((t) => [t.id, t.label]));
 
 const STIMULUS_PRESETS = {
   data_table: {
@@ -75,6 +89,12 @@ function statusLabel(item) {
   return { code: 'draft', glyph: '○', text: 'Draft' };
 }
 
+function auditLabel(item) {
+  if (item?.auditState === 'verified') return { code: 'verified', glyph: '✓', text: 'Verified' };
+  if (item?.auditState === 'needs_ai_revision') return { code: 'flagged', glyph: '◆', text: 'Needs AI Revision' };
+  return { code: 'unreviewed', glyph: '○', text: 'Unreviewed' };
+}
+
 function makeBlankCustomItem(bank, lessonId, scId) {
   const lesson = bank.slideIndex?.[lessonId] || Object.values(bank.slideIndex || {})[0];
   const resolvedLessonId = lesson?.lessonId || 'lesson-1';
@@ -93,7 +113,7 @@ function makeBlankCustomItem(bank, lessonId, scId) {
     unitId: bank.unitId,
     lessonId: resolvedLessonId,
     scId: resolvedScId,
-    skillId: matchingSkill?.skillId || 'l1-particle-classify',
+    skillId: matchingSkill?.skillId || 'l1-sc1-element-def',
     tier: 1,
     kind: 'short_auto',
     prompt: '',
@@ -122,12 +142,17 @@ function makeBlankCustomItem(bank, lessonId, scId) {
     },
     source: 'custom',
     reviewStatus: 'draft',
+    auditState: 'unreviewed',
+    aiFeedbackTags: [],
+    aiFeedbackText: '',
+    aiFeedbackTargetScId: '',
   };
 }
 
 export function createQuestionBankReviewController() {
   let mountEl = null;
   let loadToken = 0;
+  let keydownHandler = null;
 
   const state = {
     uid: null,
@@ -138,10 +163,14 @@ export function createQuestionBankReviewController() {
     statusMsg: '',
     statusTone: 'neutral',
     reviews: [],
+    auditNotes: [],
     bank: null,
-    showMatrix: true,
+    focusMode: false,
+    activeDrawer: null, // null | 'grounding' | 'matrix' | 'queue' | 'brief'
+    confirmClearFlags: false,
     filters: {
       status: 'all', // 'all' | 'draft' | 'recheck' | 'approved' | 'archived'
+      audit: 'all', // 'all' | 'unreviewed' | 'needs_ai_revision' | 'verified'
       lessonId: 'all',
       scId: 'all',
       kind: 'all',
@@ -149,16 +178,108 @@ export function createQuestionBankReviewController() {
     },
     selectedItemId: null,
     parametricRoll: 1,
-    editingDraft: null, // null | editable copy of item
+    activeVariantIdx: 0,
+    editingDraft: null,
     isCreatingNew: false,
     reviewNoteDraft: '',
+    feedbackTagsDraft: [],
+    feedbackTextDraft: '',
+    feedbackTargetScDraft: '',
+    briefGlobalNote: '',
+    gapComposer: null, // null | { lessonId, scId, noteText }
     onBankChanged: null,
     onPreviewAsStudent: null,
   };
 
+  function syncBodyFocusClass() {
+    if (typeof document === 'undefined' || !document.body) return;
+    document.body.classList.toggle('is-qb-focus-open', Boolean(state.focusMode && mountEl));
+  }
+
+  function detachKeyboardShortcuts() {
+    if (keydownHandler) {
+      window.removeEventListener('keydown', keydownHandler);
+      keydownHandler = null;
+    }
+  }
+
+  function attachKeyboardShortcuts() {
+    detachKeyboardShortcuts();
+    keydownHandler = (e) => {
+      if (!mountEl) return;
+      if (e.key === 'Escape') {
+        if (state.activeDrawer) {
+          e.preventDefault();
+          state.activeDrawer = null;
+          state.confirmClearFlags = false;
+          render();
+          return;
+        }
+        if (state.focusMode && !state.editingDraft) {
+          e.preventDefault();
+          state.focusMode = false;
+          render();
+          return;
+        }
+      }
+
+      if (state.editingDraft) return;
+      const activeEl = document.activeElement;
+      const tag = activeEl?.tagName?.toLowerCase() || '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || activeEl?.isContentEditable) return;
+
+      const allowBareNav = state.focusMode && !state.activeDrawer;
+      if ((allowBareNav || e.altKey) && e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepSelection(1);
+        return;
+      }
+      if ((allowBareNav || e.altKey) && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepSelection(-1);
+        return;
+      }
+
+      if (state.focusMode && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '1' || e.key === '2' || e.key === '3') {
+          const item = getSelectedItem();
+          if (item && (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured')) {
+            e.preventDefault();
+            state.activeVariantIdx = Number(e.key) - 1;
+            render();
+          }
+          return;
+        }
+        if (e.key === 'g' || e.key === 'G') {
+          e.preventDefault();
+          toggleDrawer('grounding');
+          return;
+        }
+        if (e.key === 'm' || e.key === 'M') {
+          e.preventDefault();
+          toggleDrawer('matrix');
+          return;
+        }
+        if (e.key === 'q' || e.key === 'Q') {
+          e.preventDefault();
+          toggleDrawer('queue');
+        }
+      }
+    };
+    window.addEventListener('keydown', keydownHandler);
+  }
+
   function destroy() {
     loadToken += 1;
+    detachKeyboardShortcuts();
     mountEl = null;
+    syncBodyFocusClass();
+  }
+
+  function toggleDrawer(drawerKey) {
+    state.activeDrawer = state.activeDrawer === drawerKey ? null : drawerKey;
+    state.confirmClearFlags = false;
+    render();
   }
 
   function rebuildBank() {
@@ -169,6 +290,16 @@ export function createQuestionBankReviewController() {
     });
   }
 
+  function syncDraftsFromSelectedItem() {
+    const item = getSelectedItem();
+    state.reviewNoteDraft = item?.reviewNote || '';
+    state.feedbackTagsDraft = Array.isArray(item?.aiFeedbackTags) ? [...item.aiFeedbackTags] : [];
+    state.feedbackTextDraft = item?.aiFeedbackText || '';
+    state.feedbackTargetScDraft = item?.aiFeedbackTargetScId || '';
+    state.parametricRoll = 1;
+    state.activeVariantIdx = 0;
+  }
+
   async function refresh() {
     if (!state.uid) return;
     const token = ++loadToken;
@@ -177,12 +308,16 @@ export function createQuestionBankReviewController() {
     rebuildBank();
     render();
     try {
-      const reviews = await loadUnitQuestionReviews(state.unitId);
+      const [reviews, auditNotes] = await Promise.all([
+        loadUnitQuestionReviews(state.unitId),
+        loadUnitAuditNotes(state.unitId).catch(() => []),
+      ]);
       if (token !== loadToken) return;
       state.reviews = reviews;
+      state.auditNotes = auditNotes;
       rebuildBank();
       state.loading = false;
-      ensureSelectionValid();
+      ensureSelectionValid(true);
       render();
     } catch (err) {
       if (token !== loadToken) return;
@@ -197,7 +332,11 @@ export function createQuestionBankReviewController() {
     mountEl = el;
     state.onBankChanged = typeof onBankChanged === 'function' ? onBankChanged : null;
     state.onPreviewAsStudent = typeof onPreviewAsStudent === 'function' ? onPreviewAsStudent : null;
-    if (!mountEl) return;
+    if (!mountEl) {
+      syncBodyFocusClass();
+      return;
+    }
+    attachKeyboardShortcuts();
     const userChanged = state.uid !== uid;
     state.uid = uid;
     state.email = email || '';
@@ -210,9 +349,9 @@ export function createQuestionBankReviewController() {
     }
   }
 
-  function filteredItems() {
+  function filteredItemsRaw() {
     const all = state.bank?.allBankItems || [];
-    const { status, lessonId, scId, kind, search } = state.filters;
+    const { status, audit, lessonId, scId, kind, search } = state.filters;
     const q = search.trim().toLowerCase();
 
     return all.filter((item) => {
@@ -220,6 +359,11 @@ export function createQuestionBankReviewController() {
       if (status === 'recheck' && !item.needsRecheck) return false;
       if (status === 'approved' && (item.reviewStatus !== 'approved' || item.needsRecheck)) return false;
       if (status === 'archived' && item.reviewStatus !== 'archived') return false;
+
+      if (audit === 'unreviewed' && item.auditState && item.auditState !== 'unreviewed') return false;
+      if (audit === 'needs_ai_revision' && item.auditState !== 'needs_ai_revision') return false;
+      if (audit === 'verified' && item.auditState !== 'verified') return false;
+
       if (lessonId !== 'all' && item.lessonId !== lessonId) return false;
       if (scId !== 'all' && item.scId !== scId) return false;
       if (kind === 'parametric') {
@@ -234,6 +378,7 @@ export function createQuestionBankReviewController() {
           item.templateKey || '',
           item.grounding?.groundingNote || '',
           item.groundingMeta?.scMeta?.label || '',
+          item.aiFeedbackText || '',
           ...(item.options || []),
         ]
           .join(' ')
@@ -244,23 +389,99 @@ export function createQuestionBankReviewController() {
     });
   }
 
-  function ensureSelectionValid() {
+  function groupedAndOrderedFiltered() {
+    const raw = filteredItemsRaw();
+    const groups = groupItemsByLessonAndSc({
+      items: raw,
+      slideIndex: state.bank?.slideIndex || {},
+    });
+    const orderedItems = groups.flatMap((g) => g.items);
+    return { groups, orderedItems };
+  }
+
+  function ensureSelectionValid(forceSyncDrafts = false) {
     if (state.isCreatingNew) return;
-    const list = filteredItems();
-    if (!list.length) {
+    const { orderedItems } = groupedAndOrderedFiltered();
+    if (!orderedItems.length) {
       state.selectedItemId = null;
       return;
     }
-    if (!state.selectedItemId || !list.some((x) => x.itemId === state.selectedItemId)) {
-      state.selectedItemId = list[0].itemId;
-      state.reviewNoteDraft = list[0].reviewNote || '';
-      state.parametricRoll = 1;
+    if (!state.selectedItemId || !orderedItems.some((x) => x.itemId === state.selectedItemId)) {
+      state.selectedItemId = orderedItems[0].itemId;
+      syncDraftsFromSelectedItem();
+    } else if (forceSyncDrafts) {
+      syncDraftsFromSelectedItem();
     }
   }
 
   function getSelectedItem() {
     if (!state.selectedItemId || !state.bank) return null;
     return state.bank.allBankItems.find((it) => it.itemId === state.selectedItemId) || null;
+  }
+
+  function resetInnerStageScroll() {
+    if (!mountEl) return;
+    const focusLeft = mountEl.querySelector('.qb-focus-left');
+    if (focusLeft) focusLeft.scrollTop = 0;
+  }
+
+  function selectItemById(itemId) {
+    state.selectedItemId = itemId;
+    state.editingDraft = null;
+    state.isCreatingNew = false;
+    syncDraftsFromSelectedItem();
+    render();
+    resetInnerStageScroll();
+    scrollSelectedQueueRowIntoView();
+  }
+
+  function scrollSelectedQueueRowIntoView() {
+    if (!mountEl || !state.selectedItemId) return;
+    const row = mountEl.querySelector(`[data-qb-select-item="${CSS.escape(state.selectedItemId)}"]`);
+    if (row && typeof row.scrollIntoView === 'function') {
+      row.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function stepSelection(delta) {
+    const { orderedItems } = groupedAndOrderedFiltered();
+    if (!orderedItems.length) return;
+    const idx = orderedItems.findIndex((it) => it.itemId === state.selectedItemId);
+    const nextIdx = idx === -1 ? 0 : Math.max(0, Math.min(orderedItems.length - 1, idx + delta));
+    if (orderedItems[nextIdx]) {
+      selectItemById(orderedItems[nextIdx].itemId);
+    }
+  }
+
+  function jumpToNextUnreviewed({ fromCurrent = true } = {}) {
+    const { orderedItems } = groupedAndOrderedFiltered();
+    if (!orderedItems.length) return false;
+    const startIdx = fromCurrent
+      ? Math.max(0, orderedItems.findIndex((it) => it.itemId === state.selectedItemId) + 1)
+      : 0;
+    const isUnrev = (it) => !it.auditState || it.auditState === 'unreviewed';
+    const candidate =
+      orderedItems.slice(startIdx).find(isUnrev) ||
+      orderedItems.slice(0, startIdx).find(isUnrev);
+    if (candidate) {
+      selectItemById(candidate.itemId);
+      return true;
+    }
+    const allGroups = groupItemsByLessonAndSc({
+      items: state.bank?.allBankItems || [],
+      slideIndex: state.bank?.slideIndex || {},
+    });
+    const allOrdered = allGroups.flatMap((g) => g.items);
+    const globalUnrev = allOrdered.find(isUnrev);
+    if (globalUnrev) {
+      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
+      selectItemById(globalUnrev.itemId);
+      return true;
+    }
+    state.statusMsg = 'Every question in this unit has already been audited.';
+    state.statusTone = 'ok';
+    render();
+    return false;
   }
 
   function currentSlideHashesFor(item) {
@@ -297,12 +518,23 @@ export function createQuestionBankReviewController() {
     });
   }
 
-  async function commitReviewAction({ item, nextStatus, reviewNote }) {
+  async function commitReviewAction({
+    item,
+    nextStatus,
+    reviewNote,
+    auditState,
+    aiFeedbackTags,
+    aiFeedbackText,
+    aiFeedbackTargetScId,
+    advanceAfter = false,
+    statusSummary = '',
+  }) {
     if (!item || state.saving) return;
-    // Validate slide grounding & hard quality rules before approving
+    const resolvedStatus = nextStatus || item.reviewStatus || 'draft';
     const slides = Array.isArray(item.grounding?.sourceSlideIds) ? item.grounding.sourceSlideIds : [];
     const note = String(item.grounding?.groundingNote || '').trim();
-    if (nextStatus === 'approved') {
+
+    if (resolvedStatus === 'approved' && nextStatus === 'approved') {
       if (slides.length === 0) {
         state.statusMsg = 'Link at least one source slide before approving this item.';
         state.statusTone = 'error';
@@ -324,6 +556,13 @@ export function createQuestionBankReviewController() {
       }
     }
 
+    const { orderedItems: prevOrdered } = groupedAndOrderedFiltered();
+    const prevIdx = prevOrdered.findIndex((x) => x.itemId === item.itemId);
+    const nextItemIdAfter =
+      advanceAfter && prevIdx !== -1 && prevIdx + 1 < prevOrdered.length
+        ? prevOrdered[prevIdx + 1].itemId
+        : null;
+
     state.saving = true;
     state.statusMsg = '';
     render();
@@ -333,11 +572,15 @@ export function createQuestionBankReviewController() {
       await saveQuestionBankReview({
         unitId: state.unitId,
         item,
-        status: nextStatus,
+        status: resolvedStatus,
         reviewNote: reviewNote ?? state.reviewNoteDraft,
         slideHashes,
         reviewerUid: state.uid,
         reviewerEmail: state.email,
+        auditState,
+        aiFeedbackTags,
+        aiFeedbackText,
+        aiFeedbackTargetScId,
       });
 
       const freshReviews = await loadUnitQuestionReviews(state.unitId);
@@ -345,15 +588,27 @@ export function createQuestionBankReviewController() {
       rebuildBank();
       state.editingDraft = null;
       state.isCreatingNew = false;
-      state.selectedItemId = item.itemId;
-      const updated = getSelectedItem();
-      state.reviewNoteDraft = updated?.reviewNote || '';
-      state.statusMsg =
-        nextStatus === 'approved'
-          ? `Approved "${item.itemId}" — now live for Formative Tests${item.kind !== 'written_synthesis' ? ' & Spaced Practice' : ''}.`
-          : nextStatus === 'archived'
-            ? `Archived "${item.itemId}" — removed from active student practice and test pickers.`
-            : `Saved "${item.itemId}" as Draft — hidden from students until approved.`;
+
+      if (advanceAfter && nextItemIdAfter) {
+        const { orderedItems: newOrdered } = groupedAndOrderedFiltered();
+        const target = newOrdered.find((x) => x.itemId === nextItemIdAfter);
+        state.selectedItemId = target ? target.itemId : (newOrdered[0]?.itemId || item.itemId);
+      } else {
+        state.selectedItemId = item.itemId;
+      }
+
+      syncDraftsFromSelectedItem();
+
+      if (statusSummary) {
+        state.statusMsg = statusSummary;
+      } else {
+        state.statusMsg =
+          resolvedStatus === 'approved'
+            ? `Approved "${item.itemId}" — live for Formative Tests${item.kind !== 'written_synthesis' ? ' & Spaced Practice' : ''}.`
+            : resolvedStatus === 'archived'
+              ? `Archived "${item.itemId}" — removed from active student practice and test pickers.`
+              : `Saved "${item.itemId}" as Draft — hidden from students until approved.`;
+      }
       state.statusTone = 'ok';
       if (state.onBankChanged) state.onBankChanged();
     } catch (err) {
@@ -362,21 +617,131 @@ export function createQuestionBankReviewController() {
     } finally {
       state.saving = false;
       render();
+      resetInnerStageScroll();
+      scrollSelectedQueueRowIntoView();
     }
   }
 
+  function getAuditStats(allItems) {
+    const activeItems = allItems.filter((it) => it.reviewStatus !== 'archived');
+    const total = activeItems.length;
+    const verified = activeItems.filter((it) => it.auditState === 'verified').length;
+    const flagged = activeItems.filter((it) => it.auditState === 'needs_ai_revision').length;
+    const unreviewed = Math.max(0, total - verified - flagged);
+    const checkedPct = total > 0 ? Math.round(((verified + flagged) / total) * 100) : 0;
+    const verifiedPct = total > 0 ? (verified / total) * 100 : 0;
+    const flaggedPct = total > 0 ? (flagged / total) * 100 : 0;
+    const queueCount = allItems.filter((it) => it.auditState === 'needs_ai_revision').length + state.auditNotes.length;
+    return { total, verified, flagged, unreviewed, checkedPct, verifiedPct, flaggedPct, queueCount };
+  }
+
+  function renderAuditSummaryStrip(allItems, activeItem) {
+    const { total, verified, flagged, unreviewed, checkedPct, verifiedPct, flaggedPct, queueCount } = getAuditStats(allItems);
+    const slideCount = activeItem?.grounding?.sourceSlideIds?.length || 0;
+
+    return `
+      <div class="qb-audit-strip" data-qb-audit-summary>
+        <div class="qb-audit-progress-col">
+          <div class="qb-audit-counts ft-tabular">
+            <strong>${verified + flagged} / ${total} checked (${checkedPct}%)</strong>
+            <span aria-hidden="true">·</span>
+            <span class="qb-audit-verified">${verified} Verified</span>
+            <span aria-hidden="true">·</span>
+            <span class="qb-audit-flagged">${flagged} Flagged for AI</span>
+            <span aria-hidden="true">·</span>
+            <span class="qb-audit-unreviewed">${unreviewed} Unreviewed</span>
+          </div>
+          <div class="qb-audit-bar" role="progressbar" aria-valuenow="${checkedPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Question audit completion">
+            <div class="qb-audit-bar-verified" style="width: ${verifiedPct.toFixed(2)}%"></div>
+            <div class="qb-audit-bar-flagged" style="width: ${flaggedPct.toFixed(2)}%"></div>
+          </div>
+        </div>
+        <div class="pilot-btn-row">
+          <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="qb-enter-focus-btn" ${!activeItem ? 'disabled' : ''}>
+            Enter Focus Audit Mode
+          </button>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-next-unreviewed-top-btn" ${unreviewed === 0 ? 'disabled' : ''}>
+            Resume next unreviewed
+          </button>
+          <button type="button" class="pilot-btn pilot-btn-sm ${state.activeDrawer === 'grounding' ? 'is-drawer-active' : ''}" id="qb-toggle-grounding-btn" data-qb-open-drawer="grounding" ${!activeItem ? 'disabled' : ''}>
+            Slides (${slideCount})
+          </button>
+          <button type="button" class="pilot-btn pilot-btn-sm ${state.activeDrawer === 'matrix' ? 'is-drawer-active' : ''}" id="qb-toggle-matrix-btn" data-qb-open-drawer="matrix">
+            Coverage Matrix
+          </button>
+          <button type="button" class="pilot-btn pilot-btn-sm ${state.activeDrawer === 'brief' ? 'is-drawer-active' : ''}" id="qb-open-brief-drawer-btn" data-qb-open-drawer="brief" data-qb-brief-toggle>
+            AI Feedback Queue (${queueCount})
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGapComposer() {
+    if (!state.gapComposer || !state.bank) return '';
+    const lessons = Object.values(state.bank.slideIndex || {})
+      .filter((l) => l.status === 'published')
+      .sort((a, b) => a.lessonNumber - b.lessonNumber);
+    const currentLesson = state.bank.slideIndex?.[state.gapComposer.lessonId] || lessons[0];
+    const criteria = currentLesson?.successCriteria || [];
+
+    return `
+      <form class="qb-gap-composer pilot-form" id="qb-gap-form" data-qb-gap-composer>
+        <div class="qb-pane-header" style="padding-bottom: 8px;">
+          <div>
+            <h4>Request Missing Questions / SC Coverage Note</h4>
+            <p class="pilot-muted" style="font-size: 0.82rem;">Log gaps by Lesson and Success Criterion — included in the AI Revision Brief.</p>
+          </div>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-cancel-gap-btn">Close</button>
+        </div>
+        <div class="pilot-two-col" style="margin-top: 10px;">
+          <div class="pilot-field">
+            <label for="qb-gap-lesson">Lesson</label>
+            <select id="qb-gap-lesson" name="lessonId">
+              ${lessons
+                .map(
+                  (l) =>
+                    `<option value="${escapeHtml(l.lessonId)}" ${state.gapComposer.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div class="pilot-field">
+            <label for="qb-gap-sc">Success Criterion</label>
+            <select id="qb-gap-sc" name="scId">
+              ${criteria
+                .map(
+                  (sc) =>
+                    `<option value="${escapeHtml(sc.id)}" ${state.gapComposer.scId === sc.id ? 'selected' : ''}>${escapeHtml(sc.id.toUpperCase())}: ${escapeHtml(sc.label)}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+        </div>
+        <div class="pilot-field">
+          <label for="qb-gap-note">What should the AI agent add or strengthen for this SC?</label>
+          <textarea id="qb-gap-note" name="noteText" rows="2" required maxlength="1200" placeholder="e.g. Add 2 fill-in-the-blank questions testing half-life graph reading using Slide 06 data.">${escapeHtml(state.gapComposer.noteText || '')}</textarea>
+        </div>
+        <div class="pilot-btn-row">
+          <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm" ${state.saving ? 'disabled' : ''}>Save gap request</button>
+        </div>
+      </form>
+    `;
+  }
+
   function renderCoverageMatrix() {
-    if (!state.showMatrix || !state.bank) return '';
+    if (!state.bank) return '';
     const matrix = computeCoverageMatrix({
       items: state.bank.allBankItems,
       slideIndex: state.bank.slideIndex,
+      auditNotes: state.auditNotes,
     });
 
     return `
       <div class="qb-matrix-wrap" data-qb-coverage-matrix>
         <div class="qb-matrix-head">
           <h4>Success Criteria Coverage Matrix</h4>
-          <span class="pilot-muted">Click any criterion to filter its linked questions</span>
+          <span class="pilot-muted">Click any criterion to filter its questions or log a missing-question request</span>
         </div>
         <div class="sp-table-wrap">
           <table class="qb-matrix-table">
@@ -384,10 +749,13 @@ export function createQuestionBankReviewController() {
               <tr>
                 <th>Lesson</th>
                 <th>Success Criterion</th>
+                <th class="qb-num">Checked</th>
+                <th class="qb-num">AI Flags</th>
                 <th class="qb-num">Approved</th>
                 <th class="qb-num">Draft</th>
                 <th class="qb-num">Recheck</th>
                 <th class="qb-num">Auto / Written</th>
+                <th class="qb-num">Gap</th>
               </tr>
             </thead>
             <tbody>
@@ -397,6 +765,8 @@ export function createQuestionBankReviewController() {
                     const isSelected =
                       state.filters.lessonId === lesson.lessonId && state.filters.scId === c.scId;
                     const gapClass = c.total === 0 ? 'qb-cell-warn' : '';
+                    const checked = c.verified + c.flagged;
+                    const flagTotal = c.flagged + c.gapCount;
                     return `
                       <tr class="${isSelected ? 'is-selected' : ''} ${gapClass}" data-qb-matrix-row data-lesson-id="${escapeHtml(lesson.lessonId)}" data-sc-id="${escapeHtml(c.scId)}">
                         <td>${idx === 0 ? `<strong>L${lesson.lessonNumber}</strong>` : ''}</td>
@@ -405,10 +775,15 @@ export function createQuestionBankReviewController() {
                             <span class="ft-tabular">${escapeHtml(c.scId.toUpperCase())}</span> · ${escapeHtml(c.label)}
                           </button>
                         </td>
+                        <td class="qb-num ft-tabular">${checked} / ${c.total}</td>
+                        <td class="qb-num ft-tabular">${flagTotal > 0 ? `<span class="qb-audit-flagged">${flagTotal}</span>` : '0'}</td>
                         <td class="qb-num ft-tabular">${c.approved}</td>
                         <td class="qb-num ft-tabular">${c.draft > 0 ? `<span class="qb-txt-draft">${c.draft}</span>` : '0'}</td>
                         <td class="qb-num ft-tabular">${c.needsRecheck > 0 ? `<span class="qb-txt-warn">${c.needsRecheck}</span>` : '0'}</td>
                         <td class="qb-num ft-tabular">${c.autoMarked} / ${c.written}</td>
+                        <td class="qb-num">
+                          <button type="button" class="text-action" data-qb-add-gap="${escapeHtml(lesson.lessonId)}::${escapeHtml(c.scId)}">+ Request</button>
+                        </td>
                       </tr>
                     `;
                   })
@@ -416,6 +791,134 @@ export function createQuestionBankReviewController() {
                 .join('')}
             </tbody>
           </table>
+        </div>
+        ${renderGapComposer()}
+      </div>
+    `;
+  }
+
+  function renderBriefDrawerBody() {
+    if (!state.bank) return '';
+    const all = state.bank.allBankItems || [];
+    const flagged = all.filter((it) => it.auditState === 'needs_ai_revision');
+    const flaggedGroups = groupItemsByLessonAndSc({
+      items: flagged,
+      slideIndex: state.bank.slideIndex || {},
+    });
+    const briefMarkdown = buildAiRevisionBrief({
+      unitId: state.bank.unitId,
+      unitTitle: state.bank.unitTitle,
+      unitDir: state.bank.unitDir,
+      items: all,
+      auditNotes: state.auditNotes,
+      slideIndex: state.bank.slideIndex || {},
+      globalNote: state.briefGlobalNote,
+    });
+
+    return `
+      <div class="qb-brief-drawer" data-qb-brief-drawer>
+        <div class="qb-pane-header">
+          <div>
+            <p class="course-eyebrow">AI Agent Handoff</p>
+            <h3>AI Feedback Queue (${flagged.length} question${flagged.length === 1 ? '' : 's'} · ${state.auditNotes.length} SC gap${state.auditNotes.length === 1 ? '' : 's'})</h3>
+          </div>
+          <div class="pilot-btn-row">
+            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-brief-add-gap-btn">+ Add SC Gap Request</button>
+          </div>
+        </div>
+
+        ${state.gapComposer && state.activeDrawer === 'brief' ? renderGapComposer() : ''}
+
+        <div class="qb-brief-grid">
+          <div class="qb-brief-list-col">
+            <div class="qb-field-kicker">Flagged Questions by Lesson &amp; Success Criterion</div>
+            ${
+              flaggedGroups.length === 0
+                ? '<p class="pilot-muted" style="margin-top: 6px; font-size: 0.86rem;">No individual questions flagged yet. While stepping through questions, toggle issue tags and click <strong>Save AI Feedback &amp; Next</strong>.</p>'
+                : flaggedGroups
+                    .map(
+                      (grp) => `
+                  <div class="qb-brief-group">
+                    <div class="qb-brief-group-head ft-tabular">
+                      <strong>L${grp.lessonNumber} · ${escapeHtml(grp.scId.toUpperCase())}</strong>
+                      <span>${escapeHtml(grp.scLabel)}</span>
+                    </div>
+                    ${grp.items
+                      .map((it) => {
+                        const tags = (it.aiFeedbackTags || []).map((t) => TAG_LABEL_MAP.get(t) || t);
+                        return `
+                          <div class="qb-brief-item" data-qb-brief-item="${escapeHtml(it.itemId)}">
+                            <div class="qb-brief-item-top">
+                              <code class="qb-item-code">${escapeHtml(it.itemId)}</code>
+                              <div class="pilot-btn-row">
+                                <button type="button" class="text-action" data-qb-jump-item="${escapeHtml(it.itemId)}">Inspect →</button>
+                                <button type="button" class="text-action text-action-muted" data-qb-brief-clear-item="${escapeHtml(it.itemId)}">Clear</button>
+                              </div>
+                            </div>
+                            ${tags.length ? `<div class="qb-brief-tags">${tags.map((t) => escapeHtml(t)).join(' · ')}</div>` : ''}
+                            <p class="qb-brief-note">${escapeHtml(it.aiFeedbackText || '(Issue tags only)')}</p>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                `
+                    )
+                    .join('')
+            }
+
+            <div class="qb-field-kicker" style="margin-top: 16px;">Missing Questions / SC Gap Requests (${state.auditNotes.length})</div>
+            ${
+              state.auditNotes.length === 0
+                ? '<p class="pilot-muted" style="margin-top: 6px; font-size: 0.86rem;">No SC gap requests logged yet. Click <strong>+ Add SC Gap Request</strong> or open <strong>Coverage Matrix</strong>.</p>'
+                : state.auditNotes
+                    .map((note) => {
+                      const lesson = state.bank.slideIndex?.[note.lessonId];
+                      const scMeta = (lesson?.successCriteria || []).find((sc) => sc.id === note.scId);
+                      return `
+                        <div class="qb-brief-item" data-qb-gap-note="${escapeHtml(note.noteId || note.id)}">
+                          <div class="qb-brief-item-top">
+                            <strong class="ft-tabular">L${lesson?.lessonNumber || '?'} · ${escapeHtml((note.scId || '').toUpperCase())} — ${escapeHtml(scMeta?.label || note.scId)}</strong>
+                            <button type="button" class="text-action text-action-danger" data-qb-delete-gap="${escapeHtml(note.noteId || note.id)}">Remove</button>
+                          </div>
+                          <p class="qb-brief-note">${escapeHtml(note.noteText)}</p>
+                        </div>
+                      `;
+                    })
+                    .join('')
+            }
+          </div>
+
+          <div class="qb-brief-export-col">
+            <div class="pilot-field">
+              <label for="qb-brief-global-note">Optional global instructions for AI agent</label>
+              <textarea id="qb-brief-global-note" rows="2" maxlength="800" placeholder="e.g. Prioritise fixing Wrong SC mappings first, and add particle diagrams wherever missing.">${escapeHtml(state.briefGlobalNote)}</textarea>
+            </div>
+            <div class="pilot-field" style="margin-top: 10px;">
+              <label for="qb-brief-preview">Generated Markdown Brief (paste directly into AI Studio chat or download)</label>
+              <textarea id="qb-brief-preview" class="qb-brief-preview-box" readonly rows="13">${escapeHtml(briefMarkdown)}</textarea>
+            </div>
+            <div class="pilot-btn-row" style="margin-top: 10px;">
+              <button type="button" class="pilot-btn pilot-btn-primary" id="qb-copy-brief-btn">Copy AI Prompt</button>
+              <button type="button" class="pilot-btn" id="qb-download-brief-btn">Download .md Brief</button>
+              ${
+                flagged.length > 0 && !state.confirmClearFlags
+                  ? '<button type="button" class="pilot-btn pilot-btn-danger" id="qb-clear-all-flags-btn">Clear all question flags</button>'
+                  : ''
+              }
+            </div>
+            ${
+              state.confirmClearFlags
+                ? `<div class="qb-confirm-inline" role="status" style="margin-top: 10px;">
+                    <span>Clear AI revision flags on all ${flagged.length} item(s) after the AI applies your fixes?</span>
+                    <div class="pilot-btn-row" style="margin-top: 8px;">
+                      <button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" id="qb-confirm-clear-flags-btn" ${state.saving ? 'disabled' : ''}>Confirm clear flags</button>
+                      <button type="button" class="pilot-btn pilot-btn-sm" id="qb-cancel-clear-flags-btn">Cancel</button>
+                    </div>
+                  </div>`
+                : ''
+            }
+          </div>
         </div>
       </div>
     `;
@@ -433,7 +936,7 @@ export function createQuestionBankReviewController() {
       <aside class="qb-grounding-pane" data-qb-grounding-pane>
         <div class="qb-pane-header">
           <h4>Slide Grounding &amp; Curriculum Source</h4>
-          <span class="qb-meta-line">
+          <span class="qb-meta-line ft-tabular">
             Lesson ${lesson?.lessonNumber || '—'} · ${escapeHtml((item.scId || '').toUpperCase())}
           </span>
         </div>
@@ -442,7 +945,7 @@ export function createQuestionBankReviewController() {
           item.needsRecheck
             ? `<div class="qb-drift-banner" role="status" data-qb-drift-warning>
                 <strong>▲ Slide updated since last approval</strong>
-                <p>One or more linked slides changed in the slideshow deck. Verify the wording on the left against the updated slide excerpt below, then re-approve.</p>
+                <p>One or more linked slides changed in the slideshow deck. Verify the wording against the updated slide excerpt below, then re-approve.</p>
               </div>`
             : ''
         }
@@ -497,73 +1000,67 @@ export function createQuestionBankReviewController() {
     `;
   }
 
-  function renderInspectorView(item) {
-    const st = statusLabel(item);
-    const isParam = item.kind === 'parametric_mcq' || item.kind === 'parametric_structured';
-    const previewTurn = isParam
-      ? materializeUnifiedItemTurn({
-          item,
-          studentUid: 'teacher-preview',
-          reviewNumber: state.parametricRoll,
-          dayKey: `roll-${state.parametricRoll}`,
-        })
-      : null;
-
-    const lint = lintItemForStudio(item);
-    const activeStimulus = isParam ? previewTurn?.stimulus || item.stimulus : item.stimulus;
-    const stimulusHtml = activeStimulus ? renderStimulusHtml(activeStimulus) : '';
-
-    const eligibilityText =
-      item.kind === 'written_synthesis'
-        ? 'Formative Tests only'
-        : item.eligibility?.spacedPractice === false
-          ? 'Formative Tests only'
-          : 'Formative Tests & Spaced Practice';
-
-    let formatBody = '';
-    if (item.kind === 'static_mcq') {
-      formatBody = `
-        ${stimulusHtml}
-        <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+  function renderTurnAnswerBody(turn, item, bank) {
+    const stim = turn?.stimulus || item?.stimulus;
+    if (turn.renderedKind === 'mcq') {
+      const stimHtml = stim ? renderStimulusHtml(stim) : '';
+      return `
+        ${stimHtml}
+        <p class="qb-prompt-display">${escapeHtml(turn.renderedPrompt)}</p>
         <ol class="qb-options-list">
-          ${(item.options || [])
+          ${(turn.renderedOptions || [])
             .map((opt, idx) => {
-              const isCorrect = idx === item.correctOptionIndex;
-              const miscId = item.optionMisconceptions?.[idx] || null;
-              const misc = miscId ? state.bank.misconceptions?.[miscId] : null;
+              const isCorrect = idx === turn.evalMeta?.correctIndex;
               return `
                 <li class="qb-opt-row ${isCorrect ? 'is-correct' : ''}">
                   <div class="qb-opt-main">
                     <span class="qb-opt-marker">${isCorrect ? '✓' : String.fromCharCode(65 + idx)}</span>
                     <span>${escapeHtml(opt)}</span>
                   </div>
-                  ${misc ? `<div class="qb-opt-misc">Misconception: ${escapeHtml(misc.title)}</div>` : ''}
                 </li>
               `;
             })
             .join('')}
         </ol>
       `;
-    } else if (item.kind === 'short_auto') {
-      const misc = item.misconceptionId ? state.bank.misconceptions?.[item.misconceptionId] : null;
-      formatBody = `
-        ${stimulusHtml}
-        <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+    }
+
+    if (turn.renderedKind === 'multi_blank') {
+      const fields = Array.isArray(turn.fields) ? turn.fields : [];
+      const tablePreview =
+        stim?.kind === 'data_table'
+          ? renderInteractiveStimulus(stim, {
+              enabled: true,
+              mode: 'multi_blank',
+              fields,
+              values: {},
+              disabled: true,
+              idPrefix: `qb-prev-${turn.seed}-`,
+            })
+          : { html: stim ? renderStimulusHtml(stim) : '', renderedKeys: new Set() };
+      const extraFields = fields.filter((f) => !tablePreview.renderedKeys.has(f.key));
+
+      return `
+        ${tablePreview.html}
+        <p class="qb-prompt-display">${escapeHtml(turn.renderedPrompt)}</p>
+        ${
+          extraFields.length > 0
+            ? `<div class="qb-student-blanks-row">
+                ${extraFields
+                  .map(
+                    (f) => `
+                  <label class="qb-student-blank-preview">
+                    <span>${escapeHtml(f.label || f.key)}</span>
+                    <input type="text" disabled placeholder="${escapeHtml(f.placeholder || 'Student types answer…')}" />
+                  </label>
+                `
+                  )
+                  .join('')}
+              </div>`
+            : ''
+        }
         <div class="qb-answer-block">
-          <div><strong>Accepted answers:</strong> ${escapeHtml((item.acceptedAnswers || []).join('  |  ') || '—')}</div>
-          ${item.numericAnswer != null ? `<div><strong>Numeric match:</strong> <span class="ft-tabular">${item.numericAnswer} ± ${Number(item.numericTolerance || 0)}</span></div>` : ''}
-          <div><strong>Case-sensitive:</strong> ${item.caseSensitive ? 'Yes (exact capitalisation)' : 'No'}</div>
-          ${item.inputHint ? `<div><strong>Student hint:</strong> ${escapeHtml(item.inputHint)}</div>` : ''}
-          ${misc ? `<div><strong>Linked misconception:</strong> ${escapeHtml(misc.title)}</div>` : ''}
-        </div>
-      `;
-    } else if (item.kind === 'short_clozes') {
-      const fields = Array.isArray(item.fields) ? item.fields : [];
-      formatBody = `
-        ${stimulusHtml}
-        <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
-        <div class="qb-answer-block">
-          <div class="qb-field-kicker">Required blanks (${fields.length})</div>
+          <div class="qb-field-kicker">Answer Key (${fields.length} blank${fields.length === 1 ? '' : 's'})</div>
           ${fields
             .map((f, idx) => {
               const accepted = (f.acceptedAnswers || []).join(' | ');
@@ -571,73 +1068,383 @@ export function createQuestionBankReviewController() {
                 f.numericAnswer != null
                   ? `${f.numericAnswer}${Number(f.numericTolerance || 0) > 0 ? ` ± ${Number(f.numericTolerance)}` : ''}`
                   : '';
-              return `<div><strong>${idx + 1}. ${escapeHtml(f.label || f.key)}:</strong> <span class="ft-tabular">${escapeHtml(accepted || numText || '—')}</span>${f.caseSensitive ? ' <span class="pilot-muted">(case-sensitive)</span>' : ''}</div>`;
+              return `<div><strong>${idx + 1}. ${escapeHtml(f.label || f.key)}:</strong> <span class="ft-tabular">${escapeHtml(accepted || numText || '—')}</span></div>`;
             })
             .join('')}
         </div>
       `;
-    } else if (isParam && previewTurn) {
-      const tpl = getParametricTemplates().find((t) => t.key === item.templateKey);
-      formatBody = `
-        <div class="qb-param-bar">
-          <div>
-            <strong>Template:</strong> ${escapeHtml(tpl?.label || item.templateKey)}
-            <span class="pilot-muted ft-tabular"> · Sample variant #${state.parametricRoll}</span>
-          </div>
-          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-roll-variant-btn">Roll sample variant</button>
-        </div>
-        ${stimulusHtml}
-        <p class="qb-prompt-display" data-qb-parametric-prompt>${escapeHtml(previewTurn.renderedPrompt)}</p>
-        ${
-          previewTurn.renderedKind === 'mcq'
-            ? `<ol class="qb-options-list">
-                ${(previewTurn.renderedOptions || [])
-                  .map((opt, idx) => {
-                    const isCorrect = idx === previewTurn.evalMeta?.correctIndex;
-                    return `<li class="qb-opt-row ${isCorrect ? 'is-correct' : ''}">
-                      <div class="qb-opt-main">
-                        <span class="qb-opt-marker">${isCorrect ? '✓' : String.fromCharCode(65 + idx)}</span>
-                        <span>${escapeHtml(opt)}</span>
-                      </div>
-                    </li>`;
-                  })
-                  .join('')}
-              </ol>`
-            : previewTurn.renderedKind === 'multi_blank'
-              ? `<div class="qb-answer-block">
-                  <div class="qb-field-kicker">Expected multi-blank answers</div>
-                  ${(previewTurn.fields || [])
-                    .map(
-                      (f) =>
-                        `<div><strong>${escapeHtml(f.label)}:</strong> <span class="ft-tabular">${escapeHtml((f.acceptedAnswers || []).join(' | ') || (f.numericAnswer != null ? String(f.numericAnswer) : '—'))}</span></div>`
-                    )
-                    .join('')}
-                </div>`
-              : `<div class="qb-answer-block">
-                  <div><strong>Expected structured answer:</strong> <span class="ft-tabular">${escapeHtml(previewTurn.evalMeta?.expectedDisplay || '—')}</span></div>
-                  ${previewTurn.inputHint ? `<div><strong>Hint:</strong> ${escapeHtml(previewTurn.inputHint)}</div>` : ''}
-                </div>`
-        }
-      `;
-    } else if (item.kind === 'written_synthesis') {
-      formatBody = `
-        ${stimulusHtml}
-        <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
-        <div class="qb-answer-block">
-          <div><strong>Marks:</strong> <span class="ft-tabular">${Number(item.maxMarks || 2)}</span></div>
-          <div><strong>Teacher Marking Guide:</strong> ${escapeHtml(item.markingGuide || '—')}</div>
+    }
+
+    const tablePreview =
+      stim?.kind === 'data_table'
+        ? renderInteractiveStimulus(stim, {
+            enabled: true,
+            mode: 'structured',
+            value: '',
+            disabled: true,
+            inputId: `qb-prev-struct-${turn.seed}`,
+            placeholder: turn.inputPlaceholder || 'Student types answer…',
+          })
+        : { html: stim ? renderStimulusHtml(stim) : '', usedStructuredInput: false };
+
+    const misc = turn.evalMeta?.misconceptionId ? bank?.misconceptions?.[turn.evalMeta.misconceptionId] : null;
+    return `
+      ${tablePreview.html}
+      <p class="qb-prompt-display">${escapeHtml(turn.renderedPrompt)}</p>
+      ${
+        !tablePreview.usedStructuredInput
+          ? `<div class="qb-student-input-preview">
+              <input type="text" disabled placeholder="${escapeHtml(turn.inputPlaceholder || 'Student types short answer…')}" />
+            </div>`
+          : ''
+      }
+      <div class="qb-answer-block">
+        <div><strong>Answer Key:</strong> <span class="ft-tabular">${escapeHtml(turn.evalMeta?.expectedDisplay || '—')}</span></div>
+        ${misc ? `<div><strong>Misconception trap:</strong> ${escapeHtml(misc.title)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function renderStudentPreviewBody(item) {
+    const isParam = item.kind === 'parametric_mcq' || item.kind === 'parametric_structured';
+    if (item.kind === 'static_mcq') {
+      const stimHtml = item.stimulus ? renderStimulusHtml(item.stimulus) : '';
+      return `
+        <div class="qb-student-frame" data-qb-student-preview>
+          <div class="qb-student-frame-label">Student View + Answer Key</div>
+          ${stimHtml}
+          <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+          <ol class="qb-options-list">
+            ${(item.options || [])
+              .map((opt, idx) => {
+                const isCorrect = idx === item.correctOptionIndex;
+                const miscId = item.optionMisconceptions?.[idx] || null;
+                const misc = miscId ? state.bank.misconceptions?.[miscId] : null;
+                return `
+                  <li class="qb-opt-row ${isCorrect ? 'is-correct' : ''}">
+                    <div class="qb-opt-main">
+                      <span class="qb-opt-marker">${isCorrect ? '✓' : String.fromCharCode(65 + idx)}</span>
+                      <span>${escapeHtml(opt)}</span>
+                    </div>
+                    ${misc ? `<div class="qb-opt-misc">Misconception: ${escapeHtml(misc.title)}</div>` : ''}
+                  </li>
+                `;
+              })
+              .join('')}
+          </ol>
         </div>
       `;
     }
 
+    if (item.kind === 'short_auto') {
+      const misc = item.misconceptionId ? state.bank.misconceptions?.[item.misconceptionId] : null;
+      const tablePreview =
+        item.stimulus?.kind === 'data_table'
+          ? renderInteractiveStimulus(item.stimulus, {
+              enabled: true,
+              mode: 'structured',
+              value: '',
+              disabled: true,
+              inputId: 'qb-prev-short-struct',
+              placeholder: item.inputHint || 'Type your short answer',
+            })
+          : { html: item.stimulus ? renderStimulusHtml(item.stimulus) : '', usedStructuredInput: false };
+
+      return `
+        <div class="qb-student-frame" data-qb-student-preview>
+          <div class="qb-student-frame-label">Student View + Answer Key</div>
+          ${tablePreview.html}
+          <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+          ${
+            !tablePreview.usedStructuredInput
+              ? `<div class="qb-student-input-preview">
+                  <input type="text" disabled placeholder="${escapeHtml(item.inputHint || 'Student types short answer…')}" />
+                </div>`
+              : ''
+          }
+          <div class="qb-answer-block">
+            <div><strong>Accepted answers:</strong> ${escapeHtml((item.acceptedAnswers || []).join('  |  ') || '—')}</div>
+            ${item.numericAnswer != null ? `<div><strong>Numeric match:</strong> <span class="ft-tabular">${item.numericAnswer} ± ${Number(item.numericTolerance || 0)}</span></div>` : ''}
+            <div><strong>Case-sensitive:</strong> ${item.caseSensitive ? 'Yes (exact capitalisation)' : 'No'}${item.inputHint ? ` · <strong>Hint:</strong> ${escapeHtml(item.inputHint)}` : ''}</div>
+            ${misc ? `<div><strong>Linked misconception:</strong> ${escapeHtml(misc.title)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    if (item.kind === 'short_clozes') {
+      const fields = Array.isArray(item.fields) ? item.fields : [];
+      const tablePreview =
+        item.stimulus?.kind === 'data_table'
+          ? renderInteractiveStimulus(item.stimulus, {
+              enabled: true,
+              mode: 'multi_blank',
+              fields,
+              values: {},
+              disabled: true,
+              idPrefix: 'qb-prev-cloze-',
+            })
+          : { html: item.stimulus ? renderStimulusHtml(item.stimulus) : '', renderedKeys: new Set() };
+      const extraFields = fields.filter((f) => !tablePreview.renderedKeys.has(f.key));
+
+      return `
+        <div class="qb-student-frame" data-qb-student-preview>
+          <div class="qb-student-frame-label">Student View + Answer Key</div>
+          ${tablePreview.html}
+          <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+          ${
+            extraFields.length > 0
+              ? `<div class="qb-student-blanks-row">
+                  ${extraFields
+                    .map(
+                      (f) => `
+                    <label class="qb-student-blank-preview">
+                      <span>${escapeHtml(f.label || f.key)}</span>
+                      <input type="text" disabled placeholder="${escapeHtml(f.placeholder || 'Student types answer…')}" />
+                    </label>
+                  `
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+          <div class="qb-answer-block">
+            <div class="qb-field-kicker">Required blanks (${fields.length})</div>
+            ${fields
+              .map((f, idx) => {
+                const accepted = (f.acceptedAnswers || []).join(' | ');
+                const numText =
+                  f.numericAnswer != null
+                    ? `${f.numericAnswer}${Number(f.numericTolerance || 0) > 0 ? ` ± ${Number(f.numericTolerance)}` : ''}`
+                    : '';
+                return `<div><strong>${idx + 1}. ${escapeHtml(f.label || f.key)}:</strong> <span class="ft-tabular">${escapeHtml(accepted || numText || '—')}</span>${f.caseSensitive ? ' <span class="pilot-muted">(case-sensitive)</span>' : ''}</div>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (isParam) {
+      const tpl = getParametricTemplates().find((t) => t.key === item.templateKey);
+      const variants = [0, 1, 2].map((offset) => {
+        const rollNum = state.parametricRoll + offset;
+        const turn = materializeUnifiedItemTurn({
+          item,
+          studentUid: `teacher-preview-${rollNum}`,
+          reviewNumber: rollNum,
+          dayKey: `roll-${rollNum}`,
+        });
+        return { rollNum, offset, turn };
+      });
+      const activeIdx = Math.max(0, Math.min(2, Number(state.activeVariantIdx || 0)));
+      const activeVariant = variants[activeIdx] || variants[0];
+
+      return `
+        <div class="qb-student-frame" data-qb-student-preview>
+          <div class="qb-param-bar">
+            <div class="qb-param-meta">
+              <strong>Template:</strong> ${escapeHtml(tpl?.label || item.templateKey)}
+              <span class="pilot-muted ft-tabular"> · Sample variant #${state.parametricRoll} (Seed #${activeVariant.rollNum})</span>
+            </div>
+            <div class="qb-param-controls">
+              <div class="qb-segmented qb-variant-tabs" role="tablist" aria-label="Parametric sample variants">
+                ${variants
+                  .map(
+                    ({ offset }) =>
+                      `<button type="button" role="tab" aria-selected="${activeIdx === offset ? 'true' : 'false'}" class="qb-seg-btn ${activeIdx === offset ? 'is-active' : ''}" data-qb-variant-tab="${offset}">Variant ${offset + 1}</button>`
+                  )
+                  .join('')}
+              </div>
+              <button type="button" class="pilot-btn pilot-btn-sm" id="qb-roll-variant-btn">Roll fresh</button>
+            </div>
+          </div>
+          ${
+            activeVariant?.turn
+              ? `<div class="qb-variant-card is-primary" data-qb-parametric-samples data-qb-variant-card="${activeVariant.rollNum}">
+                  <div class="qb-variant-head ft-tabular">Variant ${activeIdx + 1} · Seed #${activeVariant.rollNum}</div>
+                  <div data-qb-parametric-prompt>${renderTurnAnswerBody(activeVariant.turn, item, state.bank)}</div>
+                </div>`
+              : '<p class="pilot-muted">Template preview unavailable.</p>'
+          }
+        </div>
+      `;
+    }
+
+    // written_synthesis
+    const stimHtml = item.stimulus ? renderStimulusHtml(item.stimulus) : '';
+    return `
+      <div class="qb-student-frame" data-qb-student-preview>
+        <div class="qb-student-frame-label">Student View + Teacher Marking Guide</div>
+        ${stimHtml}
+        <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
+        <div class="qb-student-input-preview">
+          <textarea rows="3" disabled placeholder="Student writes extended response here (${Number(item.maxMarks || 2)} marks)…"></textarea>
+        </div>
+        <div class="qb-answer-block">
+          <div><strong>Marks:</strong> <span class="ft-tabular">${Number(item.maxMarks || 2)}</span></div>
+          <div><strong>Teacher Marking Guide:</strong> ${escapeHtml(item.markingGuide || '—')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWalkthroughStepper(orderedItems) {
+    const idx = orderedItems.findIndex((it) => it.itemId === state.selectedItemId);
+    const total = orderedItems.length;
+    const item = idx >= 0 ? orderedItems[idx] : null;
+    const lessonNum = item?.groundingMeta?.lessonNumber || '—';
+    const scLabel = item?.scId ? item.scId.toUpperCase() : '—';
+    const hasUnrev = orderedItems.some((it) => !it.auditState || it.auditState === 'unreviewed');
+
+    return `
+      <div class="qb-stepper-bar" data-qb-stepper>
+        <div class="qb-stepper-pos ft-tabular">
+          <strong>Item ${idx >= 0 ? idx + 1 : 0} of ${total}</strong>
+          ${item ? `<span aria-hidden="true">·</span><span>Lesson ${lessonNum} · ${escapeHtml(scLabel)}</span>` : ''}
+          <span class="qb-kbd-hint">${state.focusMode ? '← / →' : 'Alt+← / Alt+→'}</span>
+        </div>
+        <div class="pilot-btn-row">
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-step-prev-btn" ${idx <= 0 ? 'disabled' : ''}>← Prev</button>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-step-next-btn" ${idx === -1 || idx >= total - 1 ? 'disabled' : ''}>Next →</button>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-step-next-unreviewed-btn" ${!hasUnrev ? 'disabled' : ''}>Next Unreviewed →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFeedbackAndGatePanel(item, { compact = false } = {}) {
+    const lesson = state.bank?.slideIndex?.[item.lessonId];
+    const allCriteria = lesson?.successCriteria || [];
+    const lint = lintItemForStudio(item);
+    const approveDisabled = state.saving || lint.errors.length > 0;
+    const activeTags = new Set(state.feedbackTagsDraft || []);
+    const showTargetSc = activeTags.has('wrong_sc') || Boolean(state.feedbackTargetScDraft);
+
+    return `
+      <div class="qb-audit-panel ${compact ? 'is-compact' : ''}" data-qb-audit-panel>
+        <div class="qb-pane-header qb-audit-panel-head">
+          <div class="qb-field-kicker" style="margin-bottom: 0;">Teacher Audit &amp; AI Agent Feedback</div>
+          ${
+            compact
+              ? `<span class="qb-meta-line ft-tabular">${item.reviewedByEmail ? `Reviewed: ${escapeHtml(item.reviewedByEmail)}` : escapeHtml(item.defaultReviewStatus || 'draft')}</span>`
+              : ''
+          }
+        </div>
+
+        <div class="qb-tag-grid" role="group" aria-label="AI revision issue categories">
+          ${AI_FEEDBACK_TAGS.map((tag) => {
+            const isOn = activeTags.has(tag.id);
+            return `<button type="button" class="qb-tag-btn ${isOn ? 'is-selected' : ''}" aria-pressed="${isOn ? 'true' : 'false'}" data-qb-feedback-tag="${escapeHtml(tag.id)}">${escapeHtml(tag.label)}</button>`;
+          }).join('')}
+        </div>
+
+        ${
+          showTargetSc
+            ? `<div class="pilot-field" style="margin-top: 8px;">
+                <label for="qb-feedback-target-sc">Suggested Target SC (if Wrong SC)</label>
+                <select id="qb-feedback-target-sc">
+                  <option value="">Keep current SC (${escapeHtml((item.scId || '').toUpperCase())})</option>
+                  ${allCriteria
+                    .map(
+                      (sc) =>
+                        `<option value="${escapeHtml(sc.id)}" ${state.feedbackTargetScDraft === sc.id ? 'selected' : ''}>${escapeHtml(sc.id.toUpperCase())}: ${escapeHtml(sc.label)}</option>`
+                    )
+                    .join('')}
+                </select>
+              </div>`
+            : ''
+        }
+
+        <div class="pilot-field" style="margin-top: 8px;">
+          <label for="qb-feedback-text">Instructions for AI agent (synced to Firestore &amp; Brief)</label>
+          <textarea id="qb-feedback-text" rows="${compact ? 2 : 2}" maxlength="1200" placeholder="e.g. Rephrase prompt so it clearly tests SC-2; replace distractor B.">${escapeHtml(state.feedbackTextDraft)}</textarea>
+        </div>
+
+        <div class="pilot-btn-row qb-audit-primary-actions">
+          <button type="button" class="pilot-btn pilot-btn-primary ${compact ? 'pilot-btn-sm' : ''}" id="qb-verify-next-btn" ${state.saving ? 'disabled' : ''}>
+            ${state.saving ? 'Saving…' : 'Mark Verified & Next'}
+          </button>
+          <button type="button" class="pilot-btn ${compact ? 'pilot-btn-sm' : ''}" id="qb-flag-ai-next-btn" ${state.saving ? 'disabled' : ''}>
+            Save AI Feedback &amp; Next
+          </button>
+          ${
+            item.reviewStatus !== 'approved' || item.needsRecheck
+              ? `<button type="button" class="pilot-btn ${compact ? 'pilot-btn-sm' : ''}" id="qb-approve-verify-next-btn" ${approveDisabled ? 'disabled' : ''}>
+                  Approve, Verify &amp; Next
+                </button>`
+              : ''
+          }
+          ${
+            item.auditState === 'needs_ai_revision'
+              ? `<button type="button" class="pilot-btn pilot-btn-sm" id="qb-clear-flag-btn" ${state.saving ? 'disabled' : ''}>Clear AI Flag</button>`
+              : ''
+          }
+        </div>
+      </div>
+
+      <div class="qb-review-gate-bar ${compact ? 'is-compact' : ''}">
+        <div class="pilot-field">
+          <label for="qb-review-note-input">Teacher publication note (teachers only)</label>
+          <input id="qb-review-note-input" type="text" maxlength="600" value="${escapeHtml(state.reviewNoteDraft)}" placeholder="Optional check note, e.g. Verified against Slide 08" />
+        </div>
+        <div class="pilot-btn-row" style="margin-top: 8px;">
+          <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="qb-approve-btn" ${approveDisabled ? 'disabled' : ''}>
+            ${state.saving ? 'Saving…' : item.needsRecheck ? 'Confirm & Re-Approve' : 'Approve Item'}
+          </button>
+          ${
+            item.reviewStatus !== 'draft'
+              ? `<button type="button" class="pilot-btn pilot-btn-sm" id="qb-revert-draft-btn" ${state.saving ? 'disabled' : ''}>Return to Draft</button>`
+              : ''
+          }
+          ${
+            item.reviewStatus !== 'archived'
+              ? `<button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" id="qb-archive-btn" ${state.saving ? 'disabled' : ''}>Archive</button>`
+              : ''
+          }
+        </div>
+        ${
+          !compact
+            ? item.reviewedByEmail
+              ? `<p class="pilot-muted" style="margin-top: 6px; font-size: 0.82rem;">Last reviewed by ${escapeHtml(item.reviewedByEmail)}</p>`
+              : `<p class="pilot-muted" style="margin-top: 6px; font-size: 0.82rem;">Canonical bank status: ${escapeHtml(item.defaultReviewStatus || 'draft')} (no Firestore edits yet)</p>`
+            : ''
+        }
+      </div>
+    `;
+  }
+
+  function renderQuestionStageContent(item, { compact = false } = {}) {
+    const st = statusLabel(item);
+    const au = auditLabel(item);
+    const lint = lintItemForStudio(item);
+    const lesson = state.bank?.slideIndex?.[item.lessonId];
+    const scMeta = (lesson?.successCriteria || []).find((sc) => sc.id === item.scId);
+    const skillMeta = (state.bank?.microSkills || []).find((sk) => sk.skillId === item.skillId);
+    const slideCount = Array.isArray(item.grounding?.sourceSlideIds) ? item.grounding.sourceSlideIds.length : 0;
+
+    const eligibilityText =
+      item.kind === 'written_synthesis'
+        ? 'Formative Tests only'
+        : item.eligibility?.spacedPractice === false
+          ? 'Formative Tests only'
+          : 'Formative & Spaced Practice';
+
     const lintBannerHtml =
-      lint.errors.length > 0 || lint.warnings.length > 0
+      lint.errors.length > 0 || lint.warnings.length > 0 || item.needsRecheck
         ? `
-          <div class="qb-lint-stack" data-qb-quality-banner>
+          <div class="qb-lint-stack ${compact ? 'is-compact' : ''}" data-qb-quality-banner>
+            ${
+              item.needsRecheck
+                ? `<div class="qb-lint-banner is-warn" role="status" data-qb-drift-warning>
+                    <strong>▲ Linked slide updated since approval</strong> — inspect in <button type="button" class="text-action" data-qb-open-drawer="grounding">Slides (${slideCount})</button> before re-approving.
+                  </div>`
+                : ''
+            }
             ${
               lint.errors.length > 0
                 ? `<div class="qb-lint-banner is-error" role="alert">
-                    <strong>✕ Quality gate blocked (${lint.errors.length}) — fix before approving</strong>
+                    <strong>✕ Quality gate blocked (${lint.errors.length})</strong>
                     <ul>${lint.errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
                   </div>`
                 : ''
@@ -645,8 +1452,7 @@ export function createQuestionBankReviewController() {
             ${
               lint.warnings.length > 0
                 ? `<div class="qb-lint-banner is-warn" role="status">
-                    <strong>▲ Editorial advisories (${lint.warnings.length})</strong>
-                    <ul>${lint.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}</ul>
+                    <strong>▲ Advisories (${lint.warnings.length}):</strong> ${lint.warnings.map((w) => escapeHtml(w)).join(' · ')}
                   </div>`
                 : ''
             }
@@ -654,65 +1460,62 @@ export function createQuestionBankReviewController() {
         `
         : '';
 
-    const approveDisabled = state.saving || lint.errors.length > 0;
+    return `
+      <div class="qb-pane-header ${compact ? 'is-compact' : ''}">
+        <div style="min-width: 0;">
+          <div class="qb-meta-line">
+            <span class="qb-audit-badge qb-audit-${au.code}" data-qb-item-audit="${au.code}">${au.glyph} ${au.text}</span>
+            <span aria-hidden="true">·</span>
+            <span class="qb-state-text qb-state-${st.code}" data-qb-item-status="${st.code}">${st.glyph} ${st.text}</span>
+            <span aria-hidden="true">·</span>
+            <span>${escapeHtml(KIND_LABELS[item.kind] || item.kind)}</span>
+            <span aria-hidden="true">·</span>
+            <span class="ft-tabular">Tier ${item.tier}</span>
+            <span aria-hidden="true">·</span>
+            <span>${escapeHtml(eligibilityText)}</span>
+          </div>
+          <h4 class="qb-item-id-title">${escapeHtml(item.itemId)}</h4>
+        </div>
+        <div class="pilot-btn-row">
+          <button type="button" class="pilot-btn pilot-btn-sm" data-qb-open-drawer="grounding">Slides (${slideCount})</button>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-edit-item-btn">Edit</button>
+        </div>
+      </div>
 
+      <div class="qb-sc-align-banner ${compact ? 'is-compact' : ''}" data-qb-sc-banner>
+        <div class="qb-sc-align-head ft-tabular">
+          Lesson ${lesson?.lessonNumber || '—'} · ${escapeHtml((item.scId || '').toUpperCase())}
+          ${skillMeta ? ` · Sub-skill: ${escapeHtml(skillMeta.label)}` : ''}
+        </div>
+        <p class="qb-sc-align-text">
+          <strong>${escapeHtml(scMeta?.label || item.scId)}:</strong>
+          ${escapeHtml(scMeta?.text || 'No criterion statement mapped.')}
+        </p>
+      </div>
+
+      ${lintBannerHtml}
+
+      ${renderStudentPreviewBody(item)}
+
+      ${
+        item.explanation
+          ? `<div class="qb-explanation-box ${compact ? 'is-compact' : ''}">
+              <div class="qb-field-kicker">Student Feedback Explanation</div>
+              <p>${escapeHtml(item.explanation)}</p>
+            </div>`
+          : ''
+      }
+    `;
+  }
+
+  function renderInspectorView(item, orderedItems) {
     return `
       <div class="qb-inspector-pane" data-qb-inspector="${escapeHtml(item.itemId)}">
-        <div class="qb-pane-header">
-          <div>
-            <div class="qb-meta-line">
-              <span class="qb-state-text qb-state-${st.code}" data-qb-item-status="${st.code}">${st.glyph} ${st.text}</span>
-              <span aria-hidden="true">·</span>
-              <span>${escapeHtml(KIND_LABELS[item.kind] || item.kind)}</span>
-              <span aria-hidden="true">·</span>
-              <span class="ft-tabular">Tier ${item.tier}</span>
-              <span aria-hidden="true">·</span>
-              <span>${escapeHtml(eligibilityText)}</span>
-            </div>
-            <h4 class="qb-item-id-title">${escapeHtml(item.itemId)}</h4>
-          </div>
-          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-edit-item-btn">Edit question</button>
+        ${renderWalkthroughStepper(orderedItems)}
+        <div style="margin-top: 12px;">
+          ${renderQuestionStageContent(item, { compact: false })}
         </div>
-
-        ${lintBannerHtml}
-
-        ${formatBody}
-
-        ${
-          item.explanation
-            ? `<div class="qb-explanation-box">
-                <div class="qb-field-kicker">Student Feedback Explanation</div>
-                <p>${escapeHtml(item.explanation)}</p>
-              </div>`
-            : ''
-        }
-
-        <div class="qb-review-gate-bar">
-          <div class="pilot-field">
-            <label for="qb-review-note-input">Teacher review note (private — teachers only)</label>
-            <input id="qb-review-note-input" type="text" maxlength="600" value="${escapeHtml(state.reviewNoteDraft)}" placeholder="Optional check note, e.g. Verified against Slide 08 equation" />
-          </div>
-          <div class="pilot-btn-row" style="margin-top: 10px;">
-            <button type="button" class="pilot-btn pilot-btn-primary" id="qb-approve-btn" ${approveDisabled ? 'disabled' : ''}>
-              ${state.saving ? 'Saving…' : item.needsRecheck ? 'Confirm & Re-Approve' : 'Approve Item'}
-            </button>
-            ${
-              item.reviewStatus !== 'draft'
-                ? `<button type="button" class="pilot-btn" id="qb-revert-draft-btn" ${state.saving ? 'disabled' : ''}>Return to Draft</button>`
-                : ''
-            }
-            ${
-              item.reviewStatus !== 'archived'
-                ? `<button type="button" class="pilot-btn pilot-btn-danger" id="qb-archive-btn" ${state.saving ? 'disabled' : ''}>Archive</button>`
-                : ''
-            }
-          </div>
-          ${
-            item.reviewedByEmail
-              ? `<p class="pilot-muted" style="margin-top: 8px; font-size: 0.82rem;">Last reviewed by ${escapeHtml(item.reviewedByEmail)}</p>`
-              : `<p class="pilot-muted" style="margin-top: 8px; font-size: 0.82rem;">Canonical bank status: ${escapeHtml(item.defaultReviewStatus || 'draft')} (no Firestore edits yet)</p>`
-          }
-        </div>
+        ${renderFeedbackAndGatePanel(item, { compact: false })}
       </div>
     `;
   }
@@ -1034,30 +1837,243 @@ export function createQuestionBankReviewController() {
     `;
   }
 
-  function render() {
-    if (!mountEl || !state.bank) return;
-    ensureSelectionValid();
+  function renderFilterBar(counts, lessons) {
+    const hasActiveFilter =
+      state.filters.status !== 'all' ||
+      state.filters.audit !== 'all' ||
+      state.filters.lessonId !== 'all' ||
+      state.filters.scId !== 'all' ||
+      state.filters.kind !== 'all' ||
+      Boolean(state.filters.search);
 
-    const all = state.bank.allBankItems || [];
-    const counts = {
-      all: all.length,
-      draft: all.filter((x) => x.reviewStatus === 'draft').length,
-      recheck: all.filter((x) => x.needsRecheck).length,
-      approved: all.filter((x) => x.reviewStatus === 'approved' && !x.needsRecheck).length,
-      archived: all.filter((x) => x.reviewStatus === 'archived').length,
+    return `
+      <div class="qb-filter-bar">
+        <div class="qb-filter-groups">
+          <div class="qb-segmented" role="group" aria-label="Filter by publication status">
+            ${[
+              ['all', `All (${counts.all})`],
+              ['draft', `Draft (${counts.draft})`],
+              ['recheck', `Needs Recheck (${counts.recheck})`],
+              ['approved', `Approved (${counts.approved})`],
+              ['archived', `Archived (${counts.archived})`],
+            ]
+              .map(
+                ([val, label]) =>
+                  `<button type="button" class="qb-seg-btn ${state.filters.status === val ? 'is-active' : ''}" data-qb-status-filter="${val}">${label}</button>`
+              )
+              .join('')}
+          </div>
+
+          <div class="qb-segmented" role="group" aria-label="Filter by teacher audit state">
+            ${[
+              ['all', 'All Audit'],
+              ['unreviewed', `Unreviewed (${counts.unreviewed})`],
+              ['needs_ai_revision', `AI Flagged (${counts.flagged})`],
+              ['verified', `Verified (${counts.verified})`],
+            ]
+              .map(
+                ([val, label]) =>
+                  `<button type="button" class="qb-seg-btn ${state.filters.audit === val ? 'is-active' : ''}" data-qb-audit-filter="${val}">${label}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="qb-filter-selects">
+          <select id="qb-lesson-filter" aria-label="Filter by lesson">
+            <option value="all" ${state.filters.lessonId === 'all' ? 'selected' : ''}>All lessons</option>
+            ${lessons
+              .map(
+                (l) =>
+                  `<option value="${escapeHtml(l.lessonId)}" ${state.filters.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}</option>`
+              )
+              .join('')}
+          </select>
+          <select id="qb-kind-filter" aria-label="Filter by format">
+            <option value="all" ${state.filters.kind === 'all' ? 'selected' : ''}>All formats</option>
+            <option value="static_mcq" ${state.filters.kind === 'static_mcq' ? 'selected' : ''}>Static MCQ</option>
+            <option value="short_auto" ${state.filters.kind === 'short_auto' ? 'selected' : ''}>Short Auto-Mark</option>
+            <option value="short_clozes" ${state.filters.kind === 'short_clozes' ? 'selected' : ''}>Multi-Blank Cloze</option>
+            <option value="parametric" ${state.filters.kind === 'parametric' ? 'selected' : ''}>Parametric</option>
+            <option value="written_synthesis" ${state.filters.kind === 'written_synthesis' ? 'selected' : ''}>Written Response</option>
+          </select>
+          <input id="qb-search-input" type="search" value="${escapeHtml(state.filters.search)}" placeholder="Search prompts or IDs…" aria-label="Search questions" />
+          ${hasActiveFilter ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-reset-filters-btn">Reset</button>' : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGroupedQueue(groups) {
+    if (!groups.length) {
+      return `
+        <div class="qb-empty-box">
+          <p class="pilot-muted">No questions match the current filters.</p>
+          <button type="button" class="pilot-btn pilot-btn-sm" id="qb-empty-reset-btn" style="margin-top: 8px;">Show all questions</button>
+        </div>
+      `;
+    }
+
+    return groups
+      .map(
+        (grp) => `
+      <div class="qb-queue-group" data-qb-queue-group="${escapeHtml(grp.key)}">
+        <div class="qb-queue-group-head">
+          <div class="qb-queue-group-title ft-tabular">
+            <strong>L${grp.lessonNumber} · ${escapeHtml(grp.scId.toUpperCase())}</strong>
+            <span>${escapeHtml(grp.scLabel)}</span>
+          </div>
+          <span class="qb-queue-group-count ft-tabular">${grp.verifiedCount + grp.flaggedCount}/${grp.items.length}</span>
+        </div>
+        ${grp.items
+          .map((it) => {
+            const st = statusLabel(it);
+            const au = auditLabel(it);
+            const isActive = !state.isCreatingNew && it.itemId === state.selectedItemId;
+            const previewTitle =
+              it.prompt ||
+              (it.templateKey ? `Parametric template: ${it.templateKey}` : it.itemId);
+            const tagSummary =
+              it.auditState === 'needs_ai_revision' && it.aiFeedbackTags?.length
+                ? it.aiFeedbackTags.map((t) => TAG_LABEL_MAP.get(t) || t).join(' · ')
+                : '';
+            return `
+              <button type="button" class="qb-queue-item ${isActive ? 'is-active' : ''} ${it.auditState === 'needs_ai_revision' ? 'is-flagged' : ''}" data-qb-select-item="${escapeHtml(it.itemId)}">
+                <div class="qb-queue-meta ft-tabular">
+                  <span class="qb-audit-inline qb-audit-${au.code}">${au.glyph} ${au.text}</span>
+                  <span>·</span>
+                  <span class="qb-state-${st.code}">${st.glyph} ${st.text}</span>
+                  <span>· ${escapeHtml(KIND_LABELS[it.kind] || it.kind)}${it.stimulus ? ' · Visual' : ''}</span>
+                </div>
+                <div class="qb-queue-title">${escapeHtml(previewTitle)}</div>
+                ${tagSummary ? `<div class="qb-queue-flag-line">${escapeHtml(tagSummary)}</div>` : ''}
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  function renderActiveDrawerOverlay({ activeItem, counts, groups, lessons }) {
+    if (!state.activeDrawer) return '';
+
+    const titles = {
+      grounding: 'Slide Grounding & Curriculum Source',
+      matrix: 'Success Criteria Coverage Matrix',
+      queue: 'Question Review Queue (Lesson → SC)',
+      brief: 'AI Feedback Queue & Brief Export',
     };
+    const isWide = state.activeDrawer === 'matrix' || state.activeDrawer === 'brief';
 
-    const items = filteredItems();
-    const activeItem = state.editingDraft || getSelectedItem();
-    const lessons = Object.values(state.bank.slideIndex || {})
-      .filter((l) => l.status === 'published')
-      .sort((a, b) => a.lessonNumber - b.lessonNumber);
+    let drawerBodyHtml = '';
+    if (state.activeDrawer === 'grounding') {
+      drawerBodyHtml = activeItem
+        ? renderSlideGroundingPane(activeItem)
+        : '<div class="qb-empty-box"><p class="pilot-muted">Select a question to inspect its linked slides.</p></div>';
+    } else if (state.activeDrawer === 'matrix') {
+      drawerBodyHtml = renderCoverageMatrix();
+    } else if (state.activeDrawer === 'queue') {
+      drawerBodyHtml = `
+        <div class="qb-drawer-queue-wrap">
+          ${renderFilterBar(counts, lessons)}
+          <div class="qb-queue-list qb-drawer-queue-list" aria-label="Question review queue grouped by Lesson and SC" data-qb-queue-list style="margin-top: 12px;">
+            ${renderGroupedQueue(groups)}
+          </div>
+        </div>
+      `;
+    } else if (state.activeDrawer === 'brief') {
+      drawerBodyHtml = renderBriefDrawerBody();
+    }
 
-    mountEl.innerHTML = `
+    return `
+      <div class="qb-drawer-overlay" data-qb-drawer-overlay="${escapeHtml(state.activeDrawer)}">
+        <div class="qb-drawer-backdrop" data-qb-drawer-backdrop></div>
+        <div class="qb-drawer-panel ${isWide ? 'is-wide' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(titles[state.activeDrawer] || 'Drawer')}">
+          <div class="qb-drawer-topbar">
+            <div>
+              <span class="course-eyebrow">Reference Drawer</span>
+              <h3 class="qb-drawer-title">${escapeHtml(titles[state.activeDrawer] || '')}</h3>
+            </div>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-close-drawer-btn" data-qb-close-drawer>Close (Esc)</button>
+          </div>
+          <div class="qb-drawer-body">
+            ${drawerBodyHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFocusWorkspace({ all, activeItem, orderedItems }) {
+    const { total, verified, flagged, unreviewed, queueCount } = getAuditStats(all);
+    const idx = activeItem ? orderedItems.findIndex((it) => it.itemId === activeItem.itemId) : -1;
+    const lessonNum = activeItem?.groundingMeta?.lessonNumber || '—';
+    const scLabel = activeItem?.scId ? activeItem.scId.toUpperCase() : '—';
+    const slideCount = activeItem?.grounding?.sourceSlideIds?.length || 0;
+    const hasUnrev = orderedItems.some((it) => !it.auditState || it.auditState === 'unreviewed');
+
+    return `
+      <section class="qb-focus-shell" data-qb-focus-shell aria-label="Zero-scroll Focus Audit Mode">
+        <header class="qb-focus-topbar">
+          <div class="qb-focus-left-bar">
+            <button type="button" class="qb-focus-exit-btn" id="qb-exit-focus-btn">← Exit Focus</button>
+            <div class="qb-focus-progress ft-tabular" data-qb-stepper>
+              <strong>Item ${idx >= 0 ? idx + 1 : 0} / ${orderedItems.length}</strong>
+              ${activeItem ? `<span aria-hidden="true">·</span><span>L${lessonNum} · ${escapeHtml(scLabel)}</span>` : ''}
+              <span aria-hidden="true">·</span>
+              <span data-qb-audit-summary>${verified} Verified · ${flagged} Flagged · ${total - verified - flagged} Left</span>
+            </div>
+            ${
+              state.statusMsg
+                ? `<span class="qb-focus-status" role="status" data-tone="${escapeHtml(state.statusTone)}">${escapeHtml(state.statusMsg)}</span>`
+                : ''
+            }
+          </div>
+          <div class="qb-focus-actions">
+            <button type="button" class="qb-focus-cmd-btn" id="qb-step-prev-btn" ${idx <= 0 ? 'disabled' : ''}>← Prev</button>
+            <button type="button" class="qb-focus-cmd-btn" id="qb-step-next-btn" ${idx === -1 || idx >= orderedItems.length - 1 ? 'disabled' : ''}>Next →</button>
+            <button type="button" class="qb-focus-cmd-btn" id="qb-step-next-unreviewed-btn" ${!hasUnrev ? 'disabled' : ''}>Next Unreviewed</button>
+            <span class="qb-focus-divider" aria-hidden="true"></span>
+            <button type="button" class="qb-focus-cmd-btn ${state.activeDrawer === 'queue' ? 'is-active' : ''}" data-qb-open-drawer="queue" title="Shortcut: Q">Queue</button>
+            <button type="button" class="qb-focus-cmd-btn ${state.activeDrawer === 'grounding' ? 'is-active' : ''}" data-qb-open-drawer="grounding" ${!activeItem ? 'disabled' : ''} title="Shortcut: G">Slides (${slideCount})</button>
+            <button type="button" class="qb-focus-cmd-btn ${state.activeDrawer === 'matrix' ? 'is-active' : ''}" id="qb-toggle-matrix-btn" data-qb-open-drawer="matrix" title="Shortcut: M">Matrix</button>
+            <button type="button" class="qb-focus-cmd-btn is-accent ${state.activeDrawer === 'brief' ? 'is-active' : ''}" id="qb-open-brief-drawer-btn" data-qb-open-drawer="brief" data-qb-brief-toggle>AI Queue (${queueCount})</button>
+          </div>
+        </header>
+
+        <div class="qb-focus-grid">
+          <div class="qb-focus-left" data-qb-inspector="${activeItem ? escapeHtml(activeItem.itemId) : ''}">
+            ${
+              activeItem
+                ? state.editingDraft
+                  ? renderInspectorEditor(state.editingDraft)
+                  : renderQuestionStageContent(activeItem, { compact: true })
+                : '<div class="qb-empty-box"><p class="pilot-muted">No questions match the current filters.</p><button type="button" class="pilot-btn pilot-btn-sm" id="qb-empty-reset-btn" style="margin-top: 8px;">Show all questions</button></div>'
+            }
+          </div>
+          <aside class="qb-focus-right" aria-label="Audit feedback and next controls">
+            ${
+              activeItem && !state.editingDraft
+                ? renderFeedbackAndGatePanel(activeItem, { compact: true })
+                : state.editingDraft
+                  ? '<div class="qb-empty-box"><p class="pilot-muted">Save or cancel your question edit on the left to resume auditing.</p></div>'
+                  : ''
+            }
+          </aside>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderStandardWorkspace({ all, counts, groups, orderedItems, activeItem, lessons }) {
+    return `
       <section class="pilot-card" data-qb-studio>
         <div class="pilot-header-row">
           <div>
-            <p class="course-eyebrow">Curriculum-Grounded Authoring &amp; Review</p>
+            <p class="course-eyebrow">Curriculum-Grounded Authoring &amp; Audit</p>
             <h2 id="qb-studio-heading">Question Bank &amp; Review Studio</h2>
             <p class="qb-meta-line ft-tabular" style="margin-top: 4px;">
               <span>${escapeHtml(state.bank.unitTitle)}</span>
@@ -1073,8 +2089,7 @@ export function createQuestionBankReviewController() {
           </div>
           <div class="pilot-btn-row">
             ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-preview-student-btn">Preview as Student</button>' : ''}
-            <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="qb-new-item-btn">+ Add grounded question</button>
-            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-toggle-matrix-btn">${state.showMatrix ? 'Hide coverage matrix' : 'Show coverage matrix'}</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-new-item-btn">+ Add grounded question</button>
             <button type="button" class="pilot-btn pilot-btn-sm" id="qb-refresh-btn">Refresh</button>
           </div>
         </div>
@@ -1085,94 +2100,61 @@ export function createQuestionBankReviewController() {
             : ''
         }
 
-        ${renderCoverageMatrix()}
+        ${renderAuditSummaryStrip(all, activeItem)}
 
-        <div class="qb-filter-bar" style="margin-top: 16px;">
-          <div class="qb-segmented" role="group" aria-label="Filter by review status">
-            ${[
-              ['all', `All (${counts.all})`],
-              ['draft', `Draft (${counts.draft})`],
-              ['recheck', `Needs Recheck (${counts.recheck})`],
-              ['approved', `Approved (${counts.approved})`],
-              ['archived', `Archived (${counts.archived})`],
-            ]
-              .map(
-                ([val, label]) =>
-                  `<button type="button" class="qb-seg-btn ${state.filters.status === val ? 'is-active' : ''}" data-qb-status-filter="${val}">${label}</button>`
-              )
-              .join('')}
-          </div>
-
-          <div class="qb-filter-selects">
-            <select id="qb-lesson-filter" aria-label="Filter by lesson">
-              <option value="all" ${state.filters.lessonId === 'all' ? 'selected' : ''}>All lessons</option>
-              ${lessons
-                .map(
-                  (l) =>
-                    `<option value="${escapeHtml(l.lessonId)}" ${state.filters.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}</option>`
-                )
-                .join('')}
-            </select>
-            <select id="qb-kind-filter" aria-label="Filter by format">
-              <option value="all" ${state.filters.kind === 'all' ? 'selected' : ''}>All formats</option>
-              <option value="static_mcq" ${state.filters.kind === 'static_mcq' ? 'selected' : ''}>Static MCQ</option>
-              <option value="short_auto" ${state.filters.kind === 'short_auto' ? 'selected' : ''}>Short Auto-Mark</option>
-              <option value="short_clozes" ${state.filters.kind === 'short_clozes' ? 'selected' : ''}>Multi-Blank Cloze</option>
-              <option value="parametric" ${state.filters.kind === 'parametric' ? 'selected' : ''}>Parametric</option>
-              <option value="written_synthesis" ${state.filters.kind === 'written_synthesis' ? 'selected' : ''}>Written Response</option>
-            </select>
-            <input id="qb-search-input" type="search" value="${escapeHtml(state.filters.search)}" placeholder="Search prompts or IDs…" aria-label="Search questions" />
-            ${
-              state.filters.status !== 'all' ||
-              state.filters.lessonId !== 'all' ||
-              state.filters.scId !== 'all' ||
-              state.filters.kind !== 'all' ||
-              state.filters.search
-                ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-reset-filters-btn">Reset</button>'
-                : ''
-            }
-          </div>
+        <div style="margin-top: 14px;">
+          ${renderFilterBar(counts, lessons)}
         </div>
 
         <div class="qb-workspace-grid" style="margin-top: 16px;">
-          <div class="qb-queue-list" aria-label="Question review queue" data-qb-queue-list>
-            ${
-              items.length === 0
-                ? `<div class="qb-empty-box">
-                    <p class="pilot-muted">No questions match the current filters.</p>
-                    <button type="button" class="pilot-btn pilot-btn-sm" id="qb-empty-reset-btn" style="margin-top: 8px;">Show all questions</button>
-                  </div>`
-                : items
-                    .map((it) => {
-                      const st = statusLabel(it);
-                      const isActive = !state.isCreatingNew && it.itemId === state.selectedItemId;
-                      const previewTitle =
-                        it.prompt ||
-                        (it.templateKey ? `Parametric template: ${it.templateKey}` : it.itemId);
-                      return `
-                        <button type="button" class="qb-queue-item ${isActive ? 'is-active' : ''}" data-qb-select-item="${escapeHtml(it.itemId)}">
-                          <div class="qb-queue-meta ft-tabular">
-                            <span class="qb-state-${st.code}">${st.glyph} ${st.text}</span>
-                            <span>· L${it.groundingMeta?.lessonNumber || '?'} ${escapeHtml((it.scId || '').toUpperCase())} · ${escapeHtml(KIND_LABELS[it.kind] || it.kind)}${it.stimulus ? ' · Visual' : ''}</span>
-                          </div>
-                          <div class="qb-queue-title">${escapeHtml(previewTitle)}</div>
-                        </button>
-                      `;
-                    })
-                    .join('')
-            }
+          <div class="qb-queue-list" aria-label="Question review queue grouped by Lesson and SC" data-qb-queue-list>
+            ${renderGroupedQueue(groups)}
           </div>
 
-          <div class="qb-detail-split">
+          <div class="qb-detail-main">
             ${
               activeItem
-                ? `${state.editingDraft ? renderInspectorEditor(state.editingDraft) : renderInspectorView(activeItem)}
-                   ${renderSlideGroundingPane(activeItem)}`
+                ? state.editingDraft
+                  ? renderInspectorEditor(state.editingDraft)
+                  : renderInspectorView(activeItem, orderedItems)
                 : '<div class="qb-empty-box"><p class="pilot-muted">Select a question from the queue or click "+ Add grounded question".</p></div>'
             }
           </div>
         </div>
       </section>
+    `;
+  }
+
+  function render() {
+    if (!mountEl || !state.bank) return;
+    ensureSelectionValid();
+    syncBodyFocusClass();
+
+    const all = state.bank.allBankItems || [];
+    const counts = {
+      all: all.length,
+      draft: all.filter((x) => x.reviewStatus === 'draft').length,
+      recheck: all.filter((x) => x.needsRecheck).length,
+      approved: all.filter((x) => x.reviewStatus === 'approved' && !x.needsRecheck).length,
+      archived: all.filter((x) => x.reviewStatus === 'archived').length,
+      unreviewed: all.filter((x) => !x.auditState || x.auditState === 'unreviewed').length,
+      flagged: all.filter((x) => x.auditState === 'needs_ai_revision').length,
+      verified: all.filter((x) => x.auditState === 'verified').length,
+    };
+
+    const { groups, orderedItems } = groupedAndOrderedFiltered();
+    const activeItem = state.editingDraft || getSelectedItem();
+    const lessons = Object.values(state.bank.slideIndex || {})
+      .filter((l) => l.status === 'published')
+      .sort((a, b) => a.lessonNumber - b.lessonNumber);
+
+    const mainHtml = state.focusMode
+      ? renderFocusWorkspace({ all, counts, groups, orderedItems, activeItem, lessons })
+      : renderStandardWorkspace({ all, counts, groups, orderedItems, activeItem, lessons });
+
+    mountEl.innerHTML = `
+      ${mainHtml}
+      ${renderActiveDrawerOverlay({ activeItem, counts, groups, lessons })}
     `;
 
     wireStimulusFallbacks(mountEl);
@@ -1263,7 +2245,6 @@ export function createQuestionBankReviewController() {
       next.markingGuide = form.markingGuide.value.trim();
     }
 
-    // Stimulus parsing
     const stimModeEl = form.querySelector('#qb-ed-stim-mode');
     if (stimModeEl) {
       const mode = stimModeEl.value;
@@ -1303,10 +2284,43 @@ export function createQuestionBankReviewController() {
       state.onPreviewAsStudent?.();
     });
     mountEl.querySelector('#qb-refresh-btn')?.addEventListener('click', () => refresh());
-    mountEl.querySelector('#qb-toggle-matrix-btn')?.addEventListener('click', () => {
-      state.showMatrix = !state.showMatrix;
+
+    mountEl.querySelector('#qb-enter-focus-btn')?.addEventListener('click', () => {
+      state.focusMode = true;
+      state.activeDrawer = null;
+      render();
+      resetInnerStageScroll();
+    });
+    mountEl.querySelector('#qb-exit-focus-btn')?.addEventListener('click', () => {
+      state.focusMode = false;
+      state.activeDrawer = null;
       render();
     });
+
+    mountEl.querySelectorAll('[data-qb-open-drawer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        toggleDrawer(btn.dataset.qbOpenDrawer);
+      });
+    });
+    mountEl.querySelector('[data-qb-drawer-backdrop]')?.addEventListener('click', () => {
+      state.activeDrawer = null;
+      state.confirmClearFlags = false;
+      render();
+    });
+    mountEl.querySelector('[data-qb-close-drawer]')?.addEventListener('click', () => {
+      state.activeDrawer = null;
+      state.confirmClearFlags = false;
+      render();
+    });
+
+    mountEl.querySelector('#qb-next-unreviewed-top-btn')?.addEventListener('click', () => {
+      jumpToNextUnreviewed({ fromCurrent: true });
+    });
+    mountEl.querySelector('#qb-step-next-unreviewed-btn')?.addEventListener('click', () => {
+      jumpToNextUnreviewed({ fromCurrent: true });
+    });
+    mountEl.querySelector('#qb-step-prev-btn')?.addEventListener('click', () => stepSelection(-1));
+    mountEl.querySelector('#qb-step-next-btn')?.addEventListener('click', () => stepSelection(1));
 
     mountEl.querySelector('#qb-new-item-btn')?.addEventListener('click', () => {
       state.isCreatingNew = true;
@@ -1330,13 +2344,239 @@ export function createQuestionBankReviewController() {
         }
         state.editingDraft = null;
         state.isCreatingNew = false;
+        state.activeDrawer = null;
         render();
       });
     });
 
+    // Gap request buttons
+    mountEl.querySelectorAll('[data-qb-add-gap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [lessonId, scId] = btn.dataset.qbAddGap.split('::');
+        state.gapComposer = { lessonId, scId, noteText: '' };
+        render();
+        mountEl.querySelector('#qb-gap-note')?.focus();
+      });
+    });
+
+    mountEl.querySelector('#qb-brief-add-gap-btn')?.addEventListener('click', () => {
+      const lessons = Object.values(state.bank?.slideIndex || {})
+        .filter((l) => l.status === 'published')
+        .sort((a, b) => a.lessonNumber - b.lessonNumber);
+      const firstLesson = lessons[0];
+      state.gapComposer = {
+        lessonId: state.filters.lessonId !== 'all' ? state.filters.lessonId : firstLesson?.lessonId || 'lesson-1',
+        scId: state.filters.scId !== 'all' ? state.filters.scId : firstLesson?.successCriteria?.[0]?.id || 'sc-1',
+        noteText: '',
+      };
+      render();
+      mountEl.querySelector('#qb-gap-note')?.focus();
+    });
+
+    const gapForm = mountEl.querySelector('#qb-gap-form');
+    if (gapForm && state.gapComposer) {
+      gapForm.querySelector('#qb-cancel-gap-btn')?.addEventListener('click', () => {
+        state.gapComposer = null;
+        render();
+      });
+      gapForm.querySelector('#qb-gap-lesson')?.addEventListener('change', (e) => {
+        const nextL = e.target.value;
+        const lesson = state.bank.slideIndex?.[nextL];
+        state.gapComposer = {
+          lessonId: nextL,
+          scId: lesson?.successCriteria?.[0]?.id || 'sc-1',
+          noteText: gapForm.querySelector('#qb-gap-note')?.value || '',
+        };
+        render();
+      });
+      gapForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (state.saving) return;
+        const lessonId = gapForm.lessonId.value;
+        const scId = gapForm.scId.value;
+        const noteText = gapForm.noteText.value.trim();
+        if (!noteText) return;
+        state.saving = true;
+        render();
+        try {
+          await createUnitAuditNote({
+            unitId: state.unitId,
+            lessonId,
+            scId,
+            noteText,
+            userUid: state.uid,
+            userEmail: state.email,
+          });
+          state.auditNotes = await loadUnitAuditNotes(state.unitId);
+          state.gapComposer = null;
+          state.statusMsg = `Added missing-question request for ${scId.toUpperCase()}.`;
+          state.statusTone = 'ok';
+        } catch (err) {
+          state.statusMsg = err?.message || 'Could not save gap request.';
+          state.statusTone = 'error';
+        } finally {
+          state.saving = false;
+          render();
+        }
+      });
+    }
+
+    mountEl.querySelectorAll('[data-qb-delete-gap]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (state.saving) return;
+        const noteId = btn.dataset.qbDeleteGap;
+        state.saving = true;
+        render();
+        try {
+          await deleteUnitAuditNote({ unitId: state.unitId, noteId });
+          state.auditNotes = await loadUnitAuditNotes(state.unitId);
+          state.statusMsg = 'Removed SC gap request.';
+          state.statusTone = 'ok';
+        } catch (err) {
+          state.statusMsg = err?.message || 'Could not delete gap request.';
+          state.statusTone = 'error';
+        } finally {
+          state.saving = false;
+          render();
+        }
+      });
+    });
+
+    // Brief drawer controls
+    mountEl.querySelector('#qb-brief-global-note')?.addEventListener('input', (e) => {
+      state.briefGlobalNote = e.target.value;
+      const previewEl = mountEl.querySelector('#qb-brief-preview');
+      if (previewEl && state.bank) {
+        previewEl.value = buildAiRevisionBrief({
+          unitId: state.bank.unitId,
+          unitTitle: state.bank.unitTitle,
+          unitDir: state.bank.unitDir,
+          items: state.bank.allBankItems || [],
+          auditNotes: state.auditNotes,
+          slideIndex: state.bank.slideIndex || {},
+          globalNote: state.briefGlobalNote,
+        });
+      }
+    });
+
+    mountEl.querySelector('#qb-copy-brief-btn')?.addEventListener('click', async () => {
+      const previewEl = mountEl.querySelector('#qb-brief-preview');
+      const text = previewEl?.value || '';
+      if (!text) return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          previewEl.select();
+          document.execCommand('copy');
+        }
+        const flaggedCount = (state.bank?.allBankItems || []).filter((it) => it.auditState === 'needs_ai_revision').length;
+        state.statusMsg = `Copied AI Revision Brief (${flaggedCount} question(s), ${state.auditNotes.length} SC gap note(s)) to clipboard.`;
+        state.statusTone = 'ok';
+        render();
+      } catch {
+        previewEl.select();
+        state.statusMsg = 'Brief text selected — press Ctrl+C / Cmd+C to copy.';
+        state.statusTone = 'neutral';
+        render();
+      }
+    });
+
+    mountEl.querySelector('#qb-download-brief-btn')?.addEventListener('click', () => {
+      const text = mountEl.querySelector('#qb-brief-preview')?.value || '';
+      if (!text) return;
+      const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `question-audit-brief-${state.unitId}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      state.statusMsg = `Downloaded question-audit-brief-${state.unitId}.md.`;
+      state.statusTone = 'ok';
+      render();
+    });
+
+    mountEl.querySelectorAll('[data-qb-jump-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.qbJumpItem;
+        state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
+        state.activeDrawer = null;
+        selectItemById(targetId);
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-brief-clear-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = (state.bank?.allBankItems || []).find((x) => x.itemId === btn.dataset.qbBriefClearItem);
+        if (!item) return;
+        commitReviewAction({
+          item,
+          nextStatus: item.reviewStatus,
+          auditState: 'unreviewed',
+          aiFeedbackTags: [],
+          aiFeedbackText: '',
+          aiFeedbackTargetScId: '',
+          advanceAfter: false,
+          statusSummary: `Cleared AI feedback flag on "${item.itemId}".`,
+        });
+      });
+    });
+
+    mountEl.querySelector('#qb-clear-all-flags-btn')?.addEventListener('click', () => {
+      state.confirmClearFlags = true;
+      render();
+    });
+    mountEl.querySelector('#qb-cancel-clear-flags-btn')?.addEventListener('click', () => {
+      state.confirmClearFlags = false;
+      render();
+    });
+    mountEl.querySelector('#qb-confirm-clear-flags-btn')?.addEventListener('click', async () => {
+      if (state.saving) return;
+      const flagged = (state.bank?.allBankItems || []).filter((it) => it.auditState === 'needs_ai_revision');
+      if (!flagged.length) return;
+      state.saving = true;
+      render();
+      try {
+        const hashesByItem = {};
+        for (const it of flagged) hashesByItem[it.itemId] = currentSlideHashesFor(it);
+        await clearFlaggedItemFeedbackBatch({
+          unitId: state.unitId,
+          items: flagged,
+          reviewerUid: state.uid,
+          reviewerEmail: state.email,
+          slideHashesByItemId: hashesByItem,
+        });
+        state.reviews = await loadUnitQuestionReviews(state.unitId);
+        rebuildBank();
+        state.confirmClearFlags = false;
+        syncDraftsFromSelectedItem();
+        state.statusMsg = `Cleared AI flags on ${flagged.length} item(s).`;
+        state.statusTone = 'ok';
+      } catch (err) {
+        state.statusMsg = err?.message || 'Could not clear AI flags.';
+        state.statusTone = 'error';
+      } finally {
+        state.saving = false;
+        render();
+      }
+    });
+
+    // Filter controls
     mountEl.querySelectorAll('[data-qb-status-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.filters.status = btn.dataset.qbStatusFilter;
+        state.editingDraft = null;
+        state.isCreatingNew = false;
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-audit-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.filters.audit = btn.dataset.qbAuditFilter;
         state.editingDraft = null;
         state.isCreatingNew = false;
         render();
@@ -1369,7 +2609,7 @@ export function createQuestionBankReviewController() {
     });
 
     const resetFilters = () => {
-      state.filters = { status: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
+      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', kind: 'all', search: '' };
       state.editingDraft = null;
       state.isCreatingNew = false;
       render();
@@ -1379,20 +2619,116 @@ export function createQuestionBankReviewController() {
 
     mountEl.querySelectorAll('[data-qb-select-item]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.selectedItemId = btn.dataset.qbSelectItem;
-        state.editingDraft = null;
-        state.isCreatingNew = false;
-        state.parametricRoll = 1;
-        const item = getSelectedItem();
-        state.reviewNoteDraft = item?.reviewNote || '';
         state.statusMsg = '';
-        render();
+        if (state.activeDrawer === 'queue') {
+          state.activeDrawer = null;
+        }
+        selectItemById(btn.dataset.qbSelectItem);
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-variant-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextIdx = Number.parseInt(btn.dataset.qbVariantTab, 10);
+        if (Number.isInteger(nextIdx) && nextIdx >= 0 && nextIdx <= 2) {
+          state.activeVariantIdx = nextIdx;
+          render();
+        }
       });
     });
 
     mountEl.querySelector('#qb-roll-variant-btn')?.addEventListener('click', () => {
       state.parametricRoll += 1;
+      state.activeVariantIdx = 0;
       render();
+    });
+
+    // Audit feedback inputs & actions
+    mountEl.querySelectorAll('[data-qb-feedback-tag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tagId = btn.dataset.qbFeedbackTag;
+        const set = new Set(state.feedbackTagsDraft || []);
+        if (set.has(tagId)) set.delete(tagId);
+        else set.add(tagId);
+        state.feedbackTagsDraft = [...set];
+        render();
+      });
+    });
+
+    mountEl.querySelector('#qb-feedback-target-sc')?.addEventListener('change', (e) => {
+      state.feedbackTargetScDraft = e.target.value;
+    });
+
+    mountEl.querySelector('#qb-feedback-text')?.addEventListener('input', (e) => {
+      state.feedbackTextDraft = e.target.value;
+    });
+
+    mountEl.querySelector('#qb-verify-next-btn')?.addEventListener('click', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      commitReviewAction({
+        item,
+        nextStatus: item.reviewStatus,
+        auditState: 'verified',
+        aiFeedbackTags: [],
+        aiFeedbackText: '',
+        aiFeedbackTargetScId: '',
+        advanceAfter: true,
+        statusSummary: `Verified "${item.itemId}" — next item.`,
+      });
+    });
+
+    mountEl.querySelector('#qb-approve-verify-next-btn')?.addEventListener('click', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      commitReviewAction({
+        item,
+        nextStatus: 'approved',
+        auditState: 'verified',
+        aiFeedbackTags: [],
+        aiFeedbackText: '',
+        aiFeedbackTargetScId: '',
+        advanceAfter: true,
+        statusSummary: `Approved & verified "${item.itemId}" — next item.`,
+      });
+    });
+
+    mountEl.querySelector('#qb-flag-ai-next-btn')?.addEventListener('click', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      const tags = state.feedbackTagsDraft || [];
+      const text = String(state.feedbackTextDraft || '').trim();
+      if (tags.length === 0 && !text) {
+        state.statusMsg = 'Select at least one issue category or write instructions for the AI agent.';
+        state.statusTone = 'error';
+        render();
+        return;
+      }
+      commitReviewAction({
+        item,
+        nextStatus: item.reviewStatus,
+        auditState: 'needs_ai_revision',
+        aiFeedbackTags: tags,
+        aiFeedbackText: text,
+        aiFeedbackTargetScId: state.feedbackTargetScDraft || '',
+        advanceAfter: true,
+        statusSummary: `Saved AI feedback for "${item.itemId}" — next item.`,
+      });
+    });
+
+    mountEl.querySelector('#qb-clear-flag-btn')?.addEventListener('click', () => {
+      const item = getSelectedItem();
+      if (!item) return;
+      commitReviewAction({
+        item,
+        nextStatus: item.reviewStatus,
+        auditState: 'unreviewed',
+        aiFeedbackTags: [],
+        aiFeedbackText: '',
+        aiFeedbackTargetScId: '',
+        advanceAfter: false,
+        statusSummary: `Cleared AI revision flag on "${item.itemId}".`,
+      });
     });
 
     mountEl.querySelector('#qb-review-note-input')?.addEventListener('input', (e) => {
@@ -1430,7 +2766,6 @@ export function createQuestionBankReviewController() {
 
     const editForm = mountEl.querySelector('#qb-edit-form');
     if (editForm && state.editingDraft) {
-      // Dynamic re-render when lesson or kind changes inside editor so slide list / format fields stay synced
       editForm.querySelector('#qb-ed-lesson')?.addEventListener('change', (e) => {
         const nextLessonId = e.target.value;
         const lesson = state.bank.slideIndex?.[nextLessonId];
@@ -1603,7 +2938,6 @@ export function createQuestionBankReviewController() {
           nextItem.fields = validBlanks;
         }
 
-        // Strip transient editor helper keys before saving
         const cleanItem = { ...nextItem };
         delete cleanItem._stimulusMode;
         delete cleanItem._stimulusJsonText;

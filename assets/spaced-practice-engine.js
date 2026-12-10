@@ -1129,12 +1129,26 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
 
   const todayKey = toDayKey(nowMs);
   const cells = [];
+  const fmtDayLabel = (ms) => {
+    try {
+      return new Intl.DateTimeFormat('en-AU', {
+        timeZone: 'UTC',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }).format(new Date(ms));
+    } catch {
+      return toDayKey(ms);
+    }
+  };
   for (let offset = safeDays - 1; offset >= 0; offset -= 1) {
-    const dayKey = toDayKey(Number(nowMs) - offset * DAY_MS);
+    const cellMs = Number(nowMs) - offset * DAY_MS;
+    const dayKey = toDayKey(cellMs);
     const count = countsByDay.get(dayKey) || 0;
     const level = count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 10 ? 3 : 4;
     cells.push({
       dayKey,
+      dayLabel: fmtDayLabel(cellMs),
       count,
       level,
       isToday: dayKey === todayKey,
@@ -1154,10 +1168,14 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
   }
 
   const activeDaysInWindow = cells.filter((c) => c.count > 0).length;
+  const firstDayLabel = cells[0]?.dayLabel || '';
+  const lastDayLabel = cells[cells.length - 1]?.dayLabel || '';
 
   return {
     days: safeDays,
     todayKey,
+    firstDayLabel,
+    lastDayLabel,
     streakDays,
     activeDaysInWindow,
     todayActive: (countsByDay.get(todayKey) || 0) > 0,
