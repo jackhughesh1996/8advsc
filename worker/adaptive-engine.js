@@ -103,6 +103,8 @@ const GROUP2_METALS = [
 const HALIDE_NONMETALS = [
   { name: 'fluorine', symbol: 'F', ionName: 'fluoride', z: 9, gained: 1 },
   { name: 'chlorine', symbol: 'Cl', ionName: 'chloride', z: 17, gained: 1 },
+  { name: 'bromine', symbol: 'Br', ionName: 'bromide', z: 35, gained: 1 },
+  { name: 'iodine', symbol: 'I', ionName: 'iodide', z: 53, gained: 1 },
 ];
 
 const SHELL_ATOMS_BASIC = [
@@ -133,9 +135,13 @@ const STANDARD_SYMBOLS = [
 const LATIN_SYMBOLS = [
   { name: 'potassium', symbol: 'K', wrong: ['P', 'Po', 'Pt'], hintMisconception: 'symbol-latin-confusion' },
   { name: 'sodium', symbol: 'Na', wrong: ['S', 'So', 'Sd'], hintMisconception: 'symbol-latin-confusion' },
+  { name: 'iron', symbol: 'Fe', wrong: ['Ir', 'I', 'In'], hintMisconception: 'symbol-latin-confusion' },
+  { name: 'copper', symbol: 'Cu', wrong: ['Co', 'Cp', 'Cr'], hintMisconception: 'symbol-latin-confusion' },
+  { name: 'gold', symbol: 'Au', wrong: ['Go', 'Gd', 'Gl'], hintMisconception: 'symbol-latin-confusion' },
+  { name: 'silver', symbol: 'Ag', wrong: ['Si', 'Sv', 'Sr'], hintMisconception: 'symbol-latin-confusion' },
 ];
 
-const FIRST_20_SYMBOLS = [...LATIN_SYMBOLS, ...STANDARD_SYMBOLS.slice(0, 4)];
+const FIRST_20_SYMBOLS = [...LATIN_SYMBOLS.slice(0, 2), ...STANDARD_SYMBOLS.slice(0, 4)];
 
 const ALPHA_PARENTS = [
   { parent: 'Uranium-238', sym: 'U', a: 238, z: 92, daughterName: 'Thorium-234', dSym: 'Th', dA: 234, dZ: 90 },
@@ -149,6 +155,20 @@ const BETA_PARENTS = [
   { parent: 'Phosphorus-32', sym: 'P', a: 32, z: 15, daughterName: 'Sulfur-32', dSym: 'S', dA: 32, dZ: 16 },
   { parent: 'Iodine-131', sym: 'I', a: 131, z: 53, daughterName: 'Xenon-131', dSym: 'Xe', dA: 131, dZ: 54 },
   { parent: 'Cobalt-60', sym: 'Co', a: 60, z: 27, daughterName: 'Nickel-60', dSym: 'Ni', dA: 60, dZ: 28 },
+];
+
+const BETA_PLUS_PARENTS = [
+  { parent: 'Carbon-11', sym: 'C', a: 11, z: 6, daughterName: 'Boron-11', dSym: 'B', dA: 11, dZ: 5 },
+  { parent: 'Nitrogen-13', sym: 'N', a: 13, z: 7, daughterName: 'Carbon-13', dSym: 'C', dA: 13, dZ: 6 },
+  { parent: 'Fluorine-18', sym: 'F', a: 18, z: 9, daughterName: 'Oxygen-18', dSym: 'O', dA: 18, dZ: 8 },
+  { parent: 'Sodium-22', sym: 'Na', a: 22, z: 11, daughterName: 'Neon-22', dSym: 'Ne', dA: 22, dZ: 10 },
+];
+
+const GAMMA_PARENTS = [
+  { parent: 'Cobalt-60*', sym: 'Co', a: '60*', z: 27, baseA: 60, daughterName: 'Cobalt-60', dSym: 'Co', dA: 60, dZ: 27 },
+  { parent: 'Nickel-60*', sym: 'Ni', a: '60*', z: 28, baseA: 60, daughterName: 'Nickel-60', dSym: 'Ni', dA: 60, dZ: 28 },
+  { parent: 'Technetium-99m', sym: 'Tc', a: '99m', z: 43, baseA: 99, daughterName: 'Technetium-99', dSym: 'Tc', dA: 99, dZ: 43 },
+  { parent: 'Barium-137m', sym: 'Ba', a: '137m', z: 56, baseA: 137, daughterName: 'Barium-137', dSym: 'Ba', dA: 137, dZ: 56 },
 ];
 
 const PARTICLE_ELEMENT_SCENARIOS = [
@@ -202,6 +222,59 @@ const PARTICLE_ELEMENT_SCENARIOS = [
         { x: 294, y: 66, atoms: [{ species: 'o', dx: -8, dy: -8 }, { species: 'o', dx: 8, dy: 8 }], bonds: [[0, 1]] },
         { x: 120, y: 126, atoms: [{ species: 'o', dx: -11, dy: 0 }, { species: 'o', dx: 11, dy: 0 }], bonds: [[0, 1]] },
         { x: 248, y: 128, atoms: [{ species: 'o', dx: -9, dy: 6 }, { species: 'o', dx: 9, dy: -6 }], bonds: [[0, 1]] },
+      ],
+    },
+  },
+  {
+    id: 'n2_diatomic',
+    title: 'Sample G — Nitrogen Gas Cylinder',
+    classification: 'element',
+    accepted: ['element', 'pure element', 'molecular element', 'diatomic element'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure molecular element made of identical diatomic nitrogen pairs',
+    distractors: [
+      { text: 'A pure molecular compound because two nitrogen atoms are bonded together', misconceptionId: 'compound-confused-with-element' },
+      { text: 'A mixture of gases because five molecules move freely in the box', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A repeating crystal lattice extending across the cylinder', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample G — Particle Diagram',
+      ariaLabel: 'Particle box showing five identical pairs of bonded teal nitrogen atoms',
+      species: [{ id: 'n', label: 'Nitrogen atom', symbol: 'N', color: 'teal', radius: 11 }],
+      particles: [
+        { x: 68, y: 52, atoms: [{ species: 'n', dx: -10, dy: 4 }, { species: 'n', dx: 10, dy: -4 }], bonds: [[0, 1]] },
+        { x: 184, y: 48, atoms: [{ species: 'n', dx: -11, dy: -2 }, { species: 'n', dx: 11, dy: 2 }], bonds: [[0, 1]] },
+        { x: 296, y: 60, atoms: [{ species: 'n', dx: -8, dy: 7 }, { species: 'n', dx: 8, dy: -7 }], bonds: [[0, 1]] },
+        { x: 114, y: 126, atoms: [{ species: 'n', dx: -10, dy: -4 }, { species: 'n', dx: 10, dy: 4 }], bonds: [[0, 1]] },
+        { x: 248, y: 124, atoms: [{ species: 'n', dx: -11, dy: 0 }, { species: 'n', dx: 11, dy: 0 }], bonds: [[0, 1]] },
+      ],
+    },
+  },
+  {
+    id: 'ar_monatomic',
+    title: 'Sample H — Argon Gas Ampoule',
+    classification: 'element',
+    accepted: ['element', 'pure element', 'monatomic element'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure monatomic element made of identical single unbonded atoms',
+    distractors: [
+      { text: 'A mixture of elements because six separate particles fill the box', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A molecular compound composed of isolated unbonded particles', misconceptionId: 'compound-confused-with-element' },
+      { text: 'A continuous metallic lattice formed by argon nuclei', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample H — Particle Diagram',
+      ariaLabel: 'Particle box showing six identical single unbonded purple spheres labelled Ar',
+      species: [{ id: 'ar', label: 'Argon atom', symbol: 'Ar', color: 'purple', radius: 12 }],
+      particles: [
+        { x: 64, y: 50, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 168, y: 44, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 282, y: 54, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 96, y: 124, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 204, y: 118, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 304, y: 126, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
       ],
     },
   },
@@ -261,6 +334,62 @@ const PARTICLE_COMPOUND_SCENARIOS = [
         { x: 256, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -19, dy: -6 }, { species: 'o', dx: 19, dy: 6 }], bonds: [[0, 1], [0, 2]] },
         { x: 118, y: 126, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -19, dy: 6 }, { species: 'o', dx: 19, dy: -6 }], bonds: [[0, 1], [0, 2]] },
         { x: 266, y: 124, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -20, dy: 0 }, { species: 'o', dx: 20, dy: 0 }], bonds: [[0, 1], [0, 2]] },
+      ],
+    },
+  },
+  {
+    id: 'nh3_compound',
+    title: 'Sample I — Ammonia Gas Vessel',
+    classification: 'compound',
+    accepted: ['compound', 'pure compound', 'molecular compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure molecular compound made of identical nitrogen-hydrogen molecules',
+    distractors: [
+      { text: 'A mixture of nitrogen and hydrogen because two atom colours appear', misconceptionId: 'compound-confused-with-mixture' },
+      { text: 'A pure element because every molecule in the vessel matches', misconceptionId: 'compound-confused-with-element' },
+      { text: 'A continuous lattice built from alternating hydrogen ions', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample I — Particle Diagram',
+      ariaLabel: 'Particle box showing four identical ammonia molecules each with one blue nitrogen atom bonded to three white hydrogen atoms',
+      species: [
+        { id: 'n', label: 'Nitrogen atom', symbol: 'N', color: 'blue', radius: 12 },
+        { id: 'h', label: 'Hydrogen atom', symbol: 'H', color: 'white', radius: 7.5 },
+      ],
+      particles: [
+        { x: 84, y: 56, atoms: [{ species: 'n', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: 11 }, { species: 'h', dx: 14, dy: 11 }, { species: 'h', dx: 0, dy: -16 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+        { x: 214, y: 54, atoms: [{ species: 'n', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: 11 }, { species: 'h', dx: 14, dy: 11 }, { species: 'h', dx: 0, dy: -16 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+        { x: 128, y: 124, atoms: [{ species: 'n', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: 11 }, { species: 'h', dx: 14, dy: 11 }, { species: 'h', dx: 0, dy: -16 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+        { x: 276, y: 122, atoms: [{ species: 'n', dx: 0, dy: 0 }, { species: 'h', dx: -14, dy: 11 }, { species: 'h', dx: 14, dy: 11 }, { species: 'h', dx: 0, dy: -16 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+      ],
+    },
+  },
+  {
+    id: 'ch4_compound',
+    title: 'Sample J — Methane Gas Vessel',
+    classification: 'compound',
+    accepted: ['compound', 'pure compound', 'molecular compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A pure molecular compound made of identical carbon-hydrogen molecules',
+    distractors: [
+      { text: 'A mixture of carbon and hydrogen atoms mixed physically', misconceptionId: 'compound-confused-with-mixture' },
+      { text: 'A pure element because only one type of molecule is shown', misconceptionId: 'compound-confused-with-element' },
+      { text: 'Unbonded atoms colliding randomly without covalent bonds', misconceptionId: 'molecule-vs-atom-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample J — Particle Diagram',
+      ariaLabel: 'Particle box showing four identical methane molecules each with one dark carbon atom bonded to four white hydrogen atoms',
+      species: [
+        { id: 'c', label: 'Carbon atom', symbol: 'C', color: 'slate', radius: 11 },
+        { id: 'h', label: 'Hydrogen atom', symbol: 'H', color: 'white', radius: 7 },
+      ],
+      particles: [
+        { x: 86, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'h', dx: 0, dy: -16 }, { species: 'h', dx: 0, dy: 16 }, { species: 'h', dx: -16, dy: 0 }, { species: 'h', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+        { x: 244, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'h', dx: 0, dy: -16 }, { species: 'h', dx: 0, dy: 16 }, { species: 'h', dx: -16, dy: 0 }, { species: 'h', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+        { x: 114, y: 124, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'h', dx: 0, dy: -16 }, { species: 'h', dx: 0, dy: 16 }, { species: 'h', dx: -16, dy: 0 }, { species: 'h', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+        { x: 274, y: 124, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'h', dx: 0, dy: -16 }, { species: 'h', dx: 0, dy: 16 }, { species: 'h', dx: -16, dy: 0 }, { species: 'h', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
       ],
     },
   },
@@ -327,6 +456,65 @@ const PARTICLE_MIXTURE_SCENARIOS = [
       ],
     },
   },
+  {
+    id: 'h2_h2o_mixture',
+    title: 'Sample K — Gas & Vapour Vessel',
+    classification: 'mixture',
+    accepted: ['mixture', 'a mixture', 'mixture of an element and a compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A mixture of hydrogen element molecules and water compound molecules',
+    distractors: [
+      { text: 'A single compound because every molecule contains white hydrogen atoms', misconceptionId: 'mixture-confused-with-compound' },
+      { text: 'A pure element because hydrogen pairs outnumber other particles', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A continuous lattice of alternating oxygen and hydrogen particles', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample K — Particle Diagram',
+      ariaLabel: 'Particle box containing three diatomic white hydrogen molecules mixed with two red-and-white water molecules',
+      species: [
+        { id: 'h', label: 'Hydrogen atom', symbol: 'H', color: 'white', radius: 8 },
+        { id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 11.5 },
+      ],
+      particles: [
+        { x: 74, y: 52, atoms: [{ species: 'h', dx: -8, dy: 0 }, { species: 'h', dx: 8, dy: 0 }], bonds: [[0, 1]] },
+        { x: 192, y: 54, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -13, dy: 10 }, { species: 'h', dx: 13, dy: 10 }], bonds: [[0, 1], [0, 2]] },
+        { x: 298, y: 54, atoms: [{ species: 'h', dx: -6, dy: 6 }, { species: 'h', dx: 6, dy: -6 }], bonds: [[0, 1]] },
+        { x: 114, y: 126, atoms: [{ species: 'o', dx: 0, dy: 0 }, { species: 'h', dx: -13, dy: -10 }, { species: 'h', dx: 13, dy: -10 }], bonds: [[0, 1], [0, 2]] },
+        { x: 256, y: 124, atoms: [{ species: 'h', dx: -8, dy: -2 }, { species: 'h', dx: 8, dy: 2 }], bonds: [[0, 1]] },
+      ],
+    },
+  },
+  {
+    id: 'co2_ar_mixture',
+    title: 'Sample L — Shielding Gas Blend',
+    classification: 'mixture',
+    accepted: ['mixture', 'a mixture', 'mixture of an element and a compound'],
+    prompt: 'Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.',
+    mcqCorrect: 'A mixture of argon element atoms and carbon dioxide molecules',
+    distractors: [
+      { text: 'A single compound formed when argon mixes with carbon dioxide', misconceptionId: 'mixture-confused-with-compound' },
+      { text: 'A pure element because argon atoms remain unbonded throughout', misconceptionId: 'element-confused-with-mixture' },
+      { text: 'A solid crystal lattice of gas molecules packed tightly together', misconceptionId: 'lattice-vs-molecule-confusion' },
+    ],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample L — Particle Diagram',
+      ariaLabel: 'Particle box containing three single purple argon atoms mixed with two linear carbon-and-oxygen molecules',
+      species: [
+        { id: 'ar', label: 'Argon atom', symbol: 'Ar', color: 'purple', radius: 10 },
+        { id: 'c', label: 'Carbon atom', symbol: 'C', color: 'slate', radius: 10 },
+        { id: 'o', label: 'Oxygen atom', symbol: 'O', color: 'red', radius: 9.5 },
+      ],
+      particles: [
+        { x: 66, y: 50, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 196, y: 54, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -19, dy: 0 }, { species: 'o', dx: 19, dy: 0 }], bonds: [[0, 1], [0, 2]] },
+        { x: 306, y: 54, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+        { x: 120, y: 126, atoms: [{ species: 'c', dx: 0, dy: 0 }, { species: 'o', dx: -18, dy: 6 }, { species: 'o', dx: 18, dy: -6 }], bonds: [[0, 1], [0, 2]] },
+        { x: 268, y: 126, atoms: [{ species: 'ar', dx: 0, dy: 0 }] },
+      ],
+    },
+  },
 ];
 
 const PARTICLE_SCENARIOS = [
@@ -366,6 +554,319 @@ const IONIC_FORMULA_CASES = [
   { cationName: 'Magnesium', cationFormula: 'Mg²⁺', cationCharge: '+2', anionName: 'Oxide', anionFormula: 'O²⁻', anionCharge: '−2', accepted: ['MgO'], display: 'MgO' },
 ];
 
+const FORMULA_SUBSCRIPT_CASES = [
+  { key: 'h2o_o', formula: 'H₂O', name: 'water', targetName: 'oxygen (O)', count: 1, words: ['1', 'one'] },
+  { key: 'co2_o', formula: 'CO₂', name: 'carbon dioxide', targetName: 'oxygen (O)', count: 2, words: ['2', 'two'] },
+  { key: 'nh3_h', formula: 'NH₃', name: 'ammonia', targetName: 'hydrogen (H)', count: 3, words: ['3', 'three'] },
+  { key: 'ch4_h', formula: 'CH₄', name: 'methane', targetName: 'hydrogen (H)', count: 4, words: ['4', 'four'] },
+  { key: 'h2so4_s', formula: 'H₂SO₄', name: 'sulfuric acid', targetName: 'sulfur (S)', count: 1, words: ['1', 'one'] },
+  { key: 'c6h12o6_c', formula: 'C₆H₁₂O₆', name: 'glucose', targetName: 'carbon (C)', count: 6, words: ['6', 'six'] },
+];
+
+const LATTICE_ARRANGEMENT_SCENARIOS = [
+  {
+    id: 'nacl_lattice',
+    arrangement: 'lattice',
+    arrangementAccepted: ['lattice', 'a lattice', 'crystal lattice', 'ionic lattice', 'continuous lattice'],
+    substance: 'compound',
+    substanceAccepted: ['compound', 'pure compound', 'a pure compound', 'ionic compound'],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample A — Unknown Solid Structure',
+      ariaLabel: 'Particle box showing a continuous 4 by 3 grid lattice of alternating teal and slate particles bonded to neighbours',
+      species: [
+        { id: 'na', label: 'Atom / ion type A', symbol: 'Na', color: 'teal', radius: 10 },
+        { id: 'cl', label: 'Atom / ion type B', symbol: 'Cl', color: 'slate', radius: 11 },
+      ],
+      particles: [
+        {
+          x: 180,
+          y: 88,
+          atoms: [
+            { species: 'na', dx: -45, dy: -30 }, { species: 'cl', dx: -15, dy: -30 }, { species: 'na', dx: 15, dy: -30 }, { species: 'cl', dx: 45, dy: -30 },
+            { species: 'cl', dx: -45, dy: 0 }, { species: 'na', dx: -15, dy: 0 }, { species: 'cl', dx: 15, dy: 0 }, { species: 'na', dx: 45, dy: 0 },
+            { species: 'na', dx: -45, dy: 30 }, { species: 'cl', dx: -15, dy: 30 }, { species: 'na', dx: 15, dy: 30 }, { species: 'cl', dx: 45, dy: 30 },
+          ],
+          bonds: [
+            [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+            [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'mgo_lattice',
+    arrangement: 'lattice',
+    arrangementAccepted: ['lattice', 'a lattice', 'crystal lattice', 'ionic lattice', 'continuous lattice'],
+    substance: 'compound',
+    substanceAccepted: ['compound', 'pure compound', 'a pure compound', 'ionic compound'],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample B — Unknown Solid Structure',
+      ariaLabel: 'Particle box showing a continuous 4 by 3 grid lattice of alternating amber and red particles bonded to neighbours',
+      species: [
+        { id: 'mg', label: 'Atom / ion type A', symbol: 'Mg', color: 'amber', radius: 10 },
+        { id: 'o', label: 'Atom / ion type B', symbol: 'O', color: 'red', radius: 11 },
+      ],
+      particles: [
+        {
+          x: 180,
+          y: 88,
+          atoms: [
+            { species: 'mg', dx: -45, dy: -30 }, { species: 'o', dx: -15, dy: -30 }, { species: 'mg', dx: 15, dy: -30 }, { species: 'o', dx: 45, dy: -30 },
+            { species: 'o', dx: -45, dy: 0 }, { species: 'mg', dx: -15, dy: 0 }, { species: 'o', dx: 15, dy: 0 }, { species: 'mg', dx: 45, dy: 0 },
+            { species: 'mg', dx: -45, dy: 30 }, { species: 'o', dx: -15, dy: 30 }, { species: 'mg', dx: 15, dy: 30 }, { species: 'o', dx: 45, dy: 30 },
+          ],
+          bonds: [
+            [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+            [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'au_lattice',
+    arrangement: 'lattice',
+    arrangementAccepted: ['lattice', 'a lattice', 'crystal lattice', 'metallic lattice', 'continuous lattice'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample C — Unknown Solid Structure',
+      ariaLabel: 'Particle box showing a continuous 4 by 3 grid lattice of identical gold spheres bonded to neighbours',
+      species: [{ id: 'au', label: 'Metal atom', symbol: 'Au', color: 'amber', radius: 11 }],
+      particles: [
+        {
+          x: 180,
+          y: 88,
+          atoms: [
+            { species: 'au', dx: -45, dy: -30 }, { species: 'au', dx: -15, dy: -30 }, { species: 'au', dx: 15, dy: -30 }, { species: 'au', dx: 45, dy: -30 },
+            { species: 'au', dx: -45, dy: 0 }, { species: 'au', dx: -15, dy: 0 }, { species: 'au', dx: 15, dy: 0 }, { species: 'au', dx: 45, dy: 0 },
+            { species: 'au', dx: -45, dy: 30 }, { species: 'au', dx: -15, dy: 30 }, { species: 'au', dx: 15, dy: 30 }, { species: 'au', dx: 45, dy: 30 },
+          ],
+          bonds: [
+            [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+            [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'cu_lattice',
+    arrangement: 'lattice',
+    arrangementAccepted: ['lattice', 'a lattice', 'crystal lattice', 'metallic lattice', 'continuous lattice'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample D — Unknown Solid Structure',
+      ariaLabel: 'Particle box showing a continuous 4 by 3 grid lattice of identical red spheres bonded to neighbours',
+      species: [{ id: 'cu', label: 'Metal atom', symbol: 'Cu', color: 'red', radius: 11 }],
+      particles: [
+        {
+          x: 180,
+          y: 88,
+          atoms: [
+            { species: 'cu', dx: -45, dy: -30 }, { species: 'cu', dx: -15, dy: -30 }, { species: 'cu', dx: 15, dy: -30 }, { species: 'cu', dx: 45, dy: -30 },
+            { species: 'cu', dx: -45, dy: 0 }, { species: 'cu', dx: -15, dy: 0 }, { species: 'cu', dx: 15, dy: 0 }, { species: 'cu', dx: 45, dy: 0 },
+            { species: 'cu', dx: -45, dy: 30 }, { species: 'cu', dx: -15, dy: 30 }, { species: 'cu', dx: 15, dy: 30 }, { species: 'cu', dx: 45, dy: 30 },
+          ],
+          bonds: [
+            [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+            [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+          ],
+        },
+      ],
+    },
+  },
+];
+
+const MOLECULE_ARRANGEMENT_SCENARIOS = [
+  {
+    id: 'o2_mol_arr',
+    arrangement: 'molecules',
+    arrangementAccepted: ['molecules', 'molecule', 'discrete molecules'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: PARTICLE_ELEMENT_SCENARIOS[1].stimulus,
+  },
+  {
+    id: 'n2_mol_arr',
+    arrangement: 'molecules',
+    arrangementAccepted: ['molecules', 'molecule', 'discrete molecules'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: PARTICLE_ELEMENT_SCENARIOS[2].stimulus,
+  },
+  {
+    id: 'h2o_mol_arr',
+    arrangement: 'molecules',
+    arrangementAccepted: ['molecules', 'molecule', 'discrete molecules'],
+    substance: 'compound',
+    substanceAccepted: ['compound', 'pure compound', 'a pure compound'],
+    stimulus: PARTICLE_COMPOUND_SCENARIOS[0].stimulus,
+  },
+  {
+    id: 'co2_mol_arr',
+    arrangement: 'molecules',
+    arrangementAccepted: ['molecules', 'molecule', 'discrete molecules'],
+    substance: 'compound',
+    substanceAccepted: ['compound', 'pure compound', 'a pure compound'],
+    stimulus: PARTICLE_COMPOUND_SCENARIOS[1].stimulus,
+  },
+];
+
+const SINGLE_ATOM_ARRANGEMENT_SCENARIOS = [
+  {
+    id: 'he_atom_arr',
+    arrangement: 'single atoms',
+    arrangementAccepted: ['single atoms', 'single atom', 'isolated atoms', 'unbonded atoms', 'atoms'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: PARTICLE_ELEMENT_SCENARIOS[0].stimulus,
+  },
+  {
+    id: 'ar_atom_arr',
+    arrangement: 'single atoms',
+    arrangementAccepted: ['single atoms', 'single atom', 'isolated atoms', 'unbonded atoms', 'atoms'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: PARTICLE_ELEMENT_SCENARIOS[3].stimulus,
+  },
+  {
+    id: 'ne_atom_arr',
+    arrangement: 'single atoms',
+    arrangementAccepted: ['single atoms', 'single atom', 'isolated atoms', 'unbonded atoms', 'atoms'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample M — Unknown Gas',
+      ariaLabel: 'Particle box showing six identical single unbonded green spheres labelled Ne',
+      species: [{ id: 'ne', label: 'Neon atom', symbol: 'Ne', color: 'green', radius: 12 }],
+      particles: [
+        { x: 68, y: 52, atoms: [{ species: 'ne', dx: 0, dy: 0 }] },
+        { x: 174, y: 46, atoms: [{ species: 'ne', dx: 0, dy: 0 }] },
+        { x: 286, y: 58, atoms: [{ species: 'ne', dx: 0, dy: 0 }] },
+        { x: 108, y: 124, atoms: [{ species: 'ne', dx: 0, dy: 0 }] },
+        { x: 214, y: 118, atoms: [{ species: 'ne', dx: 0, dy: 0 }] },
+        { x: 306, y: 128, atoms: [{ species: 'ne', dx: 0, dy: 0 }] },
+      ],
+    },
+  },
+  {
+    id: 'kr_atom_arr',
+    arrangement: 'single atoms',
+    arrangementAccepted: ['single atoms', 'single atom', 'isolated atoms', 'unbonded atoms', 'atoms'],
+    substance: 'element',
+    substanceAccepted: ['element', 'pure element', 'a pure element'],
+    stimulus: {
+      kind: 'particle_box',
+      title: 'Sample N — Unknown Gas',
+      ariaLabel: 'Particle box showing six identical single unbonded teal spheres labelled Kr',
+      species: [{ id: 'kr', label: 'Krypton atom', symbol: 'Kr', color: 'teal', radius: 12 }],
+      particles: [
+        { x: 72, y: 54, atoms: [{ species: 'kr', dx: 0, dy: 0 }] },
+        { x: 184, y: 48, atoms: [{ species: 'kr', dx: 0, dy: 0 }] },
+        { x: 294, y: 52, atoms: [{ species: 'kr', dx: 0, dy: 0 }] },
+        { x: 96, y: 126, atoms: [{ species: 'kr', dx: 0, dy: 0 }] },
+        { x: 204, y: 122, atoms: [{ species: 'kr', dx: 0, dy: 0 }] },
+        { x: 302, y: 128, atoms: [{ species: 'kr', dx: 0, dy: 0 }] },
+      ],
+    },
+  },
+];
+
+const RADIUS_PERIOD_CASES = [
+  {
+    key: 'na_cl',
+    aName: 'Sodium',
+    aSym: 'Na',
+    aZ: 11,
+    bName: 'Chlorine',
+    bSym: 'Cl',
+    bZ: 17,
+    period: 3,
+    shells: 3,
+    larger: 'Sodium (Na)',
+    smaller: 'Chlorine (Cl)',
+  },
+  {
+    key: 'li_f',
+    aName: 'Lithium',
+    aSym: 'Li',
+    aZ: 3,
+    bName: 'Fluorine',
+    bSym: 'F',
+    bZ: 9,
+    period: 2,
+    shells: 2,
+    larger: 'Lithium (Li)',
+    smaller: 'Fluorine (F)',
+  },
+  {
+    key: 'al_p',
+    aName: 'Aluminium',
+    aSym: 'Al',
+    aZ: 13,
+    bName: 'Phosphorus',
+    bSym: 'P',
+    bZ: 15,
+    period: 3,
+    shells: 3,
+    larger: 'Aluminium (Al)',
+    smaller: 'Phosphorus (P)',
+  },
+];
+
+const RADIUS_GROUP_CASES = [
+  {
+    key: 'be_ca',
+    aName: 'Beryllium',
+    aSym: 'Be',
+    aZ: 4,
+    aShells: 2,
+    bName: 'Calcium',
+    bSym: 'Ca',
+    bZ: 20,
+    bShells: 4,
+    group: 2,
+    larger: 'Calcium (Ca)',
+    smaller: 'Beryllium (Be)',
+  },
+  {
+    key: 'li_k',
+    aName: 'Lithium',
+    aSym: 'Li',
+    aZ: 3,
+    aShells: 2,
+    bName: 'Potassium',
+    bSym: 'K',
+    bZ: 19,
+    bShells: 4,
+    group: 1,
+    larger: 'Potassium (K)',
+    smaller: 'Lithium (Li)',
+  },
+  {
+    key: 'o_s',
+    aName: 'Oxygen',
+    aSym: 'O',
+    aZ: 8,
+    aShells: 2,
+    bName: 'Sulfur',
+    bSym: 'S',
+    bZ: 16,
+    bShells: 3,
+    group: 16,
+    larger: 'Sulfur (S)',
+    smaller: 'Oxygen (O)',
+  },
+];
+
 export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'ion-loss-1e', label: 'Group 1 ion (+1 after losing 1 e⁻)', defaultSkillId: 'l2-ion-loss-1e', defaultTier: 1 },
   { key: 'ion-loss-2e', label: 'Group 2 ion (+2 after losing 2 e⁻)', defaultSkillId: 'l2-ion-loss-2e', defaultTier: 2 },
@@ -374,18 +875,26 @@ export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'shell-config-fourth-shell', label: 'Electron shell 4th-shell rule (K, Ca)', defaultSkillId: 'l2-shells-fourth-shell', defaultTier: 2 },
   { key: 'shell-config-20', label: 'Electron shell pattern (first 20 elements)', defaultSkillId: 'l2-shells-basic', defaultTier: 2 },
   { key: 'element-symbol-standard', label: 'Standard element symbols (fill-in-the-blank / MCQ)', defaultSkillId: 'l1-symbols-standard', defaultTier: 1 },
-  { key: 'element-symbol-latin', label: 'Latin-root element symbols (Na, K)', defaultSkillId: 'l1-symbols-latin', defaultTier: 1 },
+  { key: 'element-symbol-latin', label: 'Latin-root element symbols (Na, K, Fe, Cu, Au, Ag)', defaultSkillId: 'l1-symbols-latin', defaultTier: 1 },
   { key: 'element-symbol-20', label: 'First 20 element symbol check', defaultSkillId: 'l1-symbols-standard', defaultTier: 1 },
+  { key: 'formula-subscripts', label: 'Chemical formula subscript atom count', defaultSkillId: 'l1-sc2-subscripts', defaultTier: 1 },
   { key: 'particle-classify-element', label: 'Particle diagram: pure elements', defaultSkillId: 'l1-classify-elements', defaultTier: 1 },
   { key: 'particle-classify-compound', label: 'Particle diagram: pure compounds', defaultSkillId: 'l1-classify-compounds', defaultTier: 1 },
   { key: 'particle-classify-mixture', label: 'Particle diagram: mixtures', defaultSkillId: 'l1-classify-mixtures', defaultTier: 2 },
+  { key: 'particle-arrangement-lattice', label: 'Particle arrangement: lattices (neutral prompt)', defaultSkillId: 'l1-sc2-structures', defaultTier: 2 },
+  { key: 'particle-arrangement-molecules', label: 'Particle arrangement: molecules (neutral prompt)', defaultSkillId: 'l1-sc2-structures', defaultTier: 2 },
+  { key: 'particle-arrangement-single-atoms', label: 'Particle arrangement: single atoms (neutral prompt)', defaultSkillId: 'l1-sc2-structures', defaultTier: 1 },
   { key: 'mixture-classification', label: 'Element vs. compound vs. mixture diagram', defaultSkillId: 'l1-classify-mixtures', defaultTier: 1 },
   { key: 'alpha-decay-az', label: 'Alpha (α) decay nuclide equation (A and Z)', defaultSkillId: 'l4-decay-alpha', defaultTier: 2 },
   { key: 'beta-minus-az', label: 'Beta-minus (β⁻) decay nuclide equation (A and Z)', defaultSkillId: 'l4-decay-beta', defaultTier: 2 },
+  { key: 'beta-plus-az', label: 'Beta-plus (β⁺) decay nuclide equation (A and Z)', defaultSkillId: 'l4-decay-beta-plus', defaultTier: 2 },
+  { key: 'gamma-decay-az', label: 'Gamma (γ) decay nuclide equation (A and Z)', defaultSkillId: 'l4-decay-gamma', defaultTier: 2 },
   { key: 'half-life-remaining-blank', label: 'Half-life: remaining mass N after n half-lives', defaultSkillId: 'l6-halflife-remaining', defaultTier: 1 },
   { key: 'half-life-find-n-blank', label: 'Half-life: find number of half-lives n', defaultSkillId: 'l6-halflife-find-n', defaultTier: 2 },
   { key: 'half-life-age-blank', label: 'Half-life: calculate elapsed age t', defaultSkillId: 'l6-halflife-age-t12', defaultTier: 2 },
   { key: 'ionic-formula-blank', label: 'Neutral ionic formula balancing', defaultSkillId: 'l8-ionic-formulas', defaultTier: 2 },
+  { key: 'periodic-radius-same-period', label: 'Written prediction: atomic radius across the same period', defaultSkillId: 'l7-sc3-predict-properties', defaultTier: 3, writtenOnly: true },
+  { key: 'periodic-radius-same-group', label: 'Written prediction: atomic radius down the same group', defaultSkillId: 'l7-sc3-predict-properties', defaultTier: 3, writtenOnly: true },
 ];
 
 export function normalizeSignedCharge(raw) {
@@ -533,6 +1042,45 @@ function renderParticleTemplate(pool, item, rng) {
       mode: 'mcq',
       correctIndex: choices.findIndex((c) => c.isCorrect),
       optionMisconceptions: choices.map((c) => c.misconceptionId),
+    },
+  };
+}
+
+function renderParticleArrangementTemplate(pool, rng) {
+  const scen = pool[Math.floor(rng() * pool.length)];
+  const fields = [
+    {
+      key: 'arrangement',
+      label: 'Structural arrangement',
+      placeholder: 'Arrangement type',
+      hint: 'Classify as single atoms, molecules, or lattice.',
+      acceptedAnswers: scen.arrangementAccepted,
+      caseSensitive: false,
+      expectedDisplay: scen.arrangement,
+    },
+    {
+      key: 'substance',
+      label: 'Element or compound',
+      placeholder: 'Element or compound',
+      hint: 'State whether the diagram shows an element or a compound.',
+      acceptedAnswers: scen.substanceAccepted,
+      caseSensitive: false,
+      expectedDisplay: scen.substance,
+    },
+  ];
+  return {
+    variantKey: `arr_${scen.id}`,
+    renderedKind: 'multi_blank',
+    renderedPrompt:
+      'Examine the particle diagram above. Classify its structural arrangement (single atoms, molecules, or lattice) and identify whether it represents an element or a compound.',
+    renderedOptions: [],
+    stimulus: scen.stimulus,
+    fields,
+    evalMeta: {
+      mode: 'multi_blank',
+      fields,
+      expectedDisplay: `${scen.arrangement} · ${scen.substance}`,
+      misconceptionId: 'lattice-vs-molecule-confusion',
     },
   };
 }
@@ -794,6 +1342,34 @@ function pickParametricVariant(templateKey, item, rng) {
     return renderSymbolTemplate(FIRST_20_SYMBOLS, item, rng);
   }
 
+  if (templateKey === 'formula-subscripts') {
+    const c = FORMULA_SUBSCRIPT_CASES[Math.floor(rng() * FORMULA_SUBSCRIPT_CASES.length)];
+    const stimulus = {
+      kind: 'data_table',
+      title: 'Chemical Formula Subscript Check',
+      headers: ['Substance', 'Chemical formula', 'Target atom'],
+      rows: [[c.name.charAt(0).toUpperCase() + c.name.slice(1), c.formula, c.targetName]],
+    };
+    return {
+      variantKey: `formula_sub_${c.key}`,
+      renderedKind: 'structured',
+      renderedPrompt: `Look at the chemical formula in the table above. How many ${c.targetName} atoms are in one unit of ${c.formula}?`,
+      renderedOptions: [],
+      stimulus,
+      inputPlaceholder: 'Whole number',
+      inputHint: 'Check the subscript printed directly after that element symbol in the formula.',
+      evalMeta: {
+        mode: 'short-text',
+        acceptedAnswers: c.words,
+        numericAnswer: c.count,
+        numericTolerance: 0,
+        caseSensitive: false,
+        expectedDisplay: String(c.count),
+        misconceptionId: 'formula-subscript-misread',
+      },
+    };
+  }
+
   if (templateKey === 'particle-classify-element') {
     return renderParticleTemplate(PARTICLE_ELEMENT_SCENARIOS, item, rng);
   }
@@ -802,6 +1378,15 @@ function pickParametricVariant(templateKey, item, rng) {
   }
   if (templateKey === 'particle-classify-mixture') {
     return renderParticleTemplate(PARTICLE_MIXTURE_SCENARIOS, item, rng);
+  }
+  if (templateKey === 'particle-arrangement-lattice') {
+    return renderParticleArrangementTemplate(LATTICE_ARRANGEMENT_SCENARIOS, rng);
+  }
+  if (templateKey === 'particle-arrangement-molecules') {
+    return renderParticleArrangementTemplate(MOLECULE_ARRANGEMENT_SCENARIOS, rng);
+  }
+  if (templateKey === 'particle-arrangement-single-atoms') {
+    return renderParticleArrangementTemplate(SINGLE_ATOM_ARRANGEMENT_SCENARIOS, rng);
   }
   if (templateKey === 'mixture-classification') {
     return renderParticleTemplate(PARTICLE_SCENARIOS, item, rng);
@@ -957,6 +1542,154 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
+  if (templateKey === 'beta-plus-az') {
+    const iso = BETA_PLUS_PARENTS[Math.floor(rng() * BETA_PLUS_PARENTS.length)];
+    const stimulus = {
+      kind: 'nuclide_equation',
+      title: 'Beta-Plus (β⁺) Decay Equation',
+      ariaLabel: `${iso.parent} (mass number ${iso.a}, atomic number ${iso.z}) decays into an unknown daughter nuclide plus a positron`,
+      arrowLabel: 'β⁺ decay',
+      reactants: [{ a: iso.a, z: iso.z, sym: iso.sym }],
+      products: [
+        { aBlank: true, aLabel: 'A?', zBlank: true, zLabel: 'Z?', sym: iso.dSym },
+        { text: 'β⁺' },
+      ],
+    };
+
+    if (item?.kind === 'parametric_structured') {
+      const fields = [
+        {
+          key: 'massA',
+          label: 'Daughter mass number (A)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dA,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dA)],
+          expectedDisplay: String(iso.dA),
+        },
+        {
+          key: 'atomicZ',
+          label: 'Daughter atomic number (Z)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dZ,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dZ)],
+          expectedDisplay: String(iso.dZ),
+        },
+      ];
+      return {
+        variantKey: `betaplus_${iso.parent}_fields`,
+        renderedKind: 'multi_blank',
+        renderedPrompt: `${iso.parent} undergoes beta-plus (β⁺) decay in the equation above. Fill in the missing mass number (A) and atomic number (Z) of the daughter nucleus (${iso.dSym}).`,
+        renderedOptions: [],
+        stimulus,
+        fields,
+        evalMeta: {
+          mode: 'multi_blank',
+          fields,
+          expectedDisplay: `A = ${iso.dA}, Z = ${iso.dZ}`,
+          misconceptionId: 'beta-plus-increases-z',
+        },
+      };
+    }
+
+    const choices = seededShuffle(
+      [
+        { text: `A = ${iso.dA}, Z = ${iso.dZ}`, isCorrect: true, misconceptionId: null },
+        { text: `A = ${iso.a}, Z = ${iso.z + 1}`, isCorrect: false, misconceptionId: 'beta-plus-increases-z' },
+        { text: `A = ${iso.a - 1}, Z = ${iso.dZ}`, isCorrect: false, misconceptionId: 'beta-changes-mass-number' },
+        { text: `A = ${iso.a - 4}, Z = ${iso.z - 2}`, isCorrect: false, misconceptionId: 'beta-confused-with-alpha' },
+      ],
+      rng
+    );
+    return {
+      variantKey: `betaplus_${iso.parent}_mcq`,
+      renderedKind: 'mcq',
+      renderedPrompt: `${iso.parent} undergoes beta-plus (β⁺) decay as shown in the equation above. What are the mass number A and atomic number Z of the daughter nucleus?`,
+      renderedOptions: choices.map((c) => c.text),
+      stimulus,
+      evalMeta: {
+        mode: 'mcq',
+        correctIndex: choices.findIndex((c) => c.isCorrect),
+        optionMisconceptions: choices.map((c) => c.misconceptionId),
+      },
+    };
+  }
+
+  if (templateKey === 'gamma-decay-az') {
+    const iso = GAMMA_PARENTS[Math.floor(rng() * GAMMA_PARENTS.length)];
+    const stimulus = {
+      kind: 'nuclide_equation',
+      title: 'Gamma (γ) Decay Equation',
+      ariaLabel: `Excited ${iso.daughterName} (mass number ${iso.baseA}, atomic number ${iso.z}) emits a gamma ray to reach a stable energy state`,
+      arrowLabel: 'γ decay',
+      reactants: [{ a: iso.a, z: iso.z, sym: iso.sym }],
+      products: [
+        { aBlank: true, aLabel: 'A?', zBlank: true, zLabel: 'Z?', sym: iso.dSym },
+        { text: 'γ' },
+      ],
+    };
+
+    if (item?.kind === 'parametric_structured') {
+      const fields = [
+        {
+          key: 'massA',
+          label: 'Daughter mass number (A)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dA,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dA)],
+          expectedDisplay: String(iso.dA),
+        },
+        {
+          key: 'atomicZ',
+          label: 'Daughter atomic number (Z)',
+          placeholder: 'Whole number',
+          numericAnswer: iso.dZ,
+          numericTolerance: 0,
+          acceptedAnswers: [String(iso.dZ)],
+          expectedDisplay: String(iso.dZ),
+        },
+      ];
+      return {
+        variantKey: `gamma_${iso.daughterName}_fields`,
+        renderedKind: 'multi_blank',
+        renderedPrompt: `${iso.parent} releases gamma (γ) radiation in the equation above. Fill in the missing mass number (A) and atomic number (Z) of the daughter nucleus (${iso.dSym}).`,
+        renderedOptions: [],
+        stimulus,
+        fields,
+        evalMeta: {
+          mode: 'multi_blank',
+          fields,
+          expectedDisplay: `A = ${iso.dA}, Z = ${iso.dZ}`,
+          misconceptionId: 'gamma-changes-az',
+        },
+      };
+    }
+
+    const choices = seededShuffle(
+      [
+        { text: `A = ${iso.dA}, Z = ${iso.dZ}`, isCorrect: true, misconceptionId: null },
+        { text: `A = ${iso.dA - 4}, Z = ${iso.dZ - 2}`, isCorrect: false, misconceptionId: 'gamma-changes-az' },
+        { text: `A = ${iso.dA}, Z = ${iso.dZ + 1}`, isCorrect: false, misconceptionId: 'gamma-changes-az' },
+        { text: `A = ${iso.dA - 1}, Z = ${iso.dZ}`, isCorrect: false, misconceptionId: 'gamma-changes-az' },
+      ],
+      rng
+    );
+    return {
+      variantKey: `gamma_${iso.daughterName}_mcq`,
+      renderedKind: 'mcq',
+      renderedPrompt: `${iso.parent} emits gamma (γ) radiation as shown in the equation above. What are the mass number A and atomic number Z of the resulting nucleus?`,
+      renderedOptions: choices.map((c) => c.text),
+      stimulus,
+      evalMeta: {
+        mode: 'mcq',
+        correctIndex: choices.findIndex((c) => c.isCorrect),
+        optionMisconceptions: choices.map((c) => c.misconceptionId),
+      },
+    };
+  }
+
   if (templateKey === 'half-life-remaining-blank') {
     const c = HALF_LIFE_REMAINING_CASES[Math.floor(rng() * HALF_LIFE_REMAINING_CASES.length)];
     const elapsed = c.halfLife * c.n;
@@ -1090,6 +1823,44 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
+  if (templateKey === 'periodic-radius-same-period') {
+    const c = RADIUS_PERIOD_CASES[Math.floor(rng() * RADIUS_PERIOD_CASES.length)];
+    return {
+      variantKey: `rad_period_${c.key}`,
+      renderedKind: 'written',
+      renderedPrompt: `Use Periodic Table position (highlighted above) to predict which neutral atom has the larger atomic radius: ${c.aName} (${c.aSym}, Z = ${c.aZ}) or ${c.bName} (${c.bSym}, Z = ${c.bZ}). Explain your reasoning using electron shells and nuclear attraction.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'periodic_snippet',
+        title: `Period ${c.period} Comparison`,
+        highlightSymbols: [c.aSym, c.bSym],
+        caption: `Highlighted: ${c.aName} (${c.aSym}, Z = ${c.aZ}) and ${c.bName} (${c.bSym}, Z = ${c.bZ}) in Period ${c.period}.`,
+      },
+      maxMarks: 2,
+      markingGuide: `1 mark: Correctly predicts ${c.larger} has the larger atomic radius than ${c.smaller}. 1 mark: Both atoms sit in Period ${c.period} (${c.shells} occupied electron shells), so ${c.bName}'s higher proton number (${c.bZ} vs. ${c.aZ}) exerts a stronger electrostatic pull on the outer shell, drawing it closer.`,
+      evalMeta: { mode: 'written' },
+    };
+  }
+
+  if (templateKey === 'periodic-radius-same-group') {
+    const c = RADIUS_GROUP_CASES[Math.floor(rng() * RADIUS_GROUP_CASES.length)];
+    return {
+      variantKey: `rad_group_${c.key}`,
+      renderedKind: 'written',
+      renderedPrompt: `Use Periodic Table position (highlighted above) to predict which neutral atom has the larger atomic radius: ${c.aName} (${c.aSym}, Z = ${c.aZ}) or ${c.bName} (${c.bSym}, Z = ${c.bZ}). Explain your reasoning using occupied electron shells.`,
+      renderedOptions: [],
+      stimulus: {
+        kind: 'periodic_snippet',
+        title: `Group ${c.group} Comparison`,
+        highlightSymbols: [c.aSym, c.bSym],
+        caption: `Highlighted: ${c.aName} (${c.aSym}, Z = ${c.aZ}) and ${c.bName} (${c.bSym}, Z = ${c.bZ}) in Group ${c.group}.`,
+      },
+      maxMarks: 2,
+      markingGuide: `1 mark: Correctly predicts ${c.larger} has the larger atomic radius than ${c.smaller}. 1 mark: ${c.bName} sits lower in Group ${c.group} and has more occupied electron shells (${c.bShells} shells vs. ${c.aShells}), placing its outer electrons further from the nucleus with more inner-shell shielding.`,
+      evalMeta: { mode: 'written' },
+    };
+  }
+
   // Fallback for unknown template key
   return null;
 }
@@ -1102,6 +1873,22 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
   const rng = createRng(seed);
 
   if (item.kind === 'written_synthesis') {
+    if (item.templateKey) {
+      const generated = pickParametricVariant(item.templateKey, item, rng);
+      if (generated) {
+        return {
+          turnIndex,
+          itemId: item.itemId,
+          skillId: item.skillId,
+          tier: Number(item.tier || 3),
+          kind: 'written_synthesis',
+          renderedKind: 'written',
+          seed,
+          maxMarks: Number(item.maxMarks || generated.maxMarks || 2),
+          ...generated,
+        };
+      }
+    }
     return {
       turnIndex,
       itemId: item.itemId,
@@ -1787,6 +2574,21 @@ export function createLessons1To4AdaptiveSampleDraft() {
         title: 'Overlooking short-range ionisation damage from internal alpha sources',
         explanation: 'Although external alpha particles cannot penetrate dead skin, inhaled alpha emitters sit right against living cells and deposit dense ionising energy.',
         tip: 'Distinguish penetrating power (paper/skin stops α) from ionising hazard inside tissue.',
+      },
+      'beta-plus-increases-z': {
+        title: 'Increasing Z instead of decreasing Z in beta-plus (β⁺) decay',
+        explanation: 'In β⁺ decay, a proton turns into a neutron while emitting a positron (+1 charge). Because one proton is lost, atomic number Z decreases by 1 while mass number A stays constant.',
+        tip: 'Balance the bottom numbers: parent Z = daughter Z + 1, so daughter Z = parent Z − 1.',
+      },
+      'gamma-changes-az': {
+        title: 'Changing A or Z during gamma (γ) emission',
+        explanation: 'A gamma ray is pure electromagnetic energy (0 mass, 0 charge), so neither the mass number A nor the atomic number Z changes when a nucleus relaxes.',
+        tip: 'Write ⁰₀γ for a gamma photon: both A and Z stay identical across the arrow.',
+      },
+      'formula-subscript-misread': {
+        title: 'Misreading chemical formula subscripts (or omitting implicit 1)',
+        explanation: 'A subscript digit applies only to the element symbol directly before it; if no digit is written after a symbol, that molecule contains 1 atom of that element.',
+        tip: 'Check the digit immediately after the element symbol (no digit means 1).',
       },
     },
     items: [

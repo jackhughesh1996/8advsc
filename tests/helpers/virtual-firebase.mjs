@@ -34,6 +34,25 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
     return e;
   };
 
+  function assertNoNestedArrays(value, path = '') {
+    if (value === null || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        const el = value[i];
+        if (Array.isArray(el)) {
+          throw new Error(
+            `Function WriteBatch.set() called with invalid data. Nested arrays are not supported (found in field ${path || '<root>'}[${i}])`
+          );
+        }
+        assertNoNestedArrays(el, `${path}[${i}]`);
+      }
+      return;
+    }
+    for (const [k, v] of Object.entries(value)) {
+      assertNoNestedArrays(v, path ? `${path}.${k}` : k);
+    }
+  }
+
   function resolveMarkers(obj) {
     if (obj === null || typeof obj !== 'object') return obj;
     if (obj.__type === 'serverTimestamp') {
@@ -364,7 +383,10 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       throw err;
     }
 
-    const resolvedOps = ops.map((op) => ({ ...op, data: resolveMarkers(op.data) }));
+    const resolvedOps = ops.map((op) => {
+      if (op.type !== 'delete') assertNoNestedArrays(op.data);
+      return { ...op, data: resolveMarkers(op.data) };
+    });
 
     // Simulate getAfter for formative test batched creation & results release
     const plannedTests = new Map();
@@ -823,10 +845,30 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
         snapshotSubs.delete(entry);
       };
     }
+    function assertClientNoNestedArrays(value, fnName, path = '') {
+      if (value === null || typeof value !== 'object') return;
+      if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i += 1) {
+          const el = value[i];
+          if (Array.isArray(el)) {
+            throw new Error(
+              'Function ' + fnName + '() called with invalid data. Nested arrays are not supported (found in field ' + (path || '<root>') + '[' + i + '])'
+            );
+          }
+          assertClientNoNestedArrays(el, fnName, path + '[' + i + ']');
+        }
+        return;
+      }
+      for (const [k, v] of Object.entries(value)) {
+        assertClientNoNestedArrays(v, fnName, path ? path + '.' + k : k);
+      }
+    }
     async function setDoc(ref, data) {
+      assertClientNoNestedArrays(data, 'setDoc');
       await window.__vf_commitOps([{ type: 'set', path: ref.path, data }]);
     }
     async function updateDoc(ref, data) {
+      assertClientNoNestedArrays(data, 'updateDoc');
       await window.__vf_commitOps([{ type: 'update', path: ref.path, data }]);
     }
     async function deleteDoc(ref) {
@@ -835,8 +877,14 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
     function writeBatch() {
       const ops = [];
       return {
-        set: (ref, data) => ops.push({ type: 'set', path: ref.path, data }),
-        update: (ref, data) => ops.push({ type: 'update', path: ref.path, data }),
+        set: (ref, data) => {
+          assertClientNoNestedArrays(data, 'WriteBatch.set');
+          ops.push({ type: 'set', path: ref.path, data });
+        },
+        update: (ref, data) => {
+          assertClientNoNestedArrays(data, 'WriteBatch.update');
+          ops.push({ type: 'update', path: ref.path, data });
+        },
         delete: (ref) => ops.push({ type: 'delete', path: ref.path }),
         commit: () => window.__vf_commitOps(ops),
       };

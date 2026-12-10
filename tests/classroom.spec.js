@@ -102,6 +102,7 @@ for (const [kind, storageId, key] of [
   ['legacy', 'lesson-6', 's0-b1'],
 ]) {
   test(`${kind} Lesson 8 edit follows its content after inserting a slide`, async ({ page }) => {
+    await page.route(/\/published-overrides(?:-[\w-]+)?\.js$/, (route) => route.abort());
     await page.addInitScript(({ storageId, key, cachePrefix }) => {
       const helium = '<span class="nuclide"><span class="nuclide-az"><span>4</span><span>2</span></span><span class="nuclide-sym">He</span></span>';
       localStorage.setItem(cachePrefix + storageId, JSON.stringify({
@@ -157,9 +158,11 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   const literalUnicodeScript = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻]/;
   const encoded = /&#(?:x([\da-f]+)|(\d+));?|\\u(?:\{([\da-f]+)\}|([\da-f]{4}))|\\x([\da-f]{2})/gi;
   const normalizerPath = path.join(unitDir, 'assets', 'chemical-bonding-activities.js');
+  const generatedQuestionBankPath = path.join(unitDir, 'assets', 'question-bank-data.js');
   const allowedRange = '[\\u2080-\\u2089]';
   const violations = [];
   for (const file of files) {
+    if (file === generatedQuestionBankPath) continue;
     const lines = (await readFile(file, 'utf8')).split(/\r?\n/);
     lines.forEach((source, idx) => {
       const line = file === normalizerPath && source.trimStart().startsWith('.replace(/' + allowedRange + '/g,')

@@ -17,6 +17,7 @@ import {
   materializeAdaptiveTurn,
   evaluateTurnResponse,
 } from './adaptive-engine.js';
+import { decodeStimulusFromFirestore } from './question-stimulus-renderer.js';
 
 const UNIT_BANKS = {
   'elements-and-compounds': {
@@ -182,7 +183,10 @@ function applyOverridesToItem(baseItem, overrides) {
     };
   }
   if ('stimulus' in overrides) {
-    next.stimulus = overrides.stimulus && typeof overrides.stimulus === 'object' ? overrides.stimulus : null;
+    next.stimulus =
+      overrides.stimulus && typeof overrides.stimulus === 'object'
+        ? decodeStimulusFromFirestore(overrides.stimulus)
+        : null;
   }
   if (Array.isArray(overrides.fields) && overrides.fields.length > 0) {
     next.fields = overrides.fields;
@@ -287,7 +291,10 @@ export function resolveUnifiedQuestionBank({
       maxMarks: payload.maxMarks,
       markingGuide: payload.markingGuide,
       explanation: payload.explanation || '',
-      stimulus: payload.stimulus && typeof payload.stimulus === 'object' ? payload.stimulus : null,
+      stimulus:
+        payload.stimulus && typeof payload.stimulus === 'object'
+          ? decodeStimulusFromFirestore(payload.stimulus)
+          : null,
       fields: Array.isArray(payload.fields) ? payload.fields : undefined,
       eligibility: {
         formative: payload.eligibility?.formative !== false,
@@ -659,7 +666,22 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
       sourceBankItemId: item.itemId,
     };
   }
-  // written_synthesis
+  // written_synthesis (supports both static and parametric templateKey)
+  if (item.templateKey) {
+    const sample = materializeUnifiedItemTurn({ item, studentUid: 'teacher', reviewNumber: order, dayKey: seedSalt });
+    return {
+      id: `${item.itemId}_${order}`,
+      order,
+      type: 'written',
+      prompt: sample?.renderedPrompt || item.prompt || '',
+      stimulus: sample?.stimulus || item.stimulus || null,
+      maxMarks: Number(item.maxMarks || sample?.maxMarks || 2),
+      options: [],
+      correctOptionIndex: 0,
+      markingGuide: sample?.markingGuide || item.markingGuide || '',
+      sourceBankItemId: item.itemId,
+    };
+  }
   return {
     id: `${item.itemId}_${order}`,
     order,
@@ -720,8 +742,9 @@ export function convertBankItemToAdaptiveItem(item) {
       skillId: item.skillId,
       tier: Number(item.tier || 3),
       kind: 'written_synthesis',
+      ...(item.templateKey ? { templateKey: item.templateKey } : {}),
       maxMarks: Number(item.maxMarks || 2),
-      prompt: item.prompt,
+      prompt: item.prompt || '',
       stimulus: item.stimulus || null,
       markingGuide: item.markingGuide || '',
     };

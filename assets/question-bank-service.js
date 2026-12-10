@@ -6,7 +6,7 @@
  *  - units/{unitId}/approvedBank/{itemId}     (Teacher/Admin write; verified signed-in read: approved auto-marked items or status tombstones)
  */
 
-import { validateStimulus } from './question-stimulus-renderer.js';
+import { encodeStimulusForFirestore } from './question-stimulus-renderer.js';
 
 let storePromise = null;
 async function getPilotStore() {
@@ -33,15 +33,7 @@ const VALID_AUDIT_STATES = new Set(['unreviewed', 'verified', 'needs_ai_revision
 const VALID_TAG_IDS = new Set(AI_FEEDBACK_TAGS.map((t) => t.id));
 
 function sanitizeStimulusPayload(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const errs = validateStimulus(raw);
-  if (errs.length > 0) return null;
-  // Deep-clone plain JSON data safely
-  try {
-    return JSON.parse(JSON.stringify(raw));
-  } catch {
-    return null;
-  }
+  return encodeStimulusForFirestore(raw);
 }
 
 function sanitizeItemPayload(item) {
@@ -121,6 +113,9 @@ function sanitizeItemPayload(item) {
   } else if (kind === 'parametric_mcq' || kind === 'parametric_structured') {
     clean.templateKey = String(item.templateKey || '').trim().slice(0, 64);
   } else if (kind === 'written_synthesis') {
+    if (item.templateKey) {
+      clean.templateKey = String(item.templateKey).trim().slice(0, 64);
+    }
     clean.prompt = String(item.prompt || '').trim().slice(0, 1200);
     clean.maxMarks = Math.max(1, Math.min(6, Number.parseInt(String(item.maxMarks || 2), 10) || 2));
     clean.markingGuide = String(item.markingGuide || '').trim().slice(0, 1500);
@@ -262,11 +257,10 @@ export async function saveQuestionBankReview({
         updatedAt: store.serverTimestamp(),
       };
 
-  const batch = store.writeBatch(store.db);
-  batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), reviewDoc);
-  batch.set(store.doc(store.db, 'units', unitId, 'approvedBank', itemId), approvedDoc);
-
   try {
+    const batch = store.writeBatch(store.db);
+    batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), reviewDoc);
+    batch.set(store.doc(store.db, 'units', unitId, 'approvedBank', itemId), approvedDoc);
     await batch.commit();
   } catch (err) {
     store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews/${itemId}`);
@@ -291,41 +285,41 @@ export async function clearFlaggedItemFeedbackBatch({
 
   for (let i = 0; i < items.length; i += 200) {
     const chunk = items.slice(i, i + 200);
-    const batch = store.writeBatch(store.db);
-    for (const item of chunk) {
-      const itemId = String(item?.itemId || '').trim();
-      if (!SAFE_ID_RE.test(itemId)) continue;
-      const cleanStatus = ['draft', 'approved', 'archived'].includes(item.reviewStatus)
-        ? item.reviewStatus
-        : item.defaultReviewStatus || 'draft';
-      const sanitizedPayload = sanitizeItemPayload(item);
-      const rawHashes = slideHashesByItemId[itemId] || item.approvedSlideHashes || {};
-      const cleanHashes = {};
-      for (const [k, v] of Object.entries(rawHashes)) {
-        if (SAFE_ID_RE.test(k) && typeof v === 'string' && v.length <= 64) {
-          cleanHashes[k] = v;
-        }
-      }
-      batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), {
-        unitId,
-        itemId,
-        status: cleanStatus,
-        overrides: sanitizedPayload,
-        approvedSlideHashes: cleanStatus === 'approved' ? cleanHashes : {},
-        reviewNote: String(item.reviewNote || '').trim().slice(0, 600),
-        reviewedByUid: String(reviewerUid || ''),
-        reviewedByEmail: String(reviewerEmail || '').trim().slice(0, 254),
-        reviewedAt: store.serverTimestamp(),
-        updatedAt: store.serverTimestamp(),
-        auditState: 'unreviewed',
-        aiFeedbackTags: [],
-        aiFeedbackText: '',
-        aiFeedbackTargetScId: '',
-        auditedByUid: String(reviewerUid || ''),
-        auditedAt: store.serverTimestamp(),
-      });
-    }
     try {
+      const batch = store.writeBatch(store.db);
+      for (const item of chunk) {
+        const itemId = String(item?.itemId || '').trim();
+        if (!SAFE_ID_RE.test(itemId)) continue;
+        const cleanStatus = ['draft', 'approved', 'archived'].includes(item.reviewStatus)
+          ? item.reviewStatus
+          : item.defaultReviewStatus || 'draft';
+        const sanitizedPayload = sanitizeItemPayload(item);
+        const rawHashes = slideHashesByItemId[itemId] || item.approvedSlideHashes || {};
+        const cleanHashes = {};
+        for (const [k, v] of Object.entries(rawHashes)) {
+          if (SAFE_ID_RE.test(k) && typeof v === 'string' && v.length <= 64) {
+            cleanHashes[k] = v;
+          }
+        }
+        batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), {
+          unitId,
+          itemId,
+          status: cleanStatus,
+          overrides: sanitizedPayload,
+          approvedSlideHashes: cleanStatus === 'approved' ? cleanHashes : {},
+          reviewNote: String(item.reviewNote || '').trim().slice(0, 600),
+          reviewedByUid: String(reviewerUid || ''),
+          reviewedByEmail: String(reviewerEmail || '').trim().slice(0, 254),
+          reviewedAt: store.serverTimestamp(),
+          updatedAt: store.serverTimestamp(),
+          auditState: 'unreviewed',
+          aiFeedbackTags: [],
+          aiFeedbackText: '',
+          aiFeedbackTargetScId: '',
+          auditedByUid: String(reviewerUid || ''),
+          auditedAt: store.serverTimestamp(),
+        });
+      }
       await batch.commit();
     } catch (err) {
       store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews`);

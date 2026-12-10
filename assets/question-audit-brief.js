@@ -13,17 +13,26 @@ const TAG_LABEL_MAP = new Map(AI_FEEDBACK_TAGS.map((t) => [t.id, t.label]));
 
 function summarizeItemSnapshot(item) {
   const lines = [];
-  if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
+  let resolvedStimulus = item.stimulus || null;
+  if (
+    item.kind === 'parametric_mcq' ||
+    item.kind === 'parametric_structured' ||
+    (item.kind === 'written_synthesis' && item.templateKey)
+  ) {
     const sample = materializeUnifiedItemTurn({
       item,
       studentUid: 'brief-sample',
       reviewNumber: 1,
       dayKey: 'brief-1',
     });
+    if (sample?.stimulus) resolvedStimulus = sample.stimulus;
     lines.push(`- **Parametric Template**: \`${item.templateKey}\``);
     if (sample) {
       lines.push(`- **Sample #1 Prompt**: ${sample.renderedPrompt}`);
-      if (sample.renderedKind === 'mcq' && Array.isArray(sample.renderedOptions)) {
+      if (sample.renderedKind === 'written') {
+        lines.push(`- **Marks**: ${item.maxMarks || sample.maxMarks || 2}`);
+        lines.push(`- **Sample #1 Marking Guide**: ${sample.markingGuide || item.markingGuide || '—'}`);
+      } else if (sample.renderedKind === 'mcq' && Array.isArray(sample.renderedOptions)) {
         const correctIdx = sample.evalMeta?.correctIndex;
         const opts = sample.renderedOptions
           .map((o, idx) => `${String.fromCharCode(65 + idx)}. ${o}${idx === correctIdx ? ' ✓' : ''}`)
@@ -60,8 +69,8 @@ function summarizeItemSnapshot(item) {
     }
   }
 
-  if (item.stimulus) {
-    lines.push(`- **Stimulus**: \`${item.stimulus.kind}\`${item.stimulus.title ? ` (${item.stimulus.title})` : ''}`);
+  if (resolvedStimulus) {
+    lines.push(`- **Stimulus**: \`${resolvedStimulus.kind}\`${resolvedStimulus.title ? ` (${resolvedStimulus.title})` : ''}`);
   }
   if (item.explanation) {
     lines.push(`- **Student Explanation**: ${item.explanation}`);

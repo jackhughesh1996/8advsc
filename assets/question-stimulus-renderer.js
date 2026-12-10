@@ -100,6 +100,122 @@ export function validateStimulus(stimulus) {
   return errors;
 }
 
+function stripNestedArraysForFirestore(val, insideArray = false) {
+  if (Array.isArray(val)) {
+    const mapped = val.map((item) => stripNestedArraysForFirestore(item, true));
+    return insideArray ? { __nestedArray: mapped } : mapped;
+  }
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v === undefined) continue;
+      out[k] = stripNestedArraysForFirestore(v, false);
+    }
+    return out;
+  }
+  return val;
+}
+
+function restoreNestedArraysFromFirestore(val) {
+  if (Array.isArray(val)) {
+    return val.map((item) => restoreNestedArraysFromFirestore(item));
+  }
+  if (val && typeof val === 'object') {
+    if (Array.isArray(val.__nestedArray) && Object.keys(val).length === 1) {
+      return val.__nestedArray.map((item) => restoreNestedArraysFromFirestore(item));
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = restoreNestedArraysFromFirestore(v);
+    }
+    return out;
+  }
+  return val;
+}
+
+/**
+ * Convert any valid stimulus object into a Cloud Firestore-safe representation
+ * free of nested arrays (particle_box bonds -> { a, b }, data_table rows -> { cells }).
+ */
+export function encodeStimulusForFirestore(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (validateStimulus(raw).length > 0) return null;
+  let clone;
+  try {
+    clone = JSON.parse(JSON.stringify(raw));
+  } catch {
+    return null;
+  }
+
+  if (clone.kind === 'particle_box' && Array.isArray(clone.particles)) {
+    clone.particles = clone.particles.map((p) => {
+      if (!p || typeof p !== 'object' || !Array.isArray(p.bonds)) return p;
+      return {
+        ...p,
+        bonds: p.bonds
+          .map((bond) => {
+            if (Array.isArray(bond) && bond.length >= 2) {
+              return { a: Number(bond[0]), b: Number(bond[1]) };
+            }
+            if (bond && typeof bond === 'object' && bond.a != null && bond.b != null) {
+              return { a: Number(bond.a), b: Number(bond.b) };
+            }
+            return null;
+          })
+          .filter(Boolean),
+      };
+    });
+  } else if (clone.kind === 'data_table' && Array.isArray(clone.rows)) {
+    clone.rows = clone.rows.map((row) => {
+      if (Array.isArray(row)) return { cells: row };
+      if (row && typeof row === 'object' && Array.isArray(row.cells)) return { cells: row.cells };
+      return { cells: [] };
+    });
+  }
+
+  return stripNestedArraysForFirestore(clone, false);
+}
+
+/**
+ * Restore a Firestore-encoded stimulus back into canonical JSON form
+ * (particle_box bonds -> [a, b], data_table rows -> [...cells]).
+ */
+export function decodeStimulusFromFirestore(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  let clone;
+  try {
+    clone = restoreNestedArraysFromFirestore(JSON.parse(JSON.stringify(raw)));
+  } catch {
+    return null;
+  }
+
+  if (clone.kind === 'particle_box' && Array.isArray(clone.particles)) {
+    clone.particles = clone.particles.map((p) => {
+      if (!p || typeof p !== 'object' || !Array.isArray(p.bonds)) return p;
+      return {
+        ...p,
+        bonds: p.bonds
+          .map((bond) => {
+            if (Array.isArray(bond) && bond.length >= 2) return [Number(bond[0]), Number(bond[1])];
+            if (bond && typeof bond === 'object' && bond.a != null && bond.b != null) {
+              return [Number(bond.a), Number(bond.b)];
+            }
+            return null;
+          })
+          .filter(Boolean),
+      };
+    });
+  } else if (clone.kind === 'data_table' && Array.isArray(clone.rows)) {
+    clone.rows = clone.rows.map((row) => {
+      if (Array.isArray(row)) return row;
+      if (row && typeof row === 'object' && Array.isArray(row.cells)) return row.cells;
+      return [];
+    });
+  }
+
+  return clone;
+}
+
 const SPECIES_PALETTE = {
   blue: { fill: '#0284c7', stroke: '#0369a1', text: '#ffffff' },
   red: { fill: '#dc2626', stroke: '#991b1b', text: '#ffffff' },
@@ -138,7 +254,9 @@ function renderParticleBox(stimulus) {
 
     // Draw covalent/lattice bond connectors first so spheres sit cleanly on top
     if (Array.isArray(p.bonds)) {
-      for (const [aIdx, bIdx] of p.bonds) {
+      for (const bond of p.bonds) {
+        const aIdx = Array.isArray(bond) ? bond[0] : bond?.a;
+        const bIdx = Array.isArray(bond) ? bond[1] : bond?.b;
         const a = atoms[aIdx];
         const b = atoms[bIdx];
         if (!a || !b) continue;
@@ -259,9 +377,11 @@ function renderDataTable(stimulus, interactiveOptions = null) {
           <tbody>
             ${rows
               .map(
-                (row) => `
+                (row) => {
+                  const rowCells = Array.isArray(row) ? row : Array.isArray(row?.cells) ? row.cells : [];
+                  return `
               <tr>
-                ${(Array.isArray(row) ? row : [])
+                ${rowCells
                   .map((cell, idx) => {
                     const isExplicitBlank = cell === '?' || (cell && typeof cell === 'object' && cell.blank);
                     const inlineSplit = !isExplicitBlank ? splitInlineQuestionMarkCell(cell) : null;
@@ -336,7 +456,8 @@ function renderDataTable(stimulus, interactiveOptions = null) {
                     return `<td class="${cls}">${isExplicitBlank ? `<span class="qb-blank-marker">${esc(label)}</span>` : esc(label)}</td>`;
                   })
                   .join('')}
-              </tr>`
+              </tr>`;
+                }
               )
               .join('')}
           </tbody>
@@ -400,6 +521,53 @@ function renderNuclideEquation(stimulus) {
 }
 
 function renderCosmicAbundanceSvg(stimulus) {
+  if (stimulus.range === 'full') {
+    const fullPts = [
+      { z: '1', sym: 'H', x: 58, y: 28, even: false },
+      { z: '2', sym: 'He', x: 82, y: 34, even: true },
+      { z: '3–5', sym: 'Li–B', x: 112, y: 114, even: false },
+      { z: '6', sym: 'C', x: 142, y: 54, even: true },
+      { z: '8', sym: 'O', x: 168, y: 46, even: true },
+      { z: '14', sym: 'Si', x: 196, y: 62, even: true },
+      { z: '26', sym: 'Fe', x: 230, y: 54, even: true },
+      { z: '29', sym: 'Cu', x: 258, y: 102, even: false },
+      { z: '47', sym: 'Ag', x: 290, y: 120, even: false },
+      { z: '79', sym: 'Au', x: 322, y: 130, even: false },
+      { z: '82', sym: 'Pb', x: 346, y: 122, even: true },
+      { z: '92', sym: 'U', x: 370, y: 136, even: true },
+    ];
+    const poly = fullPts.map((p) => `${p.x},${p.y}`).join(' ');
+    return `
+      <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || 'Cosmic abundance across atomic numbers 1 to 92 showing H and He peaks, Li to B trough, C/O/Si/Fe peak, and steep drop past Fe')}">
+        <rect x="0" y="0" width="400" height="184" rx="8" fill="#f8fafc"/>
+        <line x1="46" y1="18" x2="46" y2="148" stroke="#334155" stroke-width="1.5"/>
+        <line x1="46" y1="148" x2="380" y2="148" stroke="#334155" stroke-width="1.5"/>
+        <line x1="46" y1="50" x2="380" y2="50" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="46" y1="98" x2="380" y2="98" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="230" y1="54" x2="230" y2="148" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="15" y="88" font-size="10" font-weight="600" fill="#334155" transform="rotate(-90 15 88)" text-anchor="middle">Relative Abundance (log)</text>
+        <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Atomic Number (Z = 1 to 92)</text>
+        <text x="230" y="34" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">Fe (26) fusion limit</text>
+        <polyline points="${poly}" fill="none" stroke="#64748b" stroke-width="2.2"/>
+        ${fullPts
+          .map((p) => {
+            const fill = p.even ? '#0284c7' : '#d97706';
+            const labelY = p.y <= 36 ? p.y + 14 : p.y - 8;
+            return `
+              <circle cx="${p.x}" cy="${p.y}" r="4.1" fill="${fill}" stroke="#ffffff" stroke-width="1.2"/>
+              <text x="${p.x}" y="${labelY}" text-anchor="middle" font-size="9" font-weight="700" fill="${p.even ? '#0369a1' : '#92400e'}">${p.sym}</text>
+              <text x="${p.x}" y="160" text-anchor="middle" font-size="8" fill="#475569">${p.z}</text>
+            `;
+          })
+          .join('')}
+        <circle cx="292" cy="16" r="3.4" fill="#0284c7"/>
+        <text x="299" y="19" font-size="8.5" font-weight="600" fill="#0369a1">Even Z</text>
+        <circle cx="342" cy="16" r="3.4" fill="#d97706"/>
+        <text x="349" y="19" font-size="8.5" font-weight="600" fill="#92400e">Odd Z</text>
+      </svg>
+    `;
+  }
+
   // Schematic sawtooth log-abundance curve (Z = 6 C to Z = 16 S) showing Even-Z peaks & Odd-Z troughs
   const pts = [
     { z: 6, sym: 'C', y: 42, even: true },
@@ -426,7 +594,7 @@ function renderCosmicAbundanceSvg(stimulus) {
       <line x1="46" y1="95" x2="376" y2="95" stroke="#e2e8f0" stroke-dasharray="3 3"/>
       <text x="15" y="88" font-size="10" font-weight="600" fill="#334155" transform="rotate(-90 15 88)" text-anchor="middle">Relative Abundance (log)</text>
       <text x="210" y="174" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Atomic Number (Z)</text>
-      <polyline points="${poly}" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+      <polyline points="${poly}" fill="none" stroke="#64748b" stroke-width="2.2"/>
       ${pts
         .map((p, i) => {
           const x = xAt(i);
@@ -480,9 +648,14 @@ function renderDecayCurveSvg(stimulus) {
   const halfLife = Number(stimulus.halfLife || 6);
   const timeUnit = String(stimulus.timeUnit || 'h');
   const hideHalfLifeAxis = Boolean(stimulus.hideHalfLifeAxis);
-  const highlightHalfLives = Number.isInteger(stimulus.highlightHalfLives) ? stimulus.highlightHalfLives : null;
+  const cleanGrid = Boolean(stimulus.cleanGrid);
+  const highlightHalfLives = cleanGrid
+    ? null
+    : Number.isInteger(stimulus.highlightHalfLives)
+      ? stimulus.highlightHalfLives
+      : null;
 
-  // Plot n = 0, 1, 2, 3, 4 half-lives
+  // Plot n = 0..4 half-lives
   const x0 = 54;
   const xSpan = 304;
   const yTop = 26;
@@ -496,6 +669,48 @@ function renderDecayCurveSvg(stimulus) {
     const frac = Math.pow(0.5, hl);
     const y = yBot - frac * ySpan;
     curvePts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+
+  if (cleanGrid) {
+    const xSteps = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+    const yFracs = [1, 0.75, 0.5, 0.25];
+    return `
+      <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || `Radioactive decay curve starting at ${n0} ${unit}`)}">
+        <rect x="0" y="0" width="400" height="184" rx="8" fill="#f8fafc"/>
+        ${yFracs
+          .map((frac) => {
+            const y = yBot - frac * ySpan;
+            const v = n0 * frac;
+            const vText = Number.isInteger(v) ? String(v) : v.toFixed(1);
+            return `
+              <line x1="${x0}" y1="${y.toFixed(1)}" x2="${(x0 + xSpan).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>
+              <text x="${x0 - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#475569">${esc(vText)}</text>
+            `;
+          })
+          .join('')}
+        ${xSteps
+          .map((step) => {
+            const x = x0 + (step / 4) * xSpan;
+            const tVal = step * halfLife;
+            const tLabel = hideHalfLifeAxis
+              ? `${step}`
+              : Number.isInteger(tVal)
+                ? `${tVal}`
+                : tVal.toFixed(1);
+            return `
+              ${step > 0 ? `<line x1="${x.toFixed(1)}" y1="${yTop}" x2="${x.toFixed(1)}" y2="${yBot}" stroke="#e2e8f0" stroke-width="1"/>` : ''}
+              <text x="${x.toFixed(1)}" y="160" text-anchor="middle" font-size="8.5" fill="#475569">${esc(tLabel)}</text>
+            `;
+          })
+          .join('')}
+        <text x="${x0 - 6}" y="${yBot + 3}" text-anchor="end" font-size="8.5" fill="#475569">0</text>
+        <line x1="${x0}" y1="18" x2="${x0}" y2="${yBot}" stroke="#334155" stroke-width="1.5"/>
+        <line x1="${x0}" y1="${yBot}" x2="374" y2="${yBot}" stroke="#334155" stroke-width="1.5"/>
+        <text x="14" y="84" font-size="9.5" font-weight="600" fill="#334155" transform="rotate(-90 14 84)" text-anchor="middle">Remaining (${esc(unit)})</text>
+        <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Time elapsed (${esc(hideHalfLifeAxis ? 'half-lives' : timeUnit)})</text>
+        <polyline points="${curvePts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+      </svg>
+    `;
   }
 
   const ticks = [0, 1, 2, 3, 4].map((n) => {

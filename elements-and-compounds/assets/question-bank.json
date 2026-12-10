@@ -70,8 +70,8 @@
       "scId": "sc-4",
       "lessonRef": "Lesson 1",
       "stageOrder": 2,
-      "label": "Latin-derived symbols (Na, K)",
-      "description": "Recall symbols derived from Latin roots (Na = sodium, K = potassium).",
+      "label": "Latin-derived symbols (Na, K, Fe, Cu, Au, Ag)",
+      "description": "Recall symbols derived from Latin roots (Na = sodium, K = potassium, Fe = iron, Cu = copper, Au = gold, Ag = silver).",
       "minChecks": 1
     },
     {
@@ -202,6 +202,26 @@
       "stageOrder": 2,
       "label": "Balancing beta-minus (β⁻) decay",
       "description": "Conserve mass number (A unchanged) and atomic number (Z + 1) during beta-minus emission.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-decay-beta-plus",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 3,
+      "label": "Balancing beta-plus (β⁺) decay",
+      "description": "Conserve mass number (A unchanged) and atomic number (Z − 1) during positron emission.",
+      "minChecks": 1
+    },
+    {
+      "skillId": "l4-decay-gamma",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 4",
+      "stageOrder": 4,
+      "label": "Balancing gamma (γ) decay",
+      "description": "Conserve mass number (A unchanged) and atomic number (Z unchanged) during gamma emission.",
       "minChecks": 1
     },
     {
@@ -530,6 +550,21 @@
       "title": "Confusing electron transfer (ionic) with electron sharing (covalent)",
       "explanation": "Ionic bonds form when metals transfer electrons to non-metals creating oppositely charged ions; covalent bonds form when non-metals share electron pairs.",
       "tip": "Metal + non-metal → ionic transfer; non-metal + non-metal → covalent sharing."
+    },
+    "beta-plus-increases-z": {
+      "title": "Increasing Z instead of decreasing Z in beta-plus (β⁺) decay",
+      "explanation": "In β⁺ decay, a proton turns into a neutron while emitting a positron (+1 charge). Because one proton is lost, atomic number Z decreases by 1 while mass number A stays constant.",
+      "tip": "Balance the bottom numbers: parent Z = daughter Z + 1, so daughter Z = parent Z − 1."
+    },
+    "gamma-changes-az": {
+      "title": "Changing A or Z during gamma (γ) emission",
+      "explanation": "A gamma ray is pure electromagnetic energy (0 mass, 0 charge), so neither the mass number A nor the atomic number Z changes when a nucleus relaxes.",
+      "tip": "Write ⁰₀γ for a gamma photon: both A and Z stay identical across the arrow."
+    },
+    "formula-subscript-misread": {
+      "title": "Misreading chemical formula subscripts (or omitting implicit 1)",
+      "explanation": "A subscript digit applies only to the element symbol directly before it; if no digit is written after a symbol, that molecule contains 1 atom of that element.",
+      "tip": "Check the digit immediately after the element symbol (no digit means 1)."
     }
   },
   "items": [
@@ -588,34 +623,14 @@
       "scId": "sc-2",
       "skillId": "l1-sc2-subscripts",
       "tier": 1,
-      "kind": "short_auto",
-      "prompt": "Look at the particle diagram of water (H₂O). How many hydrogen atoms are chemically bonded inside one water molecule?",
-      "stimulus": {
-        "kind": "particle_box",
-        "caption": "Pure liquid water molecules (H₂O)",
-        "species": [
-          { "id": "O", "label": "Oxygen", "symbol": "O", "color": "red", "radius": 11 },
-          { "id": "H", "label": "Hydrogen", "symbol": "H", "color": "white", "radius": 7.5 }
-        ],
-        "particles": [
-          { "x": 85, "y": 54, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
-          { "x": 190, "y": 48, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
-          { "x": 285, "y": 64, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
-          { "x": 140, "y": 124, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] },
-          { "x": 250, "y": 126, "atoms": [{ "species": "O", "dx": 0, "dy": -5 }, { "species": "H", "dx": -14, "dy": 8 }, { "species": "H", "dx": 14, "dy": 8 }], "bonds": [[0, 1], [0, 2]] }
-        ]
-      },
-      "acceptedAnswers": ["2", "two"],
-      "numericAnswer": 2,
-      "numericTolerance": 0,
-      "inputHint": "Enter a whole number",
-      "explanation": "The subscript 2 after H tells you each H₂O molecule contains 2 bonded hydrogen atoms and 1 oxygen atom.",
-      "misconceptionId": "molecule-vs-atom-confusion",
+      "kind": "parametric_structured",
+      "templateKey": "formula-subscripts",
+      "explanation": "Subscript digits right after an element symbol state how many atoms of that element are in one unit; if no subscript digit is printed, there is 1 atom of that element.",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["worked-comparison-o2-h2o-mixture", "single-atoms-molecules-lattices"],
-        "groundingNote": "Lesson 1 Slides 04 and 07 explicitly teach chemical subscripts in O₂ and H₂O as atom counts inside each bonded molecule."
+        "groundingNote": "Formula-only parametric check aligned to Lesson 1 Slides 04 and 07 teaching chemical subscripts including implicit 1s without countable spheres."
       }
     },
     {
@@ -625,66 +640,48 @@
       "scId": "sc-2",
       "skillId": "l1-sc2-structures",
       "tier": 2,
-      "kind": "short_clozes",
-      "prompt": "Look at the repeating 3D sodium chloride particle diagram. State whether this arrangement is a molecule or a lattice, and whether it represents an element or a compound.",
-      "stimulus": {
-        "kind": "particle_box",
-        "caption": "Solid sodium chloride (NaCl) particle arrangement",
-        "species": [
-          { "id": "Na", "label": "Sodium", "symbol": "Na", "color": "amber", "radius": 10 },
-          { "id": "Cl", "label": "Chlorine", "symbol": "Cl", "color": "emerald", "radius": 11 }
-        ],
-        "particles": [
-          {
-            "x": 180,
-            "y": 88,
-            "atoms": [
-              { "species": "Na", "dx": -56, "dy": -28 },
-              { "species": "Cl", "dx": -28, "dy": -28 },
-              { "species": "Na", "dx": 0, "dy": -28 },
-              { "species": "Cl", "dx": 28, "dy": -28 },
-              { "species": "Na", "dx": 56, "dy": -28 },
-              { "species": "Cl", "dx": -56, "dy": 0 },
-              { "species": "Na", "dx": -28, "dy": 0 },
-              { "species": "Cl", "dx": 0, "dy": 0 },
-              { "species": "Na", "dx": 28, "dy": 0 },
-              { "species": "Cl", "dx": 56, "dy": 0 },
-              { "species": "Na", "dx": -56, "dy": 28 },
-              { "species": "Cl", "dx": -28, "dy": 28 },
-              { "species": "Na", "dx": 0, "dy": 28 },
-              { "species": "Cl", "dx": 28, "dy": 28 },
-              { "species": "Na", "dx": 56, "dy": 28 }
-            ],
-            "bonds": [
-              [0, 1], [1, 2], [2, 3], [3, 4],
-              [5, 6], [6, 7], [7, 8], [8, 9],
-              [10, 11], [11, 12], [12, 13], [13, 14],
-              [0, 5], [5, 10], [1, 6], [6, 11], [2, 7], [7, 12], [3, 8], [8, 13], [4, 9], [9, 14]
-            ]
-          }
-        ]
-      },
-      "fields": [
-        {
-          "key": "arrangement",
-          "label": "Arrangement type",
-          "placeholder": "One word",
-          "acceptedAnswers": ["lattice", "crystal lattice", "ionic lattice"]
-        },
-        {
-          "key": "substance",
-          "label": "Substance class",
-          "placeholder": "One word",
-          "acceptedAnswers": ["compound", "pure compound"]
-        }
-      ],
-      "explanation": "Alternating bonded sodium and chlorine ions extend continuously across the grid (a lattice) and contain two chemically bonded elements (a compound).",
-      "misconceptionId": "lattice-vs-molecule-confusion",
+      "kind": "parametric_structured",
+      "templateKey": "particle-arrangement-lattice",
+      "explanation": "Atoms bonded in a continuous repeating grid form a lattice; a lattice of identical atoms is an element, while alternating different atoms form a compound.",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["single-atoms-molecules-lattices", "particle-arrangement-check"],
-        "groundingNote": "Grounded in Lesson 1 Slides 07–08 contrasting single atoms, discrete molecules, and continuous repeating lattices."
+        "groundingNote": "Grounded in Lesson 1 Slides 07–08 classifying lattice structures of elements and compounds using neutral prompts."
+      }
+    },
+    {
+      "itemId": "sp_l1_sc2_molecules_param",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-2",
+      "skillId": "l1-sc2-structures",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "particle-arrangement-molecules",
+      "explanation": "Small separate groups of bonded atoms are discrete molecules; one type of atom per molecule indicates an element, while two or more bonded elements indicate a compound.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["single-atoms-molecules-lattices", "particle-arrangement-check"],
+        "groundingNote": "Draft parametric check aligned to Lesson 1 Slides 07–08 classifying molecular elements and molecular compounds using neutral prompts."
+      }
+    },
+    {
+      "itemId": "sp_l1_sc2_single_atoms_param",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-2",
+      "skillId": "l1-sc2-structures",
+      "tier": 1,
+      "kind": "parametric_structured",
+      "templateKey": "particle-arrangement-single-atoms",
+      "explanation": "Unbonded individual spheres spread across the container represent single atoms of a pure element.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["single-atoms-molecules-lattices", "particle-arrangement-check"],
+        "groundingNote": "Draft parametric check aligned to Lesson 1 Slides 07–08 classifying unbonded single-atom particle diagrams using neutral prompts."
       }
     },
     {
@@ -1161,7 +1158,8 @@
       "stimulus": {
         "kind": "svg_graph",
         "graphType": "cosmic_abundance",
-        "caption": "Relative cosmic abundance across atomic number Z (note the drop beyond Fe, Z = 26)"
+        "range": "full",
+        "caption": "Relative cosmic abundance across atomic number Z = 1 to 92 (note the steep drop past Fe, Z = 26)"
       },
       "options": [
         "Core fusion stops releasing energy at iron, so heavier nuclei require extreme supernovae or neutron-star mergers",
@@ -1525,6 +1523,74 @@
       "grounding": {
         "sourceSlideIds": ["decay-5", "decay-6"],
         "groundingNote": "Multi-blank active recall of daughter A and Z in stacked beta-minus decay equations (Lesson 4 Slides 06–07)."
+      }
+    },
+    {
+      "itemId": "sp_l4_beta_plus_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "skillId": "l4-decay-beta-plus",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "beta-plus-az",
+      "explanation": "In beta-plus (β⁺) decay, a proton converts into a neutron while emitting a positron, so mass number A stays constant and atomic number Z decreases by 1.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["decay-5", "decay-6"],
+        "groundingNote": "Multi-blank active recall of daughter A (unchanged) and Z (− 1) in stacked beta-plus decay equations (Lesson 4 Slides 06–07)."
+      }
+    },
+    {
+      "itemId": "ad_l4_beta_plus_param",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "skillId": "l4-decay-beta-plus",
+      "tier": 2,
+      "kind": "parametric_mcq",
+      "templateKey": "beta-plus-az",
+      "explanation": "In beta-plus (β⁺) decay, mass number A stays unchanged while atomic number Z drops by 1.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["decay-5", "decay-6"],
+        "groundingNote": "Exam-style MCQ balancing beta-plus decay equations (A unchanged, Z − 1) grounded in Lesson 4 Slides 06–07."
+      }
+    },
+    {
+      "itemId": "sp_l4_gamma_blank",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "skillId": "l4-decay-gamma",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "gamma-decay-az",
+      "explanation": "Gamma (γ) emission releases electromagnetic energy with zero mass and zero charge, so both A and Z stay identical.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["decay-5", "decay-6"],
+        "groundingNote": "Multi-blank active recall confirming A and Z remain unchanged during gamma emission (Lesson 4 Slides 06–07)."
+      }
+    },
+    {
+      "itemId": "ad_l4_gamma_param",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-4",
+      "scId": "sc-2",
+      "skillId": "l4-decay-gamma",
+      "tier": 2,
+      "kind": "parametric_mcq",
+      "templateKey": "gamma-decay-az",
+      "explanation": "Emitting a gamma photon changes neither proton count nor nucleon count, so both A and Z remain unchanged.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["decay-5", "decay-6"],
+        "groundingNote": "Exam-style MCQ verifying A and Z conservation in gamma decay (Lesson 4 Slides 06–07)."
       }
     },
     {
@@ -2095,7 +2161,7 @@
         "unit": "nuclei",
         "halfLife": 4,
         "timeUnit": "h",
-        "highlightHalfLives": 1,
+        "cleanGrid": true,
         "caption": "Undecayed nuclei vs. time (hours)"
       },
       "acceptedAnswers": ["4", "4 hours", "4 h", "4 hrs"],
@@ -2385,19 +2451,30 @@
       "skillId": "l7-sc3-predict-properties",
       "tier": 3,
       "kind": "written_synthesis",
+      "templateKey": "periodic-radius-same-period",
       "maxMarks": 2,
-      "prompt": "Use the Periodic Table excerpt to predict whether potassium (K) or magnesium (Mg) has a larger atomic radius, and explain why.",
-      "stimulus": {
-        "kind": "periodic_snippet",
-        "highlightSymbols": ["K", "Mg"],
-        "caption": "Potassium (Group 1, Period 4) vs. Magnesium (Group 2, Period 3)"
-      },
-      "markingGuide": "1 mark: Predicts potassium (K) has the larger atomic radius. 1 mark: Explains that K has 4 occupied electron shells (Period 4) compared to 3 shells in Mg (Period 3), placing its outer electrons further from the nucleus.",
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["periodic-table-prediction-practice", "key-ideas-exit-ticket"],
-        "groundingNote": "Draft written item aligned to Lesson 7 Slides 10–11 asking students to predict and justify properties from Group and Period position."
+        "groundingNote": "Draft parametric written item comparing same-period pairs (Na vs. Cl, Li vs. F, Al vs. P) aligned to Lesson 7 Slides 10–11."
+      }
+    },
+    {
+      "itemId": "qb_l7_sc3_predict_group_written",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-7",
+      "scId": "sc-3",
+      "skillId": "l7-sc3-predict-properties",
+      "tier": 3,
+      "kind": "written_synthesis",
+      "templateKey": "periodic-radius-same-group",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["periodic-table-prediction-practice", "key-ideas-exit-ticket"],
+        "groundingNote": "Draft parametric written item comparing same-group pairs (Be vs. Ca, Li vs. K, O vs. S) aligned to Lesson 7 Slides 10–11."
       }
     },
     {

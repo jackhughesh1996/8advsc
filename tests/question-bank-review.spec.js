@@ -16,6 +16,8 @@ import {
   renderStimulusHtml,
   renderInteractiveStimulus,
   isSafeImageSrc,
+  encodeStimulusForFirestore,
+  decodeStimulusFromFirestore,
 } from '../assets/question-stimulus-renderer.js';
 import { lintQuestionItem } from '../assets/question-quality-linter.js';
 import { buildAiRevisionBrief } from '../assets/question-audit-brief.js';
@@ -313,6 +315,24 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   const mcqHtml = renderStimulusHtml(mcqTableItem.stimulus);
   expect(mcqHtml).toContain('qb-blank-marker');
   expect(mcqHtml).not.toContain('<input');
+
+  // 13. Firestore stimulus codec strips all direct nested arrays across every canonical item and round-trips cleanly
+  const hasDirectNestedArray = (val) => {
+    if (!val || typeof val !== 'object') return false;
+    if (Array.isArray(val)) return val.some((el) => Array.isArray(el) || hasDirectNestedArray(el));
+    return Object.values(val).some(hasDirectNestedArray);
+  };
+  let encodedCount = 0;
+  for (const item of canonicalBank.items) {
+    if (!item.stimulus) continue;
+    encodedCount += 1;
+    const encoded = encodeStimulusForFirestore(item.stimulus);
+    expect(hasDirectNestedArray(encoded)).toBe(false);
+    const decoded = decodeStimulusFromFirestore(encoded);
+    expect(decoded).toEqual(item.stimulus);
+    expect(renderStimulusHtml(encoded)).toContain(`data-stimulus-kind="${item.stimulus.kind}"`);
+  }
+  expect(encodedCount).toBeGreaterThanOrEqual(28);
 });
 
 test('Slide deep-link (#slide=<slideId>) opens lesson deck directly on the referenced slide', async ({ page, baseURL }) => {
@@ -398,12 +418,23 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toContainText('L8');
     await teacherPage.locator('[data-qb-close-drawer]').click();
 
-    // Verify live parametric sample rolling + Variant 1|2|3 switcher tabs
+    // Verify live parametric sample rolling + Variant 1|2|3 switcher tabs (never repeating consecutive identical variants)
     await teacherPage.locator('#qb-kind-filter').selectOption('parametric');
     await expect(teacherPage.locator('#qb-roll-variant-btn')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-inspector]')).toContainText('Sample variant #1');
+    const v0Sig = await teacherPage.locator('[data-qb-student-preview]').evaluate((el) => {
+      const aria = el.querySelector('[data-stimulus-kind] svg, [data-stimulus-kind]')?.getAttribute('aria-label') || '';
+      const ans = el.querySelector('.qb-answer-block, .qb-options-list')?.textContent || '';
+      return `${aria}::${ans}`;
+    });
     await teacherPage.locator('[data-qb-variant-tab="1"]').click();
-    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 2 · Seed #2');
+    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText(/Variant 2 · Seed #\d+/);
+    const v1Sig = await teacherPage.locator('[data-qb-student-preview]').evaluate((el) => {
+      const aria = el.querySelector('[data-stimulus-kind] svg, [data-stimulus-kind]')?.getAttribute('aria-label') || '';
+      const ans = el.querySelector('.qb-answer-block, .qb-options-list')?.textContent || '';
+      return `${aria}::${ans}`;
+    });
+    expect(v1Sig).not.toBe(v0Sig);
     await teacherPage.locator('#qb-roll-variant-btn').click();
     await expect(teacherPage.locator('[data-qb-inspector]')).toContainText('Sample variant #2');
     await teacherPage.locator('#qb-reset-filters-btn').click();
@@ -593,15 +624,94 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toHaveCount(0);
     await expect(teacherPage.locator('[data-qb-grounding-pane]')).toHaveCount(0);
 
-    // 2. Variant 1|2|3 switcher tabs + Roll fresh button in standard view
+    // 1b. Standard View opens side-by-side (Student View on left, Audit Feedback dock on right)
+    const stdSplitGeometry = await teacherPage.evaluate(() => {
+      const stage = document.querySelector('.qb-inspector-stage')?.getBoundingClientRect();
+      const dock = document.querySelector('.qb-inspector-dock')?.getBoundingClientRect();
+      return { stage, dock };
+    });
+    expect(stdSplitGeometry.stage).toBeTruthy();
+    expect(stdSplitGeometry.dock).toBeTruthy();
+    expect(stdSplitGeometry.dock.left).toBeGreaterThanOrEqual(stdSplitGeometry.stage.right - 2);
+    expect(Math.abs(stdSplitGeometry.dock.top - stdSplitGeometry.stage.top)).toBeLessThanOrEqual(40);
+
+    // 1c. Save feedback on L1 SC-2 formula_subscripts data_table item + particle_box lattice item
+    await teacherPage.locator('[data-qb-select-item="qb_l1_sc2_subscript_short"]').click();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="data_table"]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"]')).toHaveCount(0);
+    await teacherPage.locator('[data-qb-feedback-tag="wording_unclear"]').click();
+    await teacherPage.locator('#qb-feedback-text').fill('Clarify how subscripts count atoms in a single H2O molecule.');
+    await teacherPage.locator('#qb-flag-ai-next-btn').click();
+
+    // Inline status banner renders right above Save buttons with ok tone (no silent failure or truncated pill)
+    await expect(teacherPage.locator('[data-qb-inline-status]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-inline-status]')).toHaveAttribute('data-tone', 'ok');
+    await expect(teacherPage.locator('[data-qb-inline-status]')).toContainText('Saved AI feedback');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Flagged for AI');
+
+    // Verify Save & Next advanced to next L1 SC-2 item (sp_l1_sc2_molecules_param) with neutral prompt & molecular bonds
+    await expect(teacherPage.locator('[data-qb-inspector="sp_l1_sc2_molecules_param"]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-student-preview] .qb-prompt-display')).toContainText('Classify its structural arrangement');
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg')).toBeVisible();
+
+    // Select lattice L1 SC-2 particle_box item (sp_l1_sc2_structures_clozes), verify neutral prompt + bonds, and save cleanly
+    await teacherPage.locator('[data-qb-select-item="sp_l1_sc2_structures_clozes"]').click();
+    await expect(teacherPage.locator('[data-qb-inspector="sp_l1_sc2_structures_clozes"]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-student-preview] .qb-prompt-display')).toContainText('Classify its structural arrangement');
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg')).toBeVisible();
+    expect(await teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg line').count()).toBeGreaterThan(0);
+    await teacherPage.locator('#qb-verify-next-btn').click();
+    await expect(teacherPage.locator('[data-qb-inline-status]')).toHaveAttribute('data-tone', 'ok');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Verified');
+
+    // 2. Variant 1|2|3 switcher tabs (deduplicated + pool-capped) & Roll fresh button in standard view
     await teacherPage.locator('#qb-kind-filter').selectOption('parametric');
     await expect(teacherPage.locator('[data-qb-variant-tab]')).toHaveCount(3);
     await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 1 · Seed #1');
     await teacherPage.locator('[data-qb-variant-tab="2"]').click();
-    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 3 · Seed #3');
+    await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText(/Variant 3 · Seed #\d+/);
     await teacherPage.locator('#qb-roll-variant-btn').click();
     await expect(teacherPage.locator('[data-qb-parametric-samples]')).toContainText('Variant 1 · Seed #2');
+
+    // Fourth-shell pool has only K & Ca -> caps at 2 Variant tabs and announces "2 of 2 in pool"
+    await teacherPage.locator('[data-qb-select-item="sp_l2_sc2_fourth_shell_struct"]').click();
+    await expect(teacherPage.locator('[data-qb-variant-tab]')).toHaveCount(2);
+    await expect(teacherPage.locator('[data-qb-student-preview]')).toContainText('2 of 2 in pool');
+
+    // Expanded halide / Latin / L7 parametric written items show 3 distinct Variant tabs
+    await teacherPage.locator('[data-qb-select-item="qb_l7_sc3_predict_written_draft"]').click();
+    await expect(teacherPage.locator('[data-qb-variant-tab]')).toHaveCount(3);
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="periodic_snippet"]')).toBeVisible();
+    const l7P0 = await teacherPage.locator('[data-qb-student-preview] .qb-prompt-display').textContent();
+    await teacherPage.locator('[data-qb-variant-tab="1"]').click();
+    const l7P1 = await teacherPage.locator('[data-qb-student-preview] .qb-prompt-display').textContent();
+    await teacherPage.locator('[data-qb-variant-tab="2"]').click();
+    const l7P2 = await teacherPage.locator('[data-qb-student-preview] .qb-prompt-display').textContent();
+    expect(new Set([l7P0, l7P1, l7P2]).size).toBe(3);
+
+    // Same-group L7 radius prediction item also works in Focus / Standard preview
+    await teacherPage.locator('[data-qb-select-item="qb_l7_sc3_predict_group_written"]').click();
+    await expect(teacherPage.locator('[data-qb-variant-tab]')).toHaveCount(3);
+    await expect(teacherPage.locator('[data-qb-student-preview] .qb-prompt-display')).toContainText('occupied electron shells');
+
     await teacherPage.locator('#qb-reset-filters-btn').click();
+
+    // Spot-check L3 full cosmic curve vs. sawtooth, L4 beta-plus/gamma drafts, and L6 cleanGrid decay curve
+    await teacherPage.locator('[data-qb-select-item="ad_l3_iron_barrier"]').click();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="svg_graph"]')).toContainText('Fe (26) fusion limit');
+    expect(await teacherPage.locator('[data-qb-student-preview] svg polyline[stroke="#64748b"]').count()).toBeGreaterThan(0);
+
+    await teacherPage.locator('[data-qb-select-item="sp_l4_beta_plus_blank"]').click();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="nuclide_equation"] .nuclide').first()).toBeVisible();
+    await teacherPage.locator('[data-qb-select-item="sp_l4_gamma_blank"]').click();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="nuclide_equation"] .nuclide').first()).toBeVisible();
+
+    await teacherPage.locator('[data-qb-select-item="sp_l6_sc2_read_graph_halflife"]').click();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="svg_graph"]')).toBeVisible();
+    expect(await teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="svg_graph"] [stroke="#dc2626"], [data-qb-student-preview] [data-stimulus-kind="svg_graph"] [fill="#dc2626"]').count()).toBe(0);
+
+    // Leave selection cleanly on item 1 before entering Focus Audit Mode
+    await teacherPage.locator('[data-qb-select-item]').first().click();
 
     // 3. Enter Zero-Scroll Full-Screen Focus Audit Mode on 1366x768 laptop viewport
     await teacherPage.locator('#qb-enter-focus-btn').click();
@@ -667,9 +777,11 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('[data-qb-drawer-overlay]')).toHaveCount(0);
     await assertZeroScrollViewport();
     await teacherPage.locator('#qb-verify-next-btn').click();
-    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Verified');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('2 Verified');
+    await expect(teacherPage.locator('[data-qb-inline-status]')).toHaveAttribute('data-tone', 'ok');
+    await assertZeroScrollViewport();
 
-    // 6. Jump to qb_l6_sc2_age_draft_short, tag Wrong SC + Needs visual, set Target SC, and Save AI Feedback & Next
+    // 6. Jump to qb_l6_sc2_age_draft_short (data_table stimulus!), tag Wrong SC + Needs visual, set Target SC, and Save AI Feedback & Next
     await teacherPage.locator('[data-qb-open-drawer="queue"]').click();
     await teacherPage.locator('[data-qb-select-item="qb_l6_sc2_age_draft_short"]').click();
     await teacherPage.locator('[data-qb-feedback-tag="wrong_sc"]').click();
@@ -680,8 +792,9 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await teacherPage.locator('#qb-feedback-text').fill('Re-assign to SC-3 and attach a decay curve graph.');
     await teacherPage.locator('#qb-flag-ai-next-btn').click();
 
-    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Flagged');
-    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (1)');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('2 Flagged');
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (2)');
+    await expect(teacherPage.locator('[data-qb-inline-status]')).toHaveAttribute('data-tone', 'ok');
 
     // 7. Open Matrix drawer (shortcut M) & log an SC-level gap request
     await teacherPage.keyboard.press('m');
@@ -690,23 +803,39 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('[data-qb-gap-composer]')).toBeVisible();
     await teacherPage.locator('#qb-gap-note').fill('Add two more ionic formula blanks for Group 13 ions.');
     await teacherPage.locator('#qb-gap-form button[type="submit"]').click();
-    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (2)');
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Queue (3)');
     await teacherPage.keyboard.press('Escape');
 
-    // 8. Pause & Resume: reload page and confirm Firestore state persists
+    // 8. Pause & Resume: reload page and confirm Firestore state AND decoded particle_box / data_table stimuli persist
     await teacherPage.reload();
     await teacherPage.locator('[data-pilot-tab="bank"]').click();
-    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Verified');
-    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('1 Flagged for AI');
-    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Feedback Queue (2)');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('2 Verified');
+    await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('2 Flagged for AI');
+    await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Feedback Queue (3)');
+
+    // Re-select L1 SC-2 items and verify saved feedback + stimulus survived Firestore round-trip
+    await teacherPage.locator('[data-qb-select-item="qb_l1_sc2_subscript_short"]').click();
+    await expect(teacherPage.locator('#qb-feedback-text')).toHaveValue('Clarify how subscripts count atoms in a single H2O molecule.');
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="data_table"] tbody tr').first()).toBeVisible();
+
+    await teacherPage.locator('[data-qb-select-item="sp_l1_sc2_structures_clozes"]').click();
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg')).toBeVisible();
+    expect(await teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="particle_box"] svg line').count()).toBeGreaterThan(0);
+
+    // Re-select L6 SC-2 data_table item and verify saved feedback + table rows survived Firestore round-trip
+    await teacherPage.locator('[data-qb-select-item="qb_l6_sc2_age_draft_short"]').click();
+    await expect(teacherPage.locator('#qb-feedback-text')).toHaveValue('Re-assign to SC-3 and attach a decay curve graph.');
+    await expect(teacherPage.locator('[data-qb-student-preview] [data-stimulus-kind="data_table"] tbody tr').first()).toBeVisible();
 
     // 9. Open AI Feedback Queue Drawer, inspect Markdown Brief, add global note, and clear flags cleanly
     await teacherPage.locator('#qb-open-brief-drawer-btn').click();
     await expect(teacherPage.locator('[data-qb-brief-drawer]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-brief-item="qb_l1_sc2_subscript_short"]')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-brief-item="qb_l6_sc2_age_draft_short"]')).toBeVisible();
 
     await teacherPage.locator('#qb-brief-global-note').fill('Apply all Lesson 6 fixes before adding new Lesson 8 items.');
     const briefText = await teacherPage.locator('#qb-brief-preview').inputValue();
+    expect(briefText).toContain('qb_l1_sc2_subscript_short');
     expect(briefText).toContain('qb_l6_sc2_age_draft_short');
     expect(briefText).toContain('Requested Target SC**: SC-3');
     expect(briefText).toContain('Re-assign to SC-3 and attach a decay curve graph.');

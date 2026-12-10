@@ -243,7 +243,12 @@ export function createQuestionBankReviewController() {
       if (state.focusMode && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (e.key === '1' || e.key === '2' || e.key === '3') {
           const item = getSelectedItem();
-          if (item && (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured')) {
+          if (
+            item &&
+            (item.kind === 'parametric_mcq' ||
+              item.kind === 'parametric_structured' ||
+              (item.kind === 'written_synthesis' && item.templateKey))
+          ) {
             e.preventDefault();
             state.activeVariantIdx = Number(e.key) - 1;
             render();
@@ -367,7 +372,7 @@ export function createQuestionBankReviewController() {
       if (lessonId !== 'all' && item.lessonId !== lessonId) return false;
       if (scId !== 'all' && item.scId !== scId) return false;
       if (kind === 'parametric') {
-        if (item.kind !== 'parametric_mcq' && item.kind !== 'parametric_structured') return false;
+        if (item.kind !== 'parametric_mcq' && item.kind !== 'parametric_structured' && !item.templateKey) return false;
       } else if (kind !== 'all' && item.kind !== kind) {
         return false;
       }
@@ -497,7 +502,10 @@ export function createQuestionBankReviewController() {
   function lintItemForStudio(item) {
     if (!item || !state.bank) return { errors: [], warnings: [] };
     const skillMap = new Map((state.bank.microSkills || []).map((sk) => [sk.skillId, sk]));
-    const isParam = item.kind === 'parametric_mcq' || item.kind === 'parametric_structured';
+    const isParam =
+      item.kind === 'parametric_mcq' ||
+      item.kind === 'parametric_structured' ||
+      (item.kind === 'written_synthesis' && Boolean(item.templateKey));
     const parametricSamples = [];
     if (isParam && item.templateKey) {
       for (let r = 1; r <= 6; r += 1) {
@@ -1002,6 +1010,21 @@ export function createQuestionBankReviewController() {
 
   function renderTurnAnswerBody(turn, item, bank) {
     const stim = turn?.stimulus || item?.stimulus;
+    if (turn.renderedKind === 'written') {
+      const stimHtml = stim ? renderStimulusHtml(stim) : '';
+      const marks = Number(item?.maxMarks || turn.maxMarks || 2);
+      return `
+        ${stimHtml}
+        <p class="qb-prompt-display">${escapeHtml(turn.renderedPrompt)}</p>
+        <div class="qb-student-input-preview">
+          <textarea rows="3" disabled placeholder="Student writes extended response here (${marks} marks)…"></textarea>
+        </div>
+        <div class="qb-answer-block">
+          <div><strong>Marks:</strong> <span class="ft-tabular">${marks}</span></div>
+          <div><strong>Teacher Marking Guide:</strong> ${escapeHtml(turn.markingGuide || item?.markingGuide || '—')}</div>
+        </div>
+      `;
+    }
     if (turn.renderedKind === 'mcq') {
       const stimHtml = stim ? renderStimulusHtml(stim) : '';
       return `
@@ -1106,7 +1129,10 @@ export function createQuestionBankReviewController() {
   }
 
   function renderStudentPreviewBody(item) {
-    const isParam = item.kind === 'parametric_mcq' || item.kind === 'parametric_structured';
+    const isParam =
+      item.kind === 'parametric_mcq' ||
+      item.kind === 'parametric_structured' ||
+      (item.kind === 'written_synthesis' && Boolean(item.templateKey));
     if (item.kind === 'static_mcq') {
       const stimHtml = item.stimulus ? renderStimulusHtml(item.stimulus) : '';
       return `
@@ -1227,7 +1253,9 @@ export function createQuestionBankReviewController() {
 
     if (isParam) {
       const tpl = getParametricTemplates().find((t) => t.key === item.templateKey);
-      const variants = [0, 1, 2].map((offset) => {
+      const variants = [];
+      const seenVariantKeys = new Set();
+      for (let offset = 0; offset < 25 && variants.length < 3; offset += 1) {
         const rollNum = state.parametricRoll + offset;
         const turn = materializeUnifiedItemTurn({
           item,
@@ -1235,24 +1263,31 @@ export function createQuestionBankReviewController() {
           reviewNumber: rollNum,
           dayKey: `roll-${rollNum}`,
         });
-        return { rollNum, offset, turn };
-      });
-      const activeIdx = Math.max(0, Math.min(2, Number(state.activeVariantIdx || 0)));
-      const activeVariant = variants[activeIdx] || variants[0];
+        if (!turn) continue;
+        const vKey = String(turn.variantKey || `seed_${rollNum}`);
+        if (seenVariantKeys.has(vKey)) continue;
+        seenVariantKeys.add(vKey);
+        variants.push({ rollNum, tabIdx: variants.length, turn });
+      }
+      const activeIdx =
+        variants.length > 0 ? Math.max(0, Math.min(variants.length - 1, Number(state.activeVariantIdx || 0))) : 0;
+      const activeVariant = variants[activeIdx] || null;
+      const poolNote =
+        variants.length > 0 && variants.length < 3 ? ` · ${variants.length} of ${variants.length} in pool` : '';
 
       return `
         <div class="qb-student-frame" data-qb-student-preview>
           <div class="qb-param-bar">
             <div class="qb-param-meta">
               <strong>Template:</strong> ${escapeHtml(tpl?.label || item.templateKey)}
-              <span class="pilot-muted ft-tabular"> · Sample variant #${state.parametricRoll} (Seed #${activeVariant.rollNum})</span>
+              <span class="pilot-muted ft-tabular"> · Sample variant #${state.parametricRoll}${activeVariant ? ` (Seed #${activeVariant.rollNum})` : ''}${poolNote}</span>
             </div>
             <div class="qb-param-controls">
               <div class="qb-segmented qb-variant-tabs" role="tablist" aria-label="Parametric sample variants">
                 ${variants
                   .map(
-                    ({ offset }) =>
-                      `<button type="button" role="tab" aria-selected="${activeIdx === offset ? 'true' : 'false'}" class="qb-seg-btn ${activeIdx === offset ? 'is-active' : ''}" data-qb-variant-tab="${offset}">Variant ${offset + 1}</button>`
+                    ({ tabIdx }) =>
+                      `<button type="button" role="tab" aria-selected="${activeIdx === tabIdx ? 'true' : 'false'}" class="qb-seg-btn ${activeIdx === tabIdx ? 'is-active' : ''}" data-qb-variant-tab="${tabIdx}">Variant ${tabIdx + 1}</button>`
                   )
                   .join('')}
               </div>
@@ -1358,8 +1393,17 @@ export function createQuestionBankReviewController() {
 
         <div class="pilot-field" style="margin-top: 8px;">
           <label for="qb-feedback-text">Instructions for AI agent (synced to Firestore &amp; Brief)</label>
-          <textarea id="qb-feedback-text" rows="${compact ? 2 : 2}" maxlength="1200" placeholder="e.g. Rephrase prompt so it clearly tests SC-2; replace distractor B.">${escapeHtml(state.feedbackTextDraft)}</textarea>
+          <textarea id="qb-feedback-text" rows="2" maxlength="1200" placeholder="e.g. Rephrase prompt so it clearly tests SC-2; replace distractor B.">${escapeHtml(state.feedbackTextDraft)}</textarea>
         </div>
+
+        ${
+          state.statusMsg
+            ? `<div class="qb-inline-status" data-qb-inline-status data-tone="${escapeHtml(state.statusTone)}" role="${state.statusTone === 'error' ? 'alert' : 'status'}">
+                <span class="qb-inline-status-glyph" aria-hidden="true">${state.statusTone === 'error' ? '✕' : state.statusTone === 'ok' ? '✓' : '·'}</span>
+                <span>${escapeHtml(state.statusMsg)}</span>
+              </div>`
+            : ''
+        }
 
         <div class="pilot-btn-row qb-audit-primary-actions">
           <button type="button" class="pilot-btn pilot-btn-primary ${compact ? 'pilot-btn-sm' : ''}" id="qb-verify-next-btn" ${state.saving ? 'disabled' : ''}>
@@ -1512,10 +1556,14 @@ export function createQuestionBankReviewController() {
     return `
       <div class="qb-inspector-pane" data-qb-inspector="${escapeHtml(item.itemId)}">
         ${renderWalkthroughStepper(orderedItems)}
-        <div style="margin-top: 12px;">
-          ${renderQuestionStageContent(item, { compact: false })}
+        <div class="qb-inspector-split">
+          <div class="qb-inspector-stage">
+            ${renderQuestionStageContent(item, { compact: true })}
+          </div>
+          <aside class="qb-inspector-dock" aria-label="Teacher audit feedback and publication controls">
+            ${renderFeedbackAndGatePanel(item, { compact: true })}
+          </aside>
         </div>
-        ${renderFeedbackAndGatePanel(item, { compact: false })}
       </div>
     `;
   }
@@ -1630,6 +1678,7 @@ export function createQuestionBankReviewController() {
           <label for="qb-ed-template">Parametric generator template</label>
           <select id="qb-ed-template" name="templateKey">
             ${templates
+              .filter((t) => !t.writtenOnly)
               .map(
                 (t) =>
                   `<option value="${escapeHtml(t.key)}" ${draft.templateKey === t.key ? 'selected' : ''}>${escapeHtml(t.label)} (${escapeHtml(t.key)})</option>`
@@ -1639,21 +1688,44 @@ export function createQuestionBankReviewController() {
         </div>
       `;
     } else if (draft.kind === 'written_synthesis') {
+      const writtenTemplates = templates.filter((t) => t.writtenOnly);
       formatFields = `
         <div class="pilot-field">
-          <label for="qb-ed-prompt">Written prompt</label>
-          <textarea id="qb-ed-prompt" name="prompt" rows="3" required maxlength="1200">${escapeHtml(draft.prompt || '')}</textarea>
+          <label for="qb-ed-written-tpl">Written template (optional parametric variants)</label>
+          <select id="qb-ed-written-tpl" name="writtenTemplateKey">
+            <option value="">Custom static written prompt</option>
+            ${writtenTemplates
+              .map(
+                (t) =>
+                  `<option value="${escapeHtml(t.key)}" ${draft.templateKey === t.key ? 'selected' : ''}>${escapeHtml(t.label)} (${escapeHtml(t.key)})</option>`
+              )
+              .join('')}
+          </select>
         </div>
-        <div class="pilot-two-col">
-          <div class="pilot-field">
-            <label for="qb-ed-marks">Maximum marks (1–6)</label>
-            <input id="qb-ed-marks" name="maxMarks" type="number" min="1" max="6" value="${Number(draft.maxMarks || 2)}" />
-          </div>
-        </div>
-        <div class="pilot-field">
-          <label for="qb-ed-guide">Teacher marking guide</label>
-          <textarea id="qb-ed-guide" name="markingGuide" rows="3" required maxlength="1500">${escapeHtml(draft.markingGuide || '')}</textarea>
-        </div>
+        ${
+          draft.templateKey
+            ? `<div class="pilot-two-col">
+                <div class="pilot-field">
+                  <label for="qb-ed-marks">Maximum marks (1–6)</label>
+                  <input id="qb-ed-marks" name="maxMarks" type="number" min="1" max="6" value="${Number(draft.maxMarks || 2)}" />
+                </div>
+              </div>
+              <p class="pilot-muted">Prompt, Periodic Table stimulus, and marking guide are generated automatically across variants from <code>${escapeHtml(draft.templateKey)}</code>.</p>`
+            : `<div class="pilot-field">
+                <label for="qb-ed-prompt">Written prompt</label>
+                <textarea id="qb-ed-prompt" name="prompt" rows="3" required maxlength="1200">${escapeHtml(draft.prompt || '')}</textarea>
+              </div>
+              <div class="pilot-two-col">
+                <div class="pilot-field">
+                  <label for="qb-ed-marks">Maximum marks (1–6)</label>
+                  <input id="qb-ed-marks" name="maxMarks" type="number" min="1" max="6" value="${Number(draft.maxMarks || 2)}" />
+                </div>
+              </div>
+              <div class="pilot-field">
+                <label for="qb-ed-guide">Teacher marking guide</label>
+                <textarea id="qb-ed-guide" name="markingGuide" rows="3" required maxlength="1500">${escapeHtml(draft.markingGuide || '')}</textarea>
+              </div>`
+        }
       `;
     }
 
@@ -1671,7 +1743,9 @@ export function createQuestionBankReviewController() {
       : '';
 
     const stimulusSection =
-      draft.kind !== 'parametric_mcq' && draft.kind !== 'parametric_structured'
+      draft.kind !== 'parametric_mcq' &&
+      draft.kind !== 'parametric_structured' &&
+      !(draft.kind === 'written_synthesis' && draft.templateKey)
         ? `
           <fieldset class="sp-skill-fieldset" data-qb-stimulus-editor>
             <legend>Visual / Tabular Stimulus (optional)</legend>
@@ -2026,11 +2100,6 @@ export function createQuestionBankReviewController() {
               <span aria-hidden="true">·</span>
               <span data-qb-audit-summary>${verified} Verified · ${flagged} Flagged · ${total - verified - flagged} Left</span>
             </div>
-            ${
-              state.statusMsg
-                ? `<span class="qb-focus-status" role="status" data-tone="${escapeHtml(state.statusTone)}">${escapeHtml(state.statusMsg)}</span>`
-                : ''
-            }
           </div>
           <div class="qb-focus-actions">
             <button type="button" class="qb-focus-cmd-btn" id="qb-step-prev-btn" ${idx <= 0 ? 'disabled' : ''}>← Prev</button>
@@ -2070,12 +2139,12 @@ export function createQuestionBankReviewController() {
 
   function renderStandardWorkspace({ all, counts, groups, orderedItems, activeItem, lessons }) {
     return `
-      <section class="pilot-card" data-qb-studio>
-        <div class="pilot-header-row">
+      <section class="pilot-card qb-studio-card" data-qb-studio>
+        <div class="pilot-header-row qb-studio-head">
           <div>
             <p class="course-eyebrow">Curriculum-Grounded Authoring &amp; Audit</p>
             <h2 id="qb-studio-heading">Question Bank &amp; Review Studio</h2>
-            <p class="qb-meta-line ft-tabular" style="margin-top: 4px;">
+            <p class="qb-meta-line ft-tabular" style="margin-top: 2px;">
               <span>${escapeHtml(state.bank.unitTitle)}</span>
               <span aria-hidden="true">·</span>
               <span>${counts.all} items</span>
@@ -2095,18 +2164,18 @@ export function createQuestionBankReviewController() {
         </div>
 
         ${
-          state.statusMsg
-            ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.statusTone)}" style="margin-top: 12px;">${escapeHtml(state.statusMsg)}</p>`
+          state.statusMsg && (!activeItem || state.editingDraft)
+            ? `<p class="pilot-status-msg" role="${state.statusTone === 'error' ? 'alert' : 'status'}" data-tone="${escapeHtml(state.statusTone)}" style="margin-top: 10px;">${escapeHtml(state.statusMsg)}</p>`
             : ''
         }
 
         ${renderAuditSummaryStrip(all, activeItem)}
 
-        <div style="margin-top: 14px;">
+        <div style="margin-top: 10px;">
           ${renderFilterBar(counts, lessons)}
         </div>
 
-        <div class="qb-workspace-grid" style="margin-top: 16px;">
+        <div class="qb-workspace-grid" style="margin-top: 12px;">
           <div class="qb-queue-list" aria-label="Question review queue grouped by Lesson and SC" data-qb-queue-list>
             ${renderGroupedQueue(groups)}
           </div>
@@ -2240,9 +2309,18 @@ export function createQuestionBankReviewController() {
       next.templateKey = form.templateKey.value;
       next.explanation = form.explanation?.value?.trim() || '';
     } else if (kind === 'written_synthesis') {
-      next.prompt = form.prompt.value.trim();
-      next.maxMarks = Math.max(1, Math.min(6, Number.parseInt(form.maxMarks.value, 10) || 2));
-      next.markingGuide = form.markingGuide.value.trim();
+      const writtenTpl = form.writtenTemplateKey?.value || '';
+      next.maxMarks = Math.max(1, Math.min(6, Number.parseInt(form.maxMarks?.value || '2', 10) || 2));
+      if (writtenTpl) {
+        next.templateKey = writtenTpl;
+        next.prompt = '';
+        next.markingGuide = '';
+        next.stimulus = null;
+      } else {
+        delete next.templateKey;
+        next.prompt = form.prompt?.value.trim() || '';
+        next.markingGuide = form.markingGuide?.value.trim() || '';
+      }
     }
 
     const stimModeEl = form.querySelector('#qb-ed-stim-mode');
@@ -2782,10 +2860,29 @@ export function createQuestionBankReviewController() {
       });
 
       editForm.querySelector('#qb-ed-kind')?.addEventListener('change', (e) => {
+        const nextKind = e.target.value;
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        if (nextKind === 'written_synthesis') {
+          delete draft.templateKey;
+        } else if (
+          (nextKind === 'parametric_mcq' || nextKind === 'parametric_structured') &&
+          getParametricTemplates().some((t) => t.key === draft.templateKey && t.writtenOnly)
+        ) {
+          draft.templateKey = getParametricTemplates().find((t) => !t.writtenOnly)?.key || '';
+        }
         state.editingDraft = {
-          ...readDraftFromForm(editForm, state.editingDraft),
-          kind: e.target.value,
+          ...draft,
+          kind: nextKind,
         };
+        render();
+      });
+
+      editForm.querySelector('#qb-ed-written-tpl')?.addEventListener('change', (e) => {
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        const tplKey = e.target.value || '';
+        if (tplKey) draft.templateKey = tplKey;
+        else delete draft.templateKey;
+        state.editingDraft = draft;
         render();
       });
 

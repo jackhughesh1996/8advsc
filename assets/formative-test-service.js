@@ -7,16 +7,10 @@ import {
   materializeAdaptiveTurn,
   evaluateTurnResponse,
 } from './adaptive-engine.js';
-import { validateStimulus } from './question-stimulus-renderer.js';
+import { encodeStimulusForFirestore } from './question-stimulus-renderer.js';
 
 function cleanOptionalStimulus(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  if (validateStimulus(raw).length > 0) return null;
-  try {
-    return JSON.parse(JSON.stringify(raw));
-  } catch {
-    return null;
-  }
+  return encodeStimulusForFirestore(raw);
 }
 
 let storePromise = null;
@@ -281,8 +275,11 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
     const cleanStimulus = cleanOptionalStimulus(raw?.stimulus);
 
     if (kind === 'written_synthesis') {
+      const templateKey = String(raw?.templateKey || '').trim().slice(0, 64);
       const prompt = String(raw?.prompt || '').trim().slice(0, 1000);
-      if (!prompt) throw new Error(`Adaptive item ${order} (written synthesis) requires prompt text.`);
+      if (!templateKey && !prompt) {
+        throw new Error(`Adaptive item ${order} (written synthesis) requires prompt text or a parametric template.`);
+      }
       const maxMarks = Math.max(1, Math.min(20, Number.parseInt(String(raw?.maxMarks ?? 2), 10) || 2));
       const markingGuide = String(raw?.markingGuide || '').trim().slice(0, 500);
       totalWrittenMarks += maxMarks;
@@ -291,7 +288,8 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
         skillId,
         tier,
         kind,
-        prompt,
+        ...(templateKey ? { templateKey } : {}),
+        ...(prompt ? { prompt } : {}),
         ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
         maxMarks,
       });
@@ -1126,7 +1124,7 @@ export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey
         prompt: turn.renderedPrompt || '',
         maxMarks,
         studentAnswerText: turn.studentAnswerDisplay || 'No written answer submitted',
-        markingGuide: key?.markingGuide || '',
+        markingGuide: turn.markingGuide || key?.markingGuide || '',
         earnedMarks,
         autoMarked: false,
         feedback: String(prev?.feedback || '').slice(0, 500),

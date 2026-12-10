@@ -13203,6 +13203,56 @@ body.portal-shell-page.my-classes-page .pilot-btn.is-drawer-active {
   color: #ffffff;
 }
 
+body.portal-shell-page.my-classes-page .qb-studio-card {
+  padding: 12px 0 18px;
+}
+
+body.portal-shell-page.my-classes-page .qb-studio-card .qb-audit-strip {
+  margin-top: 10px;
+  padding: 9px 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-studio-card .qb-filter-bar {
+  padding: 8px 0;
+  gap: 8px;
+}
+
+body.portal-shell-page.my-classes-page .qb-studio-card .qb-workspace-grid {
+  grid-template-columns: minmax(200px, 232px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+body.portal-shell-page.my-classes-page .qb-studio-card .qb-inspector-pane {
+  padding: 12px 14px;
+}
+
+body.portal-shell-page.my-classes-page .qb-studio-card .qb-stepper-bar {
+  padding: 7px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-split {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.95fr);
+  gap: 14px;
+  align-items: start;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage {
+  min-width: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock {
+  min-width: 0;
+  position: sticky;
+  top: 68px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 body.portal-shell-page.my-classes-page .qb-detail-main {
   min-width: 0;
 }
@@ -13218,8 +13268,175 @@ body.portal-shell-page.my-classes-page .qb-variant-tabs {
   padding: 2px;
 }
 
+body.portal-shell-page.my-classes-page .qb-inline-status {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-mineral);
+  color: var(--ink-obsidian);
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  word-break: break-word;
+}
+
+body.portal-shell-page.my-classes-page .qb-inline-status-glyph {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page.my-classes-page .qb-inline-status[data-tone='ok'] {
+  background: var(--soc-green-soft);
+  border-color: var(--accent-border);
+  color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .qb-inline-status[data-tone='error'] {
+  background: var(--soc-maroon-soft);
+  border-color: #e4b7b4;
+  color: var(--soc-maroon);
+}
+
 body.portal-shell-page.my-classes-page .qb-audit-primary-actions {
-  margin-top: 10px;
+  margin-top: 8px;
+}
+
+/* Shared compact visual rhythm for both Focus Audit Mode and Standard Side-by-Side Stage */
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-pane-header.is-compact,
+body.portal-shell-page.my-classes-page .qb-focus-left .qb-pane-header.is-compact {
+  padding-bottom: 6px;
+  align-items: center;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-pane-header.is-compact .qb-meta-line {
+  font-size: 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-pane-header.is-compact .qb-item-id-title {
+  margin-top: 2px;
+  font-size: 0.85rem;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-sc-align-banner.is-compact {
+  margin-top: 6px;
+  padding: 6px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-sc-align-banner.is-compact .qb-sc-align-head {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-sc-align-banner.is-compact .qb-sc-align-text {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-student-frame {
+  margin-top: 8px;
+  padding: 9px 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-student-frame-label {
+  font-size: 10.5px;
+  margin-bottom: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-param-bar {
+  margin-top: 0;
+  padding: 5px 8px;
+  gap: 6px;
+  font-size: 12px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-variant-card {
+  margin-top: 6px;
+  padding: 8px 10px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-prompt-display {
+  margin-top: 5px;
+  font-size: 0.92rem;
+  line-height: 1.38;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-stimulus {
+  margin: 4px 0 6px;
+  padding: 6px 8px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-stim-svg-wrap {
+  padding: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-stim-svg {
+  max-height: 140px;
+  width: auto;
+  max-width: 100%;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-stim-img-frame img {
+  max-height: 140px;
+  width: auto;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-stim-legend {
+  margin-top: 4px;
+  gap: 4px 12px;
+  font-size: 11.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-stim-caption {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-answer-block,
+body.portal-shell-page.my-classes-page .qb-inspector-stage .qb-explanation-box.is-compact {
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  gap: 2px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock .qb-audit-panel.is-compact {
+  margin-top: 0;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock .qb-audit-panel-head {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  align-items: center;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock .qb-tag-grid {
+  gap: 4px;
+  margin-top: 4px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock .qb-audit-panel.is-compact .qb-tag-btn {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock .qb-review-gate-bar.is-compact {
+  margin-top: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+body.portal-shell-page.my-classes-page .qb-inspector-dock .qb-review-gate-bar.is-compact input {
+  padding: 5px 9px;
+  font-size: 12.5px;
 }
 
 /* Full-Screen Focus Audit Mode (100dvh zero-scroll cockpit) */
@@ -14050,6 +14267,18 @@ body.unit-hub-page.portal-shell-page .site-footer {
 
   body.portal-shell-page.my-classes-page .qb-brief-grid {
     grid-template-columns: 1fr;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-studio-card .qb-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-inspector-split {
+    grid-template-columns: 1fr;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-inspector-dock {
+    position: static;
   }
 
   body.portal-shell-page.my-classes-page .qb-focus-shell {

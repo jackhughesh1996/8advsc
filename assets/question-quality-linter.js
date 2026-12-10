@@ -255,7 +255,11 @@ export function lintQuestionItem({
         }
       }
     }
-  } else if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
+  } else if (
+    item.kind === 'parametric_mcq' ||
+    item.kind === 'parametric_structured' ||
+    (item.kind === 'written_synthesis' && parametricSamples.length > 0)
+  ) {
     if (item.kind === 'parametric_mcq' && item.eligibility?.spacedPractice !== false) {
       warnings.push(
         'Parametric MCQ is enabled for Spaced Practice. Prefer parametric_structured fill-in-the-blank for flashcards.'
@@ -311,7 +315,7 @@ export function lintQuestionItem({
           }
         }
       }
-      if (String(sample.renderedPrompt || '').includes('÷')) {
+      if (String(sample.renderedPrompt || '').includes('÷') || String(sample.markingGuide || '').includes('÷')) {
         errors.push(`Parametric sample (${sample.variantKey}) uses raw "÷" symbol.`);
       }
     }

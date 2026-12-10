@@ -1,0 +1,288 @@
+# Question Bank AI Revision Brief — Elements & Compounds
+
+Please update the canonical question bank at `elements-and-compounds/assets/question-bank.json` (and parametric templates in `worker/adaptive-engine.js` if any `parametric_bug` is noted) to resolve the teacher audit feedback below.
+
+- **Unit ID**: `elements-and-compounds`
+- **Generated**: 2026-12-10
+- **Audit Totals**: 26 flagged question(s) · 0 SC gap request(s) · 40 verified · 0 unreviewed
+
+## 1. Flagged Questions to Revise
+
+### `ad_l1_mix_param` — Lesson 1 · SC-1
+- **Format & Status**: `parametric_mcq` · Tier 1 · Publication status: `approved` · Skill: `l1-sc1-compound-vs-mixture`
+- **Declared SC**: SC-1 — Elements, compounds & mixtures: Define an element, a compound, and a mixture in terms of the kinds of atoms and particles present.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 03 (`what-is-an-element`: What is an Element?); Slide 04 (`worked-comparison-o2-h2o-mixture`: Worked Comparison: O2, H2O & Mixture)
+- **Parametric Template**: `particle-classify-compound`
+- **Sample #1 Prompt**: Inspect the particle diagram above. Which classification best describes what is inside the container?
+- **Sample #1 Options**: A. A mixture of carbon and oxygen because two atom types appear | B. A pure molecular compound made of chemically bonded atoms ✓ | C. An ionic crystal lattice made of alternating positive and negative ions | D. A pure element because all molecules have the exact same shape
+
+### `sp_l1_sc1_compound_mix_blank` — Lesson 1 · SC-1
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l1-sc1-compound-vs-mixture`
+- **Declared SC**: SC-1 — Elements, compounds & mixtures: Define an element, a compound, and a mixture in terms of the kinds of atoms and particles present.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 03 (`what-is-an-element`: What is an Element?); Slide 04 (`worked-comparison-o2-h2o-mixture`: Worked Comparison: O2, H2O & Mixture)
+- **Parametric Template**: `particle-classify-mixture`
+- **Sample #1 Prompt**: Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.
+- **Sample #1 Answer**: mixture
+
+### `sp_l1_sc1_element_blank` — Lesson 1 · SC-1
+- **Format & Status**: `parametric_structured` · Tier 1 · Publication status: `approved` · Skill: `l1-sc1-element-def`
+- **Declared SC**: SC-1 — Elements, compounds & mixtures: Define an element, a compound, and a mixture in terms of the kinds of atoms and particles present.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 03 (`what-is-an-element`: What is an Element?); Slide 04 (`worked-comparison-o2-h2o-mixture`: Worked Comparison: O2, H2O & Mixture)
+- **Parametric Template**: `particle-classify-element`
+- **Sample #1 Prompt**: Classify the substance shown in the particle diagram above as an element, a compound, or a mixture.
+- **Sample #1 Answer**: element
+
+### `qb_l1_sc2_subscript_short` — Lesson 1 · SC-2
+- **Format & Status**: `short_auto` · Tier 1 · Publication status: `approved` · Skill: `l1-sc2-subscripts`
+- **Declared SC**: SC-2 — Particle diagrams & subscripts: Distinguish single atoms, molecules, and lattices in particle diagrams, and explain what chemical subscripts (such as O<sub>2</sub> and H<sub>2</sub>O) mean.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: The SC asks to explain chemical subscripts, not to count atoms in a diagram, so students should be answering based on the molecular formula alone, not a diagram.
+- **Linked Slides**: Slide 04 (`worked-comparison-o2-h2o-mixture`: Worked Comparison: O2, H2O & Mixture); Slide 07 (`single-atoms-molecules-lattices`: Single Atoms, Molecules & Lattices)
+- **Current Prompt**: Look at the particle diagram of water (H₂O). How many hydrogen atoms are chemically bonded inside one water molecule?
+- **Accepted Answers**: 2 | two
+- **Input Hint**: Enter a whole number
+- **Stimulus**: `particle_box`
+- **Student Explanation**: The subscript 2 after H tells you each H₂O molecule contains 2 bonded hydrogen atoms and 1 oxygen atom.
+
+### `sp_l1_sc2_structures_clozes` — Lesson 1 · SC-2
+- **Format & Status**: `short_clozes` · Tier 2 · Publication status: `approved` · Skill: `l1-sc2-structures`
+- **Declared SC**: SC-2 — Particle diagrams & subscripts: Distinguish single atoms, molecules, and lattices in particle diagrams, and explain what chemical subscripts (such as O<sub>2</sub> and H<sub>2</sub>O) mean.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: This question is good but should be parametric with some other lattices and then we need extra parametric questions for each of single atoms and molecules.
+- **Linked Slides**: Slide 07 (`single-atoms-molecules-lattices`: Single Atoms, Molecules & Lattices); Slide 08 (`particle-arrangement-check`: Particle Arrangement Check)
+- **Current Prompt**: Look at the repeating 3D sodium chloride particle diagram. State whether this arrangement is a molecule or a lattice, and whether it represents an element or a compound.
+- **Cloze Blanks**: Arrangement type: lattice / crystal lattice / ionic lattice | Substance class: compound / pure compound
+- **Stimulus**: `particle_box`
+- **Student Explanation**: Alternating bonded sodium and chlorine ions extend continuously across the grid (a lattice) and contain two chemically bonded elements (a compound).
+
+### `ad_l1_sym_param` — Lesson 1 · SC-4
+- **Format & Status**: `parametric_structured` · Tier 1 · Publication status: `approved` · Skill: `l1-sc4-symbols-standard`
+- **Declared SC**: SC-4 — First 20 elements & symbols: Identify the names and symbols of the first 20 elements.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`first-20-elements-explorer`: First 20 Elements Explorer); Slide 09 (`quick-check-name-these-symbols`: Quick Check: Name These Symbols)
+- **Parametric Template**: `element-symbol-standard`
+- **Sample #1 Prompt**: Type the exact chemical symbol for calcium. Pay careful attention to capitalisation.
+- **Sample #1 Answer**: Ca
+
+### `sp_l1_sc4_latin_symbols` — Lesson 1 · SC-4
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l1-sc4-symbols-latin`
+- **Declared SC**: SC-4 — First 20 elements & symbols: Identify the names and symbols of the first 20 elements.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`first-20-elements-explorer`: First 20 Elements Explorer); Slide 09 (`quick-check-name-these-symbols`: Quick Check: Name These Symbols)
+- **Parametric Template**: `element-symbol-latin`
+- **Sample #1 Prompt**: Type the exact chemical symbol for potassium. Pay careful attention to capitalisation.
+- **Sample #1 Answer**: K
+
+### `ad_l2_shells_struct` — Lesson 2 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l2-sc2-shells-basic`
+- **Declared SC**: SC-2 — Electron shells (2, 8, 8, 2): Use the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`electron-shells-2-8-8-18-18-32-32`: Electron Shells: 2, 8, 8, 18, 18, 32, 32); Slide 07 (`interactive-electron-shell-builder`: Interactive Electron Shell Builder)
+- **Parametric Template**: `shell-config-basic`
+- **Sample #1 Prompt**: A neutral phosphorus (P) atom has atomic number Z = 15. Write its electron shell arrangement from innermost shell to outermost shell.
+- **Sample #1 Answer**: 2, 8, 5
+
+### `ad_l2_shells_t1` — Lesson 2 · SC-2
+- **Format & Status**: `parametric_mcq` · Tier 1 · Publication status: `approved` · Skill: `l2-sc2-shells-basic`
+- **Declared SC**: SC-2 — Electron shells (2, 8, 8, 2): Use the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`electron-shells-2-8-8-18-18-32-32`: Electron Shells: 2, 8, 8, 18, 18, 32, 32); Slide 07 (`interactive-electron-shell-builder`: Interactive Electron Shell Builder)
+- **Parametric Template**: `shell-config-basic`
+- **Sample #1 Prompt**: A neutral sodium (Na) atom has atomic number Z = 11. What is its electron shell arrangement from innermost to outermost shell?
+- **Sample #1 Options**: A. 1, 8, 2 | B. 2, 8, 1 ✓ | C. 2, 7, 2 | D. 2, 9
+
+### `sp_l2_sc2_fourth_shell_struct` — Lesson 2 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l2-sc2-shells-fourth`
+- **Declared SC**: SC-2 — Electron shells (2, 8, 8, 2): Use the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`electron-shells-2-8-8-18-18-32-32`: Electron Shells: 2, 8, 8, 18, 18, 32, 32); Slide 07 (`interactive-electron-shell-builder`: Interactive Electron Shell Builder)
+- **Parametric Template**: `shell-config-fourth-shell`
+- **Sample #1 Prompt**: A neutral calcium (Ca) atom has atomic number Z = 20. Write its electron shell arrangement from innermost shell to outermost shell.
+- **Sample #1 Answer**: 2, 8, 8, 2
+
+### `ad_l2_ion_1e_mcq` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_mcq` · Tier 1 · Publication status: `approved` · Skill: `l2-ion-loss-1e`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `ion-loss-1e`
+- **Sample #1 Prompt**: Lithium (Li) loses 1 electron to form the ion summarised in the table above. What is the net charge on the lithium ion?
+- **Sample #1 Options**: A. +1 ✓ | B. +2 | C. −1 | D. 0
+
+### `ad_l2_ion_1e_struct` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l2-ion-loss-1e`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `ion-loss-1e`
+- **Sample #1 Prompt**: A sodium (Na) atom loses 1 outer electron to form an ion, leaving the particle counts shown in the table above. Enter the net charge of this ion.
+- **Sample #1 Answer**: +1
+
+### `ad_l2_ion_2e_mcq` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_mcq` · Tier 2 · Publication status: `approved` · Skill: `l2-ion-loss-2e`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `ion-loss-2e`
+- **Sample #1 Prompt**: Calcium (Ca) loses 2 outer-shell electrons to form the ion summarised in the table above. What is the net charge on the calcium ion?
+- **Sample #1 Options**: A. +2 ✓ | B. +1 | C. −1 | D. −2
+
+### `ad_l2_ion_2e_struct` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l2-ion-loss-2e`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `ion-loss-2e`
+- **Sample #1 Prompt**: A magnesium (Mg) atom loses 2 outer electrons to form an ion, leaving the particle counts shown in the table above. Enter the net charge of this ion.
+- **Sample #1 Answer**: +2
+
+### `ad_l2_ion_gain_1e_mcq` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_mcq` · Tier 2 · Publication status: `approved` · Skill: `l2-ion-gain-1e`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `ion-gain-1e`
+- **Sample #1 Prompt**: Chlorine (Cl) gains 1 electron to complete its outer shell as shown in the table above. What is the net charge of a chloride ion?
+- **Sample #1 Options**: A. +1 | B. −1 ✓ | C. −2 | D. 0
+
+### `ad_l2_ion_gain_struct` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l2-ion-gain-1e`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `ion-gain-1e`
+- **Sample #1 Prompt**: A chlorine (Cl) atom gains 1 electron to form a chloride ion with the particle counts shown in the table above. Enter the net charge of this ion.
+- **Sample #1 Answer**: −1
+
+### `ad_l3_iron_barrier` — Lesson 3 · SC-1
+- **Format & Status**: `static_mcq` · Tier 2 · Publication status: `approved` · Skill: `l3-sc1-cosmic-origins`
+- **Declared SC**: SC-1 — Big Bang, stars & supernovae: Explain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: The diagram only goes to sulfure but the question asks about elements beyond iron. 
+Also the line has the same colouring as the even Z peaks. Make the line its own colour and the even peaks and odd troughs their own colours too.
+- **Linked Slides**: Slide 03 (`cosmic-origins-timeline`: Cosmic Origins Timeline); Slide 05 (`star-layers-atomic-reactions`: Star Layers & Atomic Reactions)
+- **Current Prompt**: Why are elements heavier than iron (Z > 26) much rarer in the Universe than carbon, oxygen, and neon?
+- **Options**: A. Core fusion stops releasing energy at iron, so heavier nuclei require extreme supernovae or neutron-star mergers ✓ | B. Massive stars fuse iron directly into gold and uranium, then trap all heavy atoms inside cold planetary rings | C. Hydrogen and helium formed only after iron cooled from the Big Bang, leaving fewer protons for heavy elements | D. Elements heavier than iron evaporate rapidly in outer space whenever starlight heats their outer electron shells
+- **Stimulus**: `svg_graph`
+- **Student Explanation**: Stellar cores fuse light nuclei up to iron; building heavier elements absorbs energy and requires extreme supernova explosions or neutron-star mergers.
+
+### `ad_l4_alpha_param` — Lesson 4 · SC-2
+- **Format & Status**: `parametric_mcq` · Tier 2 · Publication status: `approved` · Skill: `l4-decay-alpha`
+- **Declared SC**: SC-2 — Balancing decay equations: Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`decay-5`: Four nuclear emissions); Slide 07 (`decay-6`: Balancing Nuclear Equations)
+- **Parametric Template**: `alpha-decay-az`
+- **Sample #1 Prompt**: Uranium-238 undergoes alpha (α) decay as shown in the equation above. What are the mass number A and atomic number Z of the daughter nucleus?
+- **Sample #1 Options**: A. A = 236, Z = 90 | B. A = 238, Z = 93 | C. A = 234, Z = 92 | D. A = 234, Z = 90 ✓
+
+### `ad_l4_beta_param` — Lesson 4 · SC-2
+- **Format & Status**: `parametric_mcq` · Tier 2 · Publication status: `approved` · Skill: `l4-decay-beta`
+- **Declared SC**: SC-2 — Balancing decay equations: Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`decay-5`: Four nuclear emissions); Slide 07 (`decay-6`: Balancing Nuclear Equations)
+- **Parametric Template**: `beta-minus-az`
+- **Sample #1 Prompt**: Phosphorus-32 undergoes beta-minus (β⁻) decay as shown in the equation above. What are the mass number A and atomic number Z of the daughter nucleus?
+- **Sample #1 Options**: A. A = 32, Z = 14 | B. A = 28, Z = 13 | C. A = 31, Z = 16 | D. A = 32, Z = 16 ✓
+
+### `sp_l4_alpha_blank` — Lesson 4 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l4-decay-alpha`
+- **Declared SC**: SC-2 — Balancing decay equations: Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 06 (`decay-5`: Four nuclear emissions); Slide 07 (`decay-6`: Balancing Nuclear Equations)
+- **Parametric Template**: `alpha-decay-az`
+- **Sample #1 Prompt**: Polonium-210 undergoes alpha (α) decay in the equation above. Fill in the missing mass number (A) and atomic number (Z) of the daughter nucleus (Pb).
+- **Sample #1 Blanks**: Daughter mass number (A): 206 | Daughter atomic number (Z): 82
+
+### `sp_l4_beta_blank` — Lesson 4 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l4-decay-beta`
+- **Declared SC**: SC-2 — Balancing decay equations: Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: We've already had a set of beta-minus questions but I can't find the beta-plus questions.
+- **Linked Slides**: Slide 06 (`decay-5`: Four nuclear emissions); Slide 07 (`decay-6`: Balancing Nuclear Equations)
+- **Parametric Template**: `beta-minus-az`
+- **Sample #1 Prompt**: Iodine-131 undergoes beta-minus (β⁻) decay in the equation above. Fill in the missing mass number (A) and atomic number (Z) of the daughter nucleus (Xe).
+- **Sample #1 Blanks**: Daughter mass number (A): 131 | Daughter atomic number (Z): 54
+
+### `sp_l6_halflife_two` — Lesson 6 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l6-sc2-remaining-amount`
+- **Declared SC**: SC-2 — Decay graphs & calculations: I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T<sub>½</sub>) for both exact and non-exact half-lives.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 07 (`half-life-calc-remaining`: Calculating Proportion & Amount Remaining); Slide 17 (`half-life-misconceptions`: Spot the Misconception)
+- **Parametric Template**: `half-life-remaining-blank`
+- **Sample #1 Prompt**: Use the decay data in the table above to calculate the mass of undecayed Sodium-24 remaining (in grams).
+- **Sample #1 Answer**: 12 g
+
+### `sp_l6_sc2_age_param_blank` — Lesson 6 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l6-sc2-elapsed-age`
+- **Declared SC**: SC-2 — Decay graphs & calculations: I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T<sub>½</sub>) for both exact and non-exact half-lives.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 08 (`half-life-calc-age`: Calculating Age from Proportions); Slide 12 (`half-life-practice`: You Do: Comprehensive Half-Life Practice)
+- **Parametric Template**: `half-life-age-blank`
+- **Sample #1 Prompt**: Using the measurements in the table above, calculate the total elapsed time (in hours) since decay began.
+- **Sample #1 Answer**: 18 hours
+
+### `sp_l6_sc2_read_graph_halflife` — Lesson 6 · SC-2
+- **Format & Status**: `short_auto` · Tier 1 · Publication status: `approved` · Skill: `l6-sc2-find-halflife`
+- **Declared SC**: SC-2 — Decay graphs & calculations: I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T<sub>½</sub>) for both exact and non-exact half-lives.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: The red line on the diagram really gives the answer away. Fix that.
+- **Linked Slides**: Slide 06 (`half-life-graph`: Find the half-life on a graph); Slide 09 (`half-life-calc-halflife`: Calculating Half-Life from Data)
+- **Current Prompt**: Read the decay curve below. How many hours is the half-life (T½) of this radioactive isotope?
+- **Accepted Answers**: 4 | 4 hours | 4 h | 4 hrs
+- **Input Hint**: Enter the time in hours
+- **Stimulus**: `svg_graph`
+- **Student Explanation**: The sample drops from 160 to 80 nuclei in 4 hours (and from 80 to 40 in the next 4 hours), so T½ = 4 hours.
+
+### `qb_l7_sc3_predict_written_draft` — Lesson 7 · SC-3
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `approved` · Skill: `l7-periodic-trends`
+- **Declared SC**: SC-3 — Predicting element properties: Predict properties of elements based on their position in the Periodic Table.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Not a great example since they are different groups (yes K has an extra shell but it's also to the left so I'm not sure if we've taught the students enough to answer this).
+- **Linked Slides**: Slide 10 (`periodic-table-prediction-practice`: Periodic Table Prediction Practice); Slide 11 (`key-ideas-exit-ticket`: Key Ideas & Exit Ticket)
+- **Current Prompt**: Use Periodic Table position to predict whether potassium (K, Group 1, Period 4) or magnesium (Mg, Group 2, Period 3) has a larger atomic radius, and explain why.
+- **Marks**: 2
+- **Marking Guide**: 1 mark: Predicts potassium (K) has the larger atomic radius. 1 mark: Explains that K has 4 occupied electron shells (Period 4) compared to 3 shells in Mg (Period 3), placing its outer electrons further from the nucleus.
+- **Stimulus**: `periodic_snippet`
+
+### `sp_l8_sc3_ionic_formula_param` — Lesson 8 · SC-3
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved` · Skill: `l8-sc3-write-formulas`
+- **Declared SC**: SC-3 — Reading & writing formulas: I can read, balance, and write simple chemical formulas using correct element symbols, capitalisation, and subscripts.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Some variants are the same. All three variants should be different.
+- **Linked Slides**: Slide 10 (`reading-formulas`: Reading Chemical Formulas: Molecules vs. Lattices); Slide 11 (`ionic-formulas`: Writing Ionic Formulas: Modelled, Guided & Fresh); Slide 12 (`formula-mistakes`: Covalent Formulas & Spot the Mistake)
+- **Parametric Template**: `ionic-formula-blank`
+- **Sample #1 Prompt**: Write the simplest neutral chemical formula formed between the calcium and fluoride ions shown in the table above.
+- **Sample #1 Answer**: CaF₂
+
+## 2. Missing Questions & SC Gap Requests
+
+_No missing-question or SC gap requests logged._
+
+## 3. Repository Guardrails for Implementation
+
+- Keep every `microSkills[]` entry bound to a single `(lessonId, scId)` and map `sourceSlideIds` only to slides covering that `scId`.
+- Default to `short_auto`, `short_clozes`, or `parametric_structured` for Spaced Practice; keep `spacedPractice: false` on MCQs and `written_synthesis`.
+- Attach a declarative `stimulus` whenever referencing diagrams, tables, nuclear equations, graphs, or Periodic Table excerpts.
+- Never use raw `÷` or leak answers inside hints/placeholders, then run `bun run verify:question-bank`, `bun run lint`, and `bun run build`.

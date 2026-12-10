@@ -12,6 +12,9 @@ import { lintQuestionItem } from '../assets/question-quality-linter.js';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const VALID_TEMPLATE_KEYS = new Set(PARAMETRIC_TEMPLATE_CATALOG.map((t) => t.key));
+const WRITTEN_ONLY_TEMPLATE_KEYS = new Set(
+  PARAMETRIC_TEMPLATE_CATALOG.filter((t) => t.writtenOnly).map((t) => t.key)
+);
 const VALID_KINDS = new Set([
   'static_mcq',
   'short_auto',
@@ -337,7 +340,9 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
       const hasTemplate = Boolean(item.templateKey && VALID_TEMPLATE_KEYS.has(item.templateKey));
       const hasVariants = Array.isArray(item.customVariants) && item.customVariants.length > 0;
       const parametricSamples = [];
-      if (!hasTemplate && !hasVariants) {
+      if (item.templateKey && WRITTEN_ONLY_TEMPLATE_KEYS.has(item.templateKey)) {
+        errors.push(`Item "${id}" (${item.kind}) cannot use written-only templateKey "${item.templateKey}".`);
+      } else if (!hasTemplate && !hasVariants) {
         errors.push(`Item "${id}" (${item.kind}) must specify a valid templateKey or customVariants[].`);
       } else {
         try {
@@ -363,16 +368,45 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
       warnings.push(...lint.warnings);
       continue;
     } else if (item.kind === 'written_synthesis') {
-      if (!String(item.prompt || '').trim()) {
-        errors.push(`Item "${id}" (written_synthesis) is missing prompt.`);
-      }
       const marks = Number(item.maxMarks);
       if (!Number.isInteger(marks) || marks < 1 || marks > 6) {
         errors.push(`Item "${id}" (written_synthesis) maxMarks must be an integer 1..6.`);
       }
-      if (!String(item.markingGuide || '').trim()) {
-        errors.push(`Item "${id}" (written_synthesis) must include a non-empty markingGuide.`);
+      const parametricSamples = [];
+      if (item.templateKey) {
+        if (!VALID_TEMPLATE_KEYS.has(item.templateKey)) {
+          errors.push(`Item "${id}" (written_synthesis) specifies unknown templateKey "${item.templateKey}".`);
+        } else {
+          try {
+            for (let s = 1; s <= 12; s += 1) {
+              const sample = materializeAdaptiveTurn({
+                item,
+                turnIndex: s,
+                studentUid: `validator_${s}`,
+                testId: `verify_${s}`,
+              });
+              if (sample?.renderedKind !== 'written' || !sample?.renderedPrompt || !sample?.markingGuide) {
+                errors.push(`Item "${id}" (written_synthesis) generator produced invalid written turn (seed ${s}).`);
+                break;
+              }
+              parametricSamples.push(sample);
+            }
+          } catch (err) {
+            errors.push(`Item "${id}" (written_synthesis) generator failed: ${err?.message || err}`);
+          }
+        }
+      } else {
+        if (!String(item.prompt || '').trim()) {
+          errors.push(`Item "${id}" (written_synthesis) is missing prompt.`);
+        }
+        if (!String(item.markingGuide || '').trim()) {
+          errors.push(`Item "${id}" (written_synthesis) must include a non-empty markingGuide.`);
+        }
       }
+      const lint = lintQuestionItem({ item, skillMap, slideIndex, parametricSamples });
+      errors.push(...lint.errors);
+      warnings.push(...lint.warnings);
+      continue;
     }
 
     // Run automated quality linter (hard leaks block build; style advisories warn)

@@ -15,6 +15,7 @@ import {
   convertBankItemToFixedQuestion,
   convertBankItemToAdaptiveItem,
 } from './question-bank-engine.js';
+import { renderStimulusHtml } from './question-stimulus-renderer.js';
 import { loadUnitQuestionReviews } from './question-bank-service.js';
 import {
   calibrateServerClock,
@@ -906,7 +907,7 @@ export function createTeacherFormativeController() {
                             <div class="pilot-field" style="flex: 1;">
                               <label for="ft-ad-template-${idx}">Parametric question template</label>
                               <select id="ft-ad-template-${idx}" data-ft-ad-template="${idx}">
-                                ${PARAMETRIC_TEMPLATE_CATALOG.map(
+                                ${PARAMETRIC_TEMPLATE_CATALOG.filter((tpl) => !tpl.writtenOnly).map(
                                   (tpl) =>
                                     `<option value="${escapeHtml(tpl.key)}" ${item.templateKey === tpl.key ? 'selected' : ''}>${escapeHtml(tpl.label)}</option>`
                                 ).join('')}
@@ -934,22 +935,36 @@ export function createTeacherFormativeController() {
                       `
                       : isWritten
                         ? `
-                          <div class="pilot-two-col">
-                            <div class="pilot-field">
-                              <label for="ft-ad-prompt-${idx}">Synthesis prompt (unlocked after baseline auto checks)</label>
-                              <textarea id="ft-ad-prompt-${idx}" required maxlength="1000" data-ft-ad-prompt="${idx}" placeholder="Full-sentence scientific explanation prompt">${escapeHtml(item.prompt || '')}</textarea>
-                            </div>
-                            <div>
-                              <div class="pilot-field">
-                                <label for="ft-ad-marks-${idx}">Maximum marks</label>
-                                <input id="ft-ad-marks-${idx}" type="number" min="1" max="20" value="${escapeHtml(String(item.maxMarks || 2))}" data-ft-ad-marks="${idx}" />
-                              </div>
-                              <div class="pilot-field" style="margin-top: 8px;">
-                                <label for="ft-ad-guide-${idx}">Teacher marking guide (private)</label>
-                                <input id="ft-ad-guide-${idx}" type="text" maxlength="500" value="${escapeHtml(item.markingGuide || '')}" data-ft-ad-guide="${idx}" placeholder="Key ideas expected for full marks" />
-                              </div>
-                            </div>
+                          <div class="pilot-field" style="margin-bottom: 10px;">
+                            <label for="ft-ad-template-${idx}">Parametric written template (optional)</label>
+                            <select id="ft-ad-template-${idx}" data-ft-ad-template="${idx}">
+                              <option value="">Custom static written prompt</option>
+                              ${PARAMETRIC_TEMPLATE_CATALOG.filter((tpl) => tpl.writtenOnly).map(
+                                (tpl) =>
+                                  `<option value="${escapeHtml(tpl.key)}" ${item.templateKey === tpl.key ? 'selected' : ''}>${escapeHtml(tpl.label)}</option>`
+                              ).join('')}
+                            </select>
                           </div>
+                          ${
+                            item.templateKey
+                              ? `<p class="pilot-muted">Prompt, stimulus, and marking guide are generated deterministically per student turn from <code>${escapeHtml(item.templateKey)}</code>.</p>`
+                              : `<div class="pilot-two-col">
+                                  <div class="pilot-field">
+                                    <label for="ft-ad-prompt-${idx}">Synthesis prompt (unlocked after baseline auto checks)</label>
+                                    <textarea id="ft-ad-prompt-${idx}" required maxlength="1000" data-ft-ad-prompt="${idx}" placeholder="Full-sentence scientific explanation prompt">${escapeHtml(item.prompt || '')}</textarea>
+                                  </div>
+                                  <div>
+                                    <div class="pilot-field">
+                                      <label for="ft-ad-marks-${idx}">Maximum marks</label>
+                                      <input id="ft-ad-marks-${idx}" type="number" min="1" max="20" value="${escapeHtml(String(item.maxMarks || 2))}" data-ft-ad-marks="${idx}" />
+                                    </div>
+                                    <div class="pilot-field" style="margin-top: 8px;">
+                                      <label for="ft-ad-guide-${idx}">Teacher marking guide (private)</label>
+                                      <input id="ft-ad-guide-${idx}" type="text" maxlength="500" value="${escapeHtml(item.markingGuide || '')}" data-ft-ad-guide="${idx}" placeholder="Key ideas expected for full marks" />
+                                    </div>
+                                  </div>
+                                </div>`
+                          }
                         `
                         : `
                           <div class="pilot-field">
@@ -1204,6 +1219,7 @@ export function createTeacherFormativeController() {
                   <strong>Turn ${turn.turnIndex} · Tier ${turn.tier} · ${escapeHtml(skillLabel)}</strong>
                   <span class="pilot-muted ft-tabular">${escapeHtml(turn.kind)} · ${escapeHtml(turn.variantKey || 'static')}</span>
                 </div>
+                ${turn.stimulus ? renderStimulusHtml(turn.stimulus) : ''}
                 <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
                 ${
                   turn.renderedKind === 'mcq'
@@ -2197,6 +2213,13 @@ export function createTeacherFormativeController() {
         replacement.tier = cur.tier;
         state.draft.items[idx] = replacement;
         state.variantSamples.delete(idx);
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-ad-template]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        syncDraftInputsFromDom();
         render();
       });
     });
