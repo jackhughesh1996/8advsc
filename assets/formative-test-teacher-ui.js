@@ -52,6 +52,7 @@ function makeBlankQuestion(type = 'mcq', order = 1) {
     type,
     prompt: '',
     maxMarks: 1,
+    parts: [],
     options: type === 'mcq' ? ['Option A', 'Option B'] : [],
     correctOptionIndex: 0,
     markingGuide: '',
@@ -76,6 +77,7 @@ function makeBlankAdaptiveItem(kind = 'static_mcq', order = 1, defaultSkillId = 
     return {
       ...base,
       maxMarks: 2,
+      parts: [],
       prompt: '',
       markingGuide: '',
     };
@@ -206,12 +208,32 @@ export function makeLessons1To4SampleDraft() {
         id: 'l4_tissue',
         order: 8,
         type: 'written',
-        prompt: 'Lesson 4 · A sheet of paper stops alpha particles outside the body while gamma rays pass through. Explain why inhaled alpha-emitting dust is still far more hazardous to nearby living cells than an external alpha source.',
+        prompt: 'Lesson 4 · A sheet of paper stops alpha particles outside the body while gamma rays pass through. Answer parts (a)–(c) about radiation hazards:',
         maxMarks: 3,
+        parts: [
+          {
+            label: 'a',
+            prompt: 'Explain why an external alpha source is much less hazardous outside the body than an external gamma source.',
+            maxMarks: 1,
+            markingGuide: 'External alpha particles are stopped by air or the dead outer layer of skin, whereas gamma rays penetrate into tissues.',
+          },
+          {
+            label: 'b',
+            prompt: 'Explain why inhaling alpha-emitting dust removes this protection.',
+            maxMarks: 1,
+            markingGuide: 'When inhaled, the alpha-emitting source sits directly next to unprotected living cells inside the lungs.',
+          },
+          {
+            label: 'c',
+            prompt: 'Explain why alpha radiation causes severe biological damage once inside the lungs.',
+            maxMarks: 1,
+            markingGuide: 'Alpha particles are strongly ionising and deposit concentrated energy over a short range, increasing DNA damage.',
+          },
+        ],
         options: [],
         correctOptionIndex: 0,
         markingGuide:
-          '1 mark: External alpha particles are stopped by air or the dead outer layer of skin. 1 mark: When inhaled, the source sits directly next to living internal lung tissue. 1 mark: Alpha particles are strongly ionising and deposit concentrated energy over a short range, increasing DNA damage.',
+          '1 mark: (a) External alpha stopped by air/dead outer skin while gamma penetrates. 1 mark: (b) Inhaled source sits directly next to living lung cells. 1 mark: (c) Strongly ionising alpha deposits concentrated energy over a short range, damaging DNA.',
       },
     ],
   };
@@ -964,22 +986,75 @@ export function createTeacherFormativeController() {
                           ${
                             item.templateKey
                               ? `<p class="pilot-muted">Prompt, stimulus, and marking guide are generated deterministically per student turn from <code>${escapeHtml(item.templateKey)}</code>.</p>`
-                              : `<div class="pilot-two-col">
-                                  <div class="pilot-field">
-                                    <label for="ft-ad-prompt-${idx}">Synthesis prompt (unlocked after baseline auto checks)</label>
-                                    <textarea id="ft-ad-prompt-${idx}" required maxlength="1000" data-ft-ad-prompt="${idx}" placeholder="Full-sentence scientific explanation prompt">${escapeHtml(item.prompt || '')}</textarea>
-                                  </div>
-                                  <div>
-                                    <div class="pilot-field">
-                                      <label for="ft-ad-marks-${idx}">Maximum marks</label>
-                                      <input id="ft-ad-marks-${idx}" type="number" min="1" max="20" value="${escapeHtml(String(item.maxMarks || 2))}" data-ft-ad-marks="${idx}" />
+                              : (() => {
+                                  const parts = Array.isArray(item.parts) ? item.parts : [];
+                                  const effectiveMax = parts.length > 0
+                                    ? parts.reduce((sum, p) => sum + Math.max(1, Number(p.maxMarks || 1)), 0)
+                                    : Number(item.maxMarks || 2);
+                                  return `
+                                    <div class="pilot-two-col">
+                                      <div class="pilot-field">
+                                        <label for="ft-ad-prompt-${idx}">Synthesis prompt / stem (unlocked after baseline auto checks)</label>
+                                        <textarea id="ft-ad-prompt-${idx}" required maxlength="1000" data-ft-ad-prompt="${idx}" placeholder="Full-sentence scientific explanation prompt">${escapeHtml(item.prompt || '')}</textarea>
+                                      </div>
+                                      <div>
+                                        <div class="pilot-field">
+                                          <label for="ft-ad-marks-${idx}">Maximum marks${parts.length > 0 ? ' (sum of parts)' : ''}</label>
+                                          <input id="ft-ad-marks-${idx}" type="number" min="1" max="20" value="${escapeHtml(String(effectiveMax))}" data-ft-ad-marks="${idx}" ${parts.length > 0 ? 'readonly' : ''} />
+                                        </div>
+                                        <div class="pilot-field" style="margin-top: 8px;">
+                                          <label for="ft-ad-guide-${idx}">Teacher marking guide (private)</label>
+                                          <input id="ft-ad-guide-${idx}" type="text" maxlength="500" value="${escapeHtml(item.markingGuide || '')}" data-ft-ad-guide="${idx}" placeholder="Key ideas expected for full marks" />
+                                        </div>
+                                      </div>
                                     </div>
-                                    <div class="pilot-field" style="margin-top: 8px;">
-                                      <label for="ft-ad-guide-${idx}">Teacher marking guide (private)</label>
-                                      <input id="ft-ad-guide-${idx}" type="text" maxlength="500" value="${escapeHtml(item.markingGuide || '')}" data-ft-ad-guide="${idx}" placeholder="Key ideas expected for full marks" />
+                                    <div class="ft-written-parts-editor" style="margin-top: 10px;">
+                                      <div class="pilot-header-row">
+                                        <strong>Structured sub-parts (${parts.length > 0 ? `${parts.length} parts · ${effectiveMax} marks` : 'required for 3+ marks'})</strong>
+                                        <button type="button" class="pilot-btn pilot-btn-sm" data-ft-ad-add-part="${idx}" ${parts.length >= 6 ? 'disabled' : ''}>+ Add sub-part</button>
+                                      </div>
+                                      <p class="pilot-status-msg" data-tone="error" data-ft-ad-marks-warn="${idx}" style="margin-top: 6px;" ${parts.length === 0 && effectiveMax >= 3 ? '' : 'hidden'}>SAQs worth 3+ marks require at least 2 structured sub-parts (1–2 marks each) summing to the total marks.</p>
+                                      ${
+                                        parts.length > 0
+                                          ? `<div class="ft-written-parts" style="margin-top: 8px;">
+                                              ${parts
+                                                .map((p, pIdx) => {
+                                                  const lbl = p.label || String.fromCharCode(97 + pIdx);
+                                                  return `
+                                                    <div class="ft-written-part-card" data-ft-ad-part-row="${idx}:${pIdx}">
+                                                      <div class="ft-written-part-head">
+                                                        <strong>Part (${escapeHtml(lbl)})</strong>
+                                                        <div class="pilot-btn-row">
+                                                          <label class="ft-inline-check" style="font-size: 0.8rem;">
+                                                            <span>Marks</span>
+                                                            <select data-ft-ad-part-marks="${idx}:${pIdx}" aria-label="Adaptive item ${idx + 1} part (${escapeHtml(lbl)}) marks">
+                                                              <option value="1" ${Number(p.maxMarks) === 1 ? 'selected' : ''}>1</option>
+                                                              <option value="2" ${Number(p.maxMarks) === 2 ? 'selected' : ''}>2</option>
+                                                            </select>
+                                                          </label>
+                                                          <button type="button" class="pilot-btn pilot-btn-sm" data-ft-ad-remove-part="${idx}:${pIdx}">Remove</button>
+                                                        </div>
+                                                      </div>
+                                                      <div class="pilot-two-col" style="margin-top: 6px;">
+                                                        <div class="pilot-field">
+                                                          <label for="ft-ad-part-prompt-${idx}-${pIdx}">Part (${escapeHtml(lbl)}) prompt</label>
+                                                          <input id="ft-ad-part-prompt-${idx}-${pIdx}" type="text" required maxlength="500" value="${escapeHtml(p.prompt || '')}" data-ft-ad-part-prompt="${idx}:${pIdx}" placeholder="Prompt for part (${escapeHtml(lbl)})" />
+                                                        </div>
+                                                        <div class="pilot-field">
+                                                          <label for="ft-ad-part-guide-${idx}-${pIdx}">Part (${escapeHtml(lbl)}) marking guide (private)</label>
+                                                          <input id="ft-ad-part-guide-${idx}-${pIdx}" type="text" maxlength="500" value="${escapeHtml(p.markingGuide || '')}" data-ft-ad-part-guide="${idx}:${pIdx}" placeholder="Expected criteria for this mark" />
+                                                        </div>
+                                                      </div>
+                                                    </div>
+                                                  `;
+                                                })
+                                                .join('')}
+                                            </div>`
+                                          : ''
+                                      }
                                     </div>
-                                  </div>
-                                </div>`
+                                  `;
+                                })()
                           }
                         `
                         : `
@@ -1114,8 +1189,8 @@ export function createTeacherFormativeController() {
                               </select>
                             </div>
                             <div class="pilot-field">
-                              <label for="ft-q-marks-${qIdx}">Maximum marks</label>
-                              <input id="ft-q-marks-${qIdx}" type="number" min="1" max="50" step="1" required value="${escapeHtml(String(q.maxMarks))}" data-ft-q-marks="${qIdx}" />
+                              <label for="ft-q-marks-${qIdx}">Maximum marks${!isMcq && Array.isArray(q.parts) && q.parts.length > 0 ? ' (sum of parts)' : ''}</label>
+                              <input id="ft-q-marks-${qIdx}" type="number" min="1" max="50" step="1" required value="${escapeHtml(String(!isMcq && Array.isArray(q.parts) && q.parts.length > 0 ? q.parts.reduce((sum, p) => sum + Math.max(1, Number(p.maxMarks || 1)), 0) : q.maxMarks))}" data-ft-q-marks="${qIdx}" ${!isMcq && Array.isArray(q.parts) && q.parts.length > 0 ? 'readonly' : ''} />
                             </div>
                           </div>
 
@@ -1148,12 +1223,63 @@ export function createTeacherFormativeController() {
                                   <button type="button" class="pilot-btn pilot-btn-sm" style="margin-top: 8px;" data-ft-add-opt="${qIdx}" ${q.options.length >= 6 ? 'disabled' : ''}>+ Add option</button>
                                 </div>
                               `
-                              : `
-                                <div class="pilot-field" style="margin-top: 10px;">
-                                  <label for="ft-q-guide-${qIdx}">Teacher marking note (optional, never shown to students)</label>
-                                  <input id="ft-q-guide-${qIdx}" type="text" maxlength="500" value="${escapeHtml(q.markingGuide || '')}" data-ft-q-guide="${qIdx}" placeholder="Expected key idea or criteria" />
-                                </div>
-                              `
+                              : (() => {
+                                  const parts = Array.isArray(q.parts) ? q.parts : [];
+                                  const effectiveMax = parts.length > 0
+                                    ? parts.reduce((sum, p) => sum + Math.max(1, Number(p.maxMarks || 1)), 0)
+                                    : Number(q.maxMarks || 1);
+                                  return `
+                                    <div class="pilot-field" style="margin-top: 10px;">
+                                      <label for="ft-q-guide-${qIdx}">Teacher marking note (optional, never shown to students)</label>
+                                      <input id="ft-q-guide-${qIdx}" type="text" maxlength="500" value="${escapeHtml(q.markingGuide || '')}" data-ft-q-guide="${qIdx}" placeholder="Expected key idea or criteria" />
+                                    </div>
+                                    <div class="ft-written-parts-editor" style="margin-top: 10px;">
+                                      <div class="pilot-header-row">
+                                        <strong>Structured sub-parts (${parts.length > 0 ? `${parts.length} parts · ${effectiveMax} marks` : 'required for 3+ marks'})</strong>
+                                        <button type="button" class="pilot-btn pilot-btn-sm" data-ft-add-q-part="${qIdx}" ${parts.length >= 6 ? 'disabled' : ''}>+ Add sub-part</button>
+                                      </div>
+                                      <p class="pilot-status-msg" data-tone="error" data-ft-q-marks-warn="${qIdx}" style="margin-top: 6px;" ${parts.length === 0 && effectiveMax >= 3 ? '' : 'hidden'}>Written questions worth 3+ marks require at least 2 structured sub-parts (1–2 marks each) summing to the total marks.</p>
+                                      ${
+                                        parts.length > 0
+                                          ? `<div class="ft-written-parts" style="margin-top: 8px;">
+                                              ${parts
+                                                .map((p, pIdx) => {
+                                                  const lbl = p.label || String.fromCharCode(97 + pIdx);
+                                                  return `
+                                                    <div class="ft-written-part-card" data-ft-q-part-row="${qIdx}:${pIdx}">
+                                                      <div class="ft-written-part-head">
+                                                        <strong>Part (${escapeHtml(lbl)})</strong>
+                                                        <div class="pilot-btn-row">
+                                                          <label class="ft-inline-check" style="font-size: 0.8rem;">
+                                                            <span>Marks</span>
+                                                            <select data-ft-q-part-marks="${qIdx}:${pIdx}" aria-label="Question ${qIdx + 1} part (${escapeHtml(lbl)}) marks">
+                                                              <option value="1" ${Number(p.maxMarks) === 1 ? 'selected' : ''}>1</option>
+                                                              <option value="2" ${Number(p.maxMarks) === 2 ? 'selected' : ''}>2</option>
+                                                            </select>
+                                                          </label>
+                                                          <button type="button" class="pilot-btn pilot-btn-sm" data-ft-remove-q-part="${qIdx}:${pIdx}">Remove</button>
+                                                        </div>
+                                                      </div>
+                                                      <div class="pilot-two-col" style="margin-top: 6px;">
+                                                        <div class="pilot-field">
+                                                          <label for="ft-q-part-prompt-${qIdx}-${pIdx}">Part (${escapeHtml(lbl)}) prompt</label>
+                                                          <input id="ft-q-part-prompt-${qIdx}-${pIdx}" type="text" required maxlength="500" value="${escapeHtml(p.prompt || '')}" data-ft-q-part-prompt="${qIdx}:${pIdx}" placeholder="Prompt for part (${escapeHtml(lbl)})" />
+                                                        </div>
+                                                        <div class="pilot-field">
+                                                          <label for="ft-q-part-guide-${qIdx}-${pIdx}">Part (${escapeHtml(lbl)}) marking note (private)</label>
+                                                          <input id="ft-q-part-guide-${qIdx}-${pIdx}" type="text" maxlength="500" value="${escapeHtml(p.markingGuide || '')}" data-ft-q-part-guide="${qIdx}:${pIdx}" placeholder="Expected criteria for this mark" />
+                                                        </div>
+                                                      </div>
+                                                    </div>
+                                                  `;
+                                                })
+                                                .join('')}
+                                            </div>`
+                                          : ''
+                                      }
+                                    </div>
+                                  `;
+                                })()
                           }
                         </article>
                       `;
@@ -1253,7 +1379,24 @@ export function createTeacherFormativeController() {
                       </ul>`
                     : turn.renderedKind === 'structured'
                       ? `<input type="text" disabled class="ft-structured-input" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter answer')}" />`
-                      : `<textarea class="ft-written-box" disabled placeholder="Post-gate written synthesis response"></textarea>`
+                      : Array.isArray(turn.parts) && turn.parts.length > 0
+                        ? `<div class="ft-written-parts">
+                            ${turn.parts
+                              .map(
+                                (p) => `
+                                <div class="ft-written-part-card">
+                                  <div class="ft-written-part-head">
+                                    <strong>(${escapeHtml(p.label)})</strong>
+                                    <span class="pilot-badge ft-tabular">${escapeHtml(String(p.maxMarks))} ${Number(p.maxMarks) === 1 ? 'mark' : 'marks'}</span>
+                                  </div>
+                                  ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
+                                  <textarea class="ft-written-box" disabled placeholder="Student response for part (${escapeHtml(p.label)}) (preview)"></textarea>
+                                </div>
+                              `
+                              )
+                              .join('')}
+                          </div>`
+                        : `<textarea class="ft-written-box" disabled placeholder="Post-gate written synthesis response"></textarea>`
                 }
               </div>
             `
@@ -1317,6 +1460,7 @@ export function createTeacherFormativeController() {
                   <strong>Question ${idx + 1}</strong>
                   <span class="pilot-badge ft-tabular">${Number(q.maxMarks || 1)} ${Number(q.maxMarks || 1) === 1 ? 'mark' : 'marks'}</span>
                 </div>
+                ${q.stimulus ? renderStimulusHtml(q.stimulus) : ''}
                 <p class="ft-question-prompt">${escapeHtml(q.prompt || '(Prompt not entered yet)')}</p>
                 ${
                   q.type === 'mcq'
@@ -1331,7 +1475,24 @@ export function createTeacherFormativeController() {
                           )
                           .join('')}
                       </ul>`
-                    : `<textarea class="ft-written-box" disabled placeholder="Student short written answer field (preview)"></textarea>`
+                    : Array.isArray(q.parts) && q.parts.length > 0
+                      ? `<div class="ft-written-parts">
+                          ${q.parts
+                            .map(
+                              (p) => `
+                              <div class="ft-written-part-card">
+                                <div class="ft-written-part-head">
+                                  <strong>(${escapeHtml(p.label)})</strong>
+                                  <span class="pilot-badge ft-tabular">${escapeHtml(String(p.maxMarks))} ${Number(p.maxMarks) === 1 ? 'mark' : 'marks'}</span>
+                                </div>
+                                ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
+                                <textarea class="ft-written-box" disabled placeholder="Student response for part (${escapeHtml(p.label)}) (preview)"></textarea>
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                      : `<textarea class="ft-written-box" disabled placeholder="Student short written answer field (preview)"></textarea>`
                 }
               </li>
             `
@@ -1635,6 +1796,7 @@ export function createTeacherFormativeController() {
                           ${markSheet.items
                             .map((item, idx) => {
                               const isWritten = item.type === 'written';
+                              const hasParts = isWritten && Array.isArray(item.parts) && item.parts.length > 0;
                               return `
                                 <div class="ft-mark-item-card">
                                   <div class="pilot-header-row">
@@ -1647,26 +1809,56 @@ export function createTeacherFormativeController() {
                                           : 'Written response'
                                     }</span>
                                   </div>
-                                  <div class="ft-mark-answer-box">
-                                    <span class="pilot-muted">Student answer:</span>
-                                    <p>${escapeHtml(item.studentAnswerText)}</p>
-                                    ${
-                                      item.type === 'mcq'
-                                        ? `<p class="pilot-muted">Teacher key (private): <strong>${escapeHtml(item.correctAnswerText)}</strong></p>`
-                                        : item.type === 'written' && item.markingGuide
-                                          ? `<p class="pilot-muted">Marking note (private): ${escapeHtml(item.markingGuide)}</p>`
-                                          : item.misconceptionId
-                                            ? `<p class="pilot-muted">Misconception tagged: <strong>${escapeHtml(item.misconceptionId)}</strong></p>`
-                                            : ''
-                                    }
-                                  </div>
+                                  ${
+                                    hasParts
+                                      ? `<div class="ft-mark-parts-grid">
+                                          ${item.parts
+                                            .map(
+                                              (p, pIdx) => `
+                                              <div class="ft-written-part-card">
+                                                <div class="ft-written-part-head">
+                                                  <strong>(${escapeHtml(p.label)}) ${escapeHtml(p.prompt || '')}</strong>
+                                                  <span class="pilot-badge ft-tabular">${escapeHtml(String(p.maxMarks))} ${Number(p.maxMarks) === 1 ? 'mark' : 'marks'}</span>
+                                                </div>
+                                                <div class="ft-mark-answer-box">
+                                                  <span class="pilot-muted">Student answer:</span>
+                                                  <p>${escapeHtml(p.studentAnswerText || 'No answer submitted')}</p>
+                                                  ${
+                                                    p.markingGuide
+                                                      ? `<p class="pilot-muted">Marking note (private): ${escapeHtml(p.markingGuide)}</p>`
+                                                      : ''
+                                                  }
+                                                </div>
+                                                <div class="pilot-field" style="margin-top: 6px;">
+                                                  <label for="ft-mark-part-${idx}-${pIdx}">Part (${escapeHtml(p.label)}) mark (out of ${escapeHtml(String(p.maxMarks))})</label>
+                                                  <input id="ft-mark-part-${idx}-${pIdx}" type="number" min="0" max="${escapeHtml(String(p.maxMarks))}" step="0.5" value="${escapeHtml(String(p.earnedMarks))}" data-ft-mark-part="${escapeHtml(item.questionId)}::${escapeHtml(p.label)}" data-q-id="${escapeHtml(item.questionId)}" data-part-label="${escapeHtml(p.label)}" />
+                                                </div>
+                                              </div>
+                                            `
+                                            )
+                                            .join('')}
+                                        </div>`
+                                      : `<div class="ft-mark-answer-box">
+                                          <span class="pilot-muted">Student answer:</span>
+                                          <p style="white-space: pre-line;">${escapeHtml(item.studentAnswerText)}</p>
+                                          ${
+                                            item.type === 'mcq'
+                                              ? `<p class="pilot-muted">Teacher key (private): <strong>${escapeHtml(item.correctAnswerText)}</strong></p>`
+                                              : item.type === 'written' && item.markingGuide
+                                                ? `<p class="pilot-muted">Marking note (private): ${escapeHtml(item.markingGuide)}</p>`
+                                                : item.misconceptionId
+                                                  ? `<p class="pilot-muted">Misconception tagged: <strong>${escapeHtml(item.misconceptionId)}</strong></p>`
+                                                  : ''
+                                          }
+                                        </div>`
+                                  }
                                   <div class="pilot-two-col">
                                     <div class="pilot-field">
-                                      <label for="ft-mark-score-${idx}">Mark (out of ${item.maxMarks})</label>
+                                      <label for="ft-mark-score-${idx}">Mark (out of ${item.maxMarks})${hasParts ? ' · sum of parts' : ''}</label>
                                       ${
                                         !isWritten
                                           ? `<input id="ft-mark-score-${idx}" type="text" readonly class="ft-tabular" value="${item.earnedMarks} / ${item.maxMarks}" />`
-                                          : `<input id="ft-mark-score-${idx}" type="number" min="0" max="${item.maxMarks}" step="0.5" value="${escapeHtml(String(item.earnedMarks))}" data-ft-mark-input="${escapeHtml(item.questionId)}" />`
+                                          : `<input id="ft-mark-score-${idx}" type="number" min="0" max="${item.maxMarks}" step="0.5" value="${escapeHtml(String(item.earnedMarks))}" data-ft-mark-input="${escapeHtml(item.questionId)}" ${hasParts ? 'readonly' : ''} />`
                                       }
                                     </div>
                                     <div class="pilot-field">
@@ -1861,6 +2053,24 @@ export function createTeacherFormativeController() {
         if (marksEl) item.maxMarks = Number.parseInt(marksEl.value || '2', 10) || 2;
         if (guideEl) item.markingGuide = guideEl.value;
 
+        if (item.kind === 'written_synthesis') {
+          const parts = Array.isArray(item.parts) ? item.parts : [];
+          if (parts.length > 0) {
+            item.parts = parts.map((p, pIdx) => {
+              const pPrompt = state.mountEl.querySelector(`[data-ft-ad-part-prompt="${idx}:${pIdx}"]`);
+              const pMarks = state.mountEl.querySelector(`[data-ft-ad-part-marks="${idx}:${pIdx}"]`);
+              const pGuide = state.mountEl.querySelector(`[data-ft-ad-part-guide="${idx}:${pIdx}"]`);
+              return {
+                label: String.fromCharCode(97 + pIdx),
+                prompt: pPrompt ? pPrompt.value : p.prompt || '',
+                maxMarks: pMarks ? (Number.parseInt(pMarks.value || '1', 10) === 2 ? 2 : 1) : (Number(p.maxMarks) === 2 ? 2 : 1),
+                markingGuide: pGuide ? pGuide.value : p.markingGuide || '',
+              };
+            });
+            item.maxMarks = item.parts.reduce((sum, p) => sum + p.maxMarks, 0);
+          }
+        }
+
         if (item.kind === 'static_mcq') {
           item.options = (item.options || []).map((opt, oIdx) => {
             const inp = state.mountEl.querySelector(`[data-ft-ad-opt="${idx}:${oIdx}"]`);
@@ -1891,6 +2101,19 @@ export function createTeacherFormativeController() {
         });
         const checked = state.mountEl.querySelector(`input[name="ft-correct-${idx}"]:checked`);
         if (checked) q.correctOptionIndex = Number.parseInt(checked.value, 10) || 0;
+      } else if (Array.isArray(q.parts) && q.parts.length > 0) {
+        q.parts = q.parts.map((p, pIdx) => {
+          const pPrompt = state.mountEl.querySelector(`[data-ft-q-part-prompt="${idx}:${pIdx}"]`);
+          const pMarks = state.mountEl.querySelector(`[data-ft-q-part-marks="${idx}:${pIdx}"]`);
+          const pGuide = state.mountEl.querySelector(`[data-ft-q-part-guide="${idx}:${pIdx}"]`);
+          return {
+            label: String.fromCharCode(97 + pIdx),
+            prompt: pPrompt ? pPrompt.value : p.prompt || '',
+            maxMarks: pMarks ? (Number.parseInt(pMarks.value || '1', 10) === 2 ? 2 : 1) : (Number(p.maxMarks) === 2 ? 2 : 1),
+            markingGuide: pGuide ? pGuide.value : p.markingGuide || '',
+          };
+        });
+        q.maxMarks = q.parts.reduce((sum, p) => sum + p.maxMarks, 0);
       }
     });
   }
@@ -1925,7 +2148,16 @@ export function createTeacherFormativeController() {
           items: (bank.items || []).map((it) => {
             if (it.kind === 'written_synthesis') {
               const k = keyById.get(it.itemId);
-              return { ...it, markingGuide: k?.markingGuide || '' };
+              const kPartsByLbl = new Map((Array.isArray(k?.parts) ? k.parts : []).map((kp) => [kp.label, kp]));
+              const mergedParts = Array.isArray(it.parts) && it.parts.length > 0
+                ? it.parts.map((p) => ({
+                    ...p,
+                    markingGuide: kPartsByLbl.get(p.label)?.markingGuide || p.markingGuide || '',
+                  }))
+                : Array.isArray(k?.parts)
+                  ? k.parts.map((kp) => ({ ...kp }))
+                  : [];
+              return { ...it, markingGuide: k?.markingGuide || '', parts: mergedParts };
             }
             return { ...it };
           }),
@@ -1939,12 +2171,23 @@ export function createTeacherFormativeController() {
           durationMinutes: details.test.durationMinutes,
           questions: details.questions.map((q, idx) => {
             const k = keyById.get(q.id);
+            const kPartsByLbl = new Map((Array.isArray(k?.parts) ? k.parts : []).map((kp) => [kp.label, kp]));
+            const mergedParts = Array.isArray(q.parts) && q.parts.length > 0
+              ? q.parts.map((p) => ({
+                  ...p,
+                  markingGuide: kPartsByLbl.get(p.label)?.markingGuide || p.markingGuide || '',
+                }))
+              : Array.isArray(k?.parts)
+                ? k.parts.map((kp) => ({ ...kp }))
+                : [];
             return {
               id: q.id,
               order: q.order || idx + 1,
               type: q.type,
               prompt: q.prompt,
+              stimulus: q.stimulus || null,
               maxMarks: q.maxMarks,
+              parts: mergedParts,
               options: q.type === 'mcq' ? [...(q.options || ['Option A', 'Option B'])] : [],
               correctOptionIndex: Number.isInteger(k?.correctOptionIndex) ? k.correctOptionIndex : 0,
               markingGuide: k?.markingGuide || '',
@@ -2386,6 +2629,61 @@ export function createTeacherFormativeController() {
       });
     });
 
+    state.mountEl.querySelectorAll('[data-ft-ad-add-part]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncDraftInputsFromDom();
+        const idx = Number.parseInt(btn.dataset.ftAdAddPart, 10);
+        const item = state.draft.items[idx];
+        if (!item) return;
+        const parts = Array.isArray(item.parts) ? [...item.parts] : [];
+        if (parts.length >= 6) return;
+        parts.push({ label: String.fromCharCode(97 + parts.length), prompt: '', maxMarks: 1, markingGuide: '' });
+        if (parts.length === 1) {
+          parts.push({ label: 'b', prompt: '', maxMarks: 1, markingGuide: '' });
+        }
+        item.parts = parts;
+        item.maxMarks = parts.reduce((sum, p) => sum + p.maxMarks, 0);
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-ad-remove-part]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncDraftInputsFromDom();
+        const [idxStr, pIdxStr] = btn.dataset.ftAdRemovePart.split(':');
+        const idx = Number.parseInt(idxStr, 10);
+        const pIdx = Number.parseInt(pIdxStr, 10);
+        const item = state.draft.items[idx];
+        if (!item || !Array.isArray(item.parts)) return;
+        item.parts.splice(pIdx, 1);
+        item.parts = item.parts.map((p, i) => ({ ...p, label: String.fromCharCode(97 + i) }));
+        if (item.parts.length > 0) {
+          item.maxMarks = item.parts.reduce((sum, p) => sum + Math.max(1, Number(p.maxMarks || 1)), 0);
+        }
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-ad-part-marks]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        syncDraftInputsFromDom();
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-ad-marks]').forEach((inp) => {
+      const updateWarn = () => {
+        const idx = inp.dataset.ftAdMarks;
+        const item = state.draft.items?.[Number.parseInt(idx, 10)];
+        const val = Number.parseInt(inp.value || '2', 10) || 2;
+        if (item) item.maxMarks = val;
+        const warn = state.mountEl?.querySelector(`[data-ft-ad-marks-warn="${idx}"]`);
+        if (warn) warn.hidden = !(!(item?.parts?.length > 0) && val >= 3);
+      };
+      inp.addEventListener('input', updateWarn);
+      inp.addEventListener('change', updateWarn);
+    });
+
     // Fixed-order draft builder field controls
     state.mountEl.querySelectorAll('[data-ft-q-type]').forEach((sel) => {
       sel.addEventListener('change', (e) => {
@@ -2398,6 +2696,61 @@ export function createTeacherFormativeController() {
           q.options = ['Option A', 'Option B'];
           q.correctOptionIndex = 0;
         }
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-q-marks]').forEach((inp) => {
+      const updateWarn = () => {
+        const idx = inp.dataset.ftQMarks;
+        const q = state.draft.questions?.[Number.parseInt(idx, 10)];
+        const val = Number.parseInt(inp.value || '1', 10) || 1;
+        if (q) q.maxMarks = val;
+        const warn = state.mountEl?.querySelector(`[data-ft-q-marks-warn="${idx}"]`);
+        if (warn) warn.hidden = !(!(q?.parts?.length > 0) && val >= 3);
+      };
+      inp.addEventListener('input', updateWarn);
+      inp.addEventListener('change', updateWarn);
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-add-q-part]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncDraftInputsFromDom();
+        const idx = Number.parseInt(btn.dataset.ftAddQPart, 10);
+        const q = state.draft.questions[idx];
+        if (!q) return;
+        const parts = Array.isArray(q.parts) ? [...q.parts] : [];
+        if (parts.length >= 6) return;
+        parts.push({ label: String.fromCharCode(97 + parts.length), prompt: '', maxMarks: 1, markingGuide: '' });
+        if (parts.length === 1) {
+          parts.push({ label: 'b', prompt: '', maxMarks: 1, markingGuide: '' });
+        }
+        q.parts = parts;
+        q.maxMarks = parts.reduce((sum, p) => sum + p.maxMarks, 0);
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-remove-q-part]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncDraftInputsFromDom();
+        const [idxStr, pIdxStr] = btn.dataset.ftRemoveQPart.split(':');
+        const idx = Number.parseInt(idxStr, 10);
+        const pIdx = Number.parseInt(pIdxStr, 10);
+        const q = state.draft.questions[idx];
+        if (!q || !Array.isArray(q.parts)) return;
+        q.parts.splice(pIdx, 1);
+        q.parts = q.parts.map((p, i) => ({ ...p, label: String.fromCharCode(97 + i) }));
+        if (q.parts.length > 0) {
+          q.maxMarks = q.parts.reduce((sum, p) => sum + Math.max(1, Number(p.maxMarks || 1)), 0);
+        }
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-q-part-marks]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        syncDraftInputsFromDom();
         render();
       });
     });
@@ -2722,6 +3075,17 @@ export function createTeacherFormativeController() {
       });
     });
 
+    state.mountEl.querySelectorAll('[data-ft-mark-part]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        syncMarkingInputsFromDom();
+        const sheet = state.markingDrafts.get(state.selectedMarkUid);
+        const totalEl = state.mountEl.querySelector('[data-ft-mark-total]');
+        if (sheet && totalEl) {
+          totalEl.textContent = `Total: ${sheet.totalEarnedMarks} / ${sheet.totalMaxMarks}`;
+        }
+      });
+    });
+
     state.mountEl.querySelector('#ft-marking-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       syncMarkingInputsFromDom();
@@ -2796,7 +3160,25 @@ export function createTeacherFormativeController() {
     sheet.items.forEach((item) => {
       if (item.type === 'written') {
         const markInp = state.mountEl.querySelector(`[data-ft-mark-input="${item.questionId}"]`);
-        if (markInp) {
+        if (Array.isArray(item.parts) && item.parts.length > 0) {
+          const partMarks = {};
+          let partSum = 0;
+          item.parts.forEach((p) => {
+            const pInp = state.mountEl.querySelector(
+              `[data-ft-mark-part="${item.questionId}::${p.label}"]`
+            );
+            const rawVal = pInp ? Number.parseFloat(pInp.value) : Number(p.earnedMarks || 0);
+            const clamped = Number.isFinite(rawVal) ? Math.max(0, Math.min(p.maxMarks, rawVal)) : 0;
+            p.earnedMarks = clamped;
+            partMarks[p.label] = clamped;
+            partSum += clamped;
+          });
+          item.partMarks = partMarks;
+          item.earnedMarks = Math.max(0, Math.min(item.maxMarks, partSum));
+          if (markInp) {
+            markInp.value = String(item.earnedMarks);
+          }
+        } else if (markInp) {
           const val = Number.parseFloat(markInp.value);
           item.earnedMarks = Number.isFinite(val) ? Math.max(0, Math.min(item.maxMarks, val)) : 0;
         }
@@ -2893,6 +3275,8 @@ export function createTeacherFormativeController() {
         );
       } else if (state.mode === 'live') {
         updateCountdownAndRosterInPlace();
+      } else if ((state.mode === 'editor' || state.mode === 'marking') && state.mountEl.innerHTML) {
+        return;
       }
 
       render();

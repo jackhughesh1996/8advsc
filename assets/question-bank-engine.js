@@ -123,14 +123,88 @@ export function resolveItemSlideGrounding({ item, unitDir = 'elements-and-compou
   };
 }
 
+export function normalizeWrittenParts(rawParts) {
+  if (!Array.isArray(rawParts) || rawParts.length === 0) return [];
+  return rawParts.slice(0, 8).map((p, idx) => {
+    const rawLabel = String(p?.label || '').trim().toLowerCase();
+    const label = /^[a-z]$/.test(rawLabel) ? rawLabel : String.fromCharCode(97 + idx);
+    const parsedMarks = Number.parseInt(String(p?.maxMarks ?? 1), 10);
+    const maxMarks = Number.isInteger(parsedMarks) ? Math.max(1, Math.min(2, parsedMarks)) : 1;
+    return {
+      label,
+      prompt: String(p?.prompt || '').trim(),
+      maxMarks,
+      markingGuide: String(p?.markingGuide || '').trim(),
+    };
+  });
+}
+
+function summarizePartsMarkingGuide(parts) {
+  return parts
+    .map((p) => `(${p.label}) [${p.maxMarks} mark${p.maxMarks === 1 ? '' : 's'}]: ${p.markingGuide}`)
+    .join(' ')
+    .trim();
+}
+
+function stableCompareSnapshot(item) {
+  if (!item || typeof item !== 'object') return {};
+  const snap = {
+    lessonId: item.lessonId || '',
+    scId: item.scId || '',
+    skillId: item.skillId || '',
+    tier: Number(item.tier || 1),
+    kind: item.kind || '',
+    prompt: String(item.prompt || '').trim(),
+    explanation: String(item.explanation || '').trim(),
+    templateKey: String(item.templateKey || '').trim(),
+    maxMarks: item.kind === 'written_synthesis' ? Number(item.maxMarks || 2) : undefined,
+    markingGuide: item.kind === 'written_synthesis' ? String(item.markingGuide || '').trim() : undefined,
+    parts: Array.isArray(item.parts) && item.parts.length > 0 ? normalizeWrittenParts(item.parts) : undefined,
+    options: Array.isArray(item.options) ? item.options.map((o) => String(o || '').trim()) : undefined,
+    correctOptionIndex: Number.isInteger(item.correctOptionIndex) ? item.correctOptionIndex : undefined,
+    acceptedAnswers: Array.isArray(item.acceptedAnswers) ? item.acceptedAnswers.map((a) => String(a || '').trim()) : undefined,
+    numericAnswer: typeof item.numericAnswer === 'number' ? item.numericAnswer : undefined,
+    caseSensitive: typeof item.caseSensitive === 'boolean' ? item.caseSensitive : undefined,
+    inputHint: item.kind === 'short_auto' ? String(item.inputHint || '').trim() : undefined,
+    fields: Array.isArray(item.fields)
+      ? item.fields.map((f) => ({
+          key: f.key || '',
+          label: f.label || '',
+          acceptedAnswers: Array.isArray(f.acceptedAnswers) ? f.acceptedAnswers : [],
+          numericAnswer: typeof f.numericAnswer === 'number' ? f.numericAnswer : null,
+        }))
+      : undefined,
+    stimulus: item.stimulus || null,
+    eligibility: {
+      formative: item.eligibility?.formative !== false,
+      spacedPractice: item.kind === 'written_synthesis' ? false : item.eligibility?.spacedPractice !== false,
+    },
+    sourceSlideIds: Array.isArray(item.grounding?.sourceSlideIds) ? item.grounding.sourceSlideIds : [],
+  };
+  return snap;
+}
+
 function applyOverridesToItem(baseItem, overrides) {
-  if (!overrides || typeof overrides !== 'object') return baseItem;
+  if (!overrides || typeof overrides !== 'object' || Object.keys(overrides).length === 0) return baseItem;
   const next = { ...baseItem };
   if (typeof overrides.prompt === 'string' && overrides.prompt.trim()) next.prompt = overrides.prompt.trim();
   if (typeof overrides.explanation === 'string') next.explanation = overrides.explanation.trim();
   if (typeof overrides.markingGuide === 'string') next.markingGuide = overrides.markingGuide.trim();
   if (Number.isInteger(overrides.maxMarks) && overrides.maxMarks >= 1 && overrides.maxMarks <= 6) {
     next.maxMarks = overrides.maxMarks;
+  }
+  if ('parts' in overrides) {
+    if (Array.isArray(overrides.parts) && overrides.parts.length > 0) {
+      next.parts = normalizeWrittenParts(overrides.parts);
+      next.maxMarks = next.parts.reduce((sum, p) => sum + p.maxMarks, 0);
+      if (!String(overrides.markingGuide || '').trim()) {
+        next.markingGuide = summarizePartsMarkingGuide(next.parts);
+      }
+    } else {
+      delete next.parts;
+    }
+  } else if (next.kind === 'written_synthesis' && Array.isArray(next.parts) && next.parts.length > 0 && 'markingGuide' in overrides && !('parts' in overrides)) {
+    // Legacy Firestore save before parts support shouldn't accidentally leave stale canonical parts misaligned
   }
   if ([1, 2, 3].includes(Number(overrides.tier))) next.tier = Number(overrides.tier);
   if (typeof overrides.skillId === 'string' && overrides.skillId.trim()) next.skillId = overrides.skillId.trim();
@@ -225,11 +299,16 @@ export function resolveUnifiedQuestionBank({
   for (const rawItem of canonical.items || []) {
     canonicalIds.add(rawItem.itemId);
     const overlay = overlayMap.get(rawItem.itemId) || null;
-    const item = overlay?.overrides
-      ? applyOverridesToItem(rawItem, overlay.overrides)
-      : overlay?.itemPayload
-        ? applyOverridesToItem(rawItem, overlay.itemPayload)
-        : { ...rawItem };
+    const rawOverlayObj =
+      overlay?.overrides && typeof overlay.overrides === 'object' && Object.keys(overlay.overrides).length > 0
+        ? overlay.overrides
+        : overlay?.itemPayload && typeof overlay.itemPayload === 'object' && Object.keys(overlay.itemPayload).length > 0
+          ? overlay.itemPayload
+          : null;
+    const item = rawOverlayObj ? applyOverridesToItem(rawItem, rawOverlayObj) : { ...rawItem };
+    const hasCanonicalOverride = Boolean(
+      rawOverlayObj && JSON.stringify(stableCompareSnapshot(rawItem)) !== JSON.stringify(stableCompareSnapshot(item))
+    );
 
     const effectiveStatus = overlay?.status || item.defaultReviewStatus || 'draft';
     const validAuditStates = new Set(['unreviewed', 'verified', 'needs_ai_revision']);
@@ -248,6 +327,8 @@ export function resolveUnifiedQuestionBank({
     mergedItems.push({
       ...item,
       source: 'canonical',
+      canonicalItem: rawItem,
+      hasCanonicalOverride,
       reviewStatus: effectiveStatus,
       needsRecheck,
       reviewNote: overlay?.reviewNote || '',
@@ -290,6 +371,7 @@ export function resolveUnifiedQuestionBank({
       misconceptionId: payload.misconceptionId,
       templateKey: payload.templateKey,
       maxMarks: payload.maxMarks,
+      parts: normalizeWrittenParts(payload.parts),
       markingGuide: payload.markingGuide,
       explanation: payload.explanation || '',
       stimulus:
@@ -304,6 +386,10 @@ export function resolveUnifiedQuestionBank({
       grounding: payload.grounding || { sourceSlideIds: [], groundingNote: '' },
       defaultReviewStatus: 'draft',
     };
+    if (item.kind === 'written_synthesis' && item.parts.length > 0) {
+      item.maxMarks = item.parts.reduce((sum, p) => sum + p.maxMarks, 0);
+      item.markingGuide = summarizePartsMarkingGuide(item.parts) || item.markingGuide;
+    }
     const effectiveStatus = overlay?.status || 'draft';
     const validAuditStates = new Set(['unreviewed', 'verified', 'needs_ai_revision']);
     const auditState = validAuditStates.has(overlay?.auditState) ? overlay.auditState : 'unreviewed';
@@ -712,32 +798,40 @@ export function convertBankItemToFixedQuestion(item, order = 1, seedSalt = 'fixe
       sourceBankItemId: item.itemId,
     };
   }
-  // written_synthesis (supports both static and parametric templateKey)
+  // written_synthesis (supports both static and parametric templateKey, and structured parts[])
   if (item.templateKey) {
     const sample = materializeUnifiedItemTurn({ item, studentUid: 'teacher', reviewNumber: order, dayKey: seedSalt });
+    const parts = normalizeWrittenParts(sample?.parts?.length ? sample.parts : item.parts);
+    const computedMarks = parts.length > 0 ? parts.reduce((sum, p) => sum + p.maxMarks, 0) : Number(item.maxMarks || sample?.maxMarks || 2);
+    const guide = parts.length > 0 ? summarizePartsMarkingGuide(parts) : (sample?.markingGuide || item.markingGuide || '');
     return {
       id: `${item.itemId}_${order}`,
       order,
       type: 'written',
       prompt: sample?.renderedPrompt || item.prompt || '',
       stimulus: sample?.stimulus || item.stimulus || null,
-      maxMarks: Number(item.maxMarks || sample?.maxMarks || 2),
+      maxMarks: computedMarks,
+      parts,
       options: [],
       correctOptionIndex: 0,
-      markingGuide: sample?.markingGuide || item.markingGuide || '',
+      markingGuide: guide,
       sourceBankItemId: item.itemId,
     };
   }
+  const staticParts = normalizeWrittenParts(item.parts);
+  const staticMaxMarks = staticParts.length > 0 ? staticParts.reduce((sum, p) => sum + p.maxMarks, 0) : Number(item.maxMarks || 2);
+  const staticGuide = staticParts.length > 0 ? summarizePartsMarkingGuide(staticParts) : (item.markingGuide || '');
   return {
     id: `${item.itemId}_${order}`,
     order,
     type: 'written',
     prompt: item.prompt,
     stimulus: item.stimulus || null,
-    maxMarks: Number(item.maxMarks || 2),
+    maxMarks: staticMaxMarks,
+    parts: staticParts,
     options: [],
     correctOptionIndex: 0,
-    markingGuide: item.markingGuide || '',
+    markingGuide: staticGuide,
     sourceBankItemId: item.itemId,
   };
 }
@@ -783,16 +877,20 @@ export function convertBankItemToAdaptiveItem(item) {
     };
   }
   if (item.kind === 'written_synthesis') {
+    const parts = normalizeWrittenParts(item.parts);
+    const maxMarks = parts.length > 0 ? parts.reduce((sum, p) => sum + p.maxMarks, 0) : Number(item.maxMarks || 2);
+    const markingGuide = parts.length > 0 ? summarizePartsMarkingGuide(parts) : (item.markingGuide || '');
     return {
       itemId: item.itemId,
       skillId: item.skillId,
       tier: Number(item.tier || 3),
       kind: 'written_synthesis',
       ...(item.templateKey ? { templateKey: item.templateKey } : {}),
-      maxMarks: Number(item.maxMarks || 2),
+      maxMarks,
+      ...(parts.length > 0 ? { parts } : {}),
       prompt: item.prompt || '',
       stimulus: item.stimulus || null,
-      markingGuide: item.markingGuide || '',
+      markingGuide,
     };
   }
   return {

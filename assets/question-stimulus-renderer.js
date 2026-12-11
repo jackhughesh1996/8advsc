@@ -9,6 +9,8 @@
  *  - Teacher Question Bank & Review Studio
  */
 
+import { SOLAR_ABUNDANCES } from '../elements-and-compounds/assets/solar-abundances.js';
+
 export const VALID_STIMULUS_KINDS = new Set([
   'particle_box',
   'data_table',
@@ -525,43 +527,60 @@ function renderNuclideEquation(stimulus) {
 
 function renderCosmicAbundanceSvg(stimulus) {
   if (stimulus.range === 'full') {
-    const fullPts = [
-      { z: '1', sym: 'H', x: 58, y: 28, even: false },
-      { z: '2', sym: 'He', x: 82, y: 34, even: true },
-      { z: '3–5', sym: 'Li–B', x: 112, y: 114, even: false },
-      { z: '6', sym: 'C', x: 142, y: 54, even: true },
-      { z: '8', sym: 'O', x: 168, y: 46, even: true },
-      { z: '14', sym: 'Si', x: 196, y: 62, even: true },
-      { z: '26', sym: 'Fe', x: 230, y: 54, even: true },
-      { z: '29', sym: 'Cu', x: 258, y: 102, even: false },
-      { z: '47', sym: 'Ag', x: 290, y: 120, even: false },
-      { z: '79', sym: 'Au', x: 322, y: 130, even: false },
-      { z: '82', sym: 'Pb', x: 346, y: 122, even: true },
-      { z: '92', sym: 'U', x: 370, y: 136, even: true },
-    ];
-    const poly = fullPts.map((p) => `${p.x},${p.y}`).join(' ');
+    const xMin = 52;
+    const xMax = 374;
+    const yTop = 24;
+    const yBot = 144;
+    const logMax = 10.8;
+    const logMin = -2.4;
+    const xForZ = (z) => Number((xMin + ((z - 1) / 91) * (xMax - xMin)).toFixed(1));
+    const yForAbund = (val) => {
+      const lv = Math.log10(val);
+      const clamped = Math.max(logMin, Math.min(logMax, lv));
+      return Number((yTop + ((logMax - clamped) / (logMax - logMin)) * (yBot - yTop)).toFixed(1));
+    };
+
+    const measuredPts = SOLAR_ABUNDANCES
+      .filter(([, , , abund]) => typeof abund === 'number' && abund > 0)
+      .map(([z, sym, , abund]) => ({
+        z,
+        sym,
+        x: xForZ(z),
+        y: yForAbund(abund),
+        even: z % 2 === 0,
+      }));
+
+    const poly = measuredPts.map((p) => `${p.x},${p.y}`).join(' ');
+    const fePt = measuredPts.find((p) => p.z === 26) || { x: xForZ(26), y: 68 };
+    const uPt = measuredPts.find((p) => p.z === 92) || { x: xMax, y: 140 };
+    const pbPt = measuredPts.find((p) => p.z === 82) || { x: xForZ(82), y: 117 };
+    const xTicks = [1, 26, 50, 79, 92];
+
     return `
-      <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || 'Cosmic abundance across atomic numbers 1 to 92 showing H and He peaks, Li to B trough, C/O/Si/Fe peak, and steep drop past Fe')}">
+      <svg viewBox="0 0 400 184" class="qb-stim-svg" role="img" aria-label="${esc(stimulus.ariaLabel || 'Cosmic abundance across atomic numbers 1 to 92 (Lodders 2025) showing H and He peaks, Li to B trough, C/O/Si/Fe peak, and steep drop past Fe')}">
         <rect x="0" y="0" width="400" height="184" rx="8" fill="#f8fafc"/>
         <line x1="46" y1="18" x2="46" y2="148" stroke="#334155" stroke-width="1.5"/>
-        <line x1="46" y1="148" x2="380" y2="148" stroke="#334155" stroke-width="1.5"/>
-        <line x1="46" y1="50" x2="380" y2="50" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="46" y1="98" x2="380" y2="98" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="230" y1="54" x2="230" y2="148" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <line x1="46" y1="148" x2="382" y2="148" stroke="#334155" stroke-width="1.5"/>
+        <line x1="46" y1="44" x2="382" y2="44" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="46" y1="84" x2="382" y2="84" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="46" y1="124" x2="382" y2="124" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="${fePt.x}" y1="40" x2="${fePt.x}" y2="148" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
         <text x="15" y="88" font-size="10" font-weight="600" fill="#334155" transform="rotate(-90 15 88)" text-anchor="middle">Relative Abundance (log)</text>
-        <text x="212" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Atomic Number (Z = 1 to 92)</text>
-        <text x="230" y="34" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">Fe (26) fusion limit</text>
-        <polyline points="${poly}" fill="none" stroke="#64748b" stroke-width="2.2"/>
-        ${fullPts
-          .map((p) => {
-            const fill = p.even ? '#0284c7' : '#d97706';
-            const labelY = p.y <= 36 ? p.y + 14 : p.y - 8;
-            return `
-              <circle cx="${p.x}" cy="${p.y}" r="4.1" fill="${fill}" stroke="#ffffff" stroke-width="1.2"/>
-              <text x="${p.x}" y="${labelY}" text-anchor="middle" font-size="9" font-weight="700" fill="${p.even ? '#0369a1' : '#92400e'}">${p.sym}</text>
-              <text x="${p.x}" y="160" text-anchor="middle" font-size="8" fill="#475569">${p.z}</text>
-            `;
-          })
+        <text x="214" y="175" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">Atomic Number (Z = 1 to 92)</text>
+        <text x="${fePt.x}" y="31" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">Fe (26) fusion limit</text>
+        <polyline points="${poly}" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round"/>
+        ${measuredPts
+          .map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${p.z === 26 ? 3.8 : 2.1}" fill="${p.even ? '#0284c7' : '#d97706'}" stroke="#ffffff" stroke-width="0.6"/>`)
+          .join('')}
+        <text x="53" y="20" text-anchor="middle" font-size="8.5" font-weight="700" fill="#92400e">H</text>
+        <text x="67" y="42" text-anchor="start" font-size="8.5" font-weight="700" fill="#0369a1">He</text>
+        <text x="72" y="137" text-anchor="middle" font-size="7.8" font-weight="700" fill="#92400e">Li–B</text>
+        <text x="95" y="48" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1">C · O · Si</text>
+        <text x="${fePt.x}" y="${fePt.y - 7}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0369a1">Fe</text>
+        <text x="${pbPt.x}" y="${pbPt.y - 6}" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1">Pb</text>
+        <text x="${uPt.x}" y="${uPt.y - 6}" text-anchor="middle" font-size="8" font-weight="700" fill="#0369a1">U</text>
+        ${xTicks
+          .map((z) => `<text x="${xForZ(z)}" y="160" text-anchor="middle" font-size="8" fill="#475569">${z}</text>`)
           .join('')}
         <circle cx="292" cy="16" r="3.4" fill="#0284c7"/>
         <text x="299" y="19" font-size="8.5" font-weight="600" fill="#0369a1">Even Z</text>
@@ -571,7 +590,7 @@ function renderCosmicAbundanceSvg(stimulus) {
     `;
   }
 
-  // Schematic sawtooth log-abundance curve (Z = 6 C to Z = 16 S) showing Even-Z peaks & Odd-Z troughs
+  // Schematic sawtooth log-abundance curve (Z = 6 C to Z = 16 S) showing Even-Z & Odd-Z alternation
   const pts = [
     { z: 6, sym: 'C', y: 42, even: true },
     { z: 7, sym: 'N', y: 66, even: false },
@@ -610,8 +629,8 @@ function renderCosmicAbundanceSvg(stimulus) {
           `;
         })
         .join('')}
-      <circle cx="252" cy="18" r="3.5" fill="#0284c7"/>
-      <text x="260" y="21" font-size="9" font-weight="600" fill="#0369a1">Even Z peaks</text>
+      <circle cx="272" cy="18" r="3.5" fill="#0284c7"/>
+      <text x="280" y="21" font-size="9" font-weight="600" fill="#0369a1">Even Z</text>
       <circle cx="326" cy="18" r="3.5" fill="#d97706"/>
       <text x="334" y="21" font-size="9" font-weight="600" fill="#92400e">Odd Z</text>
     </svg>

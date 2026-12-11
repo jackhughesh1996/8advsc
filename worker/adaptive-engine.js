@@ -556,13 +556,24 @@ const IONIC_FORMULA_CASES = [
   { cationName: 'Calcium', cationFormula: 'Ca²⁺', cationCharge: '+2', anionName: 'Oxide', anionFormula: 'O²⁻', anionCharge: '−2', accepted: ['CaO'], display: 'CaO' },
 ];
 
+const FORMULA_SUBSCRIPT_EXPLICIT_CASES = [
+  { key: 'co2_o', formula: 'CO₂', name: 'carbon dioxide', targetName: 'oxygen (O)', count: 2, words: ['2', 'two'], exp: 'In CO₂, the subscript 2 immediately after O means each molecule contains 2 oxygen atoms.' },
+  { key: 'nh3_h', formula: 'NH₃', name: 'ammonia', targetName: 'hydrogen (H)', count: 3, words: ['3', 'three'], exp: 'In NH₃, the subscript 3 immediately after H means each molecule contains 3 hydrogen atoms.' },
+  { key: 'ch4_h', formula: 'CH₄', name: 'methane', targetName: 'hydrogen (H)', count: 4, words: ['4', 'four'], exp: 'In CH₄, the subscript 4 immediately after H means each molecule contains 4 hydrogen atoms.' },
+  { key: 'c6h12o6_c', formula: 'C₆H₁₂O₆', name: 'glucose', targetName: 'carbon (C)', count: 6, words: ['6', 'six'], exp: 'In C₆H₁₂O₆, the subscript 6 immediately after C means each molecule contains 6 carbon atoms.' },
+  { key: 'al2o3_o', formula: 'Al₂O₃', name: 'aluminium oxide', targetName: 'oxygen (O)', count: 3, words: ['3', 'three'], exp: 'In Al₂O₃, the subscript 3 immediately after O means each formula unit contains 3 oxygen atoms.' },
+];
+
+const FORMULA_SUBSCRIPT_IMPLICIT_CASES = [
+  { key: 'h2o_o', formula: 'H₂O', name: 'water', targetName: 'oxygen (O)', count: 1, words: ['1', 'one'], exp: 'In H₂O, no digit follows O, which means each molecule contains an implicit 1 oxygen atom (the 2 applies only to H).' },
+  { key: 'h2so4_s', formula: 'H₂SO₄', name: 'sulfuric acid', targetName: 'sulfur (S)', count: 1, words: ['1', 'one'], exp: 'In H₂SO₄, no digit follows S, which means each formula unit contains an implicit 1 sulfur atom.' },
+  { key: 'caco3_c', formula: 'CaCO₃', name: 'calcium carbonate', targetName: 'carbon (C)', count: 1, words: ['1', 'one'], exp: 'In CaCO₃, no digit follows C, so each formula unit contains an implicit 1 carbon atom (the 3 belongs only to O).' },
+  { key: 'nano3_n', formula: 'NaNO₃', name: 'sodium nitrate', targetName: 'nitrogen (N)', count: 1, words: ['1', 'one'], exp: 'In NaNO₃, no digit follows N, so each formula unit contains an implicit 1 nitrogen atom.' },
+];
+
 const FORMULA_SUBSCRIPT_CASES = [
-  { key: 'h2o_o', formula: 'H₂O', name: 'water', targetName: 'oxygen (O)', count: 1, words: ['1', 'one'] },
-  { key: 'co2_o', formula: 'CO₂', name: 'carbon dioxide', targetName: 'oxygen (O)', count: 2, words: ['2', 'two'] },
-  { key: 'nh3_h', formula: 'NH₃', name: 'ammonia', targetName: 'hydrogen (H)', count: 3, words: ['3', 'three'] },
-  { key: 'ch4_h', formula: 'CH₄', name: 'methane', targetName: 'hydrogen (H)', count: 4, words: ['4', 'four'] },
-  { key: 'h2so4_s', formula: 'H₂SO₄', name: 'sulfuric acid', targetName: 'sulfur (S)', count: 1, words: ['1', 'one'] },
-  { key: 'c6h12o6_c', formula: 'C₆H₁₂O₆', name: 'glucose', targetName: 'carbon (C)', count: 6, words: ['6', 'six'] },
+  ...FORMULA_SUBSCRIPT_IMPLICIT_CASES,
+  ...FORMULA_SUBSCRIPT_EXPLICIT_CASES,
 ];
 
 const LATTICE_ARRANGEMENT_SCENARIOS = [
@@ -880,6 +891,8 @@ export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'element-symbol-latin', label: 'Latin-root element symbols (Na, K, Fe, Cu, Au, Ag)', defaultSkillId: 'l1-symbols-latin', defaultTier: 1 },
   { key: 'element-symbol-20', label: 'First 20 element symbol check', defaultSkillId: 'l1-symbols-standard', defaultTier: 1 },
   { key: 'formula-subscripts', label: 'Chemical formula subscript atom count', defaultSkillId: 'l1-sc2-subscripts', defaultTier: 1 },
+  { key: 'formula-subscripts-explicit', label: 'Chemical formula explicit subscripts (2 or more atoms)', defaultSkillId: 'l1-sc2-subscripts', defaultTier: 1 },
+  { key: 'formula-subscripts-implicit', label: 'Chemical formula implicit 1 (no digit printed)', defaultSkillId: 'l1-sc2-subscripts', defaultTier: 1 },
   { key: 'particle-classify-element', label: 'Particle diagram: pure elements', defaultSkillId: 'l1-classify-elements', defaultTier: 1 },
   { key: 'particle-classify-compound', label: 'Particle diagram: pure compounds', defaultSkillId: 'l1-classify-compounds', defaultTier: 1 },
   { key: 'particle-classify-mixture', label: 'Particle diagram: mixtures', defaultSkillId: 'l1-classify-mixtures', defaultTier: 2 },
@@ -899,8 +912,15 @@ export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'periodic-radius-same-group', label: 'Written prediction: atomic radius down the same group', defaultSkillId: 'l7-sc3-predict-properties', defaultTier: 3, writtenOnly: true },
   { key: 'formula-element-atom-counts', label: 'Count distinct elements and total atoms from a chemical formula', defaultSkillId: 'l1-sc2-counts', defaultTier: 2 },
   { key: 'particle-unfamiliar-written', label: 'Written synthesis: classify and justify unseen particle diagrams', defaultSkillId: 'l1-sc3-justify-classification', defaultTier: 3, writtenOnly: true },
+  { key: 'particle-unfamiliar-element-written', label: 'Written synthesis: classify and justify unseen pure elements', defaultSkillId: 'l1-sc3-justify-classification', defaultTier: 3, writtenOnly: true },
+  { key: 'particle-unfamiliar-compound-written', label: 'Written synthesis: classify and justify unseen pure compounds', defaultSkillId: 'l1-sc3-justify-classification', defaultTier: 3, writtenOnly: true },
+  { key: 'particle-unfamiliar-mixture-written', label: 'Written synthesis: classify and justify unseen mixtures', defaultSkillId: 'l1-sc3-justify-classification', defaultTier: 3, writtenOnly: true },
   { key: 'element-symbol-to-name', label: 'First 20 chemical symbol to full element name', defaultSkillId: 'l1-sc4-symbols-standard', defaultTier: 1 },
   { key: 'atom-ion-pne-counts', label: 'Protons, neutrons, and electrons from atom/ion notation', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 2 },
+  { key: 'atom-ion-pne-plus1', label: 'Protons, neutrons, and electrons for +1 cations', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 2 },
+  { key: 'atom-ion-pne-plus2', label: 'Protons, neutrons, and electrons for +2 cations', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 2 },
+  { key: 'atom-ion-pne-minus1', label: 'Protons, neutrons, and electrons for −1 anions', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 2 },
+  { key: 'atom-ion-pne-minus2', label: 'Protons, neutrons, and electrons for −2 anions', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 2 },
   { key: 'atom-ion-az-charge-reverse', label: 'Reverse A, Z, and net charge from p, n, e counts', defaultSkillId: 'l2-sc4-pne-az-table', defaultTier: 3 },
   { key: 'isotope-pair-identify', label: 'Identify isotopes of the same element from anonymous nuclides', defaultSkillId: 'l4-sc1-identify-isotopes', defaultTier: 1 },
   { key: 'nuclear-nz-ratio-table', label: 'Calculate neutrons and compare N:Z ratio to 1 across isotopes', defaultSkillId: 'l4-sc1-nz-stability-ratio', defaultTier: 2 },
@@ -919,6 +939,8 @@ export const PARAMETRIC_TEMPLATE_CATALOG = [
   { key: 'periodic-shells-valence', label: 'Occupied shells and valence electrons from Periodic Table position', defaultSkillId: 'l7-sc1-groups-periods', defaultTier: 1 },
   { key: 'periodic-reverse-position', label: 'Identify Period, Group, and element symbol from shells and valence e⁻', defaultSkillId: 'l7-sc1-reverse-position', defaultTier: 2 },
   { key: 'periodic-unknown-x', label: 'Predict class, electron tendency, and ion charge for unknown element X', defaultSkillId: 'l7-sc3-unknown-x', defaultTier: 2 },
+  { key: 'periodic-unknown-x-metal', label: 'Predict class, electron loss, and cation charge for unknown metal X', defaultSkillId: 'l7-sc3-unknown-x', defaultTier: 2 },
+  { key: 'periodic-unknown-x-nonmetal', label: 'Predict class, electron gain, and anion charge for unknown non-metal X', defaultSkillId: 'l7-sc3-unknown-x', defaultTier: 2 },
   { key: 'bond-predict-pair', label: 'Predict ionic, covalent, or metallic bonding (with hydrogen pairs)', defaultSkillId: 'l8-sc1-predict-bond', defaultTier: 1 },
   { key: 'bond-tug-of-war-mcq', label: 'Explain bonding outcome using electronegativity tug-of-war', defaultSkillId: 'l8-sc1-electronegativity-explain', defaultTier: 2 },
   { key: 'bond-structure-diagram', label: 'Identify bonding type and particle structure from diagrams', defaultSkillId: 'l8-sc2-structures-conductivity', defaultTier: 2 },
@@ -1371,8 +1393,18 @@ function pickParametricVariant(templateKey, item, rng) {
     return renderSymbolTemplate(FIRST_20_SYMBOLS, item, rng);
   }
 
-  if (templateKey === 'formula-subscripts') {
-    const c = FORMULA_SUBSCRIPT_CASES[Math.floor(rng() * FORMULA_SUBSCRIPT_CASES.length)];
+  if (
+    templateKey === 'formula-subscripts' ||
+    templateKey === 'formula-subscripts-explicit' ||
+    templateKey === 'formula-subscripts-implicit'
+  ) {
+    const pool =
+      templateKey === 'formula-subscripts-explicit'
+        ? FORMULA_SUBSCRIPT_EXPLICIT_CASES
+        : templateKey === 'formula-subscripts-implicit'
+          ? FORMULA_SUBSCRIPT_IMPLICIT_CASES
+          : FORMULA_SUBSCRIPT_CASES;
+    const c = pool[Math.floor(rng() * pool.length)];
     const stimulus = {
       kind: 'data_table',
       title: 'Chemical Formula Subscript Check',
@@ -1386,7 +1418,10 @@ function pickParametricVariant(templateKey, item, rng) {
       renderedOptions: [],
       stimulus,
       inputPlaceholder: 'Whole number',
-      inputHint: 'Check the subscript printed directly after that element symbol in the formula.',
+      inputHint:
+        templateKey === 'formula-subscripts-implicit'
+          ? 'If no digit appears directly after an element symbol, there is 1 atom of that element.'
+          : 'Check the subscript printed directly after that element symbol in the formula.',
       evalMeta: {
         mode: 'short-text',
         acceptedAnswers: c.words,
@@ -1395,6 +1430,7 @@ function pickParametricVariant(templateKey, item, rng) {
         caseSensitive: false,
         expectedDisplay: String(c.count),
         misconceptionId: 'formula-subscript-misread',
+        explanation: c.exp,
       },
     };
   }
@@ -1837,11 +1873,11 @@ function pickParametricVariant(templateKey, item, rng) {
     return {
       variantKey: `ionic_${c.accepted[0]}`,
       renderedKind: 'structured',
-      renderedPrompt: `Write the simplest neutral chemical formula formed between the ${c.cationName.toLowerCase()} and ${c.anionName.toLowerCase()} ions shown in the table above.`,
+      renderedPrompt: `Write the simplest neutral chemical formula formed between the ${c.cationName.toLowerCase()} and ${c.anionName.toLowerCase()} ions shown in the table above. Plain keyboard numbers are accepted as subscripts.`,
       renderedOptions: [],
       stimulus,
-      inputPlaceholder: 'Chemical formula',
-      inputHint: 'Use standard element capitalisation and plain digits for subscripts.',
+      inputPlaceholder: 'Type formula with plain digits (no subscripts needed)',
+      inputHint: 'Plain numbers like Li2S are accepted as subscripts; match element symbol capitalisation exactly.',
       evalMeta: {
         mode: 'short-text',
         acceptedAnswers: c.accepted,
@@ -1942,15 +1978,172 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
-  if (templateKey === 'particle-unfamiliar-written') {
-    const scenarios = [
+  if (
+    templateKey === 'particle-unfamiliar-written' ||
+    templateKey === 'particle-unfamiliar-element-written' ||
+    templateKey === 'particle-unfamiliar-compound-written' ||
+    templateKey === 'particle-unfamiliar-mixture-written'
+  ) {
+    const elementScenarios = [
       {
-        key: 'h2s_ar_mix',
-        markingGuide:
-          '1 mark: Correctly classifies the diagram as a mixture (of a compound and a monatomic element). 1 mark: Identifies two different unbonded particle types floating separately in the container. 1 mark: Explains that the triatomic units combine two different atom types (compound), whereas the purple single spheres are unbonded single atoms (element).',
+        key: 'monatomic_q',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a pure element.' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: All particles in the container are identical (single type of atom Q, so it is pure). 1 mark: Only one atom type appears with no second atom type bonded, so it is an element.' },
+        ],
         stimulus: {
           kind: 'particle_box',
-          title: 'Unfamiliar Sample 1 — Particle Box',
+          title: 'Unfamiliar Sample E1 — Particle Box',
+          ariaLabel: 'Particle box showing six identical isolated blue spheres labelled Q',
+          species: [{ id: 'q', label: 'Atom type Q', color: 'blue', radius: 11.5 }],
+          particles: [
+            { x: 68, y: 50, atoms: [{ species: 'q', dx: 0, dy: 0 }] },
+            { x: 176, y: 46, atoms: [{ species: 'q', dx: 0, dy: 0 }] },
+            { x: 286, y: 56, atoms: [{ species: 'q', dx: 0, dy: 0 }] },
+            { x: 104, y: 122, atoms: [{ species: 'q', dx: 0, dy: 0 }] },
+            { x: 212, y: 118, atoms: [{ species: 'q', dx: 0, dy: 0 }] },
+            { x: 304, y: 128, atoms: [{ species: 'q', dx: 0, dy: 0 }] },
+          ],
+        },
+      },
+      {
+        key: 'diatomic_r2',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a pure element (molecular element).' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: Every molecule pair in the box is identical (pure substance, not a mixture). 1 mark: Each bonded pair joins two atoms of the same atom type R (not different elements), so it is an element.' },
+        ],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample E2 — Particle Box',
+          ariaLabel: 'Particle box showing five identical pairs of bonded teal spheres labelled R',
+          species: [{ id: 'r', label: 'Atom type R', color: 'teal', radius: 10.5 }],
+          particles: [
+            { x: 76, y: 52, atoms: [{ species: 'r', dx: -10, dy: -2 }, { species: 'r', dx: 10, dy: 2 }], bonds: [[0, 1]] },
+            { x: 192, y: 48, atoms: [{ species: 'r', dx: -9, dy: 5 }, { species: 'r', dx: 9, dy: -5 }], bonds: [[0, 1]] },
+            { x: 292, y: 62, atoms: [{ species: 'r', dx: -8, dy: -7 }, { species: 'r', dx: 8, dy: 7 }], bonds: [[0, 1]] },
+            { x: 116, y: 126, atoms: [{ species: 'r', dx: -10, dy: 0 }, { species: 'r', dx: 10, dy: 0 }], bonds: [[0, 1]] },
+            { x: 252, y: 124, atoms: [{ species: 'r', dx: -9, dy: 6 }, { species: 'r', dx: 9, dy: -6 }], bonds: [[0, 1]] },
+          ],
+        },
+      },
+      {
+        key: 'lattice_w',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a pure element.' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: All spheres belong to one continuous uniform grid/lattice (pure substance). 1 mark: Only one colour/type of atom (W) is present throughout the lattice, confirming an element.' },
+        ],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample E3 — Particle Box',
+          ariaLabel: 'Particle box showing a regular 4 by 3 grid of identical amber spheres labelled W bonded to neighbours',
+          species: [{ id: 'w', label: 'Atom type W', color: 'amber', radius: 10.5 }],
+          particles: [
+            {
+              x: 180,
+              y: 88,
+              atoms: [
+                { species: 'w', dx: -45, dy: -30 }, { species: 'w', dx: -15, dy: -30 }, { species: 'w', dx: 15, dy: -30 }, { species: 'w', dx: 45, dy: -30 },
+                { species: 'w', dx: -45, dy: 0 }, { species: 'w', dx: -15, dy: 0 }, { species: 'w', dx: 15, dy: 0 }, { species: 'w', dx: 45, dy: 0 },
+                { species: 'w', dx: -45, dy: 30 }, { species: 'w', dx: -15, dy: 30 }, { species: 'w', dx: 15, dy: 30 }, { species: 'w', dx: 45, dy: 30 },
+              ],
+              bonds: [
+                [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+                [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+              ],
+            },
+          ],
+        },
+      },
+    ];
+
+    const compoundScenarios = [
+      {
+        key: 'xy3_pure_compound',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a pure compound.' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: Every molecule unit in the box has the exact same composition, so it is pure (not a mixture). 1 mark: Two different atom types (M and Q) are chemically bonded inside every molecule, proving it is a compound.' },
+        ],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample C1 — Particle Box',
+          ariaLabel: 'Particle box showing four identical four-atom molecules each with one amber M atom bonded to three red Q atoms',
+          species: [
+            { id: 'm', label: 'Atom type M', color: 'amber', radius: 11 },
+            { id: 'q', label: 'Atom type Q', color: 'red', radius: 8.5 },
+          ],
+          particles: [
+            { x: 84, y: 56, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 224, y: 54, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 116, y: 124, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 274, y: 124, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+          ],
+        },
+      },
+      {
+        key: 'ab4_pure_compound',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a pure compound.' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: All molecules in the container are identical (pure substance). 1 mark: Each molecule has two different atom types (J bonded to four K atoms), proving it is a compound.' },
+        ],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample C2 — Particle Box',
+          ariaLabel: 'Particle box showing four identical five-atom molecules each with one dark J atom bonded to four green K atoms',
+          species: [
+            { id: 'j', label: 'Atom type J', color: 'slate', radius: 11 },
+            { id: 'k', label: 'Atom type K', color: 'green', radius: 7.5 },
+          ],
+          particles: [
+            { x: 84, y: 54, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 244, y: 54, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 112, y: 124, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 274, y: 124, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+          ],
+        },
+      },
+      {
+        key: 'ef_lattice_compound',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a pure compound (repeating lattice).' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: Every particle forms part of one repeating bonded 1:1 lattice without separate unbonded impurities (pure). 1 mark: Two different atom/ion types (D and E) alternate and bond in a fixed ratio throughout the lattice (compound).' },
+        ],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample C3 — Particle Box',
+          ariaLabel: 'Particle box showing a continuous alternating 4 by 3 lattice of blue D spheres and purple E spheres bonded in a 1 to 1 grid',
+          species: [
+            { id: 'd', label: 'Atom type D', color: 'blue', radius: 10 },
+            { id: 'e', label: 'Atom type E', color: 'purple', radius: 11 },
+          ],
+          particles: [
+            {
+              x: 180,
+              y: 88,
+              atoms: [
+                { species: 'd', dx: -45, dy: -30 }, { species: 'e', dx: -15, dy: -30 }, { species: 'd', dx: 15, dy: -30 }, { species: 'e', dx: 45, dy: -30 },
+                { species: 'e', dx: -45, dy: 0 }, { species: 'd', dx: -15, dy: 0 }, { species: 'e', dx: 15, dy: 0 }, { species: 'd', dx: 45, dy: 0 },
+                { species: 'd', dx: -45, dy: 30 }, { species: 'e', dx: -15, dy: 30 }, { species: 'd', dx: 15, dy: 30 }, { species: 'e', dx: 45, dy: 30 },
+              ],
+              bonds: [
+                [0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [8, 9], [9, 10], [10, 11],
+                [0, 4], [4, 8], [1, 5], [5, 9], [2, 6], [6, 10], [3, 7], [7, 11],
+              ],
+            },
+          ],
+        },
+      },
+    ];
+
+    const mixtureScenarios = [
+      {
+        key: 'xw2_z_mix',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a mixture (of a compound and an element).' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: Two different particle types sit side by side with no chemical bonds connecting them (proving a mixture). 1 mark: Describes both components accurately (triatomic X–W₂ molecules contain different atoms; isolated Z spheres are single atoms).' },
+        ],
+        stimulus: {
+          kind: 'particle_box',
+          title: 'Unfamiliar Sample M1 — Particle Box',
           ariaLabel: 'Particle box containing three bent triatomic molecules of green X bonded to two white W atoms, plus three isolated purple Z spheres',
           species: [
             { id: 'x', label: 'Atom type X', color: 'green', radius: 11 },
@@ -1968,32 +2161,14 @@ function pickParametricVariant(templateKey, item, rng) {
         },
       },
       {
-        key: 'xy3_pure_compound',
-        markingGuide:
-          '1 mark: Correctly classifies the diagram as a pure compound (molecular compound). 1 mark: Explains it is pure (not a mixture) because every molecule unit in the box has the exact same composition. 1 mark: Explains it is a compound (not an element) because two different atom types (M and Q) are chemically bonded inside each molecule.',
-        stimulus: {
-          kind: 'particle_box',
-          title: 'Unfamiliar Sample 2 — Particle Box',
-          ariaLabel: 'Particle box showing four identical four-atom molecules each with one amber M atom bonded to three red Q atoms',
-          species: [
-            { id: 'm', label: 'Atom type M', color: 'amber', radius: 11 },
-            { id: 'q', label: 'Atom type Q', color: 'red', radius: 8.5 },
-          ],
-          particles: [
-            { x: 84, y: 56, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
-            { x: 224, y: 54, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
-            { x: 116, y: 124, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
-            { x: 274, y: 124, atoms: [{ species: 'm', dx: 0, dy: 0 }, { species: 'q', dx: 0, dy: -16 }, { species: 'q', dx: -14, dy: 11 }, { species: 'q', dx: 14, dy: 11 }], bonds: [[0, 1], [0, 2], [0, 3]] },
-          ],
-        },
-      },
-      {
         key: 'two_elements_mix',
-        markingGuide:
-          '1 mark: Correctly classifies the diagram as a mixture of two elements. 1 mark: Identifies that there are two distinct particle types with no chemical bonds between them (mixture). 1 mark: Notes that the teal pairs each contain only one atom type (molecular element) and the single amber spheres are unbonded single atoms (monatomic element).',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a mixture (of two elements).' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: Two distinct particle types are physically mixed without bonds between them (mixture). 1 mark: Identifies the teal diatomic pairs and the unbonded amber spheres as two separate elements.' },
+        ],
         stimulus: {
           kind: 'particle_box',
-          title: 'Unfamiliar Sample 3 — Particle Box',
+          title: 'Unfamiliar Sample M2 — Particle Box',
           ariaLabel: 'Particle box containing three teal diatomic pairs and three unbonded amber single spheres',
           species: [
             { id: 't', label: 'Atom type T', color: 'teal', radius: 10 },
@@ -2010,36 +2185,49 @@ function pickParametricVariant(templateKey, item, rng) {
         },
       },
       {
-        key: 'ab4_pure_compound',
-        markingGuide:
-          '1 mark: Correctly classifies the diagram as a pure compound (molecules). 1 mark: Observes that every particle unit in the container is identical, so it is a pure substance. 1 mark: Notes each molecule has two different atom types (slate J bonded to four green K atoms), proving it is a compound.',
+        key: 'p_qr3_mix',
+        parts: [
+          { label: 'a', prompt: 'Classify this unfamiliar sample as a pure element, a pure compound, or a mixture.', maxMarks: 1, markingGuide: '1 mark: Correctly classifies the sample as a mixture.' },
+          { label: 'b', prompt: 'Justify your classification using at least two visible features from the particle diagram.', maxMarks: 2, markingGuide: '1 mark: Two different kinds of unbonded particles coexist in the same container (mixture). 1 mark: Notes both unbonded red P spheres and four-atom Q–R₃ compound molecules remain separate.' },
+        ],
         stimulus: {
           kind: 'particle_box',
-          title: 'Unfamiliar Sample 4 — Particle Box',
-          ariaLabel: 'Particle box showing four identical five-atom molecules each with one dark J atom bonded to four green K atoms',
+          title: 'Unfamiliar Sample M3 — Particle Box',
+          ariaLabel: 'Particle box containing two four-atom Q-R3 molecules mixed with three unbonded red P spheres',
           species: [
-            { id: 'j', label: 'Atom type J', color: 'slate', radius: 11 },
-            { id: 'k', label: 'Atom type K', color: 'green', radius: 7.5 },
+            { id: 'p', label: 'Atom type P', color: 'red', radius: 10 },
+            { id: 'q', label: 'Atom type Q', color: 'slate', radius: 10.5 },
+            { id: 'r', label: 'Atom type R', color: 'white', radius: 7 },
           ],
           particles: [
-            { x: 84, y: 54, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
-            { x: 244, y: 54, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
-            { x: 112, y: 124, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
-            { x: 274, y: 124, atoms: [{ species: 'j', dx: 0, dy: 0 }, { species: 'k', dx: 0, dy: -16 }, { species: 'k', dx: 0, dy: 16 }, { species: 'k', dx: -16, dy: 0 }, { species: 'k', dx: 16, dy: 0 }], bonds: [[0, 1], [0, 2], [0, 3], [0, 4]] },
+            { x: 70, y: 52, atoms: [{ species: 'p', dx: 0, dy: 0 }] },
+            { x: 184, y: 56, atoms: [{ species: 'q', dx: 0, dy: 0 }, { species: 'r', dx: 0, dy: -15 }, { species: 'r', dx: -13, dy: 10 }, { species: 'r', dx: 13, dy: 10 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 300, y: 54, atoms: [{ species: 'p', dx: 0, dy: 0 }] },
+            { x: 112, y: 126, atoms: [{ species: 'q', dx: 0, dy: 0 }, { species: 'r', dx: 0, dy: -15 }, { species: 'r', dx: -13, dy: 10 }, { species: 'r', dx: 13, dy: 10 }], bonds: [[0, 1], [0, 2], [0, 3]] },
+            { x: 266, y: 124, atoms: [{ species: 'p', dx: 0, dy: 0 }] },
           ],
         },
       },
     ];
-    const s = scenarios[Math.floor(rng() * scenarios.length)];
+
+    const pool =
+      templateKey === 'particle-unfamiliar-element-written'
+        ? elementScenarios
+        : templateKey === 'particle-unfamiliar-compound-written'
+          ? compoundScenarios
+          : templateKey === 'particle-unfamiliar-mixture-written'
+            ? mixtureScenarios
+            : [...elementScenarios, ...compoundScenarios, ...mixtureScenarios];
+    const s = pool[Math.floor(rng() * pool.length)];
     return {
       variantKey: `unfam_written_${s.key}`,
       renderedKind: 'written',
-      renderedPrompt:
-        'Examine the unfamiliar particle diagram above. Classify the sample as an element, a compound, or a mixture, and justify your answer using at least two visible features from the diagram.',
+      renderedPrompt: 'Examine the unfamiliar particle diagram above and answer both parts.',
       renderedOptions: [],
       stimulus: s.stimulus,
       maxMarks: 3,
-      markingGuide: s.markingGuide,
+      parts: s.parts,
+      markingGuide: s.parts.map((p) => `(${p.label}) [${p.maxMarks}m] ${p.markingGuide}`).join(' '),
       evalMeta: { mode: 'written' },
     };
   }
@@ -2084,16 +2272,48 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
-  if (templateKey === 'atom-ion-pne-counts') {
-    const cases = [
-      { key: 'cl_minus', sym: 'Cl⁻', a: 35, z: 17, chargeLabel: '−1', p: 17, n: 18, e: 18, wrongSignE: 16, misc: 'electron-gain-positive-sign' },
-      { key: 'al_3plus', sym: 'Al³⁺', a: 27, z: 13, chargeLabel: '+3', p: 13, n: 14, e: 10, wrongSignE: 16, misc: 'electron-loss-negative-sign' },
-      { key: 'o_2minus', sym: 'O²⁻', a: 16, z: 8, chargeLabel: '−2', p: 8, n: 8, e: 10, wrongSignE: 6, misc: 'electron-gain-positive-sign' },
+  if (
+    templateKey === 'atom-ion-pne-counts' ||
+    templateKey === 'atom-ion-pne-plus1' ||
+    templateKey === 'atom-ion-pne-plus2' ||
+    templateKey === 'atom-ion-pne-minus1' ||
+    templateKey === 'atom-ion-pne-minus2'
+  ) {
+    const plus1Cases = [
+      { key: 'li_plus', sym: 'Li⁺', a: 7, z: 3, chargeLabel: '+1', p: 3, n: 4, e: 2, wrongSignE: 4, misc: 'electron-loss-negative-sign' },
+      { key: 'na_plus', sym: 'Na⁺', a: 23, z: 11, chargeLabel: '+1', p: 11, n: 12, e: 10, wrongSignE: 12, misc: 'electron-loss-negative-sign' },
+      { key: 'k_plus', sym: 'K⁺', a: 39, z: 19, chargeLabel: '+1', p: 19, n: 20, e: 18, wrongSignE: 20, misc: 'electron-loss-negative-sign' },
+    ];
+    const plus2Cases = [
+      { key: 'be_2plus', sym: 'Be²⁺', a: 9, z: 4, chargeLabel: '+2', p: 4, n: 5, e: 2, wrongSignE: 6, misc: 'electron-loss-negative-sign' },
+      { key: 'mg_2plus', sym: 'Mg²⁺', a: 24, z: 12, chargeLabel: '+2', p: 12, n: 12, e: 10, wrongSignE: 14, misc: 'electron-loss-negative-sign' },
       { key: 'ca_2plus', sym: 'Ca²⁺', a: 40, z: 20, chargeLabel: '+2', p: 20, n: 20, e: 18, wrongSignE: 22, misc: 'electron-loss-negative-sign' },
+    ];
+    const minus1Cases = [
+      { key: 'f_minus', sym: 'F⁻', a: 19, z: 9, chargeLabel: '−1', p: 9, n: 10, e: 10, wrongSignE: 8, misc: 'electron-gain-positive-sign' },
+      { key: 'cl_minus', sym: 'Cl⁻', a: 35, z: 17, chargeLabel: '−1', p: 17, n: 18, e: 18, wrongSignE: 16, misc: 'electron-gain-positive-sign' },
+      { key: 'br_minus', sym: 'Br⁻', a: 79, z: 35, chargeLabel: '−1', p: 35, n: 44, e: 36, wrongSignE: 34, misc: 'electron-gain-positive-sign' },
+    ];
+    const minus2Cases = [
+      { key: 'o_2minus', sym: 'O²⁻', a: 16, z: 8, chargeLabel: '−2', p: 8, n: 8, e: 10, wrongSignE: 6, misc: 'electron-gain-positive-sign' },
+      { key: 's_2minus', sym: 'S²⁻', a: 32, z: 16, chargeLabel: '−2', p: 16, n: 16, e: 18, wrongSignE: 14, misc: 'electron-gain-positive-sign' },
+      { key: 'se_2minus', sym: 'Se²⁻', a: 79, z: 34, chargeLabel: '−2', p: 34, n: 45, e: 36, wrongSignE: 32, misc: 'electron-gain-positive-sign' },
+    ];
+    const neutralCases = [
       { key: 'na_neutral', sym: 'Na', a: 23, z: 11, chargeLabel: '0 (neutral)', p: 11, n: 12, e: 11, wrongSignE: 12, misc: 'ion-zero-charge-confusion' },
       { key: 'c14_neutral', sym: 'C', a: 14, z: 6, chargeLabel: '0 (neutral)', p: 6, n: 8, e: 6, wrongSignE: 8, misc: 'ion-zero-charge-confusion' },
     ];
-    const c = cases[Math.floor(rng() * cases.length)];
+    const pool =
+      templateKey === 'atom-ion-pne-plus1'
+        ? plus1Cases
+        : templateKey === 'atom-ion-pne-plus2'
+          ? plus2Cases
+          : templateKey === 'atom-ion-pne-minus1'
+            ? minus1Cases
+            : templateKey === 'atom-ion-pne-minus2'
+              ? minus2Cases
+              : [...plus1Cases.slice(1, 2), ...plus2Cases.slice(2, 3), ...minus1Cases.slice(1, 2), ...minus2Cases.slice(0, 1), ...neutralCases];
+    const c = pool[Math.floor(rng() * pool.length)];
 
     if (item?.kind === 'parametric_mcq') {
       const choices = seededShuffle(
@@ -2743,7 +2963,7 @@ function pickParametricVariant(templateKey, item, rng) {
       {
         key: 'waste_storage',
         prompt:
-          'Nuclear power stations produce fission waste containing both Caesium-137 (T½ = 30 years) and Plutonium-239 (T½ = 24,100 years). Evaluate why both isotopes require secure isolation rather than assuming radioactive material vanishes after two half-lives.',
+          'Nuclear power stations produce fission waste containing both Caesium-137 (T½ = 30 years) and Plutonium-239 (T½ = 24,100 years). Use the table above to answer each part.',
         stimulus: {
           kind: 'data_table',
           title: 'Reactor Waste Isotope Half-Lives',
@@ -2754,13 +2974,31 @@ function pickParametricVariant(templateKey, item, rng) {
           ],
         },
         maxMarks: 4,
-        markingGuide:
-          '1 mark: Rejects linear halving—after 2 half-lives 25% of nuclei still remain, not 0%. 1 mark: Connects Cs-137 (30 yr) to multi-century containment (~300 yr for ~10 half-lives). 1 mark: Explains Pu-239 (24,100 yr) remains hazardous for hundreds of thousands of years, requiring deep geological storage. 1 mark: Notes that shorter half-life causes higher initial decay rate (Bq) while longer half-life persists far longer.',
+        parts: [
+          {
+            label: 'a',
+            prompt: 'Explain why radioactive waste does NOT drop to zero after two half-lives.',
+            maxMarks: 1,
+            markingGuide: '1 mark: Halving is exponential (not linear subtraction), so after 2 half-lives 25% of the undecayed nuclei still remain.',
+          },
+          {
+            label: 'b',
+            prompt: 'State roughly how long Caesium-137 requires to decay down to ~0.1% (~10 half-lives).',
+            maxMarks: 1,
+            markingGuide: '1 mark: States ~300 years (requiring multi-century engineered containment).',
+          },
+          {
+            label: 'c',
+            prompt: 'Evaluate why Plutonium-239 changes the required storage strategy compared with Caesium-137.',
+            maxMarks: 2,
+            markingGuide: '1 mark: Notes Pu-239 remains hazardous for ~241,000 years (far outlasting surface tanks). 1 mark: Concludes deep geological storage is needed for Pu-239, and optionally contrasts Cs-137 having higher initial decay activity while Pu-239 persists much longer.',
+          },
+        ],
       },
       {
         key: 'medical_tracer',
         prompt:
-          'A hospital needs a gamma-emitting tracer injected for a 2-hour kidney scan. Compare Technetium-99m (T½ = 6 hours) against Sodium-24 (T½ = 15 hours) and Cobalt-60 (T½ = 5.3 years), explaining which isotope minimises patient radiation dose while remaining detectable.',
+          'A hospital needs an injected tracer for a 2-hour kidney scan. Compare the three candidate isotopes in the table above.',
         stimulus: {
           kind: 'data_table',
           title: 'Candidate Isotopes for Diagnostic Imaging',
@@ -2771,14 +3009,32 @@ function pickParametricVariant(templateKey, item, rng) {
             ['Cobalt-60', '5.3 years', 'Beta-minus (β⁻) + γ'],
           ],
         },
-        maxMarks: 3,
-        markingGuide:
-          '1 mark: Selects Technetium-99m (6 hours). 1 mark: Explains 6 hours is long enough to prepare the scan and image for 2 hours, then decays quickly over 1–2 days to limit total absorbed dose. 1 mark: Rejects Co-60 (stays active inside organs for years) and notes pure γ leaves the body easily with lower local ionisation damage than β⁻.',
+        maxMarks: 4,
+        parts: [
+          {
+            label: 'a',
+            prompt: 'Identify which isotope from the table is most suitable for the 2-hour kidney scan.',
+            maxMarks: 1,
+            markingGuide: '1 mark: Correctly selects Technetium-99m (T½ = 6 hours).',
+          },
+          {
+            label: 'b',
+            prompt: 'Justify why Technetium-99m’s half-life and emission type make it ideal for imaging while minimising patient radiation dose.',
+            maxMarks: 2,
+            markingGuide: '1 mark: A 6-hour half-life is long enough to prepare and complete the 2-hour scan, then decays away over 1–2 days. 1 mark: Pure gamma (γ) rays pass easily out of the body to the detector without depositing heavy local β⁻ ionisation inside organs.',
+          },
+          {
+            label: 'c',
+            prompt: 'Explain why Cobalt-60 is unsuitable as an injected medical tracer.',
+            maxMarks: 1,
+            markingGuide: '1 mark: Cobalt-60 has a 5.3-year half-life (keeping tissue irradiated for years) and emits ionising β⁻ radiation inside organs.',
+          },
+        ],
       },
       {
         key: 'dating_choice',
         prompt:
-          'A scientist has two samples: (A) a 25,000-year-old wooden spear shaft and (B) a 300-million-year-old basalt rock layer. Using the half-life table above, evaluate why Carbon-14 works for Sample A but fails for Sample B, and explain which isotope suits Sample B.',
+          'A scientist has two samples: (A) a 25,000-year-old wooden spear shaft and (B) a 300-million-year-old basalt rock layer. Use the radiometric dating table above.',
         stimulus: {
           kind: 'data_table',
           title: 'Radiometric Dating Isotopes',
@@ -2789,8 +3045,26 @@ function pickParametricVariant(templateKey, item, rng) {
           ],
         },
         maxMarks: 4,
-        markingGuide:
-          '1 mark: C-14 suits Sample A (~4.4 half-lives elapsed) because wood once took in atmospheric carbon while alive and measurable C-14 still remains. 1 mark: Explains C-14 fails for Sample B both because rock is non-organic and after 300 million years (~52,000 half-lives) virtually zero C-14 remains. 1 mark: Selects Uranium-238 for Sample B. 1 mark: Links U-238’s 4.5-billion-year half-life to retaining measurable parent and daughter ratios across geological timescales.',
+        parts: [
+          {
+            label: 'a',
+            prompt: 'Explain why Carbon-14 works well for dating Sample A (the 25,000-year-old wooden spear shaft).',
+            maxMarks: 1,
+            markingGuide: '1 mark: Wood is once-living organic matter that absorbed Carbon-14 while alive, and at ~4.4 half-lives measurable C-14 still remains.',
+          },
+          {
+            label: 'b',
+            prompt: 'State one reason why Carbon-14 fails for dating Sample B (the 300-million-year-old basalt rock).',
+            maxMarks: 1,
+            markingGuide: '1 mark: Basalt rock never absorbed living organic carbon (and after ~52,000 half-lives essentially zero C-14 remains).',
+          },
+          {
+            label: 'c',
+            prompt: 'Select the suitable isotope for Sample B and justify why its half-life works across 300 million years.',
+            maxMarks: 2,
+            markingGuide: '1 mark: Selects Uranium-238. 1 mark: Links U-238’s 4.5-billion-year half-life to retaining measurable parent and daughter atom ratios across hundreds of millions of years in rock minerals.',
+          },
+        ],
       },
     ];
     const c = scenarios[Math.floor(rng() * scenarios.length)];
@@ -2801,7 +3075,8 @@ function pickParametricVariant(templateKey, item, rng) {
       renderedOptions: [],
       stimulus: c.stimulus,
       maxMarks: c.maxMarks,
-      markingGuide: c.markingGuide,
+      parts: c.parts,
+      markingGuide: c.parts.map((p) => `(${p.label}) [${p.maxMarks}m] ${p.markingGuide}`).join(' '),
       evalMeta: { mode: 'written' },
     };
   }
@@ -2886,8 +3161,12 @@ function pickParametricVariant(templateKey, item, rng) {
     };
   }
 
-  if (templateKey === 'periodic-unknown-x') {
-    const pool = [
+  if (
+    templateKey === 'periodic-unknown-x' ||
+    templateKey === 'periodic-unknown-x-metal' ||
+    templateKey === 'periodic-unknown-x-nonmetal'
+  ) {
+    const metalPool = [
       {
         sym: 'K',
         period: 4,
@@ -2911,28 +3190,91 @@ function pickParametricVariant(templateKey, item, rng) {
         chargeAns: ['+2', '2+'],
       },
       {
+        sym: 'Al',
+        period: 3,
+        group: 13,
+        metalClass: 'metal',
+        classAns: ['metal', 'post-transition metal', 'poor metal'],
+        action: 'lose electrons',
+        actionAns: ['lose', 'lose electrons', 'lose 3 electrons', 'loses', 'loses electrons'],
+        charge: '+3',
+        chargeAns: ['+3', '3+'],
+      },
+      {
+        sym: 'Ca',
+        period: 4,
+        group: 2,
+        metalClass: 'metal',
+        classAns: ['metal', 'alkaline earth metal'],
+        action: 'lose electrons',
+        actionAns: ['lose', 'lose electrons', 'lose 2 electrons', 'loses', 'loses electrons'],
+        charge: '+2',
+        chargeAns: ['+2', '2+'],
+      },
+    ];
+    const nonmetalPool = [
+      {
         sym: 'F',
         period: 2,
         group: 17,
         metalClass: 'non-metal',
         classAns: ['non-metal', 'nonmetal', 'non metal', 'halogen'],
         action: 'gain or share electrons',
-        actionAns: ['gain', 'gain electrons', 'gain 1 electron', 'gains', 'share', 'gain or share'],
+        actionAns: ['gain', 'gain electrons', 'gain 1 electron', 'gains', 'share', 'gain or share', 'gain or share electrons'],
         charge: '−1',
         chargeAns: ['-1', '−1', '1-'],
       },
       {
-        sym: 'Ar',
+        sym: 'Cl',
         period: 3,
-        group: 18,
+        group: 17,
         metalClass: 'non-metal',
-        classAns: ['non-metal', 'nonmetal', 'non metal', 'noble gas'],
-        action: 'neither (unreactive)',
-        actionAns: ['none', 'neither', 'unreactive', '0', 'neither gain nor lose', 'stays full'],
-        charge: '0',
-        chargeAns: ['0', 'none', 'neutral', 'no ion'],
+        classAns: ['non-metal', 'nonmetal', 'non metal', 'halogen'],
+        action: 'gain or share electrons',
+        actionAns: ['gain', 'gain electrons', 'gain 1 electron', 'gains', 'share', 'gain or share', 'gain or share electrons'],
+        charge: '−1',
+        chargeAns: ['-1', '−1', '1-'],
+      },
+      {
+        sym: 'O',
+        period: 2,
+        group: 16,
+        metalClass: 'non-metal',
+        classAns: ['non-metal', 'nonmetal', 'non metal'],
+        action: 'gain or share electrons',
+        actionAns: ['gain', 'gain electrons', 'gain 2 electrons', 'gains', 'share', 'gain or share', 'gain or share electrons'],
+        charge: '−2',
+        chargeAns: ['-2', '−2', '2-'],
+      },
+      {
+        sym: 'S',
+        period: 3,
+        group: 16,
+        metalClass: 'non-metal',
+        classAns: ['non-metal', 'nonmetal', 'non metal'],
+        action: 'gain or share electrons',
+        actionAns: ['gain', 'gain electrons', 'gain 2 electrons', 'gains', 'share', 'gain or share', 'gain or share electrons'],
+        charge: '−2',
+        chargeAns: ['-2', '−2', '2-'],
       },
     ];
+    const extraNoble = {
+      sym: 'Ar',
+      period: 3,
+      group: 18,
+      metalClass: 'non-metal',
+      classAns: ['non-metal', 'nonmetal', 'non metal', 'noble gas'],
+      action: 'neither (unreactive)',
+      actionAns: ['none', 'neither', 'unreactive', '0', 'neither gain nor lose', 'stays full'],
+      charge: '0',
+      chargeAns: ['0', 'none', 'neutral', 'no ion'],
+    };
+    const pool =
+      templateKey === 'periodic-unknown-x-metal'
+        ? metalPool
+        : templateKey === 'periodic-unknown-x-nonmetal'
+          ? nonmetalPool
+          : [metalPool[0], metalPool[1], nonmetalPool[0], extraNoble];
     const el = pool[Math.floor(rng() * pool.length)];
     const fields = [
       { key: 'metalClass', label: 'Metal or non-metal', placeholder: 'metal or non-metal', acceptedAnswers: el.classAns, caseSensitive: false, expectedDisplay: el.metalClass },
@@ -3238,7 +3580,7 @@ function pickParametricVariant(templateKey, item, rng) {
     return {
       variantKey: `cov_f_${c.key}`,
       renderedKind: 'structured',
-      renderedPrompt: `A covalent molecule or network unit contains ${c.desc} as listed in the table above. Write its chemical formula using exact capitalisation and plain digits.`,
+      renderedPrompt: `A covalent molecule or network unit contains ${c.desc} as listed in the table above. Write its chemical formula using exact capitalisation and plain keyboard numbers (subscript buttons are not needed).`,
       renderedOptions: [],
       stimulus: {
         kind: 'data_table',
@@ -3247,8 +3589,8 @@ function pickParametricVariant(templateKey, item, rng) {
         numericCols: [1],
         rows: [...c.rows, ['Chemical formula', { blank: true, label: '?' }]],
       },
-      inputPlaceholder: 'Chemical formula',
-      inputHint: 'Keep uppercase and lowercase element symbols exact and omit the digit 1.',
+      inputPlaceholder: 'Type formula with plain digits (no subscripts needed)',
+      inputHint: 'Plain numbers like BF3 are accepted as subscripts; match element symbol capitalisation exactly and omit the digit 1.',
       evalMeta: {
         mode: 'short-text',
         acceptedAnswers: c.accepted,
@@ -3342,9 +3684,29 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
   const rng = createRng(seed);
 
   if (item.kind === 'written_synthesis') {
+    const cleanPartsList = (rawParts) =>
+      Array.isArray(rawParts)
+        ? rawParts
+            .filter((p) => p && typeof p === 'object')
+            .map((p, idx) => ({
+              label: String(p.label || String.fromCharCode(97 + idx)).trim(),
+              prompt: String(p.prompt || '').trim(),
+              maxMarks: Number(p.maxMarks) === 2 ? 2 : 1,
+              markingGuide: String(p.markingGuide || '').trim(),
+            }))
+        : [];
     if (item.templateKey) {
       const generated = pickParametricVariant(item.templateKey, item, rng);
       if (generated) {
+        const parts = cleanPartsList(generated.parts?.length ? generated.parts : item.parts);
+        const computedMarks =
+          parts.length > 0
+            ? parts.reduce((sum, p) => sum + p.maxMarks, 0)
+            : Number(item.maxMarks || generated.maxMarks || 2);
+        const computedGuide =
+          parts.length > 0
+            ? parts.map((p) => `(${p.label}) [${p.maxMarks}m] ${p.markingGuide}`).join(' ')
+            : String(generated.markingGuide || item.markingGuide || '');
         return {
           turnIndex,
           itemId: item.itemId,
@@ -3353,11 +3715,20 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
           kind: 'written_synthesis',
           renderedKind: 'written',
           seed,
-          maxMarks: Number(item.maxMarks || generated.maxMarks || 2),
           ...generated,
+          maxMarks: computedMarks,
+          ...(parts.length > 0 ? { parts } : {}),
+          markingGuide: computedGuide,
         };
       }
     }
+    const staticParts = cleanPartsList(item.parts);
+    const staticMarks =
+      staticParts.length > 0 ? staticParts.reduce((sum, p) => sum + p.maxMarks, 0) : Number(item.maxMarks || 2);
+    const staticGuide =
+      staticParts.length > 0
+        ? staticParts.map((p) => `(${p.label}) [${p.maxMarks}m] ${p.markingGuide}`).join(' ')
+        : String(item.markingGuide || '');
     return {
       turnIndex,
       itemId: item.itemId,
@@ -3370,8 +3741,9 @@ export function materializeAdaptiveTurn({ item, turnIndex, studentUid, testId })
       renderedPrompt: String(item.prompt || ''),
       renderedOptions: [],
       stimulus: item.stimulus || null,
-      maxMarks: Number(item.maxMarks || 2),
-      markingGuide: String(item.markingGuide || ''),
+      maxMarks: staticMarks,
+      ...(staticParts.length > 0 ? { parts: staticParts } : {}),
+      markingGuide: staticGuide,
       evalMeta: { mode: 'written' },
     };
   }
@@ -3518,6 +3890,22 @@ export function evaluateTurnResponse(turn, response) {
   const meta = turn?.evalMeta || {};
 
   if (turn?.renderedKind === 'written' || meta.mode === 'written') {
+    const partTexts = response?.partTexts && typeof response.partTexts === 'object' ? response.partTexts : null;
+    if (Array.isArray(turn?.parts) && turn.parts.length > 0 && partTexts) {
+      const normalizedParts = {};
+      const formattedParts = turn.parts.map((p) => {
+        const ans = String(partTexts[p.label] ?? '').trim();
+        normalizedParts[p.label] = ans;
+        return `(${p.label}) ${ans || 'No answer entered'}`;
+      });
+      return {
+        isAutoMarked: false,
+        isCorrect: null,
+        misconceptionId: null,
+        studentPartTexts: normalizedParts,
+        studentAnswerDisplay: formattedParts.join('\n'),
+      };
+    }
     const text = String(response?.text || '').trim();
     return {
       isAutoMarked: false,

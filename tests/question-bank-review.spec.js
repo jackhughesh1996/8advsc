@@ -172,6 +172,43 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   };
   expect(lintQuestionItem({ item: rawDivItem, skillMap, slideIndex }).errors.some((e) => e.includes('÷'))).toBe(true);
 
+  const unsplit3mSaq = {
+    itemId: 'test_unsplit_3m_saq',
+    lessonId: 'lesson-4',
+    scId: 'sc-2',
+    skillId: 'l4-decay-alpha',
+    kind: 'written_synthesis',
+    prompt: 'Explain alpha decay completely.',
+    maxMarks: 3,
+    markingGuide: 'Good explanation.',
+    eligibility: { formative: true, spacedPractice: false },
+  };
+  expect(lintQuestionItem({ item: unsplit3mSaq, skillMap, slideIndex }).errors.some((e) => e.includes('must define structured parts[]'))).toBe(true);
+
+  const split3mSaq = {
+    itemId: 'test_split_3m_saq',
+    lessonId: 'lesson-4',
+    scId: 'sc-2',
+    skillId: 'l4-decay-alpha',
+    kind: 'written_synthesis',
+    prompt: 'A nucleus of radium-226 emits an alpha particle.',
+    maxMarks: 3,
+    parts: [
+      { label: 'a', prompt: 'State how A and Z change.', maxMarks: 2, markingGuide: '1m: A drops by 4; 1m: Z drops by 2.' },
+      { label: 'b', prompt: 'Name the daughter element.', maxMarks: 1, markingGuide: '1m: Radon (Rn).' },
+    ],
+    markingGuide: '(a) [2m] A drops by 4; Z drops by 2. (b) [1m] Radon.',
+    eligibility: { formative: true, spacedPractice: false },
+  };
+  expect(lintQuestionItem({ item: split3mSaq, skillMap, slideIndex }).errors).toEqual([]);
+
+  const fullCosmicHtml = renderStimulusHtml({ kind: 'svg_graph', graphType: 'cosmic_abundance', range: 'full' });
+  expect(fullCosmicHtml).toContain('Even Z');
+  expect(fullCosmicHtml).toContain('Odd Z');
+  expect(fullCosmicHtml).toContain('Li–B');
+  expect(fullCosmicHtml).toContain('Fe');
+  expect(fullCosmicHtml).toContain('92');
+
   // Non-blocking style warning on option length bias
   const lengthBiasItem = {
     itemId: 'test_len_bias',
@@ -955,6 +992,17 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('0 Flagged for AI');
     await teacherPage.locator('[data-qb-delete-gap]').first().click();
     await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Feedback Queue (0)');
+    await teacherPage.keyboard.press('Escape');
+
+    // 10. Edit a canonical item to create a teacher override, verify the override banner renders, and Reset to canonical
+    await teacherPage.locator('[data-qb-select-item="qb_l1_sc2_subscripts_mcq"]').click();
+    await teacherPage.locator('#qb-edit-item-btn').click();
+    await teacherPage.locator('#qb-ed-prompt').fill('Edited teacher prompt override for subscripts.');
+    await teacherPage.locator('#qb-edit-form button[data-save-mode="approved"]').click();
+    await expect(teacherPage.locator('[data-qb-canonical-override-banner]')).toBeVisible();
+    await teacherPage.locator('#qb-reset-override-btn').click();
+    await expect(teacherPage.locator('[data-qb-canonical-override-banner]')).toHaveCount(0);
+    await expect(teacherPage.locator('[data-qb-student-preview] .qb-prompt-display')).not.toContainText('Edited teacher prompt override for subscripts.');
   } finally {
     await teacherCtx.close();
   }

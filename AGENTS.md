@@ -134,7 +134,7 @@ Whenever you create or edit a published lesson, you MUST add or update correspon
    - `short_auto`: `prompt`, `acceptedAnswers` (and/or `numericAnswer` + `numericTolerance`), `caseSensitive`, `inputHint`, `misconceptionId`, `explanation`.
    - `short_clozes`: `prompt`, `fields` (2–6 independent blanks, each with `key`, `label`, `acceptedAnswers` and/or `numericAnswer`, `caseSensitive`), `explanation`.
    - `parametric_mcq` / `parametric_structured`: `templateKey` from `PARAMETRIC_TEMPLATE_CATALOG` (build validator executes 12 deterministic seeds via `materializeAdaptiveTurn` to verify leak-free generation).
-   - `written_synthesis`: `prompt`, `maxMarks` (1–6), `markingGuide`. Must set `eligibility.spacedPractice: false`.
+    - `written_synthesis`: `prompt`, `maxMarks` (1–6), `markingGuide`, and `parts[]` (`[{ label, prompt, maxMarks (1 or 2), markingGuide }]`). Any `written_synthesis` item worth `3+` marks MUST define `parts[]` with at least 2 sub-parts of `1–2` marks each summing exactly to `maxMarks`; unsplit `2`-mark SAQs must include explicit mark breakdowns summing to `2` in `markingGuide`. Must set `eligibility.spacedPractice: false`.
 3. **Visual & Tabular Stimuli (`stimulus`)**:
    - Whenever a prompt references a particle diagram, data table, nuclear equation, graph/curve, electron shell diagram, or Periodic Table position, you MUST attach a validated declarative `stimulus` object (`particle_box`, `data_table`, `nuclide_equation`, `svg_graph`, `periodic_snippet`, or safe `image` with descriptive `alt` text).
    - Never leave prompts describing a visual purely in prose when a diagram, table, or stacked nuclide equation belongs there.
@@ -144,6 +144,7 @@ Whenever you create or edit a published lesson, you MUST add or update correspon
      - Asymmetric MCQ giveaways (only the correct option has parenthetical explanations/names or step-by-step `→` working; empty or duplicate options).
      - Missing required `stimulus` when the prompt asks students to interpret a diagram, table, graph, equation, or Periodic Table excerpt; invalid `stimulus` schema or unsafe image URL.
      - Raw `÷` division notation in prompts, options, or explanations.
+     - Unsplit `written_synthesis` items with `maxMarks >= 3` missing structured `parts[]`, `parts[].maxMarks` outside `1..2`, sub-part mark sums mismatching `maxMarks`, or unsplit `2`-mark SAQs lacking explicit mark breakdowns.
      - Cross-SC catch-all `microSkills` or `item.scId !== skill.scId`.
    - **Style advisories (non-blocking CLI + Review Studio notices)**:
      - MCQ "longest option is correct" length bias (`> 1.35×` median distractor length), fewer than 2 misconception-mapped distractors, MCQ enabled in Spaced Practice, or linked slides containing visuals without a question `stimulus`.

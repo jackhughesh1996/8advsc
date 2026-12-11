@@ -24,6 +24,7 @@ import {
   AI_FEEDBACK_TAGS,
   loadUnitQuestionReviews,
   saveQuestionBankReview,
+  resetQuestionBankOverrides,
   clearFlaggedItemFeedbackBatch,
   loadUnitAuditNotes,
   createUnitAuditNote,
@@ -134,6 +135,7 @@ function makeBlankCustomItem(bank, lessonId, scId) {
     misconceptionId: null,
     templateKey: getParametricTemplates()[0]?.key || 'particle-classify-element',
     maxMarks: 2,
+    parts: [],
     markingGuide: '',
     explanation: '',
     eligibility: { formative: true, spacedPractice: true },
@@ -626,6 +628,49 @@ export function createQuestionBankReviewController() {
       if (state.onBankChanged) state.onBankChanged();
     } catch (err) {
       state.statusMsg = err?.message || 'Could not save question review.';
+      state.statusTone = 'error';
+    } finally {
+      state.saving = false;
+      render();
+      resetInnerStageScroll();
+      scrollSelectedQueueRowIntoView();
+    }
+  }
+
+  async function resetCanonicalOverrideAction(item) {
+    if (!item || item.source !== 'canonical' || !item.canonicalItem || state.saving) return;
+    state.saving = true;
+    state.statusMsg = '';
+    render();
+
+    try {
+      const slideHashes = currentSlideHashesFor(item.canonicalItem);
+      await resetQuestionBankOverrides({
+        unitId: state.unitId,
+        canonicalItem: item.canonicalItem,
+        status: item.reviewStatus,
+        reviewNote: state.reviewNoteDraft,
+        slideHashes,
+        reviewerUid: state.uid,
+        reviewerEmail: state.email,
+        auditState: item.auditState,
+        aiFeedbackTags: item.aiFeedbackTags,
+        aiFeedbackText: item.aiFeedbackText,
+        aiFeedbackTargetScId: item.aiFeedbackTargetScId,
+      });
+
+      const freshReviews = await loadUnitQuestionReviews(state.unitId);
+      state.reviews = freshReviews;
+      rebuildBank();
+      state.editingDraft = null;
+      state.isCreatingNew = false;
+      state.selectedItemId = item.itemId;
+      syncDraftsFromSelectedItem();
+      state.statusMsg = `Reset "${item.itemId}" to the canonical question bank text.`;
+      state.statusTone = 'ok';
+      if (state.onBankChanged) state.onBankChanged();
+    } catch (err) {
+      state.statusMsg = err?.message || 'Could not reset teacher override.';
       state.statusTone = 'error';
     } finally {
       state.saving = false;
@@ -1144,16 +1189,50 @@ export function createQuestionBankReviewController() {
     const stim = turn?.stimulus || item?.stimulus;
     if (turn.renderedKind === 'written') {
       const stimHtml = stim ? renderStimulusHtml(stim) : '';
-      const marks = Number(item?.maxMarks || turn.maxMarks || 2);
+      const parts = Array.isArray(turn?.parts) && turn.parts.length > 0
+        ? turn.parts
+        : Array.isArray(item?.parts) ? item.parts : [];
+      const marks = parts.length > 0
+        ? parts.reduce((sum, p) => sum + (Number(p?.maxMarks) === 2 ? 2 : 1), 0)
+        : Number(item?.maxMarks || turn.maxMarks || 2);
       return `
         ${stimHtml}
         <p class="qb-prompt-display">${escapeHtml(turn.renderedPrompt)}</p>
-        <div class="qb-student-input-preview">
-          <textarea rows="3" disabled placeholder="Student writes extended response here (${marks} marks)…"></textarea>
-        </div>
+        ${
+          parts.length > 0
+            ? `<div class="qb-written-parts">
+                ${parts
+                  .map(
+                    (p) => `
+                  <div class="ft-written-part-card">
+                    <div class="ft-written-part-head">
+                      <strong>(${escapeHtml(p.label)})</strong>
+                      <span class="pilot-badge ft-tabular">${Number(p.maxMarks || 1)} ${Number(p.maxMarks || 1) === 1 ? 'mark' : 'marks'}</span>
+                    </div>
+                    ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
+                    <div class="qb-student-input-preview">
+                      <textarea rows="2" disabled placeholder="Student writes part (${escapeHtml(p.label)}) response (${Number(p.maxMarks || 1)} ${Number(p.maxMarks || 1) === 1 ? 'mark' : 'marks'})…"></textarea>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>`
+            : `<div class="qb-student-input-preview">
+                <textarea rows="3" disabled placeholder="Student writes extended response here (${marks} marks)…"></textarea>
+              </div>`
+        }
         <div class="qb-answer-block">
           <div><strong>Marks:</strong> <span class="ft-tabular">${marks}</span></div>
-          <div><strong>Teacher Marking Guide:</strong> ${escapeHtml(turn.markingGuide || item?.markingGuide || '—')}</div>
+          ${
+            parts.length > 0
+              ? parts
+                  .map(
+                    (p) => `<div><strong>(${escapeHtml(p.label)}) [${Number(p.maxMarks || 1)}m]:</strong> ${escapeHtml(p.markingGuide || '—')}</div>`
+                  )
+                  .join('')
+              : `<div><strong>Teacher Marking Guide:</strong> ${escapeHtml(turn.markingGuide || item?.markingGuide || '—')}</div>`
+          }
         </div>
       `;
     }
@@ -1440,17 +1519,50 @@ export function createQuestionBankReviewController() {
 
     // written_synthesis
     const stimHtml = item.stimulus ? renderStimulusHtml(item.stimulus) : '';
+    const parts = Array.isArray(item.parts) ? item.parts : [];
+    const totalMarks = parts.length > 0
+      ? parts.reduce((sum, p) => sum + (Number(p?.maxMarks) === 2 ? 2 : 1), 0)
+      : Number(item.maxMarks || 2);
     return `
       <div class="qb-student-frame" data-qb-student-preview>
         <div class="qb-student-frame-label">Student View + Teacher Marking Guide</div>
         ${stimHtml}
         <p class="qb-prompt-display">${escapeHtml(item.prompt)}</p>
-        <div class="qb-student-input-preview">
-          <textarea rows="3" disabled placeholder="Student writes extended response here (${Number(item.maxMarks || 2)} marks)…"></textarea>
-        </div>
+        ${
+          parts.length > 0
+            ? `<div class="qb-written-parts">
+                ${parts
+                  .map(
+                    (p) => `
+                  <div class="ft-written-part-card">
+                    <div class="ft-written-part-head">
+                      <strong>(${escapeHtml(p.label)})</strong>
+                      <span class="pilot-badge ft-tabular">${Number(p.maxMarks || 1)} ${Number(p.maxMarks || 1) === 1 ? 'mark' : 'marks'}</span>
+                    </div>
+                    ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
+                    <div class="qb-student-input-preview">
+                      <textarea rows="2" disabled placeholder="Student writes part (${escapeHtml(p.label)}) response (${Number(p.maxMarks || 1)} ${Number(p.maxMarks || 1) === 1 ? 'mark' : 'marks'})…"></textarea>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>`
+            : `<div class="qb-student-input-preview">
+                <textarea rows="3" disabled placeholder="Student writes extended response here (${totalMarks} marks)…"></textarea>
+              </div>`
+        }
         <div class="qb-answer-block">
-          <div><strong>Marks:</strong> <span class="ft-tabular">${Number(item.maxMarks || 2)}</span></div>
-          <div><strong>Teacher Marking Guide:</strong> ${escapeHtml(item.markingGuide || '—')}</div>
+          <div><strong>Marks:</strong> <span class="ft-tabular">${totalMarks}</span></div>
+          ${
+            parts.length > 0
+              ? parts
+                  .map(
+                    (p) => `<div><strong>(${escapeHtml(p.label)}) [${Number(p.maxMarks || 1)}m]:</strong> ${escapeHtml(p.markingGuide || '—')}</div>`
+                  )
+                  .join('')
+              : `<div><strong>Teacher Marking Guide:</strong> ${escapeHtml(item.markingGuide || '—')}</div>`
+          }
         </div>
       </div>
     `;
@@ -1671,6 +1783,17 @@ export function createQuestionBankReviewController() {
 
       ${lintBannerHtml}
 
+      ${
+        item.source === 'canonical' && item.hasCanonicalOverride && item.canonicalItem
+          ? `<div class="qb-canonical-override-banner ${compact ? 'is-compact' : ''}" role="status" data-qb-canonical-override-banner>
+              <div>
+                <strong>Teacher override active</strong> — this question currently uses a saved teacher edit instead of the canonical unit bank.
+              </div>
+              <button type="button" class="pilot-btn pilot-btn-sm" id="qb-reset-override-btn" ${state.saving ? 'disabled' : ''}>Reset to canonical</button>
+            </div>`
+          : ''
+      }
+
       ${renderStudentPreviewBody(item)}
 
       ${
@@ -1843,20 +1966,76 @@ export function createQuestionBankReviewController() {
                 </div>
               </div>
               <p class="pilot-muted">Prompt, Periodic Table stimulus, and marking guide are generated automatically across variants from <code>${escapeHtml(draft.templateKey)}</code>.</p>`
-            : `<div class="pilot-field">
-                <label for="qb-ed-prompt">Written prompt</label>
-                <textarea id="qb-ed-prompt" name="prompt" rows="3" required maxlength="1200">${escapeHtml(draft.prompt || '')}</textarea>
-              </div>
-              <div class="pilot-two-col">
-                <div class="pilot-field">
-                  <label for="qb-ed-marks">Maximum marks (1–6)</label>
-                  <input id="qb-ed-marks" name="maxMarks" type="number" min="1" max="6" value="${Number(draft.maxMarks || 2)}" />
-                </div>
-              </div>
-              <div class="pilot-field">
-                <label for="qb-ed-guide">Teacher marking guide</label>
-                <textarea id="qb-ed-guide" name="markingGuide" rows="3" required maxlength="1500">${escapeHtml(draft.markingGuide || '')}</textarea>
-              </div>`
+            : (() => {
+                const parts = Array.isArray(draft.parts) ? draft.parts : [];
+                const summedMarks = parts.reduce((sum, p) => sum + (Number(p?.maxMarks) === 2 ? 2 : 1), 0);
+                const displayMarks = parts.length > 0 ? Math.min(6, Math.max(1, summedMarks)) : Number(draft.maxMarks || 2);
+                const needsSplit = displayMarks >= 3 && parts.length < 2;
+                return `
+                  <div class="pilot-field">
+                    <label for="qb-ed-prompt">Written prompt${parts.length > 0 ? ' / context stem' : ''}</label>
+                    <textarea id="qb-ed-prompt" name="prompt" rows="3" required maxlength="1200">${escapeHtml(draft.prompt || '')}</textarea>
+                  </div>
+                  <div class="pilot-two-col">
+                    <div class="pilot-field">
+                      <label for="qb-ed-marks">Maximum marks (1–6)${parts.length > 0 ? ' (sum of parts)' : ''}</label>
+                      <input id="qb-ed-marks" name="maxMarks" type="number" min="1" max="6" value="${displayMarks}" ${parts.length > 0 ? 'readonly' : ''} />
+                    </div>
+                  </div>
+                  <div class="ft-written-parts-editor" style="margin-top: 10px;">
+                    <div class="pilot-header-row">
+                      <strong>Structured sub-parts (${parts.length > 0 ? `${parts.length} parts · ${displayMarks} marks` : 'required for 3+ marks'})</strong>
+                      <button type="button" class="pilot-btn pilot-btn-sm" id="qb-add-written-part-btn" ${parts.length >= 6 ? 'disabled' : ''}>+ Add sub-part</button>
+                    </div>
+                    <p id="qb-written-parts-warn" class="qb-inline-status" data-tone="error" style="margin-top: 6px;" ${needsSplit ? '' : 'hidden'}>SAQs worth 3–6 marks require at least 2 structured sub-parts (1–2 marks each) summing to the total marks.</p>
+                    ${
+                      parts.length > 0
+                        ? `<div class="ft-written-parts" style="margin-top: 8px;">
+                            ${parts
+                              .map((p, pIdx) => {
+                                const label = String.fromCharCode(97 + pIdx);
+                                const pMarks = Number(p.maxMarks) === 2 ? 2 : 1;
+                                return `
+                                  <div class="ft-written-part-card" data-qb-written-part-idx="${pIdx}">
+                                    <div class="ft-written-part-head">
+                                      <strong>Part (${escapeHtml(label)})</strong>
+                                      <div class="pilot-btn-row">
+                                        <select name="written_part_marks_${pIdx}" aria-label="Part (${escapeHtml(label)}) marks">
+                                          <option value="1" ${pMarks === 1 ? 'selected' : ''}>1 mark</option>
+                                          <option value="2" ${pMarks === 2 ? 'selected' : ''}>2 marks</option>
+                                        </select>
+                                        <button type="button" class="pilot-btn pilot-btn-sm" data-qb-remove-written-part="${pIdx}">Remove</button>
+                                      </div>
+                                    </div>
+                                    <div class="pilot-field" style="margin-top: 6px;">
+                                      <label for="qb-ed-part-prompt-${pIdx}">Sub-part (${escapeHtml(label)}) prompt</label>
+                                      <input id="qb-ed-part-prompt-${pIdx}" type="text" required maxlength="500" name="written_part_prompt_${pIdx}" value="${escapeHtml(p.prompt || '')}" placeholder="Specific command-term question for (${escapeHtml(label)})" />
+                                    </div>
+                                    <div class="pilot-field" style="margin-top: 6px;">
+                                      <label for="qb-ed-part-guide-${pIdx}">Sub-part (${escapeHtml(label)}) marking guide (${pMarks} ${pMarks === 1 ? 'mark' : 'marks'})</label>
+                                      <input id="qb-ed-part-guide-${pIdx}" type="text" required maxlength="700" name="written_part_guide_${pIdx}" value="${escapeHtml(p.markingGuide || '')}" placeholder="Explicit point-by-point criteria for ${pMarks} mark(s)" />
+                                    </div>
+                                  </div>
+                                `;
+                              })
+                              .join('')}
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                  ${
+                    parts.length === 0
+                      ? `<div class="pilot-field" style="margin-top: 10px;">
+                          <label for="qb-ed-guide">Teacher marking guide (state exact 1-mark breakdown)</label>
+                          <textarea id="qb-ed-guide" name="markingGuide" rows="3" required maxlength="1500">${escapeHtml(draft.markingGuide || '')}</textarea>
+                        </div>`
+                      : `<div class="pilot-field" style="margin-top: 10px;">
+                          <label for="qb-ed-guide">Summary marking note (optional)</label>
+                          <textarea id="qb-ed-guide" name="markingGuide" rows="2" maxlength="1500">${escapeHtml(draft.markingGuide || '')}</textarea>
+                        </div>`
+                  }
+                `;
+              })()
         }
       `;
     }
@@ -2448,16 +2627,40 @@ export function createQuestionBankReviewController() {
       next.explanation = form.explanation?.value?.trim() || '';
     } else if (kind === 'written_synthesis') {
       const writtenTpl = form.writtenTemplateKey?.value || '';
-      next.maxMarks = Math.max(1, Math.min(6, Number.parseInt(form.maxMarks?.value || '2', 10) || 2));
       if (writtenTpl) {
         next.templateKey = writtenTpl;
+        next.maxMarks = Math.max(1, Math.min(6, Number.parseInt(form.maxMarks?.value || '2', 10) || 2));
+        next.parts = [];
         next.prompt = '';
         next.markingGuide = '';
         next.stimulus = null;
       } else {
         delete next.templateKey;
         next.prompt = form.prompt?.value.trim() || '';
-        next.markingGuide = form.markingGuide?.value.trim() || '';
+        const partRows = form.querySelectorAll('[data-qb-written-part-idx]');
+        const parts = [];
+        partRows.forEach((row, pIdx) => {
+          const pMarks = Number.parseInt(row.querySelector(`[name="written_part_marks_${pIdx}"]`)?.value || '1', 10) === 2 ? 2 : 1;
+          const pPrompt = row.querySelector(`[name="written_part_prompt_${pIdx}"]`)?.value.trim() || '';
+          const pGuide = row.querySelector(`[name="written_part_guide_${pIdx}"]`)?.value.trim() || '';
+          parts.push({
+            label: String.fromCharCode(97 + pIdx),
+            prompt: pPrompt,
+            maxMarks: pMarks,
+            markingGuide: pGuide,
+          });
+        });
+        next.parts = parts;
+        if (parts.length > 0) {
+          next.maxMarks = Math.max(1, Math.min(6, parts.reduce((sum, p) => sum + p.maxMarks, 0)));
+          const explicitNote = form.markingGuide?.value.trim() || '';
+          next.markingGuide =
+            explicitNote ||
+            parts.map((p) => `(${p.label}) [${p.maxMarks}m] ${p.markingGuide}`).join(' ');
+        } else {
+          next.maxMarks = Math.max(1, Math.min(6, Number.parseInt(form.maxMarks?.value || '2', 10) || 2));
+          next.markingGuide = form.markingGuide?.value.trim() || '';
+        }
       }
     }
 
@@ -3033,6 +3236,11 @@ export function createQuestionBankReviewController() {
       commitReviewAction({ item, nextStatus: 'archived', reviewNote: state.reviewNoteDraft });
     });
 
+    mountEl.querySelector('#qb-reset-override-btn')?.addEventListener('click', () => {
+      const item = getSelectedItem();
+      resetCanonicalOverrideAction(item);
+    });
+
     const editForm = mountEl.querySelector('#qb-edit-form');
     if (editForm && state.editingDraft) {
       editForm.querySelector('#qb-ed-lesson')?.addEventListener('change', (e) => {
@@ -3169,6 +3377,55 @@ export function createQuestionBankReviewController() {
         render();
       });
 
+      editForm.querySelector('#qb-add-written-part-btn')?.addEventListener('click', () => {
+        const draft = readDraftFromForm(editForm, state.editingDraft);
+        const cur = Array.isArray(draft.parts) ? [...draft.parts] : [];
+        if (cur.length < 6) {
+          cur.push({
+            label: String.fromCharCode(97 + cur.length),
+            prompt: '',
+            maxMarks: 1,
+            markingGuide: '',
+          });
+          draft.parts = cur;
+          draft.maxMarks = Math.min(6, Math.max(1, cur.reduce((sum, p) => sum + (Number(p.maxMarks) === 2 ? 2 : 1), 0)));
+        }
+        state.editingDraft = draft;
+        render();
+      });
+
+      editForm.querySelectorAll('[data-qb-remove-written-part]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pIdx = Number(btn.dataset.qbRemoveWrittenPart);
+          const draft = readDraftFromForm(editForm, state.editingDraft);
+          const cur = Array.isArray(draft.parts) ? [...draft.parts] : [];
+          cur.splice(pIdx, 1);
+          draft.parts = cur.map((p, idx) => ({ ...p, label: String.fromCharCode(97 + idx) }));
+          if (draft.parts.length > 0) {
+            draft.maxMarks = Math.min(6, Math.max(1, draft.parts.reduce((sum, p) => sum + (Number(p.maxMarks) === 2 ? 2 : 1), 0)));
+          }
+          state.editingDraft = draft;
+          render();
+        });
+      });
+
+      editForm.querySelectorAll('[name^="written_part_marks_"]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const draft = readDraftFromForm(editForm, state.editingDraft);
+          state.editingDraft = draft;
+          render();
+        });
+      });
+
+      editForm.querySelector('#qb-ed-marks')?.addEventListener('input', (e) => {
+        if (state.editingDraft?.kind === 'written_synthesis' && !state.editingDraft?.templateKey && !(state.editingDraft?.parts?.length > 0)) {
+          const val = Number.parseInt(e.target.value || '2', 10) || 2;
+          state.editingDraft.maxMarks = val;
+          const warn = editForm.querySelector('#qb-written-parts-warn');
+          if (warn) warn.hidden = val < 3;
+        }
+      });
+
       editForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const saveMode = e.submitter?.dataset?.saveMode === 'approved' ? 'approved' : 'draft';
@@ -3224,6 +3481,34 @@ export function createQuestionBankReviewController() {
             return;
           }
           nextItem.fields = validBlanks;
+        }
+        if (nextItem.kind === 'written_synthesis' && !nextItem.templateKey) {
+          const parts = Array.isArray(nextItem.parts) ? nextItem.parts : [];
+          if (Number(nextItem.maxMarks || 0) >= 3 && parts.length < 2) {
+            state.statusMsg = 'SAQs worth 3–6 marks must include at least 2 structured sub-parts (1–2 marks each).';
+            state.statusTone = 'error';
+            state.editingDraft = nextItem;
+            render();
+            return;
+          }
+          if (parts.length > 0) {
+            const invalidPart = parts.find((p) => !p.prompt?.trim() || !p.markingGuide?.trim());
+            if (invalidPart) {
+              state.statusMsg = `Complete the prompt and marking guide for sub-part (${invalidPart.label}).`;
+              state.statusTone = 'error';
+              state.editingDraft = nextItem;
+              render();
+              return;
+            }
+            const sum = parts.reduce((acc, p) => acc + (Number(p.maxMarks) === 2 ? 2 : 1), 0);
+            if (sum > 6) {
+              state.statusMsg = 'Sub-part marks cannot sum to more than 6 marks total.';
+              state.statusTone = 'error';
+              state.editingDraft = nextItem;
+              render();
+              return;
+            }
+          }
         }
 
         const cleanItem = { ...nextItem };

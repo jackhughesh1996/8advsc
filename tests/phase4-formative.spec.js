@@ -537,3 +537,91 @@ test('Phase 4 teacher can load, preview, and launch the Lessons 1–4 sample for
     await Promise.all([teacherPage.close(), studentPage.close()]);
   }
 });
+
+test('Phase 4 multi-part SAQ (3+ marks): enforces sub-parts on save, renders separate sub-part inputs, sums per-part marks, and displays breakdown safely', async ({ browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  const harness = createVirtualFirebaseHarness();
+
+  const teacherPage = await browser.newPage({ baseURL });
+  const studentPage = await browser.newPage({ baseURL });
+
+  try {
+    await mountVirtualFirebase(teacherPage, harness);
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+    await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await teacherPage.locator('#pilot-email-submit').click();
+
+    await teacherPage.locator('#new-class-name').fill('8ADV Multi-Part SAQ');
+    await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await teacherPage.locator('#invite-student-email').fill('student-mp@pilot.test');
+    await teacherPage.locator('#invite-student-alias').fill('Maya L.');
+    await teacherPage.locator('#invite-student-form button[type="submit"]').click();
+
+    await mountVirtualFirebase(studentPage, harness);
+    await studentPage.goto('/my-classes.html');
+    await studentPage.locator('#pilot-auth-email').fill('student-mp@pilot.test');
+    await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
+    await studentPage.locator('#pilot-email-submit').click();
+    await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+
+    // Teacher creates a 3-mark unsplit SAQ -> save blocked with clear validation error
+    await teacherPage.locator('#ft-new-test-btn').click();
+    await teacherPage.locator('#ft-draft-title').fill('Alpha Radiation Multi-Part');
+    await teacherPage.locator('#ft-draft-duration').fill('5');
+    await teacherPage.locator('[data-ft-q-type="0"]').selectOption('written');
+    await teacherPage.locator('[data-ft-q-marks="0"]').fill('3');
+    await teacherPage.locator('[data-ft-q-prompt="0"]').fill('Explain how alpha decay affects nucleus mass and penetration.');
+    await teacherPage.locator('[data-ft-action="save-and-open-waiting"]').click();
+    await expect(teacherPage.locator('[data-teacher-formative-section] [role="alert"]')).toContainText('sub-parts');
+
+    // Add structured sub-parts (initial click seeds (a) and (b); set a: 2m, b: 1m -> auto-sums to 3 marks) and launch
+    await teacherPage.locator('[data-ft-add-q-part="0"]').click();
+    await teacherPage.locator('[data-ft-q-part-marks="0:0"]').selectOption('2');
+    await teacherPage.locator('[data-ft-q-part-prompt="0:0"]').fill('Describe the change in mass number and atomic number.');
+    await teacherPage.locator('[data-ft-q-part-guide="0:0"]').fill('SECRET_GUIDE_A: 1m A-4, 1m Z-2');
+    await teacherPage.locator('[data-ft-q-part-prompt="0:1"]').fill('Name one material that stops alpha particles.');
+    await teacherPage.locator('[data-ft-q-part-guide="0:1"]').fill('SECRET_GUIDE_B: Paper or skin');
+    await expect(teacherPage.locator('[data-ft-q-marks="0"]')).toHaveValue('3');
+
+    await teacherPage.locator('[data-ft-action="save-and-open-waiting"]').click();
+    await teacherPage.locator('#ft-start-for-class-btn').click();
+
+    // Student sees separate sub-part textareas, fills both, refreshes to verify persistence, and submits
+    await expect(studentPage.locator('[data-ft-written-part]')).toHaveCount(2);
+    await studentPage.locator('[data-ft-written-part]').nth(0).fill('Mass drops by 4 and protons drop by 2.');
+    await studentPage.locator('[data-ft-written-part]').nth(1).fill('A sheet of paper stops alpha.');
+    await studentPage.locator('[data-ft-written-part]').nth(1).blur();
+    await expect(studentPage.locator('[data-ft-save-status]')).toContainText('Saved');
+
+    await studentPage.reload();
+    await expect(studentPage.locator('[data-ft-written-part]').nth(0)).toHaveValue('Mass drops by 4 and protons drop by 2.');
+    await expect(studentPage.locator('[data-ft-written-part]').nth(1)).toHaveValue('A sheet of paper stops alpha.');
+
+    await studentPage.locator('#ft-student-submit-btn').click();
+    await studentPage.locator('#ft-student-confirm-submit-btn').click();
+    await expect(studentPage.locator('#student-formative-mount')).toContainText('Submitted');
+
+    // Teacher ends live session, then marks per-part inputs (1.5 + 1 = 2.5 auto-summed into [data-ft-mark-input]) and releases
+    await teacherPage.locator('#ft-end-for-everyone-btn').click();
+    await teacherPage.locator('#ft-confirm-end-btn').click();
+    await teacherPage.getByRole('button', { name: 'Mark & release results' }).click();
+    await expect(teacherPage.locator('[data-ft-mark-part]')).toHaveCount(2);
+    await teacherPage.locator('[data-ft-mark-part]').nth(0).fill('1.5');
+    await teacherPage.locator('[data-ft-mark-part]').nth(1).fill('1');
+    await expect(teacherPage.locator('[data-ft-mark-input]').first()).toHaveValue('2.5');
+    await teacherPage.locator('#ft-marking-form button[type="submit"]').click();
+    await expect(teacherPage.locator('[data-teacher-formative-section]').getByRole('status')).toContainText('Saved marks privately');
+
+    await teacherPage.locator('#ft-release-results-btn').click();
+    await teacherPage.locator('#ft-confirm-release-btn').click();
+
+    await expect(studentPage.locator('[data-ft-released-result]')).toContainText('Score: 2.5 / 3');
+    await expect(studentPage.locator('[data-ft-released-result]')).toContainText('Mass drops by 4 and protons drop by 2.');
+    await expect(studentPage.locator('[data-ft-released-result]')).toContainText('A sheet of paper stops alpha.');
+    await expect(studentPage.locator('[data-ft-released-result]')).not.toContainText('SECRET_GUIDE_A');
+    await expect(studentPage.locator('[data-ft-released-result]')).not.toContainText('SECRET_GUIDE_B');
+  } finally {
+    await Promise.all([teacherPage.close(), studentPage.close()]);
+  }
+});

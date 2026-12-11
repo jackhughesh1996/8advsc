@@ -117,8 +117,30 @@ function sanitizeItemPayload(item) {
       clean.templateKey = String(item.templateKey).trim().slice(0, 64);
     }
     clean.prompt = String(item.prompt || '').trim().slice(0, 1200);
-    clean.maxMarks = Math.max(1, Math.min(6, Number.parseInt(String(item.maxMarks || 2), 10) || 2));
-    clean.markingGuide = String(item.markingGuide || '').trim().slice(0, 1500);
+    if (Array.isArray(item.parts) && item.parts.length > 0) {
+      clean.parts = item.parts.slice(0, 8).map((p, idx) => {
+        const rawLabel = String(p?.label || '').trim().toLowerCase();
+        const label = /^[a-z]$/.test(rawLabel) ? rawLabel : String.fromCharCode(97 + idx);
+        const parsed = Number.parseInt(String(p?.maxMarks ?? 1), 10);
+        const pm = Number.isInteger(parsed) ? Math.max(1, Math.min(2, parsed)) : 1;
+        return {
+          label,
+          prompt: String(p?.prompt || '').trim().slice(0, 800),
+          maxMarks: pm,
+          markingGuide: String(p?.markingGuide || '').trim().slice(0, 1000),
+        };
+      });
+      clean.maxMarks = clean.parts.reduce((s, p) => s + p.maxMarks, 0);
+      clean.markingGuide =
+        String(item.markingGuide || '').trim().slice(0, 1500) ||
+        clean.parts
+          .map((p) => `(${p.label}) [${p.maxMarks} mark${p.maxMarks === 1 ? '' : 's'}]: ${p.markingGuide}`)
+          .join(' ')
+          .slice(0, 1500);
+    } else {
+      clean.maxMarks = Math.max(1, Math.min(6, Number.parseInt(String(item.maxMarks || 2), 10) || 2));
+      clean.markingGuide = String(item.markingGuide || '').trim().slice(0, 1500);
+    }
   }
 
   return clean;
@@ -244,6 +266,102 @@ export async function saveQuestionBankReview({
         status: 'approved',
         spacedPractice: true,
         itemPayload: sanitizedPayload,
+        updatedByUid: String(reviewerUid || ''),
+        updatedAt: store.serverTimestamp(),
+      }
+    : {
+        unitId,
+        itemId,
+        status: cleanStatus,
+        spacedPractice: false,
+        itemPayload: null,
+        updatedByUid: String(reviewerUid || ''),
+        updatedAt: store.serverTimestamp(),
+      };
+
+  try {
+    const batch = store.writeBatch(store.db);
+    batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), reviewDoc);
+    batch.set(store.doc(store.db, 'units', unitId, 'approvedBank', itemId), approvedDoc);
+    await batch.commit();
+  } catch (err) {
+    store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews/${itemId}`);
+  }
+
+  return { reviewDoc, approvedDoc };
+}
+
+/**
+ * Reset a canonical item's Firestore overrides map back to empty `{}` so canonical JSON applies cleanly,
+ * while preserving review status, audit state, and reviewer metadata.
+ */
+export async function resetQuestionBankOverrides({
+  unitId = 'elements-and-compounds',
+  canonicalItem,
+  status,
+  reviewNote = '',
+  slideHashes = {},
+  reviewerUid,
+  reviewerEmail = '',
+  auditState,
+  aiFeedbackTags,
+  aiFeedbackText,
+  aiFeedbackTargetScId,
+}) {
+  if (!unitId || !SAFE_ID_RE.test(unitId)) throw new Error('Invalid unit ID.');
+  const itemId = String(canonicalItem?.itemId || '').trim();
+  if (!SAFE_ID_RE.test(itemId)) throw new Error('Invalid question item ID.');
+  const cleanStatus = ['draft', 'approved', 'archived'].includes(status)
+    ? status
+    : canonicalItem?.defaultReviewStatus || 'draft';
+
+  const store = await getPilotStore();
+  const cleanHashes = {};
+  if (slideHashes && typeof slideHashes === 'object') {
+    for (const [k, v] of Object.entries(slideHashes)) {
+      if (SAFE_ID_RE.test(k) && typeof v === 'string' && v.length <= 64) {
+        cleanHashes[k] = v;
+      }
+    }
+  }
+
+  const cleanAuditState = VALID_AUDIT_STATES.has(auditState) ? auditState : 'unreviewed';
+  const cleanTags = Array.isArray(aiFeedbackTags)
+    ? [...new Set(aiFeedbackTags.map((t) => String(t || '').trim()).filter((t) => VALID_TAG_IDS.has(t)))].slice(0, 8)
+    : [];
+
+  const reviewDoc = {
+    unitId,
+    itemId,
+    status: cleanStatus,
+    overrides: {},
+    approvedSlideHashes: cleanStatus === 'approved' ? cleanHashes : {},
+    reviewNote: String(reviewNote || '').trim().slice(0, 600),
+    reviewedByUid: String(reviewerUid || ''),
+    reviewedByEmail: String(reviewerEmail || '').trim().slice(0, 254),
+    reviewedAt: store.serverTimestamp(),
+    updatedAt: store.serverTimestamp(),
+    auditState: cleanAuditState,
+    aiFeedbackTags: cleanTags,
+    aiFeedbackText: String(aiFeedbackText || '').trim().slice(0, 1200),
+    aiFeedbackTargetScId: String(aiFeedbackTargetScId || '').trim().slice(0, 32),
+    auditedByUid: String(reviewerUid || ''),
+    auditedAt: store.serverTimestamp(),
+  };
+
+  const sanitizedCanonical = sanitizeItemPayload(canonicalItem);
+  const isApprovedPracticeItem =
+    cleanStatus === 'approved' &&
+    sanitizedCanonical.kind !== 'written_synthesis' &&
+    sanitizedCanonical.eligibility?.spacedPractice !== false;
+
+  const approvedDoc = isApprovedPracticeItem
+    ? {
+        unitId,
+        itemId,
+        status: 'approved',
+        spacedPractice: true,
+        itemPayload: sanitizedCanonical,
         updatedByUid: String(reviewerUid || ''),
         updatedAt: store.serverTimestamp(),
       }

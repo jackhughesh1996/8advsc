@@ -1,0 +1,202 @@
+# Question Bank AI Revision Brief — Elements & Compounds
+
+Please update the canonical question bank at `elements-and-compounds/assets/question-bank.json` (and parametric templates in `worker/adaptive-engine.js` if any `parametric_bug` is noted) to resolve the teacher audit feedback below.
+
+- **Unit ID**: `elements-and-compounds`
+- **Generated**: 2026-12-11
+- **Audit Totals**: 15 flagged question(s) · 0 SC gap request(s) · 109 verified · 0 unreviewed
+
+## 1. Flagged Questions to Revise
+
+### `qb_l1_sc2_subscript_short` — Lesson 1 · SC-2
+- **Format & Status**: `parametric_structured` · Tier 1 · Publication status: `approved`
+- **Sub-SC Target**: `l1-sc2-subscripts` — **L1/2 (Foundation)**: Read chemical subscripts · Recommended: `parametric_structured`, `static_mcq`
+- **Declared SC**: SC-2 — Particle diagrams & subscripts: Distinguish single atoms, molecules, and lattices in particle diagrams, and explain what chemical subscripts (such as O<sub>2</sub> and H<sub>2</sub>O) mean.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I think we should have two sets of three parametric questions, one set testing for when there's a subscript and another set for testing without a subscript.
+- **Linked Slides**: Slide 04 (`worked-comparison-o2-h2o-mixture`: Worked Comparison: O2, H2O & Mixture); Slide 07 (`single-atoms-molecules-lattices`: Single Atoms, Molecules & Lattices)
+- **Parametric Template**: `formula-subscripts`
+- **Sample #1 Prompt**: Look at the chemical formula in the table above. How many oxygen (O) atoms are in one unit of CO₂?
+- **Sample #1 Answer**: 2
+- **Stimulus**: `data_table` (Chemical Formula Subscript Check)
+- **Student Explanation**: The subscript 2 after H tells you each H₂O molecule contains 2 bonded hydrogen atoms and 1 oxygen atom.
+
+### `qb_l1_sc3_unfamiliar_written` — Lesson 1 · SC-3
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l1-sc3-justify-classification` — **L2/2 (Proficient)**: Justify classification using diagram features · Recommended: `written_synthesis`
+- **Declared SC**: SC-3 — Classifying unfamiliar diagrams: Classify an unfamiliar particle diagram and justify the answer using diagram features.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I want three separate parametric templates - one for elements, one for compounds, one for mixtures.
+- **Linked Slides**: Slide 05 (`classify-this-sample`: Classify This Sample); Slide 10 (`key-ideas-exit-ticket`: Key Ideas & Exit Ticket)
+- **Parametric Template**: `particle-unfamiliar-written`
+- **Sample #1 Prompt**: Examine the unfamiliar particle diagram above. Classify the sample as an element, a compound, or a mixture, and justify your answer using at least two visible features from the diagram.
+- **Marks**: 3
+- **Sample #1 Marking Guide**: 1 mark: Correctly classifies the diagram as a pure compound (molecular compound). 1 mark: Explains it is pure (not a mixture) because every molecule unit in the box has the exact same composition. 1 mark: Explains it is a compound (not an element) because two different atom types (M and Q) are chemically bonded inside each molecule.
+- **Stimulus**: `particle_box` (Unfamiliar Sample 2 — Particle Box)
+
+### `qb_l2_sc4_pne_mcq` — Lesson 2 · SC-4
+- **Format & Status**: `parametric_mcq` · Tier 2 · Publication status: `draft`
+- **Sub-SC Target**: `l2-sc4-pne-az-table` — **L3/3 (Extending)**: Full (p, n, e) & (A, Z, charge) calculations · Recommended: `parametric_structured`, `parametric_mcq`
+- **Declared SC**: SC-4 — Mass, protons & net charge: Calculate mass number, proton number, and net charge for atoms and ions.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Have separate templates for +1, +2, -1 and -2 ions.
+- **Linked Slides**: Slide 10 (`worked-problem-set-q1-q5`: Worked Problem Set (Q1–Q5))
+- **Parametric Template**: `atom-ion-pne-counts`
+- **Sample #1 Prompt**: Examine the atom or ion data in the table above. What are the proton (p), neutron (n), and electron (e) counts for Cl⁻?
+- **Sample #1 Options**: A. p = 19, n = 17, e = 18 | B. p = 17, n = 18, e = 18 ✓ | C. p = 17, n = 18, e = 16 | D. p = 17, n = 35, e = 18
+- **Stimulus**: `data_table` (Particle Counts for Cl⁻)
+
+### `ad_l3_iron_barrier` — Lesson 3 · SC-1
+- **Format & Status**: `static_mcq` · Tier 2 · Publication status: `approved`
+- **Sub-SC Target**: `l3-sc1-cosmic-origins` — **L1/3 (Developing)**: Big Bang, gravity & stellar fusion sequence · Recommended: `short_clozes`
+- **Declared SC**: SC-1 — Big Bang, stars & supernovae: Explain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: The diagram only goes to sulfur but the question asks about elements beyond iron. 
+The blue is labelled Even Z peaks whereas the orange is just Odd Z (not Odd Z troughs or something). Get rid of the "peaks".
+- **Linked Slides**: Slide 03 (`cosmic-origins-timeline`: Cosmic Origins Timeline); Slide 05 (`star-layers-atomic-reactions`: Star Layers & Atomic Reactions)
+- **Current Prompt**: Why are elements heavier than iron (Z > 26) much rarer in the Universe than carbon, oxygen, and neon?
+- **Options**: A. Core fusion stops releasing energy at iron, so heavier nuclei require extreme supernovae or neutron-star mergers ✓ | B. Massive stars fuse iron directly into gold and uranium, then trap all heavy atoms inside cold planetary rings | C. Hydrogen and helium formed only after iron cooled from the Big Bang, leaving fewer protons for heavy elements | D. Elements heavier than iron evaporate rapidly in outer space whenever starlight heats their outer electron shells
+- **Stimulus**: `svg_graph`
+- **Student Explanation**: Stellar cores fuse light nuclei up to iron; building heavier elements absorbs energy and requires extreme supernova explosions or neutron-star mergers.
+
+### `qb_l3_sc1_origins_written` — Lesson 3 · SC-1
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l3-sc1-hotter-cores-synthesis` — **L3/3 (Extending)**: Explain hotter cores & full cosmic timeline · Recommended: `written_synthesis`
+- **Declared SC**: SC-1 — Big Bang, stars & supernovae: Explain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I feel like this is too complex a topic to be tested in SAQ form at Y8 level. Mix and match tables or MCQs are enough for this.
+- **Linked Slides**: Slide 03 (`cosmic-origins-timeline`: Cosmic Origins Timeline); Slide 04 (`why-fusion-needs-hotter-cores`: Why Fusion Needs Hotter Cores); Slide 05 (`star-layers-atomic-reactions`: Star Layers & Atomic Reactions)
+- **Current Prompt**: Trace how elements from hydrogen to gold came into existence. Explain the role of the Big Bang, gravity forming the first stars, why fusing heavier nuclei requires hotter stellar cores, and why elements heavier than iron need supernovae.
+- **Marks**: 4
+- **Marking Guide**: 1 mark: Big Bang formed light nuclei (mainly hydrogen and helium). 1 mark: Gravity pulled hydrogen and helium clouds inward, heating cores enough for hydrogen fusion. 1 mark: Fusing heavier nuclei with more protons increases electrostatic repulsion, requiring hotter, denser cores to force nuclei close enough for the strong force. 1 mark: Core fusion stops releasing energy at iron (Z = 26), so heavier elements like gold require extreme supernovae or neutron-star mergers.
+
+### `qb_l3_sc2_full_curve_mcq` — Lesson 3 · SC-2
+- **Format & Status**: `static_mcq` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l3-sc2-stability-abundance-explain` — **L2/2 (Proficient)**: Light dominance & heavy/imbalanced rarity · Recommended: `static_mcq`
+- **Declared SC**: SC-2 — Cosmic abundance & stability: Explain why light and even-atomic-number elements dominate cosmic abundances, and why oversized or imbalanced nuclei are unstable and rare.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: Diagram only shows a small fraction of the abundance graph (one consequence for example being that the Oddo-Harkins rule is invisible). Please show the full diagram.
+- **Linked Slides**: Slide 09 (`why-light-even-z-elements-dominate`: Why Light & Even-Z Elements Dominate); Slide 10 (`why-heavy-or-imbalanced-nuclei-decay`: Why Heavy or Imbalanced Nuclei Decay)
+- **Current Prompt**: Examine the full cosmic abundance curve from Z = 1 to 92. Why are light elements vastly more abundant than very heavy elements, and why do oversized or imbalanced nuclei become rare?
+- **Options**: A. Light nuclei form in the Big Bang and lower-temperature stars, while oversized or imbalanced nuclei decay radioactively ✓ | B. Heavy nuclei form first in cold nebulae and sink into black holes before stars can begin fusing hydrogen | C. Light elements carry extra neutrons that prevent radioactive decay, whereas carbon atoms decay rapidly into uranium | D. Oversized nuclei release more energy during stellar core fusion than hydrogen, quickly exhausting heavy stars
+- **Stimulus**: `svg_graph`
+- **Student Explanation**: Hydrogen and helium come directly from the Big Bang and build light elements in all stars, whereas very heavy or imbalanced nuclei form rarely and undergo radioactive decay.
+
+### `qb_l4_sc3_risk_written` — Lesson 4 · SC-3
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l4-sc3-internal-external-risk` — **L2/2 (Proficient)**: Internal vs. external tissue exposure · Recommended: `static_mcq`, `written_synthesis`
+- **Declared SC**: SC-3 — Ionisation, shielding & tissue: Explain ionisation and compare how alpha, beta and gamma reach and interact with tissue.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I feel like this question is worth a lot of marks and it's not obvious from the question what is necessary for 4/4 - someone could know everything in the sample response but not get full marks because they don't know what to write. Break it down into subquestions where someone who knows the requisite information will know what to write down.
+- **Linked Slides**: Slide 09 (`decay-8`: Ionisation and penetration); Slide 11 (`radiation-scenarios`: Which radiation fits the clue?); Slide 12 (`radiation-and-health`: How radiation can harm the body)
+- **Current Prompt**: A worker handles an unshielded gamma source held 1 metre away, while a second person inhales dust containing an alpha emitter. Compare the penetration and internal vs. external tissue risks of both exposures.
+- **Marks**: 4
+- **Marking Guide**: 1 mark: External gamma rays penetrate skin and body organs, damaging deep living tissue across distance. 1 mark: External alpha particles are stopped by dead outer skin or paper and pose minimal external hazard. 1 mark: Once inhaled inside the lungs, alpha emitters sit right next to unshielded living cells. 1 mark: Because alpha has the highest ionising power, inhaled alpha causes severe concentrated DNA/cell damage over a short track.
+
+### `qb_l5_sc1_mass_defect_mcq` — Lesson 5 · SC-1
+- **Format & Status**: `static_mcq` · Tier 2 · Publication status: `approved`
+- **Sub-SC Target**: `l5-sc1-mass-defect` — **L1/2 (Foundation)**: Mass defect concept & E = mc^2 · Recommended: `short_clozes`, `static_mcq`
+- **Declared SC**: SC-1 — Mass defect & E = mc<sup>2</sup>: I can explain how a tiny loss of nuclear mass (mass defect) releases huge energy according to E = mc<sup>2</sup>.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: The table is a bit hard to read. Add context about a specific fusion or fission that took place.
+- **Linked Slides**: Slide 03 (`mass-defect-puzzle`: The Missing Mass Puzzle); Slide 04 (`mass-defect`: Einstein’s Answer: E = mc^2)
+- **Current Prompt**: Refer to the nuclear mass balance table. Total nucleon count (A) stays equal, yet products weigh slightly less than reactants. What happened to the missing mass?
+- **Options**: A. The tiny mass defect converted into a huge release of energy according to Einstein’s equation E = mc² ✓ | B. Several protons vanished completely from the products so the total mass number A dropped to zero | C. The missing nuclear mass escaped as outer valence electrons moving into nearby chemical bonds | D. Nuclear mass defect occurs only during chemical dissolving rather than inside nuclear reactions
+- **Stimulus**: `data_table`
+- **Student Explanation**: Nucleon counts (A and Z) are conserved, while the tiny mass defect converts directly into energy via E = mc².
+
+### `qb_l5_sc2_be_written` — Lesson 5 · SC-2
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l5-sc2-explain-curve` — **L3/3 (Extending)**: Explain fusion & fission from the curve · Recommended: `written_synthesis`
+- **Declared SC**: SC-2 — Curve of Binding Energy: I can use the Curve of Binding Energy (peaking near Iron-56) to explain why both light-element fusion and heavy-element fission release energy.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I feel like this question is worth a lot of marks and it's not obvious from the question what is necessary for 4/4 - someone could know everything in the sample response but not get full marks because they don't know what to write. Break it down into subquestions where someone who knows the requisite information will know what to write down.
+Also include a diagram of the curve of binding energy in the question.
+- **Linked Slides**: Slide 05 (`binding-curve`: The Curve of Binding Energy); Slide 12 (`summary-exit`: Key Ideas & Exit Ticket)
+- **Current Prompt**: Using the Curve of Binding Energy per nucleon (peaking near Iron-56), explain why both fusing light nuclei and splitting very heavy nuclei release energy, whereas fusing iron absorbs energy.
+- **Marks**: 4
+- **Marking Guide**: 1 mark: Binding energy per nucleon measures how tightly nucleons are held together; higher values mean greater stability. 1 mark: Light nuclei (A < 56) increase in binding energy per nucleon when combined (fusion), releasing the energy difference. 1 mark: Very heavy nuclei (A > 56) split into medium fragments (fission) that sit higher on the curve, releasing energy. 1 mark: Iron-56 sits at the peak, so pushing nuclei past iron lowers binding energy per nucleon and absorbs energy.
+
+### `qb_l5_sc4_compare_written` — Lesson 5 · SC-4
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l5-sc4-four-criteria-synthesis` — **L3/3 (Extending)**: Compare across all four criteria · Recommended: `written_synthesis`
+- **Declared SC**: SC-4 — Comparing fusion & fission: I can compare nuclear fusion and fission in terms of ignition conditions, chain-reaction control, fuel, and waste.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I feel like this question is worth a lot of marks and it's not obvious from the question what is necessary for 4/4 - someone could know everything in the sample response but not get full marks because they don't know what to write. Break it down into subquestions where someone who knows the requisite information will know what to write down.
+- **Linked Slides**: Slide 10 (`fusion-vs-fission`: Comparing Fusion vs. Fission); Slide 12 (`summary-exit`: Key Ideas & Exit Ticket)
+- **Current Prompt**: Compare nuclear fission and nuclear fusion power reactors across four criteria: ignition conditions, reaction control, fuel availability, and radioactive waste.
+- **Marks**: 4
+- **Marking Guide**: 1 mark (Ignition): Fission starts with room-temperature slow neutrons, whereas fusion needs ~100 million °C to overcome proton repulsion. 1 mark (Control): Fission uses control rods to prevent runaway chain reactions; fusion plasma quenches passively if confinement drops. 1 mark (Fuel): Fission uses mined uranium-235; fusion uses abundant hydrogen isotopes (deuterium from seawater). 1 mark (Waste): Fission creates long-lived high-level radioactive fragments, whereas fusion produces harmless helium-4 (and minor short-lived chamber activation).
+
+### `qb_l6_sc3_context_written` — Lesson 6 · SC-3
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l6-sc3-evaluate-context` — **L2/2 (Proficient)**: Explain C-14 limits & evaluate isotopes · Recommended: `static_mcq`, `written_synthesis`
+- **Declared SC**: SC-3 — Half-life scales & uses: I can connect an isotope’s half-life to its use or risk in radiometric dating, medical tracers, and nuclear waste storage.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I feel like this question is worth a lot of marks and it's not obvious from the question what is necessary for 4/4 - someone could know everything in the sample response but not get full marks because they don't know what to write. Break it down into subquestions where someone who knows the requisite information will know what to write down.
+- **Linked Slides**: Slide 13 (`half-life-scales`: Comparing Half-Lives Across Scales); Slide 14 (`half-life-c14-dating`: Application: Carbon-14 Dating); Slide 15 (`half-life-medicine-waste`: Medical Tracers vs. Nuclear Waste)
+- **Parametric Template**: `halflife-context-written`
+- **Sample #1 Prompt**: A scientist has two samples: (A) a 25,000-year-old wooden spear shaft and (B) a 300-million-year-old basalt rock layer. Using the half-life table above, evaluate why Carbon-14 works for Sample A but fails for Sample B, and explain which isotope suits Sample B.
+- **Marks**: 4
+- **Sample #1 Marking Guide**: 1 mark: C-14 suits Sample A (~4.4 half-lives elapsed) because wood once took in atmospheric carbon while alive and measurable C-14 still remains. 1 mark: Explains C-14 fails for Sample B both because rock is non-organic and after 300 million years (~52,000 half-lives) virtually zero C-14 remains. 1 mark: Selects Uranium-238 for Sample B. 1 mark: Links U-238’s 4.5-billion-year half-life to retaining measurable parent and daughter ratios across geological timescales.
+- **Stimulus**: `data_table` (Radiometric Dating Isotopes)
+
+### `sp_l7_sc3_predict_clozes` — Lesson 7 · SC-3
+- **Format & Status**: `short_clozes` · Tier 2 · Publication status: `approved`
+- **Sub-SC Target**: `l7-sc3-predict-properties` — **L2/2 (Proficient)**: Predict & explain reactivity and radius · Recommended: `short_clozes`, `written_synthesis`
+- **Declared SC**: SC-3 — Predicting element properties: Predict properties of elements based on their position in the Periodic Table.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I don't think we talk about reactivity in the slides (and if we do then I think we can maybe skip it for being a bit too advanced). Keep it to electronegativity I think.
+- **Linked Slides**: Slide 07 (`practice-potassium-k-vs-lithium-li`: Practice: Potassium (K) vs. Lithium (Li)); Slide 08 (`gaining-vs-sharing-fluorine-vs-chlorine`: Gaining vs. Sharing: Fluorine vs. Chlorine); Slide 10 (`periodic-table-prediction-practice`: Periodic Table Prediction Practice)
+- **Current Prompt**: Use the highlighted elements on the Periodic Table excerpt to predict which of K or Li reacts more vigorously with water, and which of F or Cl pulls more strongly on a bonding electron.
+- **Cloze Blanks**: More reactive metal (K or Li): k / potassium | Stronger electron pull (F or Cl): f / fluorine
+- **Stimulus**: `periodic_snippet`
+- **Student Explanation**: Potassium (Period 4) has a larger radius than Li so it loses its outer electron more easily; fluorine (Period 2) is smaller than Cl so its nucleus pulls bonding electrons more strongly.
+
+### `sp_l7_sc3_unknown_x_param` — Lesson 7 · SC-3
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `draft`
+- **Sub-SC Target**: `l7-sc3-unknown-x` — **L1/2 (Foundation)**: Predict properties of unknown element X · Recommended: `parametric_structured`
+- **Declared SC**: SC-3 — Predicting element properties: Predict properties of elements based on their position in the Periodic Table.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I want two templates, one for metals and one for non-metals.
+- **Linked Slides**: Slide 10 (`periodic-table-prediction-practice`: Periodic Table Prediction Practice); Slide 11 (`key-ideas-exit-ticket`: Key Ideas & Exit Ticket)
+- **Parametric Template**: `periodic-unknown-x`
+- **Sample #1 Prompt**: Element X is highlighted (with its symbol and atomic number hidden) in Period 3, Group 2 on the Periodic Table excerpt above. Predict whether X is a metal or non-metal, its electron tendency, and its typical ion charge.
+- **Sample #1 Blanks**: Metal or non-metal: metal | Electron tendency: lose | Typical ion charge: +2
+- **Stimulus**: `periodic_snippet` (Unknown Element X Position)
+
+### `qb_l8_sc2_conductivity_written` — Lesson 8 · SC-2
+- **Format & Status**: `written_synthesis` · Tier 3 · Publication status: `draft`
+- **Sub-SC Target**: `l8-sc2-conductivity-synthesis` — **L3/3 (Extending)**: Explain conductivity across physical states · Recommended: `written_synthesis`
+- **Declared SC**: SC-2 — Valence electrons & structures: I can describe what happens to valence electrons in ionic, covalent, and metallic bonding and identify the structure formed in each.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: I feel like this question is worth a lot of marks and it's not obvious from the question what is necessary for 4/4 - someone could know everything in the sample response but not get full marks because they don't know what to write. Break it down into subquestions where someone who knows the requisite information will know what to write down.
+- **Linked Slides**: Slide 09 (`conductivity-check`: Conductivity Observations: What Carries Charge?); Slide 08 (`comparison-table`: Bonding Comparison Summary Table); Slide 13 (`synthesis-exit`: Synthesis Challenge & Exit Check)
+- **Current Prompt**: Using bonding structures and mobile charge carriers, explain why solid copper conducts electricity, solid sodium chloride does not conduct, and dissolved sodium chloride conducts electricity.
+- **Marks**: 4
+- **Marking Guide**: 1 mark: Electrical conductivity requires charged particles that are free to move (mobile charge carriers). 1 mark: Solid copper conducts because its metallic lattice has delocalised electrons free to flow. 1 mark: Solid NaCl does not conduct because Na+ and Cl- ions are locked in fixed positions inside the 3D ionic lattice. 1 mark: Dissolving NaCl breaks apart the lattice, freeing Na+ and Cl- ions to move and carry electric current.
+
+### `sp_l8_sc3_ionic_formula_param` — Lesson 8 · SC-3
+- **Format & Status**: `parametric_structured` · Tier 2 · Publication status: `approved`
+- **Sub-SC Target**: `l8-sc3-write-formulas` — **L1/2 (Foundation)**: Write neutral ionic & covalent formulas · Recommended: `parametric_structured`
+- **Declared SC**: SC-3 — Reading & writing formulas: I can read, balance, and write simple chemical formulas using correct element symbols, capitalisation, and subscripts.
+- **Issue Tags**: None selected
+- **Teacher Feedback**: The answer key seems to imply that students need to subscript their numbers to get accepted as correct. Make sure that they can get away with e.g. H2O since they might not have the ability to subscript.
+- **Linked Slides**: Slide 10 (`reading-formulas`: Reading Chemical Formulas: Molecules vs. Lattices); Slide 11 (`ionic-formulas`: Writing Ionic Formulas: Modelled, Guided & Fresh); Slide 12 (`formula-mistakes`: Covalent Formulas & Spot the Mistake)
+- **Parametric Template**: `ionic-formula-blank`
+- **Sample #1 Prompt**: Write the simplest neutral chemical formula formed between the calcium and fluoride ions shown in the table above.
+- **Sample #1 Answer**: CaF₂
+- **Stimulus**: `data_table` (Ions Forming a Neutral Compound)
+
+## 2. Missing Questions & SC Gap Requests
+
+### [Unmet Mode Coverage] Lesson 3 · SC-1 — `l3-sc1-iron-supernova` (L2)
+- **Sub-SC**: Iron fusion limit & supernova origins — Explain why core fusion stops releasing energy at iron (Z = 26) and why heavier elements require supernovae.
+- **Missing Modes**: Formative (Recommended: `static_mcq`)
+
+## 3. Repository Guardrails for Implementation
+
+- Define `subCriteria[]` (`id`, `level`, `label`, `canDo`, `requiredModes`, `recommendedFormats`) inside `lessons.js` and keep 1-to-1 parity with `microSkills[]`.
+- Default to `short_auto`, `short_clozes`, or `parametric_structured` for Spaced Practice; keep `spacedPractice: false` on MCQs and `written_synthesis`.
+- Attach a declarative `stimulus` whenever referencing diagrams, tables, nuclear equations, graphs, or Periodic Table excerpts.
+- Never use raw `÷` or leak answers inside hints/placeholders, then run `bun run verify:question-bank`, `bun run lint`, and `bun run build`.

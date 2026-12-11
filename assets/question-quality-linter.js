@@ -255,11 +255,97 @@ export function lintQuestionItem({
         }
       }
     }
-  } else if (
-    item.kind === 'parametric_mcq' ||
-    item.kind === 'parametric_structured' ||
-    (item.kind === 'written_synthesis' && parametricSamples.length > 0)
-  ) {
+  } else if (item.kind === 'written_synthesis') {
+    const lintWrittenCandidate = (candidate, prefix = '') => {
+      const marks = Number(candidate.maxMarks);
+      const parts = Array.isArray(candidate.parts) ? candidate.parts : [];
+      if (!Number.isInteger(marks) || marks < 1 || marks > 6) {
+        errors.push(`${prefix}maxMarks must be an integer 1..6.`);
+        return;
+      }
+      if (marks >= 3 && parts.length < 2) {
+        errors.push(
+          `${prefix}Written SAQ worth ${marks} marks must define structured parts[] (at least 2 sub-parts of 1–2 marks each).`
+        );
+      }
+      if (parts.length > 0) {
+        let partSum = 0;
+        const seenPartLabels = new Set();
+        for (let idx = 0; idx < parts.length; idx += 1) {
+          const p = parts[idx];
+          const pLabel = String(p?.label || String.fromCharCode(97 + idx)).trim().toLowerCase();
+          if (seenPartLabels.has(pLabel)) {
+            errors.push(`${prefix}Duplicate SAQ sub-part label "(${pLabel})".`);
+          }
+          seenPartLabels.add(pLabel);
+          if (!String(p?.prompt || '').trim()) {
+            errors.push(`${prefix}SAQ sub-part (${pLabel}) must include a non-empty prompt.`);
+          }
+          if (!String(p?.markingGuide || '').trim()) {
+            errors.push(`${prefix}SAQ sub-part (${pLabel}) must include a non-empty markingGuide.`);
+          }
+          const pm = Number(p?.maxMarks);
+          if (!Number.isInteger(pm) || pm < 1 || pm > 2) {
+            errors.push(`${prefix}SAQ sub-part (${pLabel}) maxMarks must be 1 or 2.`);
+          } else {
+            partSum += pm;
+          }
+          if (String(p?.prompt || '').includes('÷') || String(p?.markingGuide || '').includes('÷')) {
+            errors.push(`${prefix}SAQ sub-part (${pLabel}) uses raw "÷" symbol.`);
+          }
+        }
+        if (partSum !== marks) {
+          errors.push(`${prefix}SAQ sub-part marks sum to ${partSum}, which does not match maxMarks (${marks}).`);
+        }
+      } else {
+        const guide = String(candidate.markingGuide || '').trim();
+        if (!guide) {
+          errors.push(`${prefix}Written SAQ must include a non-empty markingGuide.`);
+        } else {
+          if (guide.includes('÷')) {
+            errors.push(`${prefix}Written SAQ markingGuide uses raw "÷" symbol.`);
+          }
+          const cues = [...guide.matchAll(/\b(\d+)\s*marks?\b/gi)].map((m) => Number.parseInt(m[1], 10));
+          if (marks === 2) {
+            const cueSum = cues.reduce((s, n) => s + n, 0);
+            if (cues.length === 0 || cueSum !== 2) {
+              errors.push(
+                `${prefix}2-mark unsplit SAQ must explicitly allocate marks summing to 2 in markingGuide (e.g. two "1 mark:" criteria).`
+              );
+            }
+          } else if (marks === 1 && cues.length > 0) {
+            const cueSum = cues.reduce((s, n) => s + n, 0);
+            if (cueSum !== 1) {
+              errors.push(`${prefix}1-mark SAQ markingGuide cue sums to ${cueSum} instead of 1.`);
+            }
+          }
+        }
+      }
+    };
+
+    if (item.templateKey && parametricSamples.length > 0) {
+      for (const sample of parametricSamples) {
+        if (!sample) continue;
+        if (sample.stimulus) {
+          for (const err of validateStimulus(sample.stimulus)) {
+            errors.push(`Parametric sample stimulus invalid: ${err}`);
+          }
+        }
+        const prefix = `Parametric sample (${sample.variantKey}): `;
+        if (item.maxMarks != null && Number(sample.maxMarks) !== Number(item.maxMarks)) {
+          errors.push(
+            `${prefix}Returned maxMarks (${sample.maxMarks}) differs from declared item maxMarks (${item.maxMarks}).`
+          );
+        }
+        lintWrittenCandidate(sample, prefix);
+        if (String(sample.renderedPrompt || '').includes('÷')) {
+          errors.push(`${prefix}Uses raw "÷" symbol.`);
+        }
+      }
+    } else if (!item.templateKey) {
+      lintWrittenCandidate(item, '');
+    }
+  } else if (item.kind === 'parametric_mcq' || item.kind === 'parametric_structured') {
     if (item.kind === 'parametric_mcq' && item.eligibility?.spacedPractice !== false) {
       warnings.push(
         'Parametric MCQ is enabled for Spaced Practice. Prefer parametric_structured fill-in-the-blank for flashcards.'

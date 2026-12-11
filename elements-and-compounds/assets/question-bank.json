@@ -220,8 +220,8 @@
       "scId": "sc-1",
       "lessonRef": "Lesson 3",
       "stageOrder": 3,
-      "label": "Explain hotter cores & full cosmic timeline",
-      "description": "Explain how gravity triggers fusion, why heavier nuclei require hotter cores to overcome proton repulsion, and why heavy elements form in supernovae.",
+      "label": "Proton repulsion & cosmic stages",
+      "description": "Explain why heavier nuclei need hotter star cores to overcome proton repulsion and match cosmic stages to elements formed.",
       "minChecks": 1
     },
     {
@@ -600,8 +600,8 @@
       "scId": "sc-3",
       "lessonRef": "Lesson 7",
       "stageOrder": 2,
-      "label": "Predict & explain reactivity and radius",
-      "description": "Use Group and Period position to predict and justify relative atomic radius and reactivity.",
+      "label": "Predict & justify atomic radius and electronegativity",
+      "description": "Use Group and Period position to predict and justify relative atomic radius and electronegativity.",
       "minChecks": 1
     },
     {
@@ -979,13 +979,30 @@
       "skillId": "l1-sc2-subscripts",
       "tier": 1,
       "kind": "parametric_structured",
-      "templateKey": "formula-subscripts",
-      "explanation": "Subscript digits right after an element symbol state how many atoms of that element are in one unit; if no subscript digit is printed, there is 1 atom of that element.",
+      "templateKey": "formula-subscripts-explicit",
+      "explanation": "Subscript digits printed directly after an element symbol state how many atoms of that element are bonded in one unit.",
       "defaultReviewStatus": "approved",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["worked-comparison-o2-h2o-mixture", "single-atoms-molecules-lattices"],
-        "groundingNote": "Formula-only parametric check aligned to Lesson 1 Slides 04 and 07 teaching chemical subscripts including implicit 1s without countable spheres."
+        "groundingNote": "Formula-only parametric check aligned to Lesson 1 Slides 04 and 07 reading explicit chemical subscripts."
+      }
+    },
+    {
+      "itemId": "qb_l1_sc2_implicit_one_short",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-2",
+      "skillId": "l1-sc2-subscripts",
+      "tier": 1,
+      "kind": "parametric_structured",
+      "templateKey": "formula-subscripts-implicit",
+      "explanation": "When a chemical element symbol has no subscript digit printed after it, there is implicitly 1 atom of that element in one unit.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["worked-comparison-o2-h2o-mixture", "single-atoms-molecules-lattices"],
+        "groundingNote": "Formula-only parametric check aligned to Lesson 1 Slides 04 and 07 teaching implicit 1s when no subscript digit is printed."
       }
     },
     {
@@ -1193,20 +1210,54 @@
       }
     },
     {
-      "itemId": "qb_l1_sc3_unfamiliar_written",
+      "itemId": "qb_l1_sc3_unfamiliar_element_written",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-1",
       "scId": "sc-3",
       "skillId": "l1-sc3-justify-classification",
       "tier": 3,
       "kind": "written_synthesis",
-      "templateKey": "particle-unfamiliar-written",
+      "templateKey": "particle-unfamiliar-element-written",
       "maxMarks": 3,
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["classify-this-sample", "key-ideas-exit-ticket"],
-        "groundingNote": "Parametric 3-mark written justification on genuinely unseen particle diagrams aligned to Lesson 1 Slide 05."
+        "groundingNote": "Parametric 3-mark structured SAQ justifying unseen pure element particle diagrams aligned to Lesson 1 Slide 05."
+      }
+    },
+    {
+      "itemId": "qb_l1_sc3_unfamiliar_compound_written",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-3",
+      "skillId": "l1-sc3-justify-classification",
+      "tier": 3,
+      "kind": "written_synthesis",
+      "templateKey": "particle-unfamiliar-compound-written",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["classify-this-sample", "key-ideas-exit-ticket"],
+        "groundingNote": "Parametric 3-mark structured SAQ justifying unseen pure compound particle diagrams aligned to Lesson 1 Slide 05."
+      }
+    },
+    {
+      "itemId": "qb_l1_sc3_unfamiliar_mixture_written",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-1",
+      "scId": "sc-3",
+      "skillId": "l1-sc3-justify-classification",
+      "tier": 3,
+      "kind": "written_synthesis",
+      "templateKey": "particle-unfamiliar-mixture-written",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["classify-this-sample", "key-ideas-exit-ticket"],
+        "groundingNote": "Parametric 3-mark structured SAQ justifying unseen mixture particle diagrams aligned to Lesson 1 Slide 05."
       }
     },
     {
@@ -1582,13 +1633,32 @@
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 4,
-      "prompt": "A student asks why positively charged protons inside a carbon-12 nucleus do not fly apart, and why negatively charged electrons stay around the atom instead of flying away. Explain using fundamental forces and the role of neutrons.",
-      "markingGuide": "1 mark: Like-charged protons experience electrostatic repulsion pushing them apart. 1 mark: The short-range strong nuclear force pulls adjacent protons and neutrons together, overcoming proton repulsion. 1 mark: Neutrons add strong nuclear attraction and space protons slightly apart without adding electrostatic repulsion. 1 mark: Across the whole atom, electrostatic attraction between the positive nucleus and negative electrons keeps electrons bound in shells.",
+      "prompt": "Consider a neutral carbon-12 atom made of 6 protons, 6 neutrons, and 6 electrons.",
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Name the force acting between the positively charged protons inside the nucleus and state the direction it pushes them.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Like-charged protons experience electrostatic repulsion pushing them apart."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain how the nucleus stays together despite proton repulsion, including the role of neutrons.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: The short-range strong nuclear force pulls adjacent protons and neutrons together, overcoming proton repulsion. 1 mark: Neutrons add strong nuclear attraction and space protons slightly apart without adding electrostatic repulsion."
+        },
+        {
+          "label": "c",
+          "prompt": "Identify the force that keeps the negatively charged electrons bound around the nucleus.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Electrostatic attraction between the positive nucleus and negative electrons keeps electrons bound in shells."
+        }
+      ],
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["what-holds-the-atom-together", "key-ideas-exit-ticket"],
-        "groundingNote": "Dedicated Lesson 2 SC-3 4-mark written explanation of strong nuclear vs. electrostatic forces and neutrons (Slide 08)."
+        "groundingNote": "Dedicated Lesson 2 SC-3 4-mark structured explanation of strong nuclear vs. electrostatic forces and neutrons (Slide 08)."
       }
     },
     {
@@ -1738,19 +1808,67 @@
       }
     },
     {
-      "itemId": "qb_l2_sc4_pne_mcq",
+      "itemId": "qb_l2_sc4_pne_plus1_mcq",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-2",
       "scId": "sc-4",
       "skillId": "l2-sc4-pne-az-table",
       "tier": 2,
       "kind": "parametric_mcq",
-      "templateKey": "atom-ion-pne-counts",
+      "templateKey": "atom-ion-pne-plus1",
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["worked-problem-set-q1-q5"],
-        "groundingNote": "Formative MCQ verifying proton, neutron, and electron counts from atom and ion notation (Lesson 2 Slide 10)."
+        "groundingNote": "Formative MCQ verifying proton, neutron, and electron counts for +1 cations (Lesson 2 Slide 10)."
+      }
+    },
+    {
+      "itemId": "qb_l2_sc4_pne_plus2_mcq",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-2",
+      "scId": "sc-4",
+      "skillId": "l2-sc4-pne-az-table",
+      "tier": 2,
+      "kind": "parametric_mcq",
+      "templateKey": "atom-ion-pne-plus2",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["worked-problem-set-q1-q5"],
+        "groundingNote": "Formative MCQ verifying proton, neutron, and electron counts for +2 cations (Lesson 2 Slide 10)."
+      }
+    },
+    {
+      "itemId": "qb_l2_sc4_pne_minus1_mcq",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-2",
+      "scId": "sc-4",
+      "skillId": "l2-sc4-pne-az-table",
+      "tier": 2,
+      "kind": "parametric_mcq",
+      "templateKey": "atom-ion-pne-minus1",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["worked-problem-set-q1-q5"],
+        "groundingNote": "Formative MCQ verifying proton, neutron, and electron counts for -1 anions (Lesson 2 Slide 10)."
+      }
+    },
+    {
+      "itemId": "qb_l2_sc4_pne_minus2_mcq",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-2",
+      "scId": "sc-4",
+      "skillId": "l2-sc4-pne-az-table",
+      "tier": 2,
+      "kind": "parametric_mcq",
+      "templateKey": "atom-ion-pne-minus2",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["worked-problem-set-q1-q5"],
+        "groundingNote": "Formative MCQ verifying proton, neutron, and electron counts for -2 anions (Lesson 2 Slide 10)."
       }
     },
     {
@@ -1886,21 +2004,97 @@
       }
     },
     {
-      "itemId": "qb_l3_sc1_origins_written",
+      "itemId": "qb_l3_sc1_hotter_cores_mcq",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-3",
+      "scId": "sc-1",
+      "skillId": "l3-sc1-hotter-cores-synthesis",
+      "tier": 2,
+      "kind": "static_mcq",
+      "prompt": "Compare the stellar fusion conditions in the table below. Why does fusing carbon and oxygen nuclei require a much hotter star core than fusing hydrogen nuclei?",
+      "stimulus": {
+        "kind": "data_table",
+        "title": "Stellar Core Fusion Conditions",
+        "headers": ["Fusion stage", "Nuclear charge on reacting nuclei", "Approx. core temperature"],
+        "rows": [
+          ["Hydrogen → Helium", "+1 and +1", "~15 million °C"],
+          ["Carbon + Oxygen → heavier nuclei", "+6 and +8", "~600 million °C+"]
+        ]
+      },
+      "options": [
+        "Nuclei with more protons repel electrostatically much more strongly, so faster collisions are needed to reach the strong force",
+        "Carbon and oxygen nuclei carry negative charges that push electrons out of the star before protons can touch",
+        "Heavier nuclei weigh more, so stellar gravity cools down the centre of the star and freezes protons in place",
+        "Iron nuclei form directly inside hydrogen clouds and absorb heat until carbon melts inside the outer layers"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "electron-gain-positive-sign",
+        "iron-fusion-misconception",
+        "iron-fusion-misconception"
+      ],
+      "explanation": "Positive nuclei repel each other electrostatically; higher proton counts produce stronger repulsion, so nuclei need higher kinetic energy (hotter cores) to get close enough for the strong nuclear force to bind them.",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": false },
+      "grounding": {
+        "sourceSlideIds": ["why-fusion-needs-hotter-cores", "star-layers-atomic-reactions"],
+        "groundingNote": "Year 8 MCQ replacement grounded in Lesson 3 Slides 04–05 explaining why fusing nuclei with higher proton counts requires hotter stellar cores."
+      }
+    },
+    {
+      "itemId": "qb_l3_sc1_stages_clozes",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-3",
       "scId": "sc-1",
       "skillId": "l3-sc1-hotter-cores-synthesis",
       "tier": 3,
-      "kind": "written_synthesis",
-      "maxMarks": 4,
-      "prompt": "Trace how elements from hydrogen to gold came into existence. Explain the role of the Big Bang, gravity forming the first stars, why fusing heavier nuclei requires hotter stellar cores, and why elements heavier than iron need supernovae.",
-      "markingGuide": "1 mark: Big Bang formed light nuclei (mainly hydrogen and helium). 1 mark: Gravity pulled hydrogen and helium clouds inward, heating cores enough for hydrogen fusion. 1 mark: Fusing heavier nuclei with more protons increases electrostatic repulsion, requiring hotter, denser cores to force nuclei close enough for the strong force. 1 mark: Core fusion stops releasing energy at iron (Z = 26), so heavier elements like gold require extreme supernovae or neutron-star mergers.",
+      "kind": "short_clozes",
+      "prompt": "Match each cosmic event or location in the table below to the elements it forms or the driver that causes it.",
+      "stimulus": {
+        "kind": "data_table",
+        "title": "Matching Cosmic Stages and Elements Formed",
+        "headers": ["Cosmic stage", "Process / Driver", "Main elements formed"],
+        "rows": [
+          ["Early Universe (Big Bang)", "Rapid cooling after ~3 minutes", "Hydrogen and ?"],
+          ["First star birth", "? pulls gas clouds together", "Ignites hydrogen fusion"],
+          ["Massive star onion shells", "Hotter cores overcome proton repulsion", "Elements up to ? (Z = 26)"],
+          ["? explosion / merger", "Extreme energy when core collapses", "Heavy elements (Au, U, Cu)"]
+        ]
+      },
+      "fields": [
+        {
+          "key": "bigBangEl",
+          "label": "Big Bang second element",
+          "placeholder": "Element name",
+          "acceptedAnswers": ["helium", "he", "helium-4"]
+        },
+        {
+          "key": "starBirthForce",
+          "label": "Force pulling gas clouds together",
+          "placeholder": "Force name",
+          "acceptedAnswers": ["gravity", "gravitational force", "gravitational attraction"]
+        },
+        {
+          "key": "coreCeilingEl",
+          "label": "Heaviest core-fusion element",
+          "placeholder": "Element name",
+          "acceptedAnswers": ["iron", "fe", "iron-56"]
+        },
+        {
+          "key": "explosiveStage",
+          "label": "Stage making Au, U, and Cu",
+          "placeholder": "Event name",
+          "acceptedAnswers": ["supernova", "supernovae", "supernovas", "neutron-star merger"]
+        }
+      ],
+      "explanation": "The Big Bang produced H and He; gravity formed the first stars; hotter cores fused elements up to iron (Z = 26); supernovae and neutron-star mergers created heavier elements.",
+      "misconceptionId": "iron-fusion-misconception",
       "defaultReviewStatus": "draft",
-      "eligibility": { "formative": true, "spacedPractice": false },
+      "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["cosmic-origins-timeline", "why-fusion-needs-hotter-cores", "star-layers-atomic-reactions"],
-        "groundingNote": "4-mark causal narrative covering gravity, proton-charge fusion barriers, and supernova origins (Lesson 3 Slides 03–05)."
+        "groundingNote": "Year 8 mix-and-match cloze table replacing the dense 4-mark synthesis SAQ on Lesson 3 Slides 03–05."
       }
     },
     {
@@ -2217,13 +2411,32 @@
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 3,
-      "prompt": "Carbon-12 (6p, 6n) is stable, whereas Carbon-14 (6p, 8n) and Uranium-238 (92p, 146n) are radioactive. Using nuclear forces and proton-to-neutron balance, explain why both Carbon-14 and Uranium-238 undergo spontaneous decay.",
-      "markingGuide": "1 mark: Inside a nucleus, protons repel electrostatically while the short-range strong nuclear force holds protons and neutrons together. 1 mark: Carbon-14 has excess neutrons (N:Z > 1), creating an unstable imbalance within the nucleus that triggers beta-minus decay. 1 mark: Uranium-238 is oversized (Z = 92), so long-range electrostatic repulsion across protons outweighs the short-range strong nuclear force.",
+      "prompt": "Carbon-12 (6p, 6n) is stable, whereas Carbon-14 (6p, 8n) and Uranium-238 (92p, 146n) are radioactive.",
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "State which two forces compete inside an atomic nucleus to determine stability.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Protons repel via electrostatic force while the short-range strong nuclear force binds protons and neutrons together."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain why Carbon-14 is unstable and decays even though Carbon-12 is stable.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Carbon-14 has excess neutrons (N:Z ratio > 1), creating an unstable nucleon imbalance that triggers decay."
+        },
+        {
+          "label": "c",
+          "prompt": "Explain why a very heavy nucleus such as Uranium-238 is always unstable.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Uranium-238 is oversized (Z = 92), so long-range electrostatic repulsion across protons outweighs the short-range strong nuclear force."
+        }
+      ],
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["decay-3", "decay-4"],
-        "groundingNote": "3-mark written causal explanation contrasting Carbon-14 excess neutrons and Uranium-238 nuclear size (Lesson 4 Slides 04–05)."
+        "groundingNote": "3-mark structured causal explanation contrasting Carbon-14 excess neutrons and Uranium-238 nuclear size (Lesson 4 Slides 04–05)."
       }
     },
     {
@@ -2556,13 +2769,32 @@
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 4,
-      "prompt": "A worker handles an unshielded gamma source held 1 metre away, while a second person inhales dust containing an alpha emitter. Compare the penetration and internal vs. external tissue risks of both exposures.",
-      "markingGuide": "1 mark: External gamma rays penetrate skin and body organs, damaging deep living tissue across distance. 1 mark: External alpha particles are stopped by dead outer skin or paper and pose minimal external hazard. 1 mark: Once inhaled inside the lungs, alpha emitters sit right next to unshielded living cells. 1 mark: Because alpha has the highest ionising power, inhaled alpha causes severe concentrated DNA/cell damage over a short track.",
+      "prompt": "Compare two radiation exposure situations: (1) a worker stands 1 metre from an unshielded gamma source, and (2) another person inhales dust containing an alpha emitter.",
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Explain why the external gamma source poses a risk to deep organs from 1 metre away.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Gamma rays have very high penetrating power and pass through skin to reach deep living organs across air."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain why an alpha emitter outside the body is far less penetrating than gamma.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Alpha particles have low penetrating power and are stopped by air, paper, or the dead outer layer of skin."
+        },
+        {
+          "label": "c",
+          "prompt": "Explain why inhaling the alpha-emitting dust is severely dangerous to lung tissue.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Inhaled alpha sources sit directly against unshielded living lung cells. 1 mark: Alpha has the highest ionising power, depositing intense cell/DNA damage over a very short track."
+        }
+      ],
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["decay-8", "radiation-scenarios", "radiation-and-health"],
-        "groundingNote": "4-mark written comparison of external gamma penetration vs. internal inhaled alpha hazard (Lesson 4 Slides 09, 11–12)."
+        "groundingNote": "4-mark structured comparison of external gamma penetration vs. internal inhaled alpha hazard (Lesson 4 Slides 09, 11–12)."
       }
     },
     {
@@ -2653,18 +2885,19 @@
       "skillId": "l5-sc1-mass-defect",
       "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Refer to the nuclear mass balance table. Total nucleon count (A) stays equal, yet products weigh slightly less than reactants. What happened to the missing mass?",
+      "prompt": "Refer to the atomic masses measured before and after deuterium–tritium fusion in the table below. Total nucleon count (A = 5) stays equal, yet products have 0.0188 u less mass. What happened to that missing mass?",
       "stimulus": {
         "kind": "data_table",
-        "caption": "Nuclear reaction mass balance",
-        "headers": ["Quantity", "Before reaction", "After reaction"],
+        "caption": "Nuclear mass balance for deuterium–tritium fusion (u = atomic mass units)",
+        "headers": ["Reaction side", "Nuclei present", "Total mass (u)"],
         "rows": [
-          ["Total nucleons (A)", "Conserved", "Conserved"],
-          ["Exact nuclear mass", "Slightly higher", "Slightly lower (mass defect)"]
+          ["Before reaction (Reactants)", "²₁H (2.0141 u) + ³₁H (3.0160 u) — 5 nucleons", "5.0301 u"],
+          ["After reaction (Products)", "⁴₂He (4.0026 u) + ¹₀n (1.0087 u) — 5 nucleons", "5.0113 u"],
+          ["Mass difference (Δm)", "Total nucleons conserved (5 = 5)", "0.0188 u missing (mass defect)"]
         ]
       },
       "options": [
-        "The tiny mass defect converted into a huge release of energy according to Einstein’s equation E = mc²",
+        "The 0.0188 u mass defect converted into a huge release of energy according to Einstein’s equation E = mc²",
         "Several protons vanished completely from the products so the total mass number A dropped to zero",
         "The missing nuclear mass escaped as outer valence electrons moving into nearby chemical bonds",
         "Nuclear mass defect occurs only during chemical dissolving rather than inside nuclear reactions"
@@ -2676,12 +2909,12 @@
         "mass-destroyed-not-converted",
         "ionic-vs-covalent-swap"
       ],
-      "explanation": "Nucleon counts (A and Z) are conserved, while the tiny mass defect converts directly into energy via E = mc².",
-      "defaultReviewStatus": "approved",
+      "explanation": "Nucleon counts (A = 5 and Z = 2) are conserved, while the 0.0188 u mass defect converts directly into energy via E = mc².",
+      "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["mass-defect-puzzle", "mass-defect"],
-        "groundingNote": "Grounded in Lesson 5 Slides 03–04 explaining mass defect and Einstein's E = mc²."
+        "groundingNote": "Grounded in Lesson 5 Slides 03–04 with concrete D–T atomic masses (u) showing how mass defect converts to energy via E = mc²."
       }
     },
     {
@@ -2857,13 +3090,44 @@
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 4,
-      "prompt": "Using the Curve of Binding Energy per nucleon (peaking near Iron-56), explain why both fusing light nuclei and splitting very heavy nuclei release energy, whereas fusing iron absorbs energy.",
-      "markingGuide": "1 mark: Binding energy per nucleon measures how tightly nucleons are held together; higher values mean greater stability. 1 mark: Light nuclei (A < 56) increase in binding energy per nucleon when combined (fusion), releasing the energy difference. 1 mark: Very heavy nuclei (A > 56) split into medium fragments (fission) that sit higher on the curve, releasing energy. 1 mark: Iron-56 sits at the peak, so pushing nuclei past iron lowers binding energy per nucleon and absorbs energy.",
+      "prompt": "Use the Curve of Binding Energy per nucleon shown below (peaking near Iron-56) to answer each part.",
+      "stimulus": {
+        "kind": "svg_graph",
+        "graphType": "binding_energy",
+        "hideRegionLabels": true,
+        "caption": "Curve of Binding Energy per nucleon vs. mass number A (peak at Fe-56)"
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "State what a higher binding energy per nucleon tells you about the stability of a nucleus.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Higher binding energy per nucleon means nucleons are held together more tightly, so the nucleus is more stable."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain why fusing light nuclei (A < 56) releases energy according to the curve.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Fusing light nuclei forms products higher up on the curve with greater binding energy per nucleon, releasing energy."
+        },
+        {
+          "label": "c",
+          "prompt": "Explain why splitting very heavy nuclei (A > 56) releases energy according to the curve.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Heavy nuclei split into medium-mass fragments that sit higher on the curve toward Iron-56, releasing energy."
+        },
+        {
+          "label": "d",
+          "prompt": "Explain why fusing Iron-56 into heavier nuclei does not release net energy.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Iron-56 sits at the curve peak, so forcing nuclei past iron moves downward in binding energy per nucleon and absorbs energy."
+        }
+      ],
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["binding-curve", "summary-exit"],
-        "groundingNote": "4-mark explanation of the Curve of Binding Energy connecting Fe-56 peak, fusion, fission, and energy release (Lesson 5 Slide 05)."
+        "groundingNote": "4-mark structured Curve of Binding Energy explanation with attached curve graphic (Lesson 5 Slide 05)."
       }
     },
     {
@@ -3037,13 +3301,38 @@
       "tier": 3,
       "kind": "written_synthesis",
       "maxMarks": 4,
-      "prompt": "Compare nuclear fission and nuclear fusion power reactors across four criteria: ignition conditions, reaction control, fuel availability, and radioactive waste.",
-      "markingGuide": "1 mark (Ignition): Fission starts with room-temperature slow neutrons, whereas fusion needs ~100 million °C to overcome proton repulsion. 1 mark (Control): Fission uses control rods to prevent runaway chain reactions; fusion plasma quenches passively if confinement drops. 1 mark (Fuel): Fission uses mined uranium-235; fusion uses abundant hydrogen isotopes (deuterium from seawater). 1 mark (Waste): Fission creates long-lived high-level radioactive fragments, whereas fusion produces harmless helium-4 (and minor short-lived chamber activation).",
+      "prompt": "Compare nuclear fission and nuclear fusion power reactors across each criterion below.",
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Compare the ignition conditions required to start nuclear fission vs. nuclear fusion.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Fission starts with room-temperature slow neutrons, whereas fusion requires extreme heat (~100 million °C) and pressure to overcome proton repulsion."
+        },
+        {
+          "label": "b",
+          "prompt": "Compare how the reaction is controlled and what happens if control fails.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Fission uses control rods to absorb neutrons and stop runaway chain reactions; fusion plasma cools and quenches passively if confinement fails."
+        },
+        {
+          "label": "c",
+          "prompt": "Compare the fuel used in fission vs. fusion reactors.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Fission relies on mined uranium/plutonium; fusion uses abundant hydrogen isotopes (deuterium from seawater)."
+        },
+        {
+          "label": "d",
+          "prompt": "Compare the radioactive waste produced by fission vs. fusion.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Fission creates long-lived high-level radioactive fragments, whereas fusion produces harmless helium-4 (with minimal short-lived wall activation)."
+        }
+      ],
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["fusion-vs-fission", "summary-exit"],
-        "groundingNote": "4-mark full-criteria synthesis matching Lesson 5 SC-4 (Slide 10)."
+        "groundingNote": "4-mark structured four-criteria comparison matching Lesson 5 SC-4 (Slide 10)."
       }
     },
     {
@@ -3730,19 +4019,35 @@
       }
     },
     {
-      "itemId": "sp_l7_sc3_unknown_x_param",
+      "itemId": "sp_l7_sc3_unknown_x_metal",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-7",
       "scId": "sc-3",
       "skillId": "l7-sc3-unknown-x",
       "tier": 2,
       "kind": "parametric_structured",
-      "templateKey": "periodic-unknown-x",
+      "templateKey": "periodic-unknown-x-metal",
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["periodic-table-prediction-practice", "key-ideas-exit-ticket"],
-        "groundingNote": "Unknown Element X positional prediction with symbol and atomic number masked (Lesson 7 Slides 10–11)."
+        "groundingNote": "Unknown metal X positional prediction across Group 1/2/13 positions with symbol and atomic number masked (Lesson 7 Slides 10–11)."
+      }
+    },
+    {
+      "itemId": "sp_l7_sc3_unknown_x_nonmetal",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-7",
+      "scId": "sc-3",
+      "skillId": "l7-sc3-unknown-x",
+      "tier": 2,
+      "kind": "parametric_structured",
+      "templateKey": "periodic-unknown-x-nonmetal",
+      "defaultReviewStatus": "draft",
+      "eligibility": { "formative": true, "spacedPractice": true },
+      "grounding": {
+        "sourceSlideIds": ["periodic-table-prediction-practice", "key-ideas-exit-ticket"],
+        "groundingNote": "Unknown non-metal X positional prediction across Group 15/16/17 positions with symbol and atomic number masked (Lesson 7 Slides 10–11)."
       }
     },
     {
@@ -3753,33 +4058,39 @@
       "skillId": "l7-sc3-predict-properties",
       "tier": 2,
       "kind": "short_clozes",
-      "prompt": "Use the highlighted elements on the Periodic Table excerpt to predict which of K or Li reacts more vigorously with water, and which of F or Cl pulls more strongly on a bonding electron.",
+      "prompt": "Use the highlighted elements on the Periodic Table excerpt to predict which of K or Li has the larger atomic radius, and which of F or Cl has the higher electronegativity (stronger pull on a bonding electron).",
       "stimulus": {
         "kind": "periodic_snippet",
         "highlightSymbols": ["Li", "K", "F", "Cl"],
-        "caption": "Predicting reactivity from Group and Period position"
+        "caption": "Predicting atomic radius and electronegativity from Group and Period position"
       },
       "fields": [
         {
-          "key": "moreReactiveMetal",
-          "label": "More reactive metal (K or Li)",
+          "key": "largerRadiusMetal",
+          "label": "Larger atomic radius (K or Li)",
           "placeholder": "Element symbol",
           "acceptedAnswers": ["k", "potassium"]
         },
         {
-          "key": "strongerPullHalogen",
-          "label": "Stronger electron pull (F or Cl)",
+          "key": "higherEnHalogen",
+          "label": "Higher electronegativity (F or Cl)",
           "placeholder": "Element symbol",
           "acceptedAnswers": ["f", "fluorine"]
         }
       ],
-      "explanation": "Potassium (Period 4) has a larger radius than Li so it loses its outer electron more easily; fluorine (Period 2) is smaller than Cl so its nucleus pulls bonding electrons more strongly.",
+      "explanation": "Potassium (Period 4, 4 shells) has a larger atomic radius than lithium (Period 2, 2 shells); fluorine (Period 2, 2 shells) pulls more strongly on bonding electrons than chlorine (Period 3) so F has higher electronegativity.",
       "misconceptionId": "group-vs-period-swapped",
-      "defaultReviewStatus": "approved",
+      "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
-        "sourceSlideIds": ["practice-potassium-k-vs-lithium-li", "gaining-vs-sharing-fluorine-vs-chlorine", "periodic-table-prediction-practice"],
-        "groundingNote": "Active-recall predictions matching Lesson 7 Slides 07, 08, and 10."
+        "sourceSlideIds": [
+          "atomic-mass-atomic-radius-trends",
+          "practice-potassium-k-vs-lithium-li",
+          "gaining-vs-sharing-fluorine-vs-chlorine",
+          "electronegativity-noble-gases",
+          "periodic-table-prediction-practice"
+        ],
+        "groundingNote": "Active-recall trend predictions grounded in Lesson 7 Slides 05, 07, 08, 09, and 10 comparing atomic radius and electronegativity."
       }
     },
     {
@@ -4037,14 +4348,33 @@
       "skillId": "l8-sc2-conductivity-synthesis",
       "tier": 3,
       "kind": "written_synthesis",
-      "maxMarks": 4,
-      "prompt": "Using bonding structures and mobile charge carriers, explain why solid copper conducts electricity, solid sodium chloride does not conduct, and dissolved sodium chloride conducts electricity.",
-      "markingGuide": "1 mark: Electrical conductivity requires charged particles that are free to move (mobile charge carriers). 1 mark: Solid copper conducts because its metallic lattice has delocalised electrons free to flow. 1 mark: Solid NaCl does not conduct because Na+ and Cl- ions are locked in fixed positions inside the 3D ionic lattice. 1 mark: Dissolving NaCl breaks apart the lattice, freeing Na+ and Cl- ions to move and carry electric current.",
+      "maxMarks": 3,
+      "prompt": "Use bonding structures and mobile charge carriers to explain the electrical conductivity of each sample below.",
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Explain why solid copper (Cu) conducts electricity.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Solid copper has a metallic lattice containing delocalised electrons that are free to move and carry electric current."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain why solid sodium chloride (NaCl) does not conduct electricity.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Solid NaCl is an ionic lattice where Na+ and Cl- ions are locked in fixed positions and cannot move to carry charge."
+        },
+        {
+          "label": "c",
+          "prompt": "Explain why dissolved sodium chloride NaCl(aq) conducts electricity.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Dissolving breaks apart the ionic lattice so Na+ and Cl- ions become free to move and carry electric current."
+        }
+      ],
       "defaultReviewStatus": "draft",
       "eligibility": { "formative": true, "spacedPractice": false },
       "grounding": {
         "sourceSlideIds": ["conductivity-check", "comparison-table", "synthesis-exit"],
-        "groundingNote": "4-mark causal synthesis across Cu(s), NaCl(s), and NaCl(aq) aligned to Lesson 8 Slides 08–09 and 13."
+        "groundingNote": "3-mark structured causal synthesis across Cu(s), NaCl(s), and NaCl(aq) aligned to Lesson 8 Slides 08–09 and 13."
       }
     },
     {

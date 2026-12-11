@@ -130,6 +130,66 @@ export function formatObservedAwayDuration(ms) {
   return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`;
 }
 
+function normalizeWrittenParts(rawParts, maxMarks, labelPrefix) {
+  const arr = Array.isArray(rawParts) ? rawParts : [];
+  if (arr.length === 0) {
+    if (maxMarks >= 3) {
+      throw new Error(
+        `${labelPrefix} (written SAQ worth ${maxMarks} marks) must be split into structured sub-parts (1–2 marks each) summing to ${maxMarks}.`
+      );
+    }
+    return { studentParts: [], keyParts: [], combinedMarkingGuide: '' };
+  }
+  if (maxMarks >= 3 && arr.length < 2) {
+    throw new Error(
+      `${labelPrefix} (written SAQ worth ${maxMarks} marks) must define at least 2 structured sub-parts (1–2 marks each).`
+    );
+  }
+  const seenLabels = new Set();
+  const studentParts = [];
+  const keyParts = [];
+  let partSum = 0;
+
+  arr.forEach((rawPart, pIdx) => {
+    const label =
+      String(rawPart?.label || String.fromCharCode(97 + pIdx))
+        .trim()
+        .toLowerCase()
+        .slice(0, 8) || String.fromCharCode(97 + pIdx);
+    if (seenLabels.has(label)) {
+      throw new Error(`${labelPrefix} has duplicate sub-part label "(${label})".`);
+    }
+    seenLabels.add(label);
+
+    const prompt = String(rawPart?.prompt || '').trim().slice(0, 600);
+    if (!prompt) {
+      throw new Error(`${labelPrefix} sub-part (${label}) requires prompt text.`);
+    }
+    const pMarks = Number.parseInt(String(rawPart?.maxMarks ?? 1), 10);
+    if (!Number.isInteger(pMarks) || pMarks < 1 || pMarks > 2) {
+      throw new Error(`${labelPrefix} sub-part (${label}) marks must be 1 or 2.`);
+    }
+    const markingGuide = String(rawPart?.markingGuide || '').trim().slice(0, 500);
+    partSum += pMarks;
+
+    studentParts.push({ label, prompt, maxMarks: pMarks });
+    keyParts.push({ label, prompt, maxMarks: pMarks, markingGuide });
+  });
+
+  if (partSum !== maxMarks) {
+    throw new Error(
+      `${labelPrefix} sub-part marks sum to ${partSum}, which does not match question marks (${maxMarks}).`
+    );
+  }
+
+  const combinedMarkingGuide = keyParts
+    .map((p) => `(${p.label}) [${p.maxMarks}m]: ${p.markingGuide || '—'}`)
+    .join(' | ')
+    .slice(0, 1000);
+
+  return { studentParts, keyParts, combinedMarkingGuide };
+}
+
 /**
  * Validate and split authored questions into student-safe questions and teacher-only answer keys.
  */
@@ -178,7 +238,18 @@ export function normalizeAndSplitQuestions(rawQuestions) {
       correctOptionIndex = chosen;
     }
 
-    const markingGuide = String(raw?.markingGuide || '').trim().slice(0, 500);
+    let studentParts = [];
+    let keyParts = [];
+    let markingGuide = String(raw?.markingGuide || '').trim().slice(0, 1000);
+    if (type === 'written') {
+      const normalizedParts = normalizeWrittenParts(raw?.parts, maxMarks, `Question ${order}`);
+      studentParts = normalizedParts.studentParts;
+      keyParts = normalizedParts.keyParts;
+      if (keyParts.length > 0 && !markingGuide) {
+        markingGuide = normalizedParts.combinedMarkingGuide;
+      }
+    }
+
     totalMarks += maxMarks;
 
     const cleanStimulus = cleanOptionalStimulus(raw?.stimulus);
@@ -190,6 +261,7 @@ export function normalizeAndSplitQuestions(rawQuestions) {
       ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
       maxMarks,
       options,
+      ...(studentParts.length > 0 ? { parts: studentParts } : {}),
     });
 
     answerKeyItems.push({
@@ -199,6 +271,7 @@ export function normalizeAndSplitQuestions(rawQuestions) {
       maxMarks,
       correctOptionIndex,
       markingGuide,
+      ...(keyParts.length > 0 ? { parts: keyParts } : {}),
     });
   });
 
@@ -288,7 +361,19 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
         throw new Error(`Adaptive item ${order} (written synthesis) requires prompt text or a parametric template.`);
       }
       const maxMarks = Math.max(1, Math.min(20, Number.parseInt(String(raw?.maxMarks ?? 2), 10) || 2));
-      const markingGuide = String(raw?.markingGuide || '').trim().slice(0, 500);
+      let studentParts = [];
+      let keyParts = [];
+      let markingGuide = String(raw?.markingGuide || '').trim().slice(0, 1000);
+
+      if (!templateKey) {
+        const normalizedParts = normalizeWrittenParts(raw?.parts, maxMarks, `Adaptive item ${order}`);
+        studentParts = normalizedParts.studentParts;
+        keyParts = normalizedParts.keyParts;
+        if (keyParts.length > 0 && !markingGuide) {
+          markingGuide = normalizedParts.combinedMarkingGuide;
+        }
+      }
+
       totalWrittenMarks += maxMarks;
       sanitizedItems.push({
         itemId,
@@ -298,6 +383,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
         ...(templateKey ? { templateKey } : {}),
         ...(prompt ? { prompt } : {}),
         ...(cleanStimulus ? { stimulus: cleanStimulus } : {}),
+        ...(studentParts.length > 0 ? { parts: studentParts } : {}),
         maxMarks,
       });
       writtenAnswerKeys.push({
@@ -307,6 +393,7 @@ export function normalizeAdaptiveBank({ adaptiveConfig, rubricLevels, microSkill
         maxMarks,
         correctOptionIndex: null,
         markingGuide,
+        ...(keyParts.length > 0 ? { parts: keyParts } : {}),
       });
       return;
     }
@@ -920,6 +1007,58 @@ export function buildStudentMarkingSheet({ questions, answerKey, attempt, existi
     }
 
     const writtenText = String(ans?.text || '').trim();
+    const savedPartTexts = ans?.partTexts && typeof ans.partTexts === 'object' ? ans.partTexts : null;
+    const rawParts = Array.isArray(q.parts) && q.parts.length > 0 ? q.parts : Array.isArray(key?.parts) ? key.parts : [];
+    const keyPartsByLabel = new Map((Array.isArray(key?.parts) ? key.parts : []).map((kp) => [kp.label, kp]));
+    const prevPartMarks = prev?.partMarks && typeof prev.partMarks === 'object' ? prev.partMarks : null;
+
+    if (rawParts.length > 0) {
+      const parts = rawParts.map((p, pIdx) => {
+        const lbl = String(p?.label || String.fromCharCode(97 + pIdx)).trim().toLowerCase();
+        const kp = keyPartsByLabel.get(lbl);
+        const pMax = Number(p?.maxMarks || kp?.maxMarks || 1);
+        const pText = String(savedPartTexts?.[lbl] || '').trim();
+        const rawP = prevPartMarks && Number.isFinite(Number(prevPartMarks[lbl])) ? Number(prevPartMarks[lbl]) : 0;
+        const pEarned = Math.max(0, Math.min(pMax, rawP));
+        return {
+          label: lbl,
+          prompt: p?.prompt || kp?.prompt || '',
+          maxMarks: pMax,
+          markingGuide: kp?.markingGuide || p?.markingGuide || '',
+          studentAnswerText: pText || 'No answer submitted',
+          hasResponse: Boolean(pText),
+          earnedMarks: pEarned,
+        };
+      });
+      const partMarks = Object.fromEntries(parts.map((p) => [p.label, p.earnedMarks]));
+      const hasPrevPartMarks = prevPartMarks && Object.keys(prevPartMarks).length > 0;
+      const rawEarned = hasPrevPartMarks
+        ? parts.reduce((sum, p) => sum + p.earnedMarks, 0)
+        : prev && Number.isFinite(Number(prev.earnedMarks))
+          ? Number(prev.earnedMarks)
+          : 0;
+      const earnedMarks = Math.max(0, Math.min(maxMarks, rawEarned));
+      totalEarnedMarks += earnedMarks;
+      const hasAnyPartResponse = parts.some((p) => p.hasResponse);
+      return {
+        questionId: q.id,
+        order: q.order || idx + 1,
+        type: 'written',
+        prompt: q.prompt,
+        maxMarks,
+        parts,
+        partMarks,
+        studentAnswerText: hasAnyPartResponse
+          ? parts.map((p) => `(${p.label}) ${p.studentAnswerText}`).join('\n')
+          : 'No written answer submitted',
+        hasResponse: hasAnyPartResponse,
+        markingGuide: key?.markingGuide || '',
+        earnedMarks,
+        autoMarked: false,
+        feedback: String(prev?.feedback || '').slice(0, 500),
+      };
+    }
+
     const rawEarned = prev && Number.isFinite(Number(prev.earnedMarks)) ? Number(prev.earnedMarks) : 0;
     const earnedMarks = Math.max(0, Math.min(maxMarks, rawEarned));
     totalEarnedMarks += earnedMarks;
@@ -951,15 +1090,24 @@ export async function saveStudentTeacherMarks(classId, testId, studentUid, markS
   const user = store.auth.currentUser;
   if (!user || !user.emailVerified) throw new Error('Verified teacher sign-in required.');
 
-  const cleanItems = markSheet.items.map((item) => ({
-    questionId: item.questionId,
-    order: item.order,
-    type: item.type,
-    maxMarks: item.maxMarks,
-    earnedMarks: Math.max(0, Math.min(item.maxMarks, Number(item.earnedMarks || 0))),
-    autoMarked: Boolean(item.autoMarked),
-    feedback: String(item.feedback || '').trim().slice(0, 500),
-  }));
+  const cleanItems = markSheet.items.map((item) => {
+    const cleanPartMarks =
+      item.partMarks && typeof item.partMarks === 'object'
+        ? Object.fromEntries(
+            Object.entries(item.partMarks).map(([k, v]) => [k, Math.max(0, Number(v || 0))])
+          )
+        : null;
+    return {
+      questionId: item.questionId,
+      order: item.order,
+      type: item.type,
+      maxMarks: item.maxMarks,
+      earnedMarks: Math.max(0, Math.min(item.maxMarks, Number(item.earnedMarks || 0))),
+      ...(cleanPartMarks ? { partMarks: cleanPartMarks } : {}),
+      autoMarked: Boolean(item.autoMarked),
+      feedback: String(item.feedback || '').trim().slice(0, 500),
+    };
+  });
   const totalEarnedMarks = cleanItems.reduce((sum, it) => sum + it.earnedMarks, 0);
   const totalMaxMarks = Math.max(1, cleanItems.reduce((sum, it) => sum + it.maxMarks, 0));
 
@@ -998,15 +1146,24 @@ export async function releaseFormativeTestResults({
 
     for (const entry of studentMarkEntries) {
       const { studentUid, markSheet } = entry;
-      const cleanMarks = markSheet.items.map((item) => ({
-        questionId: item.questionId,
-        order: item.order,
-        type: item.type,
-        maxMarks: item.maxMarks,
-        earnedMarks: Math.max(0, Math.min(item.maxMarks, Number(item.earnedMarks || 0))),
-        autoMarked: Boolean(item.autoMarked),
-        feedback: String(item.feedback || '').trim().slice(0, 500),
-      }));
+      const cleanMarks = markSheet.items.map((item) => {
+        const cleanPartMarks =
+          item.partMarks && typeof item.partMarks === 'object'
+            ? Object.fromEntries(
+                Object.entries(item.partMarks).map(([k, v]) => [k, Math.max(0, Number(v || 0))])
+              )
+            : null;
+        return {
+          questionId: item.questionId,
+          order: item.order,
+          type: item.type,
+          maxMarks: item.maxMarks,
+          earnedMarks: Math.max(0, Math.min(item.maxMarks, Number(item.earnedMarks || 0))),
+          ...(cleanPartMarks ? { partMarks: cleanPartMarks } : {}),
+          autoMarked: Boolean(item.autoMarked),
+          feedback: String(item.feedback || '').trim().slice(0, 500),
+        };
+      });
       const totalEarnedMarks = cleanMarks.reduce((sum, it) => sum + it.earnedMarks, 0);
       const totalMaxMarks = Math.max(1, cleanMarks.reduce((sum, it) => sum + it.maxMarks, 0));
       const overallFeedback = String(markSheet.overallFeedback || '').trim().slice(0, 1000);
@@ -1026,13 +1183,24 @@ export async function releaseFormativeTestResults({
         }
       );
 
-      // Student-visible result contains prompts, student answers, marks, and teacher feedback (never private keys).
+      // Student-visible result contains prompts, student answers, marks, and teacher feedback (never private keys or markingGuide).
       const resultItems = markSheet.items.map((item) => ({
         questionId: item.questionId,
         order: item.order,
         prompt: item.prompt,
         type: item.type,
         maxMarks: item.maxMarks,
+        ...(Array.isArray(item.parts) && item.parts.length > 0
+          ? {
+              parts: item.parts.map((p) => ({
+                label: p.label,
+                prompt: p.prompt,
+                maxMarks: p.maxMarks,
+                studentAnswerText: p.studentAnswerText,
+                earnedMarks: Math.max(0, Math.min(p.maxMarks, Number(p.earnedMarks || 0))),
+              })),
+            }
+          : {}),
         studentAnswerText: item.studentAnswerText,
         earnedMarks: Math.max(0, Math.min(item.maxMarks, Number(item.earnedMarks || 0))),
         feedback: String(item.feedback || '').trim().slice(0, 500),
@@ -1083,9 +1251,17 @@ export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey
     activeFieldDrafts &&
     typeof activeFieldDrafts === 'object' &&
     Object.values(activeFieldDrafts).some((v) => String(v || '').trim());
+  const activePartDrafts = active?.draftResponse?.partTexts;
+  const hasPartTextDraft =
+    activePartDrafts &&
+    typeof activePartDrafts === 'object' &&
+    Object.values(activePartDrafts).some((v) => String(v || '').trim());
   if (
     active?.draftResponse &&
-    (Number.isInteger(active.draftResponse.selectedOption) || active.draftResponse.text?.trim() || hasFieldDraft)
+    (Number.isInteger(active.draftResponse.selectedOption) ||
+      active.draftResponse.text?.trim() ||
+      hasFieldDraft ||
+      hasPartTextDraft)
   ) {
     records.push({ itemId: active.itemId, response: active.draftResponse, atCutoff: true });
   }
@@ -1096,8 +1272,12 @@ export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey
     const response = record.response || (turn.renderedKind === 'mcq'
       ? {selectedOption: turn.renderedOptions.indexOf(record.studentAnswerDisplay)}
       : {text: record.studentAnswerDisplay});
-    return [{ ...turn, renderedPrompt: turn.renderedPrompt + (record.atCutoff ? ' (Saved at cutoff)' : ''),
-      ...evaluateTurnResponse(turn, response) }];
+    return [{
+      ...turn,
+      renderedPrompt: turn.renderedPrompt + (record.atCutoff ? ' (Saved at cutoff)' : ''),
+      studentPartTexts: record.response?.partTexts || record.partTexts || null,
+      ...evaluateTurnResponse(turn, response),
+    }];
   });
   const keyById = new Map((answerKey || []).map((k) => [k.questionId, k]));
   const existingById = new Map((existingMark?.items || []).map((it) => [it.questionId, it]));
@@ -1118,6 +1298,66 @@ export function buildStudentAdaptiveMarkingSheet({ test, adaptiveBank, answerKey
       const key = keyById.get(turn.itemId);
       const maxMarks = Number(turn.maxMarks || key?.maxMarks || 2);
       totalMaxMarks += maxMarks;
+      const rawParts =
+        Array.isArray(turn.parts) && turn.parts.length > 0
+          ? turn.parts
+          : Array.isArray(key?.parts)
+            ? key.parts
+            : [];
+      const keyPartsByLabel = new Map((Array.isArray(key?.parts) ? key.parts : []).map((kp) => [kp.label, kp]));
+      const prevPartMarks = prev?.partMarks && typeof prev.partMarks === 'object' ? prev.partMarks : null;
+
+      if (rawParts.length > 0) {
+        const partTexts = turn.studentPartTexts || {};
+        const parts = rawParts.map((p, pIdx) => {
+          const lbl = String(p?.label || String.fromCharCode(97 + pIdx)).trim().toLowerCase();
+          const kp = keyPartsByLabel.get(lbl);
+          const pMax = Number(p?.maxMarks || kp?.maxMarks || 1);
+          const pText = String(partTexts?.[lbl] || '').trim();
+          const rawP = prevPartMarks && Number.isFinite(Number(prevPartMarks[lbl])) ? Number(prevPartMarks[lbl]) : 0;
+          const pEarned = Math.max(0, Math.min(pMax, rawP));
+          return {
+            label: lbl,
+            prompt: p?.prompt || kp?.prompt || '',
+            maxMarks: pMax,
+            markingGuide: kp?.markingGuide || p?.markingGuide || '',
+            studentAnswerText: pText || 'No answer submitted',
+            hasResponse: Boolean(pText),
+            earnedMarks: pEarned,
+          };
+        });
+        const partMarks = Object.fromEntries(parts.map((p) => [p.label, p.earnedMarks]));
+        const hasPrevPartMarks = prevPartMarks && Object.keys(prevPartMarks).length > 0;
+        const rawEarned = hasPrevPartMarks
+          ? parts.reduce((sum, p) => sum + p.earnedMarks, 0)
+          : prev && Number.isFinite(Number(prev.earnedMarks))
+            ? Number(prev.earnedMarks)
+            : 0;
+        const earnedMarks = Math.max(0, Math.min(maxMarks, rawEarned));
+        totalEarnedMarks += earnedMarks;
+        return {
+          questionId: `${turn.itemId}#${turn.turnIndex}`,
+          rawItemId: turn.itemId,
+          order: idx + 1,
+          type: 'written',
+          tier: Number(turn.tier || 3),
+          skillId: turn.skillId || '',
+          prompt: turn.renderedPrompt || '',
+          maxMarks,
+          parts,
+          partMarks,
+          studentPartTexts: partTexts,
+          studentAnswerText:
+            parts.some((p) => p.hasResponse)
+              ? parts.map((p) => `(${p.label}) ${p.studentAnswerText}`).join('\n')
+              : turn.studentAnswerDisplay || 'No written answer submitted',
+          markingGuide: turn.markingGuide || key?.markingGuide || '',
+          earnedMarks,
+          autoMarked: false,
+          feedback: String(prev?.feedback || '').slice(0, 500),
+        };
+      }
+
       const rawEarned = prev && Number.isFinite(Number(prev.earnedMarks)) ? Number(prev.earnedMarks) : 0;
       const earnedMarks = Math.max(0, Math.min(maxMarks, rawEarned));
       totalEarnedMarks += earnedMarks;
@@ -1307,9 +1547,16 @@ export async function persistStudentLiveAttempt({
         selectedOption: Number.isInteger(val.selectedOption) ? val.selectedOption : null,
       };
     } else if (val.type === 'written') {
+      const cleanPartTexts =
+        val.partTexts && typeof val.partTexts === 'object'
+          ? Object.fromEntries(
+              Object.entries(val.partTexts).map(([k, v]) => [String(k).slice(0, 12), String(v || '').slice(0, 2000)])
+            )
+          : null;
       sanitizedAnswers[qId] = {
         type: 'written',
         text: String(val.text || '').slice(0, 2000),
+        ...(cleanPartTexts ? { partTexts: cleanPartTexts } : {}),
       };
     }
   }

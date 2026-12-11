@@ -502,7 +502,10 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
                 studentUid: `validator_${s}`,
                 testId: `verify_${s}`,
               });
-              if (sample?.renderedKind !== 'written' || !sample?.renderedPrompt || !sample?.markingGuide) {
+              const hasGuideOrParts =
+                Boolean(String(sample?.markingGuide || '').trim()) ||
+                (Array.isArray(sample?.parts) && sample.parts.length > 0);
+              if (sample?.renderedKind !== 'written' || !sample?.renderedPrompt || !hasGuideOrParts) {
                 errors.push(`Item "${id}" (written_synthesis) generator produced invalid written turn (seed ${s}).`);
                 break;
               }
@@ -516,8 +519,9 @@ export function validateQuestionBank({ unit, bank, slideIndex }) {
         if (!String(item.prompt || '').trim()) {
           errors.push(`Item "${id}" (written_synthesis) is missing prompt.`);
         }
-        if (!String(item.markingGuide || '').trim()) {
-          errors.push(`Item "${id}" (written_synthesis) must include a non-empty markingGuide.`);
+        const hasParts = Array.isArray(item.parts) && item.parts.length > 0;
+        if (!hasParts && !String(item.markingGuide || '').trim()) {
+          errors.push(`Item "${id}" (written_synthesis) must include a non-empty markingGuide or structured parts[].`);
         }
       }
       const lint = lintQuestionItem({ item, skillMap, slideIndex, parametricSamples });

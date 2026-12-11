@@ -31,7 +31,13 @@ function summarizeItemSnapshot(item) {
       lines.push(`- **Sample #1 Prompt**: ${sample.renderedPrompt}`);
       if (sample.renderedKind === 'written') {
         lines.push(`- **Marks**: ${item.maxMarks || sample.maxMarks || 2}`);
-        lines.push(`- **Sample #1 Marking Guide**: ${sample.markingGuide || item.markingGuide || '—'}`);
+        if (Array.isArray(sample.parts) && sample.parts.length > 0) {
+          for (const p of sample.parts) {
+            lines.push(`  - **Part (${p.label}) [${p.maxMarks}m]**: ${p.prompt} — *Guide*: ${p.markingGuide}`);
+          }
+        } else {
+          lines.push(`- **Sample #1 Marking Guide**: ${sample.markingGuide || item.markingGuide || '—'}`);
+        }
       } else if (sample.renderedKind === 'mcq' && Array.isArray(sample.renderedOptions)) {
         const correctIdx = sample.evalMeta?.correctIndex;
         const opts = sample.renderedOptions
@@ -65,7 +71,13 @@ function summarizeItemSnapshot(item) {
       lines.push(`- **Cloze Blanks**: ${blanks}`);
     } else if (item.kind === 'written_synthesis') {
       lines.push(`- **Marks**: ${item.maxMarks || 2}`);
-      lines.push(`- **Marking Guide**: ${item.markingGuide || '—'}`);
+      if (Array.isArray(item.parts) && item.parts.length > 0) {
+        for (const p of item.parts) {
+          lines.push(`  - **Part (${p.label}) [${p.maxMarks}m]**: ${p.prompt} — *Guide*: ${p.markingGuide}`);
+        }
+      } else {
+        lines.push(`- **Marking Guide**: ${item.markingGuide || '—'}`);
+      }
     }
   }
 
@@ -233,7 +245,8 @@ export function buildAiRevisionBrief({
     '- Define `subCriteria[]` (`id`, `level`, `label`, `canDo`, `requiredModes`, `recommendedFormats`) inside `lessons.js` and keep 1-to-1 parity with `microSkills[]`.',
     '- Default to `short_auto`, `short_clozes`, or `parametric_structured` for Spaced Practice; keep `spacedPractice: false` on MCQs and `written_synthesis`.',
     '- Attach a declarative `stimulus` whenever referencing diagrams, tables, nuclear equations, graphs, or Periodic Table excerpts.',
-    '- Never use raw `÷` or leak answers inside hints/placeholders, then run `bun run verify:question-bank`, `bun run lint`, and `bun run build`.'
+    '- For `written_synthesis` items worth 3+ marks, use structured `parts[]` (2+ sub-parts of 1–2 marks each summing to `maxMarks`); for 2-mark unsplit SAQs, allocate marks explicitly in `markingGuide`.',
+    '- Never use raw `÷` or leak answers inside hints/placeholders, then run `bun run verify:question-bank`, `bun run lint`, and `bun run build`.',
   );
 
   return lines.join('\n');

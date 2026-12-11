@@ -360,3 +360,69 @@ test('adaptive builder derives variable-depth rubrics from Sub-SCs and preserves
   await page.locator('[data-ft-remove-rubric="2"]').click();
   await expect(page.locator('.ft-rubric-tier-box')).toHaveCount(2);
 });
+
+test('adaptive worker session and marking sheet support multi-part written_synthesis (partTexts)', async () => {
+  const { advanceSession } = await import('../worker/session.js');
+  const { buildStudentAdaptiveMarkingSheet } = await import('../assets/formative-test-service.js');
+
+  const multiPartWritten = {
+    itemId: 'ad_written_mp',
+    skillId: 'l4-decay-alpha',
+    tier: 3,
+    kind: 'written_synthesis',
+    prompt: 'Explain alpha decay of polonium-210.',
+    maxMarks: 3,
+    parts: [
+      { label: 'a', prompt: 'Give the mass and atomic number change.', maxMarks: 2, markingGuide: '1m A-4; 1m Z-2.' },
+      { label: 'b', prompt: 'Identify a shielding barrier.', maxMarks: 1, markingGuide: '1m Paper or skin.' },
+    ],
+  };
+  const bank = {
+    microSkills: [{ skillId: 'l4-decay-alpha', label: 'Alpha decay' }],
+    items: [multiPartWritten],
+  };
+  const testObj = { testId: 'ad-mp-1' };
+
+  const started = advanceSession({
+    test: testObj,
+    bank,
+    uid: 'stu-mp',
+    attempt: null,
+    command: { action: 'start' },
+    remainingMs: 300_000,
+  });
+  expect(started.activeTurn.renderedKind).toBe('written');
+  expect(started.activeTurn.parts).toHaveLength(2);
+  expect(started.activeTurn.parts[0].markingGuide).toBeUndefined();
+
+  const advanced = advanceSession({
+    test: testObj,
+    bank,
+    uid: 'stu-mp',
+    attempt: { adaptive: started },
+    command: {
+      action: 'advance',
+      turnIndex: 1,
+      response: { partTexts: { a: 'A decreases by 4, Z by 2.', b: 'Stopped by paper.' } },
+    },
+    remainingMs: 280_000,
+  });
+  expect(advanced.turnHistory[0].studentPartTexts).toEqual({
+    a: 'A decreases by 4, Z by 2.',
+    b: 'Stopped by paper.',
+  });
+  expect(advanced.turnHistory[0].studentAnswerDisplay).toContain('(a) A decreases by 4, Z by 2.');
+  expect(advanced.turnHistory[0].studentAnswerDisplay).toContain('(b) Stopped by paper.');
+
+  const sheet = buildStudentAdaptiveMarkingSheet({
+    test: testObj,
+    adaptiveBank: bank,
+    attempt: { studentUid: 'stu-mp', adaptive: advanced },
+  });
+  expect(sheet.items[0].parts).toHaveLength(2);
+  expect(sheet.items[0].studentPartTexts).toEqual({
+    a: 'A decreases by 4, Z by 2.',
+    b: 'Stopped by paper.',
+  });
+  expect(sheet.items[0].maxMarks).toBe(3);
+});

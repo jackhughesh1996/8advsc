@@ -38,7 +38,20 @@ function answersEqual(a, b) {
     const vb = b[k];
     if (!va || !vb || va.type !== vb.type) return false;
     if (va.type === 'mcq' && va.selectedOption !== vb.selectedOption) return false;
-    if (va.type === 'written' && String(va.text || '') !== String(vb.text || '')) return false;
+    if (va.type === 'written') {
+      if (String(va.text || '') !== String(vb.text || '')) return false;
+      const pa = va.partTexts && typeof va.partTexts === 'object' ? va.partTexts : null;
+      const pb = vb.partTexts && typeof vb.partTexts === 'object' ? vb.partTexts : null;
+      if (Boolean(pa) !== Boolean(pb)) return false;
+      if (pa && pb) {
+        const pka = Object.keys(pa);
+        const pkb = Object.keys(pb);
+        if (pka.length !== pkb.length) return false;
+        for (const pk of pka) {
+          if (String(pa[pk] || '') !== String(pb[pk] || '')) return false;
+        }
+      }
+    }
   }
   return true;
 }
@@ -50,6 +63,17 @@ function formatAnswerDisplay(q, entry) {
       return 'No option selected';
     }
     return q.options[entry.selectedOption] ?? 'No option selected';
+  }
+  if (entry.partTexts && typeof entry.partTexts === 'object') {
+    const ordered =
+      Array.isArray(q.parts) && q.parts.length > 0
+        ? q.parts.map((p) => [p.label, entry.partTexts[p.label] || ''])
+        : Object.entries(entry.partTexts);
+    const hasAny = ordered.some(([, v]) => String(v || '').trim());
+    if (!hasAny) return 'No written answer entered';
+    return ordered
+      .map(([lbl, v]) => `(${lbl}) ${String(v || '').trim() || 'No answer entered'}`)
+      .join('\n');
   }
   const txt = String(entry.text || '').trim();
   return txt || 'No written answer entered';
@@ -345,8 +369,23 @@ export function createStudentFormativeController() {
     return out;
   }
 
+  function extractAdaptivePartTextsMap(resp) {
+    const src = resp?.partTexts && typeof resp.partTexts === 'object' ? resp.partTexts : {};
+    const out = {};
+    for (const [k, v] of Object.entries(src)) {
+      const trimmed = String(v ?? '').trim();
+      if (trimmed) out[k] = trimmed;
+    }
+    return out;
+  }
+
   function formatAdaptiveDraftText(draft, turn) {
     if (!draft || typeof draft !== 'object') return '';
+    const partMap = extractAdaptivePartTextsMap(draft);
+    const partEntries = Object.entries(partMap);
+    if (partEntries.length > 0) {
+      return partEntries.map(([lbl, val]) => `(${lbl}) ${val}`).join(' · ');
+    }
     if (draft.text) return String(draft.text);
     if (Number.isInteger(draft.selectedOption)) {
       return String(turn?.renderedOptions?.[draft.selectedOption] ?? '');
@@ -367,6 +406,12 @@ export function createStudentFormativeController() {
     const serverOpt = serverDraft?.selectedOption ?? null;
     const localOpt = localDraft?.selectedOption ?? null;
     if (localText !== serverText || localOpt !== serverOpt) return true;
+    const serverParts = extractAdaptivePartTextsMap(serverDraft);
+    const localParts = extractAdaptivePartTextsMap(localDraft);
+    const spk = Object.keys(serverParts);
+    const lpk = Object.keys(localParts);
+    if (spk.length !== lpk.length) return true;
+    if (lpk.some((k) => localParts[k] !== serverParts[k])) return true;
     const serverFields = extractAdaptiveFieldsMap(serverDraft);
     const localFields = extractAdaptiveFieldsMap(localDraft);
     const sk = Object.keys(serverFields);
@@ -938,10 +983,33 @@ export function createStudentFormativeController() {
                                 <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
                                 ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
                               </div>`
-                          : `<div class="pilot-field" style="margin-top: 6px;">
-                              <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
-                              <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
-                            </div>`
+                          : Array.isArray(turn.parts) && turn.parts.length > 0
+                            ? `<div class="ft-written-parts" data-ft-ad-written-parts>
+                                ${turn.parts
+                                  .map((p) => {
+                                    const pLabel = String(p.label || 'a');
+                                    const pVal = draftResp.partTexts?.[pLabel] || '';
+                                    const pMarks = Number(p.maxMarks || 1);
+                                    return `
+                                      <div class="ft-written-part-card" data-ft-ad-written-part-card="${escapeHtml(pLabel)}">
+                                        <div class="ft-written-part-head">
+                                          <strong>(${escapeHtml(pLabel)})</strong>
+                                          <span class="pilot-badge ft-tabular">${escapeHtml(String(pMarks))} ${pMarks === 1 ? 'mark' : 'marks'}</span>
+                                        </div>
+                                        ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
+                                        <div class="pilot-field">
+                                          <label for="ft-ad-written-part-${escapeHtml(pLabel)}">Part (${escapeHtml(pLabel)}) answer (${escapeHtml(String(pMarks))} ${pMarks === 1 ? 'mark' : 'marks'} · teacher reviewed)</label>
+                                          <textarea id="ft-ad-written-part-${escapeHtml(pLabel)}" class="ft-written-box" maxlength="2000" data-ft-ad-written-part="${escapeHtml(pLabel)}" data-test-answer-control="true" placeholder="Write your response for part (${escapeHtml(pLabel)})">${escapeHtml(pVal)}</textarea>
+                                        </div>
+                                      </div>
+                                    `;
+                                  })
+                                  .join('')}
+                              </div>`
+                            : `<div class="pilot-field" style="margin-top: 6px;">
+                                <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
+                                <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
+                              </div>`
                   }
                   ${
                     state.adaptiveTurnHint
@@ -1032,10 +1100,33 @@ export function createStudentFormativeController() {
                               })
                               .join('')}
                           </div>`
-                        : `<div class="pilot-field" style="margin-top: 8px;">
-                            <label for="ft-written-${escapeHtml(q.id)}">Your answer</label>
-                            <textarea id="ft-written-${escapeHtml(q.id)}" class="ft-written-box" maxlength="2000" data-ft-written-input="${escapeHtml(q.id)}" data-test-answer-control="true" placeholder="Type your response here">${escapeHtml(ans?.text || '')}</textarea>
-                          </div>`
+                        : Array.isArray(q.parts) && q.parts.length > 0
+                          ? `<div class="ft-written-parts" data-ft-written-card="${escapeHtml(q.id)}">
+                              ${q.parts
+                                .map((p) => {
+                                  const pLabel = String(p.label || 'a');
+                                  const pVal = ans?.partTexts?.[pLabel] || '';
+                                  const pMarks = Number(p.maxMarks || 1);
+                                  return `
+                                    <div class="ft-written-part-card" data-ft-written-part-card="${escapeHtml(q.id)}::${escapeHtml(pLabel)}">
+                                      <div class="ft-written-part-head">
+                                        <strong>(${escapeHtml(pLabel)})</strong>
+                                        <span class="pilot-badge ft-tabular">${escapeHtml(String(pMarks))} ${pMarks === 1 ? 'mark' : 'marks'}</span>
+                                      </div>
+                                      ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
+                                      <div class="pilot-field">
+                                        <label for="ft-written-${escapeHtml(q.id)}-${escapeHtml(pLabel)}">Part (${escapeHtml(pLabel)}) answer</label>
+                                        <textarea id="ft-written-${escapeHtml(q.id)}-${escapeHtml(pLabel)}" class="ft-written-box" maxlength="2000" data-ft-written-part="${escapeHtml(q.id)}::${escapeHtml(pLabel)}" data-q-id="${escapeHtml(q.id)}" data-part-label="${escapeHtml(pLabel)}" data-test-answer-control="true" placeholder="Type your response for part (${escapeHtml(pLabel)})">${escapeHtml(pVal)}</textarea>
+                                      </div>
+                                    </div>
+                                  `;
+                                })
+                                .join('')}
+                            </div>`
+                          : `<div class="pilot-field" style="margin-top: 8px;">
+                              <label for="ft-written-${escapeHtml(q.id)}">Your answer</label>
+                              <textarea id="ft-written-${escapeHtml(q.id)}" class="ft-written-box" maxlength="2000" data-ft-written-input="${escapeHtml(q.id)}" data-test-answer-control="true" placeholder="Type your response here">${escapeHtml(ans?.text || '')}</textarea>
+                            </div>`
                     }
                   </li>
                 `;
@@ -1183,7 +1274,7 @@ export function createStudentFormativeController() {
                           <p class="ft-question-prompt">${escapeHtml(t.renderedPrompt)}</p>
                           <div class="ft-locked-answer">
                             <span class="pilot-badge pilot-badge-public">Saved on server</span>
-                            <p>${escapeHtml(t.studentAnswerDisplay || 'No answer saved')}</p>
+                            <p style="white-space: pre-line;">${escapeHtml(t.studentAnswerDisplay || 'No answer saved')}</p>
                           </div>
                         </li>
                       `;
@@ -1262,13 +1353,13 @@ export function createStudentFormativeController() {
                   <p class="ft-question-prompt">${escapeHtml(q.prompt)}</p>
                   <div class="ft-locked-answer">
                     <span class="pilot-badge pilot-badge-public">Saved on server</span>
-                    <p>${escapeHtml(savedText)}</p>
+                    <p style="white-space: pre-line;">${escapeHtml(savedText)}</p>
                   </div>
                   ${
                     differs
                       ? `<div class="ft-locked-answer ft-locked-unsaved">
                           <span class="pilot-badge pilot-badge-withdrawn">Not saved to server before cut-off</span>
-                          <p>${escapeHtml(draftText)}</p>
+                          <p style="white-space: pre-line;">${escapeHtml(draftText)}</p>
                         </div>`
                       : ''
                   }
@@ -1339,10 +1430,31 @@ export function createStudentFormativeController() {
                   <span class="pilot-badge ft-tabular">${escapeHtml(String(item.earnedMarks))} / ${escapeHtml(String(item.maxMarks))} marks</span>
                 </div>
                 <p class="ft-question-prompt">${escapeHtml(item.prompt)}</p>
-                <div class="ft-locked-answer">
-                  <span class="pilot-muted">Your answer:</span>
-                  <p>${escapeHtml(item.studentAnswerText || 'No answer saved')}</p>
-                </div>
+                ${
+                  Array.isArray(item.parts) && item.parts.length > 0
+                    ? `<div class="ft-written-parts-review">
+                        ${item.parts
+                          .map(
+                            (p) => `
+                            <div class="ft-written-part-card">
+                              <div class="ft-written-part-head">
+                                <strong>(${escapeHtml(p.label)}) ${escapeHtml(p.prompt || '')}</strong>
+                                <span class="pilot-badge ft-tabular">${escapeHtml(String(p.earnedMarks))} / ${escapeHtml(String(p.maxMarks))} marks</span>
+                              </div>
+                              <div class="ft-locked-answer">
+                                <span class="pilot-muted">Your answer:</span>
+                                <p>${escapeHtml(p.studentAnswerText || 'No answer saved')}</p>
+                              </div>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                    : `<div class="ft-locked-answer">
+                        <span class="pilot-muted">Your answer:</span>
+                        <p style="white-space: pre-line;">${escapeHtml(item.studentAnswerText || 'No answer saved')}</p>
+                      </div>`
+                }
                 ${
                   item.feedback
                     ? `<div class="ft-feedback-box">
@@ -1457,6 +1569,38 @@ export function createStudentFormativeController() {
         });
       }
 
+      const adPartInputs = Array.from(state.mountEl.querySelectorAll('[data-ft-ad-written-part]'));
+      if (adPartInputs.length > 0) {
+        const collectAdParts = () => {
+          const partTexts = {};
+          for (const ta of adPartInputs) {
+            partTexts[ta.dataset.ftAdWrittenPart] = ta.value;
+          }
+          const combined = Object.entries(partTexts)
+            .map(([lbl, v]) => `(${lbl}) ${String(v || '').trim()}`)
+            .filter((line) => line.length > 4)
+            .join('\n');
+          state.adaptiveDraftResponse = { text: combined, partTexts };
+        };
+        adPartInputs.forEach((ta) => {
+          ta.addEventListener('input', () => {
+            collectAdParts();
+            state.adaptiveTurnHint = '';
+            state.saveState = 'saving';
+            updateSaveStatusBadgeInPlace();
+            scheduleAutosave(DEBOUNCE_SAVE_MS);
+          });
+          ta.addEventListener('blur', () => {
+            const current = getSelectedTest();
+            if (!current || computePhase(current) !== 'live') return;
+            if (hasPendingAdaptiveDraft()) {
+              clearDebounce();
+              saveAttemptToServer({ test: current, includeAnswers: true, adaptiveAction: 'draft' });
+            }
+          });
+        });
+      }
+
       const adBlankInputs = Array.from(state.mountEl.querySelectorAll('[data-ft-ad-blank-key]'));
       adBlankInputs.forEach((blankInp, idx) => {
         blankInp.addEventListener('input', () => {
@@ -1496,6 +1640,14 @@ export function createStudentFormativeController() {
           const missing = (turn.fields || []).find((f) => !String(submittedFields[f.key] || '').trim());
           if (missing) {
             state.adaptiveTurnHint = `Fill in "${missing.label || missing.key}" before submitting.`;
+            render(true);
+            return;
+          }
+        } else if (turn.renderedKind === 'written' && Array.isArray(turn.parts) && turn.parts.length > 0) {
+          const pt = resp.partTexts || {};
+          const hasAnyPart = turn.parts.some((p) => String(pt[p.label] || '').trim());
+          if (!hasAnyPart) {
+            state.adaptiveTurnHint = 'Enter an answer for at least one part before submitting.';
             render(true);
             return;
           }
@@ -1543,6 +1695,38 @@ export function createStudentFormativeController() {
       ta.addEventListener('input', () => {
         const qId = ta.dataset.ftWrittenInput;
         state.draftAnswers[qId] = { type: 'written', text: ta.value };
+        state.saveState = 'saving';
+        updateSaveStatusBadgeInPlace();
+        scheduleAutosave(DEBOUNCE_SAVE_MS);
+      });
+      ta.addEventListener('blur', () => {
+        const current = getSelectedTest();
+        if (!current || computePhase(current) !== 'live') return;
+        if (!answersEqual(state.draftAnswers, state.serverAcceptedAnswers)) {
+          clearDebounce();
+          saveAttemptToServer({ test: current, includeAnswers: true, submit: false });
+        }
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-written-part]').forEach((ta) => {
+      ta.addEventListener('input', () => {
+        const qId = ta.dataset.qId;
+        const partLabel = ta.dataset.partLabel;
+        const prev =
+          state.draftAnswers[qId]?.partTexts && typeof state.draftAnswers[qId].partTexts === 'object'
+            ? { ...state.draftAnswers[qId].partTexts }
+            : {};
+        prev[partLabel] = ta.value;
+        const qObj = state.questions.find((q) => q.id === qId);
+        const orderedLabels =
+          Array.isArray(qObj?.parts) && qObj.parts.length > 0
+            ? qObj.parts.map((p) => p.label)
+            : Object.keys(prev);
+        const combinedText = orderedLabels
+          .map((lbl) => `(${lbl}) ${String(prev[lbl] || '').trim()}`)
+          .join('\n');
+        state.draftAnswers[qId] = { type: 'written', text: combinedText, partTexts: prev };
         state.saveState = 'saving';
         updateSaveStatusBadgeInPlace();
         scheduleAutosave(DEBOUNCE_SAVE_MS);

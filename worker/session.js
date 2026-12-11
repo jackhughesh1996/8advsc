@@ -37,6 +37,17 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
         cleanFields[f.key] = String(srcFields[f.key] ?? '').slice(0, 200);
       }
       response = { fields: cleanFields };
+    } else if (active.renderedKind === 'written' && Array.isArray(active.parts) && active.parts.length > 0) {
+      const srcParts = raw.partTexts && typeof raw.partTexts === 'object' ? raw.partTexts : {};
+      const cleanParts = {};
+      for (const part of active.parts) {
+        cleanParts[part.label] = String(srcParts[part.label] ?? '').slice(0, 1500);
+      }
+      const composed = active.parts
+        .map((p) => `(${p.label}) ${String(cleanParts[p.label] || '').trim()}`)
+        .join('\n')
+        .trim();
+      response = { partTexts: cleanParts, text: composed };
     } else {
       response = { text: String(raw.text ?? '').slice(0, 2000) };
     }
@@ -51,6 +62,9 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
     if (active.renderedKind === 'multi_blank') {
       const missing = (active.fields || []).find((f) => !String(response.fields?.[f.key] || '').trim());
       if (missing) throw new Error(`Fill in "${missing.label || missing.key}" first.`);
+    } else if (active.renderedKind === 'written' && Array.isArray(active.parts) && active.parts.length > 0) {
+      const missingPart = active.parts.find((p) => !String(response.partTexts?.[p.label] || '').trim());
+      if (missingPart) throw new Error(`Complete part (${missingPart.label}) first.`);
     } else if (response.text !== undefined && !response.text.trim()) {
       throw new Error('Enter your answer first.');
     }
@@ -70,6 +84,15 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
       variantKey: turn.variantKey,
       renderedPrompt: turn.renderedPrompt,
       maxMarks: turn.maxMarks || 1,
+      ...(Array.isArray(turn.parts) && turn.parts.length > 0
+        ? {
+            parts: turn.parts.map((p) => ({
+              label: p.label,
+              prompt: p.prompt,
+              maxMarks: p.maxMarks,
+            })),
+          }
+        : {}),
       response,
       ...evaluateTurnResponse(turn, response),
     });
@@ -102,6 +125,13 @@ export function advanceSession({ test, bank, uid, attempt, command, remainingMs 
     active = Object.fromEntries(
       publicFields.filter((key) => Object.hasOwn(turn, key)).map((key) => [key, turn[key]]),
     );
+    if (Array.isArray(turn.parts) && turn.parts.length > 0) {
+      active.parts = turn.parts.map((p) => ({
+        label: p.label,
+        prompt: p.prompt,
+        maxMarks: p.maxMarks,
+      }));
+    }
     if (Array.isArray(turn.fields)) {
       active.fields = turn.fields.map((f) => ({
         key: f.key,
