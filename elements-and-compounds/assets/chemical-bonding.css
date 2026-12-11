@@ -197,7 +197,8 @@
 .l6-pt-tile:hover {
   transform: scale(1.12);
   z-index: 4;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+  box-shadow: none;
+  border-color: var(--ink-obsidian, #141618);
 }
 
 .l6-pt-tile:focus-visible {
@@ -848,8 +849,7 @@
   padding: 6px 10px;
   background-color: var(--success-soft);
   border: 1px solid var(--success-border);
-  border-left: 3px solid var(--success);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius, 4px);
   font-size: 0.88rem;
   line-height: 1.4;
   color: var(--text-heading);
@@ -916,15 +916,15 @@
   padding: 10px 14px;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius-sm);
+  border-top: 2px solid var(--soc-green, #0f6644);
+  border-radius: var(--radius, 4px);
   font-size: 0.88rem;
   line-height: 1.45;
   color: var(--text-body);
 }
 
 .l6-contrast-card.is-lattice {
-  border-left-color: #1d4ed8;
+  border-top-color: #1d4ed8;
 }
 
 .l6-contrast-card strong {
@@ -966,9 +966,9 @@
 }
 
 .l6-stage-tag.is-practice {
-  background-color: #fffbeb;
-  color: #92400e;
-  border-color: #fde68a;
+  background-color: var(--soc-ochre-soft, #fbf6e6);
+  color: var(--soc-ochre-dark, #8c6d11);
+  border-color: var(--soc-ochre-border, #e6d28e);
 }
 
 .l6-fixer-proj-card {

@@ -117,7 +117,7 @@ export const quickDrillPlugin = {
       // Outer subtle orbit track
       ctx.beginPath();
       ctx.arc(cx, cy, baseR + 14, 0, Math.PI * 2);
-      ctx.strokeStyle = status.isFreePlay ? 'rgba(15, 102, 68, 0.22)' : 'rgba(194, 155, 39, 0.28)';
+      ctx.strokeStyle = status.isFreePlay ? 'rgba(52, 211, 153, 0.28)' : 'rgba(245, 158, 11, 0.34)';
       ctx.lineWidth = 3;
       ctx.stroke();
 
@@ -125,13 +125,13 @@ export const quickDrillPlugin = {
       ctx.beginPath();
       ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
       ctx.fillStyle = paused
-        ? 'rgba(100, 116, 139, 0.14)'
+        ? 'rgba(148, 163, 184, 0.14)'
         : status.isFreePlay
-          ? 'rgba(15, 102, 68, 0.14)'
-          : 'rgba(194, 155, 39, 0.18)';
+          ? 'rgba(16, 185, 129, 0.18)'
+          : 'rgba(245, 158, 11, 0.18)';
       ctx.fill();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = paused ? '#64748b' : status.isFreePlay ? '#0f6644' : '#9a7714';
+      ctx.strokeStyle = paused ? '#64748b' : status.isFreePlay ? '#34d399' : '#f59e0b';
       ctx.stroke();
 
       // Orbiting electron nodes
@@ -142,19 +142,19 @@ export const quickDrillPlugin = {
         const ny = cy + Math.sin(angle) * (baseR + 14);
         ctx.beginPath();
         ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = status.isFreePlay ? '#0f6644' : '#852923';
+        ctx.fillStyle = status.isFreePlay ? '#34d399' : '#f87171';
         ctx.fill();
       }
 
       // Center core readout
-      ctx.fillStyle = '#11151a';
+      ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-      ctx.fillText(status.isFreePlay ? 'FREE' : `${status.remainingStudyNeed}`, cx, cy - 6);
+      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+      ctx.fillText(status.isFreePlay ? 'FREE' : `${status.remainingStudyNeed}`, cx, cy - 8);
       ctx.font = '600 11px ui-monospace, monospace';
-      ctx.fillStyle = '#5a6370';
-      ctx.fillText(status.isFreePlay ? 'PLAY MODE' : 'DUE / NEW', cx, cy + 13);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(status.isFreePlay ? 'PLAY MODE' : 'DUE / NEW', cx, cy + 14);
 
       ctx.restore();
     }

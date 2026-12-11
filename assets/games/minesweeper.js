@@ -153,7 +153,7 @@ export const minesweeperPlugin = {
 
     stageEl.innerHTML = `
       <div class="ms-arena" data-ms-arena>
-        <div class="ms-toolbar">
+        <div class="ms-toolbar" data-ms-toolbar>
           <div class="ms-control-group" role="group" aria-label="Board size">
             ${PRESET_ORDER.map((key) => {
               const p = MINESWEEPER_PRESETS[key];
@@ -185,26 +185,29 @@ export const minesweeperPlugin = {
           </div>
 
           <div class="ms-toolbar-actions">
-            <button type="button" class="pilot-btn pilot-btn-sm" data-ms-mute aria-pressed="false">Sound On</button>
-            <button type="button" class="pilot-btn pilot-btn-sm" data-ms-new-board>New Board</button>
+            <button type="button" class="sp-hud-btn" data-ms-mute aria-pressed="false">Sound On</button>
+            <button type="button" class="sp-hud-btn" data-ms-new-board>New Board</button>
+            <button type="button" class="sp-hud-btn" data-ms-rules-toggle aria-expanded="false">Rules</button>
           </div>
+        </div>
+
+        <div class="sp-rules-popover ms-rules-panel" data-ms-rules-panel hidden>
+          <p><strong>Sweep &amp; Flag:</strong> Left-click to reveal safe tiles or chord numbers. Right-click (or toggle Flag / press <kbd>F</kbd>) to answer a question and earn a flag. Unflagging is free.</p>
+          <p><strong>Life Shields:</strong> Hitting a mine or missing a flag question spends 1 shield. Flag every mine accurately to clear the board.</p>
         </div>
 
         <div class="ms-status-bar" data-ms-status-bar data-tone="neutral" role="status" aria-live="polite"></div>
 
         <div class="ms-outcome-banner" data-ms-outcome-banner hidden></div>
 
-        <div class="ms-board-viewport">
+        <div class="ms-board-viewport" data-ms-board-viewport>
           <div class="ms-grid" role="grid" aria-label="Minesweeper board" data-ms-grid></div>
         </div>
-
-        <p class="ms-footer-hint">
-          Left-click to reveal · Right-click (or toggle Flag / press <kbd>F</kbd>) to earn a flag · Unflagging is free · Flag every mine to win
-        </p>
       </div>
     `;
 
     const arenaEl = stageEl.querySelector('[data-ms-arena]');
+    const toolbarEl = stageEl.querySelector('[data-ms-toolbar]');
     const presetButtons = Array.from(stageEl.querySelectorAll('[data-ms-preset]'));
     const modeButtons = Array.from(stageEl.querySelectorAll('[data-ms-mode]'));
     const minesLeftEl = stageEl.querySelector('[data-ms-mines-left]');
@@ -213,11 +216,33 @@ export const minesweeperPlugin = {
     const boardsWonEl = stageEl.querySelector('[data-ms-boards-won]');
     const muteBtn = stageEl.querySelector('[data-ms-mute]');
     const newBoardBtn = stageEl.querySelector('[data-ms-new-board]');
+    const rulesToggleBtn = stageEl.querySelector('[data-ms-rules-toggle]');
+    const rulesPanelEl = stageEl.querySelector('[data-ms-rules-panel]');
     const statusBarEl = stageEl.querySelector('[data-ms-status-bar]');
     const outcomeBannerEl = stageEl.querySelector('[data-ms-outcome-banner]');
+    const boardViewportEl = stageEl.querySelector('[data-ms-board-viewport]');
     const gridEl = stageEl.querySelector('[data-ms-grid]');
 
     let cellElements = [];
+    let rulesOpen = false;
+
+    function fitBoardToViewport() {
+      if (!gridEl || !stageEl) return;
+      const stageH = stageEl.clientHeight || window.innerHeight - 64;
+      const stageW = stageEl.clientWidth || window.innerWidth - 32;
+      const toolbarH = toolbarEl?.offsetHeight || 44;
+      const statusH = statusBarEl?.offsetHeight || 34;
+      const outcomeH = outcomeBannerEl && !outcomeBannerEl.hidden ? outcomeBannerEl.offsetHeight + 10 : 0;
+      const rulesH = rulesPanelEl && !rulesPanelEl.hidden ? rulesPanelEl.offsetHeight + 10 : 0;
+      const availH = Math.max(220, stageH - toolbarH - statusH - outcomeH - rulesH - 52);
+      const availW = Math.max(220, stageW - 36);
+      const presetMax = board.presetKey === 'large' ? 760 : board.presetKey === 'medium' ? 620 : 520;
+      const boardPx = Math.floor(Math.min(availH, availW, presetMax));
+      gridEl.style.setProperty('--ms-board-size', `${boardPx}px`);
+      const cellPx = Math.max(16, (boardPx - 16) / Math.max(1, board.cols));
+      const fontPx = Math.max(11, Math.min(22, Math.round(cellPx * 0.48)));
+      gridEl.style.setProperty('--ms-cell-font', `${fontPx}px`);
+    }
 
     function setStatus(text, tone = 'neutral') {
       statusMessage = text;
@@ -448,6 +473,7 @@ export const minesweeperPlugin = {
 
       renderBoardCells();
       renderOutcomeBanner();
+      fitBoardToViewport();
       syncHostHud();
     }
 
@@ -831,10 +857,21 @@ export const minesweeperPlugin = {
       resetBoard(presetKey);
     }
 
+    function onRulesToggleClick() {
+      rulesOpen = !rulesOpen;
+      if (rulesPanelEl) rulesPanelEl.hidden = !rulesOpen;
+      if (rulesToggleBtn) {
+        rulesToggleBtn.setAttribute('aria-expanded', rulesOpen ? 'true' : 'false');
+        rulesToggleBtn.classList.toggle('is-active', rulesOpen);
+      }
+      fitBoardToViewport();
+    }
+
     presetButtons.forEach((btn) => btn.addEventListener('click', onPresetClick));
     modeButtons.forEach((btn) => btn.addEventListener('click', onModeClick));
     muteBtn?.addEventListener('click', onMuteClick);
     newBoardBtn?.addEventListener('click', onNewBoardClick);
+    rulesToggleBtn?.addEventListener('click', onRulesToggleClick);
     gridEl?.addEventListener('click', onGridClick);
     gridEl?.addEventListener('contextmenu', onGridContextMenu);
     gridEl?.addEventListener('keydown', onGridKeyDown);
@@ -856,7 +893,7 @@ export const minesweeperPlugin = {
         if (arenaEl) arenaEl.dataset.msPaused = 'false';
       },
       resize() {
-        // CSS grid adapts responsively via container width
+        fitBoardToViewport();
       },
       endRun() {
         return { score, bonusPoints, bestStreak, boardsWon, questionsAnswered };
@@ -867,6 +904,7 @@ export const minesweeperPlugin = {
         modeButtons.forEach((btn) => btn.removeEventListener('click', onModeClick));
         muteBtn?.removeEventListener('click', onMuteClick);
         newBoardBtn?.removeEventListener('click', onNewBoardClick);
+        rulesToggleBtn?.removeEventListener('click', onRulesToggleClick);
         gridEl?.removeEventListener('click', onGridClick);
         gridEl?.removeEventListener('contextmenu', onGridContextMenu);
         gridEl?.removeEventListener('keydown', onGridKeyDown);

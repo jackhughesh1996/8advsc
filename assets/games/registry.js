@@ -7,8 +7,10 @@
 
 import { quickDrillPlugin } from './quick-drill.js';
 import { minesweeperPlugin } from './minesweeper.js';
+import { tetrisPlugin } from './tetris.js';
+import { icyTowerPlugin } from './icy-tower.js';
 
-export const ARCADE_GAMES = [quickDrillPlugin, minesweeperPlugin];
+export const ARCADE_GAMES = [quickDrillPlugin, minesweeperPlugin, tetrisPlugin, icyTowerPlugin];
 
 export const DEFAULT_GAME_ID = 'quick-drill';
 

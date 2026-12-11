@@ -167,9 +167,10 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-exit-session-btn').click();
     await sandbox.locator('#sp-back-overview-btn').click();
 
-    // 6. Test Science Arcade (Quick Drill) in Sandbox + Periodic Table modal Escape stacking + zero Firestore writes
+    // 6. Test Science Arcade (Quick Drill) in Sandbox + Focus Mode + Periodic Table modal Escape stacking + zero Firestore writes
     await sandbox.locator('#sp-start-game-btn').click();
     await expect(sandbox.locator('[data-sp-active-mode="game"]')).toBeVisible();
+    await expect(teacherPage.locator('body')).toHaveClass(/is-arcade-focus-open/);
     await expect(sandbox.locator('[data-arcade-stage]')).toBeVisible();
     await sandbox.locator('[data-sp-active-mode="game"] [data-sp-open-pt]').click();
     await expect(teacherPage.locator('#periodic-table-modal')).toHaveClass(/is-open/);
@@ -177,6 +178,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(teacherPage.locator('#periodic-table-modal')).not.toHaveClass(/is-open/);
     await expect(sandbox.locator('[data-sp-active-mode="game"]')).toBeVisible();
     await sandbox.locator('[data-sp-terminal-end-run]').click();
+    await expect(teacherPage.locator('body')).not.toHaveClass(/is-arcade-focus-open/);
     await sandbox.locator('#sp-back-overview-btn').click();
 
     // 6b. Verify inline table inputs & accurate multi_blank grading in Sandbox (pure table + mixed table/below)

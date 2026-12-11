@@ -601,12 +601,12 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(device2Page.locator('[data-arcade-stage]')).toBeVisible();
     await expect(device2Page.locator('[data-sp-queue-reason="due"]')).toBeVisible();
 
-    // Answer due item 1 right in Quick Drill -> updates schedule to +3 days
+    // Answer due item 1 right in Quick Drill -> shows Correct celebration & auto-returns to stage!
     await answerActiveCard(device2Page, true);
     await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Due again in 3 days');
-    await device2Page.locator('#sp-next-btn').click();
+    await expect(device2Page.locator('[data-sp-terminal-host]')).toBeHidden();
 
-    // Back on persistent stage -> ask due item 2 and answer WRONG (10-min retry)
+    // Back on persistent stage -> ask due item 2 and answer WRONG (10-min retry; stays open until Continue)
     await expect(device2Page.locator('[data-arcade-queue-status]')).toContainText('1');
     await device2Page.locator('[data-arcade-next-question]').click();
     await expect(device2Page.locator('[data-sp-queue-reason="due"]')).toBeVisible();
@@ -620,7 +620,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(device2Page.locator('[data-sp-queue-reason="free_play"]')).toBeVisible();
     await answerActiveCard(device2Page, true);
     await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Free Play · Schedule unchanged');
-    await device2Page.locator('#sp-next-btn').click();
+    await expect(device2Page.locator('[data-sp-terminal-host]')).toBeHidden();
 
     // End run cleanly via topbar button -> Science Performance stays 50% (1/2 scheduled), Free Play separated!
     await device2Page.locator('#sp-exit-session-btn').click();

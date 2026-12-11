@@ -184,8 +184,14 @@ test('Minesweeper Arcade E2E: presets, right-click question flagging, free unfla
       await page.locator('.ft-mcq-option', { hasText: targetText }).first().click();
     }
     await page.locator('#sp-check-btn').click();
-    await expect(page.locator('[data-sp-feedback]')).toBeVisible();
-    await page.locator('#sp-next-btn').click();
+    if (wantCorrect) {
+      await expect(page.locator('[data-sp-feedback][data-sp-auto-continue="true"]')).toBeVisible();
+      // Auto-closes after the short celebration animation without clicking Continue
+      await expect(page.locator('[data-sp-terminal-host]')).toBeHidden();
+    } else {
+      await expect(page.locator('[data-sp-feedback]')).toBeVisible();
+      await page.locator('#sp-next-btn').click();
+    }
   }
 
   try {
@@ -242,6 +248,24 @@ test('Minesweeper Arcade E2E: presets, right-click question flagging, free unfla
     await minesweeperBtn.click();
 
     await expect(studentPage.locator('[data-sp-arcade-shell="minesweeper"]')).toBeVisible();
+    await expect(studentPage.locator('body')).toHaveClass(/is-arcade-focus-open/);
+    await expect(studentPage.locator('[data-sp-arcade-fullscreen]')).toBeVisible();
+    const shellRect = await studentPage.locator('[data-sp-arcade-shell="minesweeper"]').boundingBox();
+    const vpSize = studentPage.viewportSize();
+    expect(shellRect.x).toBe(0);
+    expect(shellRect.y).toBe(0);
+    expect(Math.round(shellRect.width)).toBe(vpSize.width);
+    expect(Math.round(shellRect.height)).toBe(vpSize.height);
+    const gridRect = await studentPage.locator('.ms-grid').boundingBox();
+    expect(gridRect.y + gridRect.height).toBeLessThanOrEqual(vpSize.height + 2);
+
+    // Rules popover toggles cleanly inside focus mode
+    await expect(studentPage.locator('[data-ms-rules-panel]')).toBeHidden();
+    await studentPage.locator('[data-ms-rules-toggle]').click();
+    await expect(studentPage.locator('[data-ms-rules-panel]')).toBeVisible();
+    await studentPage.locator('[data-ms-rules-toggle]').click();
+    await expect(studentPage.locator('[data-ms-rules-panel]')).toBeHidden();
+
     await expect(studentPage.locator('[data-ms-cell]')).toHaveCount(81);
     await expect(studentPage.locator('[data-ms-mines-left]')).toHaveText('10');
     await expect(studentPage.locator('[data-ms-shields]')).toHaveText('3 / 3');
@@ -300,8 +324,9 @@ test('Minesweeper Arcade E2E: presets, right-click question flagging, free unfla
     await expect(studentPage.locator('[data-ms-mines-left]')).toHaveText('10');
     await expect(studentPage.locator('[data-ms-shields]')).toHaveText('2 / 3');
 
-    // End run cleanly -> session summary shows Minesweeper Complete & zero page errors
+    // End run cleanly -> exits focus mode, session summary shows Minesweeper Complete & zero page errors
     await studentPage.locator('#sp-exit-session-btn').click();
+    await expect(studentPage.locator('body')).not.toHaveClass(/is-arcade-focus-open/);
     await expect(studentPage.locator('[data-sp-session-summary="game"]')).toContainText('Minesweeper Complete');
     expect(pageErrors).toEqual([]);
   } finally {

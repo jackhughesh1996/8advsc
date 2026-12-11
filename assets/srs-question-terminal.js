@@ -321,7 +321,21 @@ export function createQuestionTerminalModal({
   let pendingResolve = null;
   let activePrompt = null;
   let lastFocusedBeforeOpen = null;
+  let autoContinueTimer = null;
   let destroyed = false;
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const AUTO_CONTINUE_CORRECT_MS = prefersReducedMotion ? 600 : 950;
+
+  function clearAutoContinueTimer() {
+    if (autoContinueTimer !== null) {
+      window.clearTimeout(autoContinueTimer);
+      autoContinueTimer = null;
+    }
+  }
 
   function setStageInert(isInert) {
     if (stageEl && 'inert' in stageEl) {
@@ -343,6 +357,7 @@ export function createQuestionTerminalModal({
   }
 
   function closeOverlay(outcome = null) {
+    clearAutoContinueTimer();
     const resolve = pendingResolve;
     pendingResolve = null;
     activePrompt = null;
@@ -356,6 +371,51 @@ export function createQuestionTerminalModal({
     }
     lastFocusedBeforeOpen = null;
     if (resolve) resolve(outcome);
+  }
+
+  function renderCorrectCelebration(feedback, continueLabel) {
+    const rewardBits = [];
+    if (Number(feedback.pointsAwarded || 0) > 0) {
+      rewardBits.push(`+${feedback.pointsAwarded} pts`);
+    }
+    if (Number(feedback.multiplier || 0) > 1) {
+      rewardBits.push(`${feedback.multiplier}× streak`);
+    }
+    if (Number(feedback.complexityWeight || 1) > 1) {
+      rewardBits.push(`${feedback.complexityWeight}× item complexity`);
+    }
+    const rewardLine = rewardBits.join(' · ');
+
+    return `
+      <div
+        class="sp-terminal-correct-celebration"
+        role="status"
+        data-sp-feedback
+        data-sp-auto-continue="true"
+        style="--sp-auto-ms: ${AUTO_CONTINUE_CORRECT_MS}ms;"
+      >
+        <div class="sp-correct-burst" aria-hidden="true">
+          <span class="sp-correct-ring"></span>
+          <svg class="sp-correct-check" viewBox="0 0 52 52">
+            <circle class="sp-correct-circle" cx="26" cy="26" r="23" fill="none" />
+            <path class="sp-correct-tick" fill="none" d="M15.5 27.2l7.1 7.1 14.2-15.4" />
+          </svg>
+        </div>
+        <h4 class="sp-correct-title">Correct!</h4>
+        ${rewardLine ? `<p class="sp-correct-reward ft-tabular">${escapeHtml(rewardLine)}</p>` : ''}
+        ${
+          feedback.nextReviewLabel
+            ? `<p class="sp-correct-schedule">${escapeHtml(feedback.nextReviewLabel)}</p>`
+            : ''
+        }
+        <div class="sp-correct-timer-track" aria-hidden="true">
+          <div class="sp-correct-timer-fill"></div>
+        </div>
+        <button type="button" class="pilot-btn pilot-btn-sm sp-correct-skip-btn" id="sp-next-btn" data-sp-terminal-continue>
+          ${escapeHtml(continueLabel || 'Back to game →')}
+        </button>
+      </div>
+    `;
   }
 
   function renderDialog() {
@@ -379,12 +439,13 @@ export function createQuestionTerminalModal({
     const isDraftPreviewItem = Boolean(
       isSandbox && entry.item.reviewStatus && entry.item.reviewStatus !== 'approved'
     );
+    const isCorrectCelebration = Boolean(feedback && feedback.isCorrect);
 
     overlayEl.hidden = false;
     overlayEl.innerHTML = `
       <div class="sp-terminal-backdrop">
         <div
-          class="sp-terminal-dialog"
+          class="sp-terminal-dialog ${isCorrectCelebration ? 'is-correct-celebration' : ''}"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sp-terminal-title"
@@ -392,48 +453,72 @@ export function createQuestionTerminalModal({
           data-sp-item-id="${escapeHtml(entry.item.itemId)}"
           data-sp-review-status="${escapeHtml(entry.item.reviewStatus || 'approved')}"
         >
-          <div class="pilot-header-row sp-terminal-head">
-            <div>
-              <div class="pilot-role-row">
-                <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(entry.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
-                ${rewardHint ? `<span class="pilot-badge">${escapeHtml(rewardHint)}</span>` : ''}
-                ${isDraftPreviewItem ? '<span class="sp-sandbox-draft-inline" data-sp-draft-indicator>· Draft (unapproved)</span>' : ''}
-              </div>
-              <h3 id="sp-terminal-title" style="margin-top: 6px;">${escapeHtml(title || skillObj?.label || entry.item.skillId)}</h3>
-              <p class="pilot-muted">${escapeHtml(subtitle || skillObj?.label || '')}</p>
-            </div>
-            <div class="pilot-btn-row">
-              ${
-                showPeriodicTable && typeof onOpenPeriodicTable === 'function'
-                  ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>'
-                  : ''
-              }
-              ${
-                typeof onEndRun === 'function'
-                  ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-terminal-end-run>End run</button>'
-                  : ''
-              }
-            </div>
-          </div>
+          ${
+            isCorrectCelebration
+              ? `
+                <h3 id="sp-terminal-title" class="sr-only">${escapeHtml(title || 'Correct')}</h3>
+                ${renderCorrectCelebration(feedback, continueLabel === 'Continue →' ? 'Back to game →' : continueLabel)}
+              `
+              : `
+                <div class="pilot-header-row sp-terminal-head">
+                  <div>
+                    <div class="pilot-role-row">
+                      <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(entry.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
+                      ${rewardHint ? `<span class="pilot-badge">${escapeHtml(rewardHint)}</span>` : ''}
+                      ${isDraftPreviewItem ? '<span class="sp-sandbox-draft-inline" data-sp-draft-indicator>· Draft (unapproved)</span>' : ''}
+                    </div>
+                    <h3 id="sp-terminal-title" style="margin-top: 6px;">${escapeHtml(title || skillObj?.label || entry.item.skillId)}</h3>
+                    <p class="pilot-muted">${escapeHtml(subtitle || skillObj?.label || '')}</p>
+                  </div>
+                  <div class="pilot-btn-row">
+                    ${
+                      showPeriodicTable && typeof onOpenPeriodicTable === 'function'
+                        ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>'
+                        : ''
+                    }
+                    ${
+                      typeof onEndRun === 'function'
+                        ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-terminal-end-run>End run</button>'
+                        : ''
+                    }
+                  </div>
+                </div>
 
-          ${error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(error)}</p>` : ''}
+                ${error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(error)}</p>` : ''}
 
-          ${renderQuestionCardBody({
-            turn,
-            draftChoice,
-            draftText,
-            draftBlanks,
-            feedback,
-            saving,
-            continueLabel: continueLabel || 'Continue →',
-            checkLabel: 'Check answer',
-            showRewardLine: true,
-          })}
+                ${renderQuestionCardBody({
+                  turn,
+                  draftChoice,
+                  draftText,
+                  draftBlanks,
+                  feedback,
+                  saving,
+                  continueLabel: continueLabel || 'Continue →',
+                  checkLabel: 'Check answer',
+                  showRewardLine: true,
+                })}
+              `
+          }
         </div>
       </div>
     `;
 
     wireStimulusFallbacks(overlayEl);
+
+    if (isCorrectCelebration) {
+      const finishNow = () => {
+        const outcome = activePrompt?.outcome || null;
+        closeOverlay(outcome);
+      };
+      overlayEl.querySelector('#sp-next-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        finishNow();
+      });
+      overlayEl.querySelector('.sp-terminal-correct-celebration')?.addEventListener('click', () => {
+        finishNow();
+      });
+      return;
+    }
 
     overlayEl.querySelector('[data-sp-open-pt]')?.addEventListener('click', () => {
       if (typeof onOpenPeriodicTable === 'function') {
@@ -501,7 +586,23 @@ export function createQuestionTerminalModal({
       activePrompt.feedback = outcome.feedback;
       activePrompt.saving = false;
       renderDialog();
-      overlayEl?.querySelector('#sp-next-btn')?.focus({ preventScroll: true });
+
+      if (outcome.isCorrect) {
+        clearAutoContinueTimer();
+        autoContinueTimer = window.setTimeout(() => {
+          if (destroyed || !activePrompt) return;
+          closeOverlay(outcome);
+        }, AUTO_CONTINUE_CORRECT_MS);
+        overlayEl?.querySelector('#sp-next-btn')?.focus({ preventScroll: true });
+      } else {
+        const nextBtn = overlayEl?.querySelector('#sp-next-btn');
+        if (nextBtn) {
+          nextBtn.focus({ preventScroll: true });
+          if (typeof nextBtn.scrollIntoView === 'function') {
+            nextBtn.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+          }
+        }
+      }
     } catch (err) {
       if (destroyed || !activePrompt) return;
       activePrompt.saving = false;

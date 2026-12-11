@@ -54,6 +54,7 @@ export function createArcadeHost({
   let finished = false;
   let gameInstance = null;
   let resizeObserver = null;
+  let fullscreenUnavailableTimer = null;
 
   let gameScore = 0;
   let bonusPoints = 0;
@@ -66,26 +67,38 @@ export function createArcadeHost({
   const responseTimesMs = [];
   const sessionItems = [];
 
+  function syncBodyFocusClass(active) {
+    if (typeof document === 'undefined' || !document.body) return;
+    document.body.classList.toggle('is-arcade-focus-open', Boolean(active));
+  }
+
+  syncBodyFocusClass(true);
+
   mountEl.innerHTML = `
-    <div class="sp-session-wrap sp-game-theme sp-arcade-shell" data-sp-arcade-shell="${escapeHtml(gamePlugin.id)}">
-      <div class="pilot-header-row sp-arcade-topbar">
-        <div>
-          <div class="pilot-role-row">
-            <span class="pilot-badge pilot-badge-private" data-arcade-game-title>${escapeHtml(gamePlugin.title)}</span>
-            <span class="pilot-badge ft-tabular" data-arcade-top-queue>Loading queue…</span>
-          </div>
+    <div class="sp-session-wrap sp-game-theme sp-arcade-shell sp-arcade-focus-shell" data-sp-arcade-shell="${escapeHtml(gamePlugin.id)}">
+      <header class="sp-arcade-topbar">
+        <div class="sp-arcade-topbar-left">
+          <span class="sp-arcade-title" data-arcade-game-title>${escapeHtml(gamePlugin.title)}</span>
+          <span class="sp-arcade-sep" aria-hidden="true">·</span>
+          <span class="sp-arcade-queue" data-arcade-top-queue data-queue-tone="study">Loading queue…</span>
+          ${isSandbox ? '<span class="sp-arcade-sep" aria-hidden="true">·</span><span class="sp-arcade-sandbox-tag">Sandbox Preview</span>' : ''}
         </div>
-        <div class="pilot-btn-row">
-          <span class="pilot-badge ft-tabular" data-sp-game-score>0 pts</span>
-          <span class="pilot-badge ft-tabular" data-sp-game-streak>Streak 0×</span>
+        <div class="sp-arcade-topbar-right">
+          <div class="sp-arcade-metrics">
+            <span class="sp-arcade-stat ft-tabular" data-sp-game-score>0 pts</span>
+            <span class="sp-arcade-sep" aria-hidden="true">·</span>
+            <span class="sp-arcade-stat ft-tabular" data-sp-game-streak>Streak 0×</span>
+          </div>
+          <span class="sp-arcade-divider" aria-hidden="true"></span>
           ${
             showPeriodicTable && typeof onOpenPeriodicTable === 'function'
-              ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>'
+              ? '<button type="button" class="sp-arcade-cmd-btn" data-sp-open-pt>Periodic Table</button>'
               : ''
           }
-          <button type="button" class="pilot-btn pilot-btn-sm" id="sp-exit-session-btn">End run</button>
+          <button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-fullscreen aria-pressed="false">Fullscreen</button>
+          <button type="button" class="sp-arcade-exit-btn" id="sp-exit-session-btn">End run</button>
         </div>
-      </div>
+      </header>
 
       <div class="sp-arcade-stage" data-arcade-stage></div>
       <div class="sp-terminal-host" data-sp-terminal-host hidden></div>
@@ -97,6 +110,7 @@ export function createArcadeHost({
   const topQueueEl = mountEl.querySelector('[data-arcade-top-queue]');
   const scoreBadgeEl = mountEl.querySelector('[data-sp-game-score]');
   const streakBadgeEl = mountEl.querySelector('[data-sp-game-streak]');
+  const fullscreenBtn = mountEl.querySelector('[data-sp-arcade-fullscreen]');
 
   const terminal = createQuestionTerminalModal({
     overlayEl,
@@ -108,6 +122,54 @@ export function createArcadeHost({
     onEndRun: () => finishRun({ outcome: 'ended' }),
   });
 
+  function syncFullscreenButton() {
+    if (!fullscreenBtn || typeof document === 'undefined') return;
+    const isFs = Boolean(document.fullscreenElement);
+    fullscreenBtn.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+    fullscreenBtn.classList.toggle('is-active', isFs);
+    fullscreenBtn.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+  }
+
+  async function toggleFullscreen() {
+    if (typeof document === 'undefined') return;
+    const rootEl = document.documentElement;
+    try {
+      if (!document.fullscreenElement) {
+        if (typeof rootEl?.requestFullscreen !== 'function') {
+          throw new Error('Fullscreen unavailable');
+        }
+        await rootEl.requestFullscreen();
+      } else if (typeof document.exitFullscreen === 'function') {
+        await document.exitFullscreen();
+      }
+    } catch {
+      if (fullscreenBtn) {
+        fullscreenBtn.textContent = 'Unavailable';
+        if (fullscreenUnavailableTimer) window.clearTimeout(fullscreenUnavailableTimer);
+        fullscreenUnavailableTimer = window.setTimeout(() => {
+          fullscreenUnavailableTimer = null;
+          syncFullscreenButton();
+        }, 1800);
+      }
+    }
+  }
+
+  function onFullscreenChange() {
+    if (fullscreenUnavailableTimer) {
+      window.clearTimeout(fullscreenUnavailableTimer);
+      fullscreenUnavailableTimer = null;
+    }
+    syncFullscreenButton();
+    if (!destroyed && stageEl) {
+      gameInstance?.resize?.(stageEl.clientWidth, stageEl.clientHeight);
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    syncFullscreenButton();
+  }
+
   function syncTopbar({ score = gameScore, currentStreak = streak, statusText = '' } = {}) {
     const status = feeder.getQueueStatus();
     if (topQueueEl) {
@@ -116,8 +178,7 @@ export function createArcadeHost({
         (status.isFreePlay
           ? 'Free Play · Schedule unchanged'
           : `${status.remainingStudyNeed} due/new left`);
-      topQueueEl.classList.toggle('pilot-badge-public', status.isFreePlay);
-      topQueueEl.classList.toggle('pilot-badge-warn', !status.isFreePlay);
+      topQueueEl.dataset.queueTone = status.isFreePlay ? 'free_play' : 'study';
     }
     if (scoreBadgeEl) {
       scoreBadgeEl.textContent = `${Math.round(Number(score || 0))} pts`;
@@ -239,6 +300,17 @@ export function createArcadeHost({
   }
 
   function cleanupInternals() {
+    syncBodyFocusClass(false);
+    if (fullscreenUnavailableTimer) {
+      window.clearTimeout(fullscreenUnavailableTimer);
+      fullscreenUnavailableTimer = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
     terminal.destroy();
     if (resizeObserver) {
       resizeObserver.disconnect();
@@ -279,10 +351,18 @@ export function createArcadeHost({
           const rewardHint = entry.affectsSchedule
             ? `Tier ${tier} · Updates review schedule`
             : 'Random Free Play · Schedule unchanged';
+          const resolvedTitle =
+            typeof title === 'function'
+              ? title(i, totalWanted)
+              : totalWanted > 1
+                ? `${title} (${i + 1} of ${totalWanted})`
+                : title;
+          const resolvedSubtitle =
+            typeof subtitle === 'function' ? subtitle(i, totalWanted) : subtitle;
           const outcome = await terminal.ask({
             entry,
-            title,
-            subtitle,
+            title: resolvedTitle,
+            subtitle: resolvedSubtitle,
             rewardHint,
             continueLabel: i + 1 < totalWanted ? 'Next question →' : 'Continue →',
             onSubmitResponse: submitQuestionResponse,
@@ -397,6 +477,8 @@ export function createArcadeHost({
     }
   });
 
+  fullscreenBtn?.addEventListener('click', toggleFullscreen);
+
   mountEl.querySelector('#sp-exit-session-btn')?.addEventListener('click', () => {
     finishRun({ outcome: 'ended' });
   });
@@ -415,6 +497,9 @@ export function createArcadeHost({
   }
 
   gameInstance?.start?.();
+  if (stageEl) {
+    gameInstance?.resize?.(stageEl.clientWidth, stageEl.clientHeight);
+  }
 
   return {
     destroy,

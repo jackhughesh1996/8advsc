@@ -97,8 +97,9 @@ body.is-slideshow-mode:not(.is-scroll-mode) .l4-emission-frame:has(~ .l4-emissio
   justify-content: center;
   gap: .55em;
   padding: .8em;
-  background: #edf2f7;
-  border-radius: .5em;
+  background: var(--bg-subtle, #f2f3f5);
+  border: 1px solid var(--border-hairline, #d8dce2);
+  border-radius: var(--radius, 4px);
 }
 
 .l4-track-diagram {
@@ -377,7 +378,7 @@ body.is-slideshow-mode .slide .l4-unit-row {
   display: block;
   width: clamp(130px, 19vw, 280px);
   height: auto;
-  border-radius: .6rem;
+  border-radius: var(--radius, 4px);
 }
 
 .l4-curie-activity {
