@@ -967,7 +967,7 @@ export function createStudentFormativeController() {
                                   (f) => `
                                 <div class="pilot-field sp-blank-field">
                                   <label for="ft-ad-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
-                                  <input id="ft-ad-blank-${escapeHtml(f.key)}" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftFields[f.key] || '')}" placeholder="${escapeHtml(f.placeholder || 'Enter answer')}" data-ft-ad-blank-key="${escapeHtml(f.key)}" data-test-answer-control="true" />
+                                  <input id="ft-ad-blank-${escapeHtml(f.key)}" name="ft-ad-blank-${Date.now().toString(36)}-${escapeHtml(f.key)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftFields[f.key] || '')}" placeholder="${escapeHtml(f.placeholder || 'Enter answer')}" data-ft-ad-blank-key="${escapeHtml(f.key)}" data-test-answer-control="true" />
                                 </div>`
                                 )
                                 .join('')}
@@ -980,7 +980,7 @@ export function createStudentFormativeController() {
                               : ''
                             : `<div class="pilot-field" style="margin-top: 6px;">
                                 <label for="ft-ad-structured-input">Your answer</label>
-                                <input id="ft-ad-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
+                                <input id="ft-ad-structured-input" name="ft-ad-struct-${Date.now().toString(36)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftResp.text || '')}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" data-ft-ad-text-input data-test-answer-control="true" />
                                 ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
                               </div>`
                           : Array.isArray(turn.parts) && turn.parts.length > 0
@@ -999,7 +999,7 @@ export function createStudentFormativeController() {
                                         ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
                                         <div class="pilot-field">
                                           <label for="ft-ad-written-part-${escapeHtml(pLabel)}">Part (${escapeHtml(pLabel)}) answer (${escapeHtml(String(pMarks))} ${pMarks === 1 ? 'mark' : 'marks'} · teacher reviewed)</label>
-                                          <textarea id="ft-ad-written-part-${escapeHtml(pLabel)}" class="ft-written-box" maxlength="2000" data-ft-ad-written-part="${escapeHtml(pLabel)}" data-test-answer-control="true" placeholder="Write your response for part (${escapeHtml(pLabel)})">${escapeHtml(pVal)}</textarea>
+                                          <textarea id="ft-ad-written-part-${escapeHtml(pLabel)}" autocomplete="off" class="ft-written-box" maxlength="2000" data-ft-ad-written-part="${escapeHtml(pLabel)}" data-test-answer-control="true" placeholder="Write your response for part (${escapeHtml(pLabel)})">${escapeHtml(pVal)}</textarea>
                                         </div>
                                       </div>
                                     `;
@@ -1008,7 +1008,7 @@ export function createStudentFormativeController() {
                               </div>`
                             : `<div class="pilot-field" style="margin-top: 6px;">
                                 <label for="ft-ad-written-input">Extended explanation (${escapeHtml(String(turn.maxMarks || 2))} marks · teacher reviewed)</label>
-                                <textarea id="ft-ad-written-input" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
+                                <textarea id="ft-ad-written-input" autocomplete="off" class="ft-written-box" maxlength="2000" data-ft-ad-text-input data-test-answer-control="true" placeholder="Write a full-sentence scientific explanation">${escapeHtml(draftResp.text || '')}</textarea>
                               </div>`
                   }
                   ${
@@ -1116,7 +1116,7 @@ export function createStudentFormativeController() {
                                       ${p.prompt ? `<p class="ft-written-part-prompt">${escapeHtml(p.prompt)}</p>` : ''}
                                       <div class="pilot-field">
                                         <label for="ft-written-${escapeHtml(q.id)}-${escapeHtml(pLabel)}">Part (${escapeHtml(pLabel)}) answer</label>
-                                        <textarea id="ft-written-${escapeHtml(q.id)}-${escapeHtml(pLabel)}" class="ft-written-box" maxlength="2000" data-ft-written-part="${escapeHtml(q.id)}::${escapeHtml(pLabel)}" data-q-id="${escapeHtml(q.id)}" data-part-label="${escapeHtml(pLabel)}" data-test-answer-control="true" placeholder="Type your response for part (${escapeHtml(pLabel)})">${escapeHtml(pVal)}</textarea>
+                                        <textarea id="ft-written-${escapeHtml(q.id)}-${escapeHtml(pLabel)}" autocomplete="off" class="ft-written-box" maxlength="2000" data-ft-written-part="${escapeHtml(q.id)}::${escapeHtml(pLabel)}" data-q-id="${escapeHtml(q.id)}" data-part-label="${escapeHtml(pLabel)}" data-test-answer-control="true" placeholder="Type your response for part (${escapeHtml(pLabel)})">${escapeHtml(pVal)}</textarea>
                                       </div>
                                     </div>
                                   `;
@@ -1125,7 +1125,7 @@ export function createStudentFormativeController() {
                             </div>`
                           : `<div class="pilot-field" style="margin-top: 8px;">
                               <label for="ft-written-${escapeHtml(q.id)}">Your answer</label>
-                              <textarea id="ft-written-${escapeHtml(q.id)}" class="ft-written-box" maxlength="2000" data-ft-written-input="${escapeHtml(q.id)}" data-test-answer-control="true" placeholder="Type your response here">${escapeHtml(ans?.text || '')}</textarea>
+                              <textarea id="ft-written-${escapeHtml(q.id)}" autocomplete="off" class="ft-written-box" maxlength="2000" data-ft-written-input="${escapeHtml(q.id)}" data-test-answer-control="true" placeholder="Type your response here">${escapeHtml(ans?.text || '')}</textarea>
                             </div>`
                     }
                   </li>

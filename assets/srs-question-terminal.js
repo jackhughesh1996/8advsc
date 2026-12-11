@@ -15,6 +15,14 @@ import {
   wireStimulusFallbacks,
 } from './question-stimulus-renderer.js';
 
+let terminalInputNonceSeq = 0;
+
+function nextNoAutofillAttrs(prefix = 'sp-ans') {
+  terminalInputNonceSeq += 1;
+  const nonce = `${Date.now().toString(36)}_${terminalInputNonceSeq.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  return `name="${prefix}-${nonce}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"`;
+}
+
 export function normalizeFieldResultsMap(rawFieldRes) {
   const fieldResultsMap = {};
   if (Array.isArray(rawFieldRes)) {
@@ -160,6 +168,7 @@ export function renderQuestionCardBody({
                           <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
                           <input
                             id="sp-blank-${escapeHtml(f.key)}"
+                            ${nextNoAutofillAttrs('sp-blank')}
                             type="text"
                             class="ft-structured-input"
                             maxlength="120"
@@ -186,7 +195,7 @@ export function renderQuestionCardBody({
                 : ''
               : `<div class="pilot-field" style="margin-top: 8px;">
                   <label for="sp-structured-input">Your answer</label>
-                  <input id="sp-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${feedback ? 'disabled' : ''} />
+                  <input id="sp-structured-input" ${nextNoAutofillAttrs('sp-struct')} type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${feedback ? 'disabled' : ''} />
                   ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
                 </div>`
       }

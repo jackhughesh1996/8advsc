@@ -14744,11 +14744,397 @@ body.my-classes-page #periodic-table-modal.modal-backdrop {
   }
 }
 
+/* ==========================================================================
+   SRS Arcade Plug-In: Minesweeper
+   ========================================================================== */
 
+body.my-classes-page .ms-arena {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
 
+body.my-classes-page .ms-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule-hairline, #d4d8df);
+}
 
+body.my-classes-page .ms-control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-mineral, #f1f4f8);
+  border: 1px solid var(--rule-hairline, #d4d8df);
+  border-radius: var(--radius, 6px);
+}
 
+body.my-classes-page .ms-seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted, #475569);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
 
+body.my-classes-page .ms-seg-btn:hover {
+  color: var(--ink-obsidian, #11151a);
+}
 
+body.my-classes-page .ms-seg-btn:focus-visible {
+  outline: 2px solid var(--soc-green, #0f6644);
+  outline-offset: 1px;
+}
 
+body.my-classes-page .ms-seg-btn.is-active {
+  background: #ffffff;
+  color: var(--ink-obsidian, #11151a);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
 
+body.my-classes-page .ms-seg-btn[data-ms-mode='flag'].is-active {
+  background: #fef2f2;
+  color: #991b1b;
+  box-shadow: inset 0 0 0 1px rgba(185, 28, 28, 0.25);
+}
+
+body.my-classes-page .ms-telemetry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--ink-muted, #5a6370);
+}
+
+body.my-classes-page .ms-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+body.my-classes-page .ms-metric-label {
+  color: var(--ink-muted, #5a6370);
+  font-weight: 500;
+}
+
+body.my-classes-page .ms-metric strong {
+  color: var(--ink-obsidian, #11151a);
+  font-weight: 700;
+}
+
+body.my-classes-page .ms-metric strong[data-excess='true'] {
+  color: #b91c1c;
+}
+
+body.my-classes-page .ms-sep {
+  color: #cbd5e1;
+}
+
+body.my-classes-page .ms-hud-shield-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--soc-green, #0f6644);
+}
+
+body.my-classes-page .ms-metric-shields[data-shield-state='low'] .ms-hud-shield-icon,
+body.my-classes-page .ms-metric-shields[data-shield-state='low'] strong {
+  color: #b45309;
+}
+
+body.my-classes-page .ms-metric-shields[data-shield-state='empty'] .ms-hud-shield-icon,
+body.my-classes-page .ms-metric-shields[data-shield-state='empty'] strong {
+  color: #b91c1c;
+}
+
+body.my-classes-page .ms-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.my-classes-page .ms-toolbar-actions .pilot-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.my-classes-page .ms-status-bar {
+  padding: 8px 12px;
+  border-radius: var(--radius, 6px);
+  border: 1px solid var(--rule-hairline, #d4d8df);
+  background: var(--bg-mineral, #f7f8fa);
+  color: var(--ink-obsidian, #1e293b);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+body.my-classes-page .ms-status-bar[data-tone='ok'] {
+  border-color: var(--accent-border, #99cfb9);
+  background: var(--soc-green-soft, #eef7f3);
+  color: var(--soc-green, #0f6644);
+}
+
+body.my-classes-page .ms-status-bar[data-tone='warn'] {
+  border-color: #e2c574;
+  background: #fdf6e7;
+  color: var(--soc-ochre-dark, #7a5c0b);
+}
+
+body.my-classes-page .ms-status-bar[data-tone='err'] {
+  border-color: #f0b5b0;
+  background: #fdf1f0;
+  color: #991b1b;
+}
+
+body.my-classes-page .ms-outcome-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius, 6px);
+  border: 1px solid var(--rule-hairline, #d4d8df);
+  background: #ffffff;
+}
+
+body.my-classes-page .ms-outcome-banner[hidden] {
+  display: none;
+}
+
+body.my-classes-page .ms-outcome-banner[data-outcome='won'] {
+  border-color: var(--soc-green, #0f6644);
+  background: var(--soc-green-soft, #eef7f3);
+}
+
+body.my-classes-page .ms-outcome-banner[data-outcome='lost'] {
+  border-color: #c53030;
+  background: #fdf1f0;
+}
+
+body.my-classes-page .ms-outcome-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+  color: var(--ink-obsidian, #11151a);
+}
+
+body.my-classes-page .ms-outcome-copy span {
+  font-size: 0.82rem;
+  color: var(--ink-muted, #475569);
+}
+
+body.my-classes-page .ms-board-viewport {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  padding: 10px 4px;
+}
+
+body.my-classes-page .ms-grid {
+  --ms-cols: 9;
+  display: grid;
+  grid-template-columns: repeat(var(--ms-cols), minmax(0, 1fr));
+  gap: 3px;
+  padding: 8px;
+  background: #d8dfe8;
+  border: 1px solid #c2cbd6;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 404px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+body.my-classes-page .ms-grid[data-ms-preset='medium'] {
+  max-width: 496px;
+}
+
+body.my-classes-page .ms-grid[data-ms-preset='large'] {
+  max-width: 592px;
+  min-width: 480px;
+  gap: 2px;
+}
+
+body.my-classes-page .ms-cell {
+  appearance: none;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  position: relative;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, opacity 120ms ease;
+}
+
+body.my-classes-page .ms-grid[data-ms-preset='medium'] .ms-cell {
+  font-size: 0.92rem;
+}
+
+body.my-classes-page .ms-grid[data-ms-preset='large'] .ms-cell {
+  font-size: 0.84rem;
+  border-radius: 3px;
+}
+
+body.my-classes-page .ms-cell:focus-visible {
+  outline: 2px solid var(--soc-green, #0f6644);
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+body.my-classes-page .ms-cell.is-hidden {
+  background: #edf1f6;
+  border: 1px solid #c5ceda;
+  box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.9), inset -1.5px -1.5px 0 rgba(148, 163, 184, 0.45);
+}
+
+body.my-classes-page .ms-grid[data-ms-status='ready'] .ms-cell.is-hidden:hover,
+body.my-classes-page .ms-grid[data-ms-status='playing'] .ms-cell.is-hidden:hover {
+  background: #e2e8f0;
+  transform: translateY(-1px);
+}
+
+body.my-classes-page .ms-grid[data-ms-mode='flag'][data-ms-status='playing'] .ms-cell.is-hidden:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+body.my-classes-page .ms-cell.is-hidden:active {
+  transform: translateY(0);
+}
+
+body.my-classes-page .ms-cell.is-revealed {
+  background: #f8fafc;
+  border: 1px solid #dfe5ed;
+  box-shadow: none;
+  cursor: default;
+}
+
+body.my-classes-page .ms-cell.is-numbered {
+  cursor: pointer;
+}
+
+body.my-classes-page .ms-cell.is-flagged {
+  background: #fff5f5;
+  border: 1px solid #f0b5b0;
+  color: #b91c1c;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+body.my-classes-page .ms-cell.is-flagged.is-recovered {
+  background: #eef7f3;
+  border-color: #84c5ab;
+  color: #0f6644;
+  cursor: default;
+}
+
+body.my-classes-page .ms-cell.is-pending-flag {
+  background: #fdf6e7;
+  border: 1px solid #c29b27;
+  color: #9a7714;
+  box-shadow: 0 0 0 2px rgba(194, 155, 39, 0.3);
+}
+
+body.my-classes-page .ms-cell.is-pending-mine {
+  background: #fee2e2;
+  border: 1px solid #b91c1c;
+  color: #991b1b;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.35);
+}
+
+body.my-classes-page .ms-cell.is-mine {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+body.my-classes-page .ms-cell.is-detonated {
+  background: #b91c1c;
+  border-color: #7f1d1d;
+  color: #ffffff;
+}
+
+body.my-classes-page .ms-cell.is-wrong-flag {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+body.my-classes-page .ms-icon {
+  width: 66%;
+  height: 66%;
+  display: block;
+}
+
+/* WCAG AA accessible classic Minesweeper clue colors */
+body.my-classes-page .ms-cell[data-num='1'] { color: #1d4ed8; }
+body.my-classes-page .ms-cell[data-num='2'] { color: #15803d; }
+body.my-classes-page .ms-cell[data-num='3'] { color: #b91c1c; }
+body.my-classes-page .ms-cell[data-num='4'] { color: #3730a3; }
+body.my-classes-page .ms-cell[data-num='5'] { color: #7f1d1d; }
+body.my-classes-page .ms-cell[data-num='6'] { color: #0f766e; }
+body.my-classes-page .ms-cell[data-num='7'] { color: #111827; }
+body.my-classes-page .ms-cell[data-num='8'] { color: #475569; }
+
+body.my-classes-page .ms-footer-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ink-muted, #5a6370);
+}
+
+body.my-classes-page .ms-footer-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  background: var(--bg-mineral, #f1f4f8);
+  border: 1px solid var(--rule-hairline, #cbd5e1);
+  border-radius: 3px;
+  color: var(--ink-obsidian, #11151a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.my-classes-page .ms-cell,
+  body.my-classes-page .ms-seg-btn {
+    transition: none;
+  }
+  body.my-classes-page .ms-cell.is-hidden:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  body.my-classes-page .ms-toolbar {
+    justify-content: flex-start;
+  }
+  body.my-classes-page .ms-board-viewport {
+    justify-content: flex-start;
+  }
+}

@@ -20,6 +20,14 @@ export const VALID_STIMULUS_KINDS = new Set([
   'image',
 ]);
 
+let stimInputNonceSeq = 0;
+
+function nextNoAutofillAttrs(prefix = 'qb-ans') {
+  stimInputNonceSeq += 1;
+  const nonce = `${Date.now().toString(36)}_${stimInputNonceSeq.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  return `name="${prefix}-${nonce}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other"`;
+}
+
 function esc(raw) {
   return String(raw ?? '')
     .replace(/&/g, '&amp;')
@@ -412,7 +420,7 @@ function renderDataTable(stimulus, interactiveOptions = null) {
                               ? cell.label.replace(/^\?\s*/, '')
                               : '';
                         const rawPrefix = typeof cell === 'object' && typeof cell.prefix === 'string' ? cell.prefix : '';
-                        const inputHtml = `<input id="${esc(idPrefix + field.key)}" type="text" class="qb-table-input ${inlineSplit ? 'qb-table-input-inline' : ''} ${isNumCol ? 'ft-tabular' : ''}" maxlength="120" ${esc(inputAttr)}="${esc(field.key)}" aria-label="${esc(ariaLabel)}" value="${esc(val)}" placeholder="${esc(field.placeholder || 'Enter answer')}"${disabledAttr}${extraAttrs} />`;
+                        const inputHtml = `<input id="${esc(idPrefix + field.key)}" ${nextNoAutofillAttrs('qb-blank')} type="text" class="qb-table-input ${inlineSplit ? 'qb-table-input-inline' : ''} ${isNumCol ? 'ft-tabular' : ''}" maxlength="120" ${esc(inputAttr)}="${esc(field.key)}" aria-label="${esc(ariaLabel)}" value="${esc(val)}" placeholder="${esc(field.placeholder || 'Enter answer')}"${disabledAttr}${extraAttrs} />`;
                         const cellHtml = renderDataTableCellBlank({
                           inputHtml,
                           prefix: inlineSplit ? inlineSplit.before : rawPrefix,
@@ -438,7 +446,7 @@ function renderDataTable(stimulus, interactiveOptions = null) {
                             ? cell.label.replace(/^\?\s*/, '')
                             : '';
                       const rawPrefix = typeof cell === 'object' && typeof cell.prefix === 'string' ? cell.prefix : '';
-                      const inputHtml = `<input id="${esc(inputId)}" type="text" class="qb-table-input ${inlineSplit ? 'qb-table-input-inline' : ''} ${isNumCol ? 'ft-tabular' : ''}" maxlength="120" aria-label="${esc(ariaLabel)}" value="${esc(val)}" placeholder="${esc(interactiveOptions.placeholder || 'Enter answer')}"${disabledAttr}${extraAttrs} />`;
+                      const inputHtml = `<input id="${esc(inputId)}" ${nextNoAutofillAttrs('qb-struct')} type="text" class="qb-table-input ${inlineSplit ? 'qb-table-input-inline' : ''} ${isNumCol ? 'ft-tabular' : ''}" maxlength="120" aria-label="${esc(ariaLabel)}" value="${esc(val)}" placeholder="${esc(interactiveOptions.placeholder || 'Enter answer')}"${disabledAttr}${extraAttrs} />`;
                       const cellHtml = renderDataTableCellBlank({
                         inputHtml,
                         prefix: inlineSplit ? inlineSplit.before : rawPrefix,

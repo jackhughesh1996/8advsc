@@ -6,8 +6,9 @@
  */
 
 import { quickDrillPlugin } from './quick-drill.js';
+import { minesweeperPlugin } from './minesweeper.js';
 
-export const ARCADE_GAMES = [quickDrillPlugin];
+export const ARCADE_GAMES = [quickDrillPlugin, minesweeperPlugin];
 
 export const DEFAULT_GAME_ID = 'quick-drill';
 
