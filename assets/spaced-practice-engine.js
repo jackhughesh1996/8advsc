@@ -364,15 +364,240 @@ export function buildDueQueue({
 }
 
 /**
+ * Interleave items across distinct skillIds in round-robin order so consecutive
+ * draws vary concepts rather than hammering one skill back-to-back.
+ */
+function interleaveBySkill(entries) {
+  const buckets = new Map();
+  for (const entry of entries) {
+    const sk = String(entry.item?.skillId || '');
+    if (!buckets.has(sk)) buckets.set(sk, []);
+    buckets.get(sk).push(entry);
+  }
+  const skillKeys = [...buckets.keys()].sort((a, b) => a.localeCompare(b));
+  const out = [];
+  let added = true;
+  let idx = 0;
+  while (added) {
+    added = false;
+    for (const sk of skillKeys) {
+      const list = buckets.get(sk);
+      if (idx < list.length) {
+        out.push(list[idx]);
+        added = true;
+      }
+    }
+    idx += 1;
+  }
+  return out;
+}
+
+/**
+ * Dynamic one-at-a-time practice feeder enforcing strict study-need priority:
+ *  1. Overdue / due items with lastCorrect === false ('lapse', affectsSchedule: true)
+ *  2. Overdue / due items ('due', affectsSchedule: true)
+ *  3. Unseen items ordered Tier 1 -> 2 -> 3 interleaved by skill ('new', affectsSchedule: true)
+ *  4. Seamless random overflow once study debt hits 0 ('free_play', affectsSchedule: false)
+ */
+export function createPracticeFeeder({
+  bank,
+  getCards = null,
+  getNowMs = null,
+  studentUid = 'student',
+  runId = '',
+  lessonId = null,
+  scId = null,
+  skillId = null,
+  rng = Math.random,
+} = {}) {
+  const skillMap = new Map((bank?.microSkills || []).map((s) => [s.skillId, s]));
+  const rawItems = Array.isArray(bank?.items) ? bank.items : [];
+  const eligibleItems = rawItems.filter((item) => {
+    if (skillId && item.skillId !== skillId) return false;
+    if (lessonId || scId) {
+      const sk = skillMap.get(item.skillId);
+      const itemLesson = item.lessonId || sk?.lessonId || null;
+      const itemSc = item.scId || sk?.scId || null;
+      if (lessonId && itemLesson !== lessonId) return false;
+      if (scId && itemSc !== scId) return false;
+    }
+    return true;
+  });
+
+  let freePlayBag = [];
+  let lastFreePlayItemId = null;
+  let drawSeq = 0;
+
+  function shuffleBag(items) {
+    const arr = [...items];
+    for (let i = arr.length - 1; i > 0; i -= 1) {
+      const rawRand = Number(rng());
+      const bounded = Number.isFinite(rawRand) ? Math.min(0.9999999, Math.max(0, rawRand)) : 0;
+      const j = Math.floor(bounded * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    if (arr.length > 1 && arr[0]?.itemId === lastFreePlayItemId) {
+      const first = arr[0];
+      arr[0] = arr[1];
+      arr[1] = first;
+    }
+    return arr;
+  }
+
+  function classifyLivePool(excludeSet = null) {
+    const cards = (typeof getCards === 'function' ? getCards() : {}) || {};
+    const nowMs = typeof getNowMs === 'function' ? Number(getNowMs()) : Date.now();
+    const lapses = [];
+    const dues = [];
+    const unseenByTier = { 1: [], 2: [], 3: [] };
+
+    for (const item of eligibleItems) {
+      if (excludeSet && excludeSet.has(item.itemId)) continue;
+      const card = cards[item.itemId] || null;
+      if (!card) {
+        const tier = Math.max(1, Math.min(3, Number(item.tier || 1)));
+        unseenByTier[tier].push({
+          item,
+          card: null,
+          queueReason: 'new',
+          affectsSchedule: true,
+          overdueMs: 0,
+        });
+      } else if (Number(card.dueAtMs || 0) <= nowMs) {
+        const overdueMs = nowMs - Number(card.dueAtMs || 0);
+        if (card.lastCorrect === false) {
+          lapses.push({ item, card, queueReason: 'lapse', affectsSchedule: true, overdueMs });
+        } else {
+          dues.push({ item, card, queueReason: 'due', affectsSchedule: true, overdueMs });
+        }
+      }
+    }
+
+    const byUrgency = (a, b) => {
+      if (b.overdueMs !== a.overdueMs) return b.overdueMs - a.overdueMs;
+      const lapseDiff = Number(b.card?.lapses || 0) - Number(a.card?.lapses || 0);
+      if (lapseDiff !== 0) return lapseDiff;
+      return Number(a.item.tier || 1) - Number(b.item.tier || 1);
+    };
+    lapses.sort(byUrgency);
+    dues.sort(byUrgency);
+
+    const unseen = [
+      ...interleaveBySkill(unseenByTier[1]),
+      ...interleaveBySkill(unseenByTier[2]),
+      ...interleaveBySkill(unseenByTier[3]),
+    ];
+
+    return { nowMs, cards, lapses, dues, unseen };
+  }
+
+  function getQueueStatus() {
+    const { lapses, dues, unseen } = classifyLivePool(null);
+    const lapseCount = lapses.length;
+    const dueCount = dues.length;
+    const newCount = unseen.length;
+    const remainingStudyNeed = lapseCount + dueCount + newCount;
+    return {
+      totalEligible: eligibleItems.length,
+      lapseCount,
+      dueCount,
+      newCount,
+      remainingStudyNeed,
+      isFreePlay: eligibleItems.length > 0 && remainingStudyNeed === 0,
+    };
+  }
+
+  function next({ allowFreePlay = true, excludeItemIds = null } = {}) {
+    if (eligibleItems.length === 0) return null;
+    const excludeSet =
+      excludeItemIds instanceof Set
+        ? excludeItemIds
+        : Array.isArray(excludeItemIds) && excludeItemIds.length > 0
+          ? new Set(excludeItemIds)
+          : null;
+
+    const { nowMs, cards, lapses, dues, unseen } = classifyLivePool(excludeSet);
+    const dayKey = toDayKey(nowMs);
+    const chosen = lapses[0] || dues[0] || unseen[0] || null;
+
+    if (chosen) {
+      const reviewNumber = Number(chosen.card?.totalAttempts || 0) + 1;
+      const turn = materializePracticePrompt({
+        item: chosen.item,
+        studentUid,
+        reviewNumber,
+        dayKey,
+      });
+      return {
+        item: chosen.item,
+        card: chosen.card,
+        queueReason: chosen.queueReason,
+        affectsSchedule: true,
+        reviewNumber,
+        dayKey,
+        seedSalt: '',
+        turn,
+      };
+    }
+
+    if (!allowFreePlay) return null;
+
+    const candidatePool = excludeSet
+      ? eligibleItems.filter((it) => !excludeSet.has(it.itemId))
+      : eligibleItems;
+    if (candidatePool.length === 0) return null;
+
+    if (freePlayBag.length === 0) {
+      freePlayBag = shuffleBag(candidatePool);
+    }
+    let nextItem = freePlayBag.shift();
+    if (excludeSet && nextItem && excludeSet.has(nextItem.itemId)) {
+      freePlayBag = shuffleBag(candidatePool);
+      nextItem = freePlayBag.shift();
+    }
+    if (!nextItem) return null;
+
+    lastFreePlayItemId = nextItem.itemId;
+    drawSeq += 1;
+    const seedSalt = `freeplay_${runId || 'run'}_${drawSeq}`;
+    const turn = materializePracticePrompt({
+      item: nextItem,
+      studentUid,
+      reviewNumber: drawSeq,
+      dayKey,
+      seedSalt,
+    });
+    return {
+      item: nextItem,
+      card: cards[nextItem.itemId] || null,
+      queueReason: 'free_play',
+      affectsSchedule: false,
+      reviewNumber: drawSeq,
+      dayKey,
+      seedSalt,
+      turn,
+    };
+  }
+
+  return {
+    getQueueStatus,
+    next,
+  };
+}
+
+/**
  * Materialize a practice item into a concrete rendered question using the unified engine.
  * Supports static_mcq, short_auto, parametric_mcq, and parametric_structured formats.
  */
-export function materializePracticePrompt({ item, studentUid, reviewNumber = 1, dayKey = '' }) {
+export function materializePracticePrompt({ item, studentUid, reviewNumber = 1, dayKey = '', seedSalt = '' }) {
   return materializeUnifiedItemTurn({
     item,
     studentUid: studentUid || 'student',
     reviewNumber,
     dayKey: dayKey || 'session',
+    seedSalt,
   });
 }
 
@@ -531,6 +756,32 @@ export function calculateGamePoints({ isCorrect, nextStreak, responseMs }) {
     basePoints,
     speedBonus,
     multiplier,
+  };
+}
+
+/**
+ * Complexity-weighted, streak-scaled arcade reward helper with zero speed penalty.
+ * Keeps arcade rewards strictly decoupled from SM-2 mastery and science accuracy.
+ */
+export function calculateQuestionReward({ isCorrect, tier = 1, fieldCount = 1, nextStreak = 0 } = {}) {
+  if (!isCorrect) {
+    return { points: 0, bonusPoints: 0, multiplier: 1, complexityWeight: 1, salvageRatio: 0.2 };
+  }
+  const cleanTier = Math.max(1, Math.min(3, Number(tier || 1)));
+  const cleanFields = Math.max(1, Number(fieldCount || 1));
+  const complexityWeight =
+    cleanTier >= 3 || cleanFields >= 3 ? 1.5 : cleanTier === 2 || cleanFields === 2 ? 1.25 : 1.0;
+  const cleanStreak = Math.max(0, Number(nextStreak || 0));
+  const multiplier = Math.min(3, 1 + Math.floor(Math.max(0, cleanStreak - 1) / 2) * 0.5);
+  const basePoints = Math.round(100 * complexityWeight);
+  const points = Math.round(basePoints * multiplier);
+  const bonusPoints = Math.max(0, points - 100);
+  return {
+    points,
+    bonusPoints,
+    multiplier,
+    complexityWeight,
+    salvageRatio: 0,
   };
 }
 
@@ -841,8 +1092,12 @@ export function applyPracticeSessionSummaryUpdate({
   displayName,
   existingProgress,
   mode = 'plain',
+  gameId = '',
+  gameTitle = '',
   scienceAnswered = 0,
   scienceCorrect = 0,
+  freePlayAnswered = 0,
+  freePlayCorrect = 0,
   gameScore = 0,
   bonusPoints = 0,
   bestStreak = 0,
@@ -855,6 +1110,11 @@ export function applyPracticeSessionSummaryUpdate({
   const cleanBonus = Math.max(0, Math.min(100000, Math.round(Number(bonusPoints || 0))));
   const cleanStreak = Math.max(0, Math.min(200, Math.round(Number(bestStreak || 0))));
   const cleanAvgMs = Math.max(0, Math.min(600000, Math.round(Number(avgResponseMs || 0))));
+  const cleanFreeAnswered = Math.max(0, Math.min(500, Math.round(Number(freePlayAnswered || 0))));
+  const cleanFreeCorrect = Math.max(0, Math.min(500, Math.round(Number(freePlayCorrect || 0))));
+  const rawGameId = String(gameId || '').trim();
+  const cleanGameId = /^[a-zA-Z0-9_-]{1,48}$/.test(rawGameId) ? rawGameId : '';
+  const cleanGameTitle = String(gameTitle || '').trim().slice(0, 80);
 
   if (cleanMode === 'game') {
     const g = base.gameStats;
@@ -875,10 +1135,18 @@ export function applyPracticeSessionSummaryUpdate({
     finishedAtMs: nowMs,
     scienceAnswered: Math.max(0, Math.min(200, Math.round(Number(scienceAnswered || 0)))),
     scienceCorrect: Math.max(0, Math.min(200, Math.round(Number(scienceCorrect || 0)))),
+    freePlayAnswered: cleanFreeAnswered,
+    freePlayCorrect: cleanFreeCorrect,
     gameScore: cleanMode === 'game' ? cleanScore : 0,
     bestStreak: cleanMode === 'game' ? cleanStreak : 0,
     avgResponseMs: cleanAvgMs,
   };
+  if (cleanMode === 'game' && cleanGameId) {
+    runEntry.gameId = cleanGameId;
+  }
+  if (cleanMode === 'game' && cleanGameTitle) {
+    runEntry.gameTitle = cleanGameTitle;
+  }
 
   base.recentRuns = [runEntry, ...base.recentRuns].slice(0, 15);
 
@@ -1141,7 +1409,7 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
   for (const run of recentRuns) {
     if (!run || !run.finishedAtMs) continue;
     const key = toDayKey(run.finishedAtMs);
-    const weight = Math.max(1, Number(run.scienceAnswered || 0) || 1);
+    const weight = Math.max(1, (Number(run.scienceAnswered || 0) + Number(run.freePlayAnswered || 0)) || 1);
     runHitsByDay.set(key, (runHitsByDay.get(key) || 0) + weight);
   }
 

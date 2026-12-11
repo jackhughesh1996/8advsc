@@ -265,7 +265,7 @@ function renderSignedOutView() {
           <div>
             <div class="kicker">Class Access</div>
             <div class="signin-index-title">Classes &amp; Checks</div>
-            <div class="signin-index-desc">Formative checks, class invitations &amp; separate Isotope Surge fluency.</div>
+            <div class="signin-index-desc">Formative checks, class invitations &amp; Science Arcade SRS fluency.</div>
           </div>
         </div>
       </div>
@@ -561,7 +561,7 @@ function renderFocusPracticeInner() {
       <div>
         <div class="kicker">Spaced Retrieval · Due Today</div>
         <h3 class="focus-title">Join a class to start</h3>
-        <p class="focus-desc">Accept a class invitation to unlock daily spaced repetition and Isotope Surge.</p>
+        <p class="focus-desc">Accept a class invitation to unlock daily spaced repetition and the Science Arcade.</p>
       </div>
     `;
   }
@@ -609,7 +609,7 @@ function renderFocusPracticeInner() {
     </div>
     <div class="focus-actions">
       <button type="button" class="btn btn-green btn-sm" data-focus-start-plain>Start Practice &rarr;</button>
-      <button type="button" class="text-action text-action-muted" data-focus-start-game>Isotope Surge</button>
+      <button type="button" class="text-action text-action-muted" data-focus-start-game>Science Arcade</button>
       ${
         snap.needsRevisionCount > 0
           ? `<button type="button" class="text-action text-action-muted" data-focus-start-revision>Revise Missed (${snap.needsRevisionCount})</button>`

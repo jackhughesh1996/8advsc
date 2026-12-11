@@ -1,0 +1,559 @@
+/**
+ * Shared SRS Question Terminal & Card Renderer
+ *
+ * Single source of truth for rendering, validating, and wiring all spaced-practice
+ * question formats (MCQ, single structured short answer, multi-blank cloze/tables,
+ * interactive stimuli, worked feedback, and misconception tips) across:
+ *  - Plain Practice (inline)
+ *  - Practice-Only Revision (inline)
+ *  - Science Arcade Games (sibling overlay modal preserving game canvas state)
+ */
+
+import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
+import {
+  renderInteractiveStimulus,
+  wireStimulusFallbacks,
+} from './question-stimulus-renderer.js';
+
+export function normalizeFieldResultsMap(rawFieldRes) {
+  const fieldResultsMap = {};
+  if (Array.isArray(rawFieldRes)) {
+    for (const r of rawFieldRes) {
+      if (r?.key) fieldResultsMap[r.key] = r;
+    }
+  } else if (rawFieldRes && typeof rawFieldRes === 'object') {
+    for (const [k, r] of Object.entries(rawFieldRes)) {
+      if (r && typeof r === 'object') {
+        fieldResultsMap[k] = { key: k, ...r };
+      }
+    }
+  }
+  return fieldResultsMap;
+}
+
+export function getReasonBadgeMeta({ mode = 'plain', queueReason = 'new' } = {}) {
+  if (mode === 'revision') {
+    return {
+      label: queueReason === 'last_wrong' ? 'Missed last try' : 'Prior lapse · Practice only',
+      cls: 'pilot-badge-warn',
+    };
+  }
+  if (queueReason === 'lapse') {
+    return { label: 'Retry missed item', cls: 'pilot-badge-warn' };
+  }
+  if (queueReason === 'due') {
+    return { label: 'Due for review', cls: 'pilot-badge-private' };
+  }
+  if (queueReason === 'free_play') {
+    return { label: 'Free Play · Schedule unchanged', cls: 'pilot-badge-public' };
+  }
+  if (queueReason === 'ahead') {
+    return { label: 'Ahead of schedule', cls: '' };
+  }
+  return { label: 'New skill', cls: 'pilot-badge-public' };
+}
+
+export function validateDraftAnswer({ turn, draftChoice, draftText, draftBlanks }) {
+  if (!turn) return { ok: false, error: 'Question is not ready yet.' };
+  if (turn.renderedKind === 'mcq') {
+    if (!Number.isInteger(draftChoice)) {
+      return { ok: false, error: 'Select an answer option before checking.' };
+    }
+    return { ok: true, response: { selectedOption: draftChoice } };
+  }
+  if (turn.renderedKind === 'multi_blank') {
+    const fields = Array.isArray(turn.fields) ? turn.fields : [];
+    const missing = fields.find((f) => !String(draftBlanks?.[f.key] || '').trim());
+    if (missing) {
+      return {
+        ok: false,
+        error: `Fill in "${missing.label || missing.key}" before checking.`,
+      };
+    }
+    return { ok: true, response: { fields: { ...(draftBlanks || {}) } } };
+  }
+  if (!String(draftText || '').trim()) {
+    return { ok: false, error: 'Type an answer before checking.' };
+  }
+  return { ok: true, response: { text: draftText } };
+}
+
+export function renderQuestionCardBody({
+  turn,
+  draftChoice = null,
+  draftText = '',
+  draftBlanks = {},
+  feedback = null,
+  saving = false,
+  continueLabel = 'Next question →',
+  checkLabel = 'Check answer',
+  showRewardLine = false,
+} = {}) {
+  const tableOpts =
+    turn.renderedKind === 'multi_blank'
+      ? {
+          enabled: true,
+          mode: 'multi_blank',
+          fields: turn.fields || [],
+          values: draftBlanks || {},
+          fieldResults: feedback?.fieldResults || null,
+          disabled: Boolean(feedback),
+          idPrefix: 'sp-blank-',
+          inputAttr: 'data-sp-blank-key',
+        }
+      : turn.renderedKind === 'structured'
+        ? {
+            enabled: true,
+            mode: 'structured',
+            value: draftText,
+            placeholder: turn.inputPlaceholder || 'Enter your answer',
+            ariaLabel: turn.renderedPrompt || 'Your answer',
+            inputId: 'sp-structured-input',
+            disabled: Boolean(feedback),
+            structuredResult: feedback
+              ? {
+                  isCorrect: feedback.isCorrect,
+                  expectedDisplay: feedback.expectedDisplay || '',
+                }
+              : null,
+          }
+        : null;
+
+  const stimRendered = renderInteractiveStimulus(turn.stimulus, tableOpts);
+  const remainingFields =
+    turn.renderedKind === 'multi_blank'
+      ? (turn.fields || []).filter((f) => !stimRendered.renderedKeys.has(f.key))
+      : [];
+
+  return `
+    <article class="ft-question-card" style="margin-top: 14px;">
+      ${stimRendered.html}
+      <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
+      ${
+        turn.renderedKind === 'mcq'
+          ? `<div class="ft-mcq-options" role="radiogroup" aria-label="Practice question options">
+              ${(turn.renderedOptions || [])
+                .map((opt, idx) => {
+                  const checked = draftChoice === idx;
+                  const locked = Boolean(feedback);
+                  const isCorrectOpt = locked && turn.evalMeta?.correctIndex === idx;
+                  const isWrongChosen = locked && checked && !isCorrectOpt;
+                  return `
+                    <label class="ft-mcq-option ${checked ? 'is-chosen' : ''} ${isCorrectOpt ? 'sp-opt-correct' : ''} ${isWrongChosen ? 'sp-opt-wrong' : ''}">
+                      <input type="radio" name="sp-mcq" value="${idx}" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''} data-sp-mcq="${idx}" />
+                      <span>${escapeHtml(opt)}</span>
+                    </label>
+                  `;
+                })
+                .join('')}
+            </div>`
+          : turn.renderedKind === 'multi_blank'
+            ? remainingFields.length > 0
+              ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
+                  ${remainingFields
+                    .map((f, fIdx) => {
+                      const val = draftBlanks?.[f.key] ?? '';
+                      const fRes = feedback?.fieldResults?.[f.key] || null;
+                      const stateCls = fRes ? (fRes.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
+                      return `
+                        <div class="pilot-field sp-blank-field ${stateCls}">
+                          <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
+                          <input
+                            id="sp-blank-${escapeHtml(f.key)}"
+                            type="text"
+                            class="ft-structured-input"
+                            maxlength="120"
+                            data-sp-blank-key="${escapeHtml(f.key)}"
+                            data-sp-blank-index="${fIdx}"
+                            value="${escapeHtml(val)}"
+                            placeholder="${escapeHtml(f.placeholder || 'Enter answer')}"
+                            ${feedback ? 'disabled' : ''}
+                          />
+                          ${
+                            fRes
+                              ? `<span class="sp-blank-result ${fRes.isCorrect ? 'is-ok' : 'is-err'}">${fRes.isCorrect ? '✓ Correct' : `✗ Expected: ${escapeHtml(fRes.expectedDisplay || '')}`}</span>`
+                              : ''
+                          }
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+              : ''
+            : stimRendered.usedStructuredInput
+              ? turn.inputHint
+                ? `<p class="pilot-muted qb-table-structured-hint">${escapeHtml(turn.inputHint)}</p>`
+                : ''
+              : `<div class="pilot-field" style="margin-top: 8px;">
+                  <label for="sp-structured-input">Your answer</label>
+                  <input id="sp-structured-input" type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${feedback ? 'disabled' : ''} />
+                  ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+                </div>`
+      }
+
+      ${
+        feedback
+          ? `<div class="sp-feedback-box ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}" role="status" data-sp-feedback>
+              <div class="pilot-header-row">
+                <strong>${feedback.isCorrect ? 'Correct!' : 'Not quite yet'}</strong>
+                <span class="pilot-badge">${escapeHtml(feedback.nextReviewLabel)}</span>
+              </div>
+              ${
+                showRewardLine && feedback.isCorrect && Number(feedback.pointsAwarded || 0) > 0
+                  ? `<p class="pilot-muted" style="margin-top: 4px;">Arcade reward: +${feedback.pointsAwarded} pts (${feedback.multiplier}× streak${feedback.complexityWeight > 1 ? `, ${feedback.complexityWeight}× item complexity` : ''})</p>`
+                  : ''
+              }
+              ${
+                !feedback.isCorrect && feedback.expectedDisplay
+                  ? `<p style="margin-top: 6px;"><strong>Expected answer:</strong> ${escapeHtml(feedback.expectedDisplay)}</p>`
+                  : ''
+              }
+              ${
+                feedback.explanation
+                  ? `<p style="margin-top: 6px;">${escapeHtml(feedback.explanation)}</p>`
+                  : ''
+              }
+              ${
+                feedback.misconception
+                  ? `<p style="margin-top: 6px;"><strong>${escapeHtml(feedback.misconception.title)}:</strong> ${escapeHtml(feedback.misconception.explanation)}</p>
+                     ${feedback.misconception.tip ? `<p class="pilot-muted" style="margin-top: 4px;"><strong>Tip:</strong> ${escapeHtml(feedback.misconception.tip)}</p>` : ''}`
+                  : ''
+              }
+            </div>`
+          : ''
+      }
+
+      <div class="pilot-btn-row" style="margin-top: 14px; justify-content: flex-end;">
+        ${
+          feedback
+            ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn" data-sp-terminal-continue>${escapeHtml(continueLabel)}</button>`
+            : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${saving ? 'disabled' : ''}>${saving ? 'Checking…' : escapeHtml(checkLabel)}</button>`
+        }
+      </div>
+    </article>
+  `;
+}
+
+export function wireQuestionCardInputs({
+  containerEl,
+  isLocked = () => false,
+  onSelectMcq = null,
+  onInputStructured = null,
+  onInputBlank = null,
+  onCheck = null,
+  onNext = null,
+}) {
+  if (!containerEl) return;
+
+  containerEl.querySelectorAll('[data-sp-mcq]').forEach((input) => {
+    input.addEventListener('change', (e) => {
+      if (isLocked()) return;
+      const choice = Number.parseInt(e.target.value, 10);
+      if (typeof onSelectMcq === 'function') onSelectMcq(choice);
+      containerEl.querySelectorAll('.ft-mcq-option').forEach((lbl) => {
+        const rad = lbl.querySelector('[data-sp-mcq]');
+        lbl.classList.toggle('is-chosen', Boolean(rad?.checked));
+      });
+    });
+  });
+
+  const structInput = containerEl.querySelector('#sp-structured-input');
+  if (structInput) {
+    structInput.addEventListener('input', (e) => {
+      if (typeof onInputStructured === 'function') onInputStructured(e.target.value);
+    });
+    structInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isLocked()) {
+        e.preventDefault();
+        if (typeof onCheck === 'function') onCheck();
+      }
+    });
+  }
+
+  const blankInputs = Array.from(containerEl.querySelectorAll('[data-sp-blank-key]'));
+  blankInputs.forEach((inp, idx) => {
+    inp.addEventListener('input', (e) => {
+      const key = inp.dataset.spBlankKey;
+      if (key && typeof onInputBlank === 'function') onInputBlank(key, e.target.value);
+    });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isLocked()) {
+        e.preventDefault();
+        const next = blankInputs[idx + 1];
+        if (next) next.focus();
+        else if (typeof onCheck === 'function') onCheck();
+      }
+    });
+  });
+
+  containerEl.querySelector('#sp-check-btn')?.addEventListener('click', () => {
+    if (typeof onCheck === 'function') onCheck();
+  });
+
+  containerEl.querySelector('#sp-next-btn')?.addEventListener('click', () => {
+    if (typeof onNext === 'function') onNext();
+  });
+}
+
+/**
+ * Sibling overlay modal controller used by Arcade games.
+ * Keeps the game stage untouched and inert while open, supports Periodic Table
+ * reference on top without Escape closing the Question Terminal underneath.
+ */
+export function createQuestionTerminalModal({
+  overlayEl,
+  stageEl = null,
+  bank = null,
+  isSandbox = false,
+  showPeriodicTable = true,
+  onOpenPeriodicTable = null,
+  onEndRun = null,
+} = {}) {
+  let pendingResolve = null;
+  let activePrompt = null;
+  let lastFocusedBeforeOpen = null;
+  let destroyed = false;
+
+  function setStageInert(isInert) {
+    if (stageEl && 'inert' in stageEl) {
+      stageEl.inert = Boolean(isInert);
+    }
+  }
+
+  function focusFirstControl() {
+    if (!overlayEl) return;
+    const target =
+      overlayEl.querySelector('#sp-structured-input') ||
+      overlayEl.querySelector('[data-sp-blank-key]') ||
+      overlayEl.querySelector('[data-sp-mcq]:checked') ||
+      overlayEl.querySelector('[data-sp-mcq]') ||
+      overlayEl.querySelector('#sp-check-btn');
+    if (target && typeof target.focus === 'function') {
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  function closeOverlay(outcome = null) {
+    const resolve = pendingResolve;
+    pendingResolve = null;
+    activePrompt = null;
+    setStageInert(false);
+    if (overlayEl) {
+      overlayEl.innerHTML = '';
+      overlayEl.hidden = true;
+    }
+    if (lastFocusedBeforeOpen && typeof lastFocusedBeforeOpen.focus === 'function' && lastFocusedBeforeOpen.isConnected) {
+      lastFocusedBeforeOpen.focus({ preventScroll: true });
+    }
+    lastFocusedBeforeOpen = null;
+    if (resolve) resolve(outcome);
+  }
+
+  function renderDialog() {
+    if (!overlayEl || !activePrompt) return;
+    const {
+      entry,
+      title,
+      subtitle,
+      rewardHint,
+      draftChoice,
+      draftText,
+      draftBlanks,
+      feedback,
+      saving,
+      error,
+      continueLabel,
+    } = activePrompt;
+    const turn = entry.turn;
+    const skillObj = (bank?.microSkills || []).find((s) => s.skillId === entry.item.skillId);
+    const reasonBadge = getReasonBadgeMeta({ mode: 'game', queueReason: entry.queueReason });
+    const isDraftPreviewItem = Boolean(
+      isSandbox && entry.item.reviewStatus && entry.item.reviewStatus !== 'approved'
+    );
+
+    overlayEl.hidden = false;
+    overlayEl.innerHTML = `
+      <div class="sp-terminal-backdrop">
+        <div
+          class="sp-terminal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sp-terminal-title"
+          data-sp-active-mode="game"
+          data-sp-item-id="${escapeHtml(entry.item.itemId)}"
+          data-sp-review-status="${escapeHtml(entry.item.reviewStatus || 'approved')}"
+        >
+          <div class="pilot-header-row sp-terminal-head">
+            <div>
+              <div class="pilot-role-row">
+                <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(entry.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
+                ${rewardHint ? `<span class="pilot-badge">${escapeHtml(rewardHint)}</span>` : ''}
+                ${isDraftPreviewItem ? '<span class="sp-sandbox-draft-inline" data-sp-draft-indicator>· Draft (unapproved)</span>' : ''}
+              </div>
+              <h3 id="sp-terminal-title" style="margin-top: 6px;">${escapeHtml(title || skillObj?.label || entry.item.skillId)}</h3>
+              <p class="pilot-muted">${escapeHtml(subtitle || skillObj?.label || '')}</p>
+            </div>
+            <div class="pilot-btn-row">
+              ${
+                showPeriodicTable && typeof onOpenPeriodicTable === 'function'
+                  ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>'
+                  : ''
+              }
+              ${
+                typeof onEndRun === 'function'
+                  ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-terminal-end-run>End run</button>'
+                  : ''
+              }
+            </div>
+          </div>
+
+          ${error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(error)}</p>` : ''}
+
+          ${renderQuestionCardBody({
+            turn,
+            draftChoice,
+            draftText,
+            draftBlanks,
+            feedback,
+            saving,
+            continueLabel: continueLabel || 'Continue →',
+            checkLabel: 'Check answer',
+            showRewardLine: true,
+          })}
+        </div>
+      </div>
+    `;
+
+    wireStimulusFallbacks(overlayEl);
+
+    overlayEl.querySelector('[data-sp-open-pt]')?.addEventListener('click', () => {
+      if (typeof onOpenPeriodicTable === 'function') {
+        onOpenPeriodicTable();
+      }
+    });
+
+    overlayEl.querySelector('[data-sp-terminal-end-run]')?.addEventListener('click', () => {
+      if (typeof onEndRun === 'function') {
+        onEndRun();
+      }
+    });
+
+    wireQuestionCardInputs({
+      containerEl: overlayEl,
+      isLocked: () => Boolean(activePrompt?.feedback || activePrompt?.saving),
+      onSelectMcq: (choice) => {
+        if (activePrompt) activePrompt.draftChoice = choice;
+      },
+      onInputStructured: (val) => {
+        if (activePrompt) activePrompt.draftText = val;
+      },
+      onInputBlank: (key, val) => {
+        if (activePrompt) {
+          activePrompt.draftBlanks = { ...(activePrompt.draftBlanks || {}), [key]: val };
+        }
+      },
+      onCheck: () => handleCheck(),
+      onNext: () => {
+        const outcome = activePrompt?.outcome || null;
+        closeOverlay(outcome);
+      },
+    });
+  }
+
+  async function handleCheck() {
+    if (!activePrompt || activePrompt.saving || activePrompt.feedback || destroyed) return;
+    const { entry, draftChoice, draftText, draftBlanks, onSubmitResponse, openedPerf } = activePrompt;
+    const check = validateDraftAnswer({
+      turn: entry.turn,
+      draftChoice,
+      draftText,
+      draftBlanks,
+    });
+    if (!check.ok) {
+      activePrompt.error = check.error;
+      renderDialog();
+      focusFirstControl();
+      return;
+    }
+
+    activePrompt.error = '';
+    activePrompt.saving = true;
+    renderDialog();
+
+    const responseMs = Math.max(250, Math.round(performance.now() - openedPerf));
+    try {
+      const outcome = await onSubmitResponse({
+        entry,
+        response: check.response,
+        responseMs,
+      });
+      if (destroyed || !activePrompt) return;
+      activePrompt.outcome = outcome;
+      activePrompt.feedback = outcome.feedback;
+      activePrompt.saving = false;
+      renderDialog();
+      overlayEl?.querySelector('#sp-next-btn')?.focus({ preventScroll: true });
+    } catch (err) {
+      if (destroyed || !activePrompt) return;
+      activePrompt.saving = false;
+      activePrompt.error = err?.message || 'Could not check answer. Check your connection.';
+      renderDialog();
+      focusFirstControl();
+    }
+  }
+
+  function ask({
+    entry,
+    title = '',
+    subtitle = '',
+    rewardHint = '',
+    continueLabel = 'Continue →',
+    onSubmitResponse,
+  }) {
+    if (destroyed || !overlayEl || !entry) return Promise.resolve(null);
+    if (pendingResolve) {
+      closeOverlay(null);
+    }
+    lastFocusedBeforeOpen = document.activeElement;
+    setStageInert(true);
+
+    return new Promise((resolve) => {
+      pendingResolve = resolve;
+      activePrompt = {
+        entry,
+        title,
+        subtitle,
+        rewardHint,
+        continueLabel,
+        onSubmitResponse,
+        draftChoice: null,
+        draftText: '',
+        draftBlanks: {},
+        feedback: null,
+        outcome: null,
+        saving: false,
+        error: '',
+        openedPerf: performance.now(),
+      };
+      renderDialog();
+      focusFirstControl();
+    });
+  }
+
+  function cancel() {
+    if (pendingResolve) {
+      closeOverlay(null);
+    }
+  }
+
+  function destroy() {
+    destroyed = true;
+    cancel();
+  }
+
+  return {
+    ask,
+    cancel,
+    destroy,
+  };
+}

@@ -4,10 +4,13 @@ import {
   createSharedPracticeBank,
   scheduleCardReview,
   applyPracticeReviewUpdate,
+  applyPracticeSessionSummaryUpdate,
   buildDueQueue,
+  createPracticeFeeder,
   summarizeStudentPractice,
   computeScProgression,
   calculateGamePoints,
+  calculateQuestionReward,
   reconstructReviewedTurn,
   buildReviewedQuestionsList,
   buildMissedRevisionQueue,
@@ -279,7 +282,195 @@ test('Phase 5 scheduler progresses intervals across days, resets lapses, and sep
   expect(streakReset.streakDays).toBe(0);
 });
 
-test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge shares review history, and teachers separate science vs game performance', async ({ browser, baseURL }) => {
+test('Phase 5 feeder serves lapse -> due -> skill-interleaved new -> schedule-safe randomized free_play overflow', () => {
+  const bank = createSharedPracticeBank();
+  const paramItems = bank.items.filter((it) => it.kind === 'parametric_structured');
+  expect(paramItems.length).toBeGreaterThanOrEqual(3);
+
+  // Build focused 4-item sub-bank across 3 distinct skills (including 2 Tier-1 items in different skills + 1 parametric)
+  const itemA1 = paramItems[0];
+  const itemB1 = bank.items.find((it) => it.skillId !== itemA1.skillId && Number(it.tier || 1) === 1) || bank.items[1];
+  const itemC1 = bank.items.find((it) => it.skillId !== itemA1.skillId && it.skillId !== itemB1.skillId) || bank.items[2];
+  const itemA2 = bank.items.find((it) => it.itemId !== itemA1.itemId && it.skillId === itemA1.skillId) || bank.items[3];
+  const miniBank = {
+    ...bank,
+    items: [
+      { ...itemA1, tier: 1 },
+      { ...itemB1, tier: 1 },
+      { ...itemC1, tier: 1 },
+      { ...itemA2, tier: 2 },
+    ],
+  };
+
+  const nowMs = Date.UTC(2026, 4, 10, 9, 0, 0);
+  const cards = {
+    [itemA2.itemId]: {
+      itemId: itemA2.itemId,
+      skillId: itemA2.skillId,
+      reps: 0,
+      lapses: 1,
+      intervalDays: 0,
+      dueAtMs: nowMs - 60_000,
+      lastCorrect: false,
+      totalAttempts: 1,
+      totalCorrect: 0,
+    },
+    [itemB1.itemId]: {
+      itemId: itemB1.itemId,
+      skillId: itemB1.skillId,
+      reps: 1,
+      lapses: 0,
+      intervalDays: 1,
+      dueAtMs: nowMs - 120_000,
+      lastCorrect: true,
+      totalAttempts: 1,
+      totalCorrect: 1,
+    },
+  };
+
+  let randStep = 0;
+  const feeder = createPracticeFeeder({
+    bank: miniBank,
+    getCards: () => cards,
+    getNowMs: () => nowMs,
+    studentUid: 'stu-feeder',
+    runId: 'run_unit',
+    rng: () => {
+      randStep = (randStep + 0.37) % 1;
+      return randStep;
+    },
+  });
+
+  expect(feeder.getQueueStatus()).toMatchObject({
+    totalEligible: 4,
+    lapseCount: 1,
+    dueCount: 1,
+    newCount: 2,
+    remainingStudyNeed: 4,
+    isFreePlay: false,
+  });
+
+  // 1. Lapse comes first even though itemB1 was slightly more overdue
+  const first = feeder.next();
+  expect(first.queueReason).toBe('lapse');
+  expect(first.affectsSchedule).toBe(true);
+  expect(first.item.itemId).toBe(itemA2.itemId);
+  cards[itemA2.itemId] = scheduleCardReview(cards[itemA2.itemId], {
+    itemId: itemA2.itemId,
+    skillId: itemA2.skillId,
+    isCorrect: true,
+    nowMs,
+  });
+
+  // 2. Due item comes second
+  const second = feeder.next();
+  expect(second.queueReason).toBe('due');
+  expect(second.affectsSchedule).toBe(true);
+  expect(second.item.itemId).toBe(itemB1.itemId);
+  cards[itemB1.itemId] = scheduleCardReview(cards[itemB1.itemId], {
+    itemId: itemB1.itemId,
+    skillId: itemB1.skillId,
+    isCorrect: true,
+    nowMs,
+  });
+
+  // 3. Unseen Tier 1 items (itemA1, itemC1) come next, sorted/interleaved across skills
+  const third = feeder.next();
+  expect(third.queueReason).toBe('new');
+  expect(third.affectsSchedule).toBe(true);
+  cards[third.item.itemId] = scheduleCardReview(null, {
+    itemId: third.item.itemId,
+    skillId: third.item.skillId,
+    isCorrect: true,
+    nowMs,
+  });
+
+  const fourth = feeder.next();
+  expect(fourth.queueReason).toBe('new');
+  expect(fourth.affectsSchedule).toBe(true);
+  expect(fourth.item.itemId).not.toBe(third.item.itemId);
+  cards[fourth.item.itemId] = scheduleCardReview(null, {
+    itemId: fourth.item.itemId,
+    skillId: fourth.item.skillId,
+    isCorrect: true,
+    nowMs,
+  });
+
+  // 4. All caught up -> feeder seamlessly switches to randomized Free Play overflow!
+  expect(feeder.getQueueStatus()).toMatchObject({
+    remainingStudyNeed: 0,
+    isFreePlay: true,
+  });
+  expect(feeder.next({ allowFreePlay: false })).toBeNull();
+
+  const snapshotBeforeFreePlay = JSON.stringify(cards);
+  const freeDraws = [];
+  for (let i = 0; i < 8; i += 1) {
+    const draw = feeder.next({ allowFreePlay: true });
+    expect(draw.queueReason).toBe('free_play');
+    expect(draw.affectsSchedule).toBe(false);
+    expect(draw.seedSalt).toBe(`freeplay_run_unit_${i + 1}`);
+    freeDraws.push(draw);
+    if (i > 0) {
+      expect(draw.item.itemId).not.toBe(freeDraws[i - 1].item.itemId);
+    }
+  }
+  expect(JSON.stringify(cards)).toBe(snapshotBeforeFreePlay);
+
+  // Verify complexity-weighted, speed-penalty-free rewards
+  const t1 = calculateQuestionReward({ isCorrect: true, tier: 1, fieldCount: 1, nextStreak: 1 });
+  const t3 = calculateQuestionReward({ isCorrect: true, tier: 3, fieldCount: 4, nextStreak: 3 });
+  const miss = calculateQuestionReward({ isCorrect: false, tier: 2, fieldCount: 2, nextStreak: 0 });
+  expect(t1).toMatchObject({ points: 100, multiplier: 1, complexityWeight: 1 });
+  expect(t3).toMatchObject({ points: 225, multiplier: 1.5, complexityWeight: 1.5 });
+  expect(miss).toMatchObject({ points: 0, salvageRatio: 0.2 });
+
+  // Verify applyPracticeSessionSummaryUpdate preserves strict Firestore gameStats keys & stores Free Play metadata in recentRuns
+  const summaryDoc = applyPracticeSessionSummaryUpdate({
+    classId: 'c1',
+    studentUid: 'stu-feeder',
+    displayName: 'Maya',
+    existingProgress: null,
+    mode: 'game',
+    gameId: 'quick-drill',
+    gameTitle: 'Quick Drill',
+    scienceAnswered: 0,
+    scienceCorrect: 0,
+    freePlayAnswered: 4,
+    freePlayCorrect: 3,
+    gameScore: 325,
+    bonusPoints: 125,
+    bestStreak: 3,
+    avgResponseMs: 9500,
+    nowMs,
+  });
+  expect(Object.keys(summaryDoc.gameStats).sort()).toEqual([
+    'avgResponseMs',
+    'bestScore',
+    'bestStreak',
+    'gamesPlayed',
+    'lastGameAtMs',
+    'lastScore',
+    'totalBonusPoints',
+  ]);
+  expect(summaryDoc.scienceStats.totalAnswered).toBe(0);
+  expect(summaryDoc.recentRuns[0]).toMatchObject({
+    mode: 'game',
+    gameId: 'quick-drill',
+    gameTitle: 'Quick Drill',
+    scienceAnswered: 0,
+    freePlayAnswered: 4,
+    freePlayCorrect: 3,
+    gameScore: 325,
+  });
+
+  // Pure Free Play session still counts as an active day in heatmap
+  const freePlayHeatmap = computePracticeActivityHeatmap({ progressDoc: summaryDoc, nowMs, days: 7 });
+  expect(freePlayHeatmap.streakDays).toBe(1);
+  expect(freePlayHeatmap.todayActive).toBe(true);
+});
+
+test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shares SRS + Free Play overflow, and teachers separate science vs game performance', async ({ browser, baseURL }) => {
   test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
   test.setTimeout(60_000);
 
@@ -404,29 +595,47 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await expect(device2Page.locator('[data-focus-practice]')).toContainText('2 questions due today');
     await expect(device2Page.locator('[data-portal-streak-widget]')).toContainText('1 Day');
 
-    // Launch Isotope Surge (Game Mode) on Device 2 — draws the exact same due queue!
+    // Launch Quick Drill (Science Arcade) on Device 2 — draws due items first, then seamlessly switches to Free Play!
     await device2Page.locator('#sp-start-game-btn').click();
     await expect(device2Page.locator('[data-sp-active-mode="game"]')).toBeVisible();
+    await expect(device2Page.locator('[data-arcade-stage]')).toBeVisible();
     await expect(device2Page.locator('[data-sp-queue-reason="due"]')).toBeVisible();
 
-    // Answer item 1 right in Game Mode, and answer item 2 WRONG (so teacher sees science accuracy drop vs game score!)
+    // Answer due item 1 right in Quick Drill -> updates schedule to +3 days
     await answerActiveCard(device2Page, true);
     await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Due again in 3 days');
     await device2Page.locator('#sp-next-btn').click();
 
+    // Back on persistent stage -> ask due item 2 and answer WRONG (10-min retry)
+    await expect(device2Page.locator('[data-arcade-queue-status]')).toContainText('1');
+    await device2Page.locator('[data-arcade-next-question]').click();
+    await expect(device2Page.locator('[data-sp-queue-reason="due"]')).toBeVisible();
     await answerActiveCard(device2Page, false);
     await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Review again in 10 min');
     await device2Page.locator('#sp-next-btn').click();
 
+    // All study-need items cleared -> stage enters Free Play, 3rd question is schedule-safe Free Play!
+    await expect(device2Page.locator('[data-arcade-queue-status]')).toHaveAttribute('data-queue-mode', 'free_play');
+    await device2Page.locator('[data-arcade-next-question]').click();
+    await expect(device2Page.locator('[data-sp-queue-reason="free_play"]')).toBeVisible();
+    await answerActiveCard(device2Page, true);
+    await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Free Play · Schedule unchanged');
+    await device2Page.locator('#sp-next-btn').click();
+
+    // End run cleanly via topbar button -> Science Performance stays 50% (1/2 scheduled), Free Play separated!
+    await device2Page.locator('#sp-exit-session-btn').click();
+    await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('Quick Drill Complete');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('Science Performance');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('50%');
+    await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('+1/1 free play');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('Game Performance (separate)');
 
-    // Post-session summary shows all reviewed items (missed first) and practice-only revision CTA
+    // Post-session summary shows all 3 items (missed first) and practice-only revision CTA
     const summaryCards = device2Page.locator('[data-sp-summary-review-list] [data-sp-summary-item]');
-    await expect(summaryCards).toHaveCount(2);
+    await expect(summaryCards).toHaveCount(3);
     await expect(summaryCards.nth(0)).toHaveAttribute('data-sp-summary-correct', 'false');
     await expect(summaryCards.nth(1)).toHaveAttribute('data-sp-summary-correct', 'true');
+    await expect(summaryCards.nth(2)).toHaveAttribute('data-sp-summary-correct', 'true');
     await expect(device2Page.locator('#sp-summary-revise-missed-btn')).toContainText('Revise missed questions (1)');
 
     // Launch practice-only revision from summary — verify due dates & science stats remain untouched
@@ -439,7 +648,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await expect(device2Page.locator('[data-sp-session-summary="revision"]')).toContainText('Due dates & stats unchanged');
 
     await device2Page.locator('#sp-back-overview-btn').click();
-    // Return to overview: due count stays 1, science accuracy stays 75%, consecutive streak is now 2 Days
+    // Return to overview: 1 mastered, science accuracy stays 75% (Free Play did not inflate 3/4!), consecutive streak is now 2 Days
     await expect(device2Page.locator('[data-sp-due-count]')).toContainText('1');
     await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('75%');
     await expect(device2Page.locator('#sp-revise-missed-btn')).toContainText('Revise missed questions (1)');
@@ -482,8 +691,22 @@ test('Phase 5 E2E: due questions recur across days and devices, Isotope Surge sh
     await studentRow.locator('[data-sp-inspect-student]').click();
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Plain science accuracy: 100%');
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Game science accuracy: 50%');
-    await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Game: Isotope Surge');
+    await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Game: Quick Drill');
+    await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('+1 free play');
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Plain Practice');
+
+    // 4b. Caught-up Plain Practice enters schedule-safe random Free Play without mutating cards or science accuracy
+    await expect(device2Page.locator('#sp-start-plain-btn')).toContainText('Start Free Play');
+    await device2Page.locator('#sp-start-plain-btn').click();
+    await expect(device2Page.locator('[data-sp-active-mode="plain"]')).toBeVisible();
+    await expect(device2Page.locator('[data-sp-queue-reason="free_play"]')).toBeVisible();
+    await answerActiveCard(device2Page, false);
+    await expect(device2Page.locator('[data-sp-feedback]')).toContainText('Free Play · Schedule unchanged');
+    await device2Page.locator('#sp-exit-session-btn').click();
+    await expect(device2Page.locator('[data-sp-session-summary="plain"]')).toContainText('Free Play Complete');
+    await expect(device2Page.locator('[data-sp-session-summary="plain"]')).toContainText('Schedule & stats unchanged');
+    await device2Page.locator('#sp-back-overview-btn').click();
+    await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('75%');
 
     // 5. Public lesson page stays completely free of spaced practice UI
     await device2Page.goto('/elements-and-compounds/what-is-an-element.html');

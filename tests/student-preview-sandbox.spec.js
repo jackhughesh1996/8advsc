@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
-test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, Approved vs Drafts toggle, Isotope Surge, Reset, and student isolation', async ({ browser, baseURL }) => {
+test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, Approved vs Drafts toggle, Science Arcade, Reset, and student isolation', async ({ browser, baseURL }) => {
   test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
   test.setTimeout(60_000);
 
@@ -167,11 +167,16 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-exit-session-btn').click();
     await sandbox.locator('#sp-back-overview-btn').click();
 
-    // 6. Test Isotope Surge in Sandbox + verify zero Firestore writes
+    // 6. Test Science Arcade (Quick Drill) in Sandbox + Periodic Table modal Escape stacking + zero Firestore writes
     await sandbox.locator('#sp-start-game-btn').click();
     await expect(sandbox.locator('[data-sp-active-mode="game"]')).toBeVisible();
-    await expect(sandbox.locator('[data-sp-game-timer]')).toBeVisible();
-    await sandbox.locator('#sp-exit-session-btn').click();
+    await expect(sandbox.locator('[data-arcade-stage]')).toBeVisible();
+    await sandbox.locator('[data-sp-active-mode="game"] [data-sp-open-pt]').click();
+    await expect(teacherPage.locator('#periodic-table-modal')).toHaveClass(/is-open/);
+    await teacherPage.keyboard.press('Escape');
+    await expect(teacherPage.locator('#periodic-table-modal')).not.toHaveClass(/is-open/);
+    await expect(sandbox.locator('[data-sp-active-mode="game"]')).toBeVisible();
+    await sandbox.locator('[data-sp-terminal-end-run]').click();
     await sandbox.locator('#sp-back-overview-btn').click();
 
     // 6b. Verify inline table inputs & accurate multi_blank grading in Sandbox (pure table + mixed table/below)

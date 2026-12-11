@@ -150,7 +150,7 @@ export function createTeacherSpacedPracticeController() {
         <form class="pilot-form" id="sp-config-form" style="margin-top: 10px;">
           <label class="sp-checkbox-row">
             <input type="checkbox" name="enabled" ${state.bank.enabled ? 'checked' : ''} />
-            <span>Enable Spaced Practice &amp; Isotope Surge for ${escapeHtml(state.classObj.name)}</span>
+            <span>Enable Spaced Practice &amp; Science Arcade for ${escapeHtml(state.classObj.name)}</span>
           </label>
           <fieldset class="sp-skill-fieldset">
             <legend>Enabled sub-skills (${enabledSet.size}/${shared.microSkills.length})</legend>
@@ -268,12 +268,22 @@ export function createTeacherSpacedPracticeController() {
                     ${recentRuns
                       .slice(0, 6)
                       .map((r) => {
-                        const pct = r.scienceAnswered > 0 ? Math.round((r.scienceCorrect / r.scienceAnswered) * 100) : 0;
+                        const sciAns = Number(r.scienceAnswered || 0);
+                        const sciCor = Number(r.scienceCorrect || 0);
+                        const freeAns = Number(r.freePlayAnswered || 0);
+                        const freeCor = Number(r.freePlayCorrect || 0);
+                        const pct = sciAns > 0 ? Math.round((sciCor / sciAns) * 100) : 0;
+                        const sciText =
+                          sciAns > 0
+                            ? `Science: ${sciCor}/${sciAns} (${pct}%)${freeAns > 0 ? ` · +${freeAns} free play` : ''}`
+                            : `Free Play: ${freeCor}/${freeAns} (schedule unchanged)`;
+                        const badgeText =
+                          r.mode === 'game' ? `Game: ${r.gameTitle || 'Isotope Surge'}` : 'Plain Practice';
                         return `
                           <li class="pilot-row">
                             <div class="pilot-row-main">
-                              <span class="pilot-badge ${r.mode === 'game' ? 'pilot-badge-private' : 'pilot-badge-public'}">${r.mode === 'game' ? 'Game: Isotope Surge' : 'Plain Practice'}</span>
-                              <span class="pilot-muted">Science: ${r.scienceCorrect}/${r.scienceAnswered} (${pct}%)</span>
+                              <span class="pilot-badge ${r.mode === 'game' ? 'pilot-badge-private' : 'pilot-badge-public'}">${escapeHtml(badgeText)}</span>
+                              <span class="pilot-muted">${escapeHtml(sciText)}</span>
                             </div>
                             <span class="ft-tabular pilot-muted">${r.mode === 'game' ? `${r.gameScore} pts · ${r.bestStreak}×` : `${(Number(r.avgResponseMs || 0) / 1000).toFixed(1)}s avg`}</span>
                           </li>`;
@@ -341,7 +351,7 @@ export function createTeacherSpacedPracticeController() {
           <div class="sp-kpi-card sp-kpi-game">
             <span class="sp-kpi-label">Game Activity (separate)</span>
             <strong class="sp-kpi-val ft-tabular">${totalGamesPlayed} runs</strong>
-            <span class="pilot-muted">Class high score: ${topGameScore} pts (Isotope Surge)</span>
+            <span class="pilot-muted">Class high score: ${topGameScore} pts (Science Arcade)</span>
           </div>
         </div>
 
@@ -357,7 +367,7 @@ export function createTeacherSpacedPracticeController() {
                       <tr>
                         <th rowspan="2">Student</th>
                         <th colspan="3" class="sp-group-science">Science Performance</th>
-                        <th colspan="3" class="sp-group-game">Game Performance (Isotope Surge)</th>
+                        <th colspan="3" class="sp-group-game">Game Performance (Science Arcade)</th>
                         <th rowspan="2">Detail</th>
                       </tr>
                       <tr>
