@@ -214,13 +214,14 @@ test('Pac-Man E2E: Neon arcade Focus Mode launch, movement, dot scoring, pause/r
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('8C Pac-Man');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('pacman@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Alex P.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Focus class bank on Lesson 5 + add deterministic custom MCQ
-    await teacherPage.locator('#sp-toggle-config-btn').click();
+    await teacherPage.locator('[data-teacher-tab="settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const skillCount = await skillBoxes.count();
     for (let i = 0; i < skillCount; i += 1) {

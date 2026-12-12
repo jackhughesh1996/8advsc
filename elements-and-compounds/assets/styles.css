@@ -18826,6 +18826,385 @@ body.portal-shell-page .sp-sandbox-stage .sp-student-card {
   }
 }
 
+/* ==========================================================================
+   Teacher Classroom Command Desk, By-Question Analytics & Sandbox Workspace
+   ========================================================================== */
+body.portal-shell-page .sn-rail-meta.is-maroon {
+  color: var(--soc-maroon, #882924);
+  font-weight: 700;
+}
+
+body.portal-shell-page .tcd-rail-nav {
+  gap: 3px;
+}
+
+body.portal-shell-page .tcd-rail-group-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint, #848c96);
+  padding: 10px 10px 3px;
+}
+
+body.portal-shell-page .tcd-rail-group-label:first-child {
+  padding-top: 2px;
+}
+
+body.portal-shell-page .tcd-rail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+body.portal-shell-page .tcd-drawer-create-wrap {
+  padding-top: 8px;
+  border-top: 1px solid var(--rule-hairline, #d8dce2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.portal-shell-page .tcd-drawer-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+body.portal-shell-page .tcd-drawer-create-form[hidden] {
+  display: none;
+}
+
+body.portal-shell-page .tcd-empty-class-card {
+  background: var(--bg-mineral, #f2f3f5);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-top: 2px solid var(--ink-obsidian, #141618);
+  border-radius: var(--radius-sm, 2px);
+  padding: 24px;
+}
+
+body.portal-shell-page .tcd-cohort-head {
+  align-items: flex-end;
+}
+
+body.portal-shell-page .tcd-teacher-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-command-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+body.portal-shell-page .tcd-cmd-card {
+  min-height: 170px;
+}
+
+body.portal-shell-page .tcd-card-maroon-rule {
+  border-top-color: var(--soc-maroon, #882924);
+}
+
+body.portal-shell-page .tcd-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+body.portal-shell-page .tcd-panel-box {
+  background: var(--bg-canvas, #ffffff);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-radius: var(--radius-sm, 2px);
+  padding: 20px;
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-watchlist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+/* Class Misconceptions Ledger */
+body.portal-shell-page .tcd-misc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+body.portal-shell-page .tcd-misc-card {
+  background: #ffffff;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-top: 2px solid var(--soc-maroon, #882924);
+  border-radius: var(--radius-sm, 2px);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.portal-shell-page .tcd-misc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .tcd-misc-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-obsidian, #141618);
+  margin: 4px 0 0;
+}
+
+body.portal-shell-page .tcd-misc-counts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--soc-maroon, #882924);
+}
+
+body.portal-shell-page .tcd-misc-exp {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-body, #2a2e33);
+}
+
+body.portal-shell-page .tcd-misc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-subtle, #e8ebef);
+}
+
+body.portal-shell-page .tcd-misc-students {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* By Student / By Question Diagnostics */
+body.portal-shell-page .sn-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .sn-search-wrap {
+  flex: 0 1 280px;
+  min-width: 200px;
+  display: flex;
+}
+
+body.portal-shell-page .sn-search-wrap .sn-search-input {
+  width: 100%;
+  flex: 1 1 auto;
+}
+
+body.my-classes-page .ft-marking-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.my-classes-page .ft-question-analytics-wrap,
+body.my-classes-page .sp-question-ledger {
+  min-width: 0;
+}
+
+body.my-classes-page .ft-question-table td {
+  vertical-align: top;
+}
+
+body.my-classes-page .ft-q-prompt-cell {
+  font-weight: 500;
+  color: var(--ink-obsidian, #141618);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+body.my-classes-page .ft-q-pct.is-green {
+  color: var(--soc-green, #0f6644);
+}
+
+body.my-classes-page .ft-q-pct.is-maroon {
+  color: var(--soc-maroon, #882924);
+}
+
+body.my-classes-page .ft-opt-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+body.my-classes-page .ft-opt-bar-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1.3fr) minmax(70px, 110px) 58px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-body, #2a2e33);
+}
+
+body.my-classes-page .ft-opt-bar-row.is-correct {
+  font-weight: 600;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.my-classes-page .ft-opt-letter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted, #5c636c);
+}
+
+body.my-classes-page .ft-opt-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+body.my-classes-page .ft-opt-text em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--soc-green, #0f6644);
+}
+
+body.my-classes-page .ft-opt-bar-track {
+  height: 6px;
+  background: var(--bg-mineral, #f2f3f5);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-radius: 1px;
+  overflow: hidden;
+  display: block;
+}
+
+body.my-classes-page .ft-opt-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink-faint, #848c96);
+}
+
+body.my-classes-page .ft-opt-bar-fill.is-correct {
+  background: var(--soc-green, #0f6644);
+}
+
+body.my-classes-page .ft-opt-bar-fill.is-distractor {
+  background: var(--soc-maroon, #882924);
+}
+
+body.my-classes-page .ft-opt-pct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: right;
+  color: var(--ink-muted, #5c636c);
+  white-space: nowrap;
+}
+
+body.my-classes-page .ft-needs-mark-note {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soc-ochre-dark, #8c6d11);
+}
+
+body.my-classes-page .ft-q-student-drawer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--bg-mineral, #f2f3f5);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-radius: var(--radius-sm, 2px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.my-classes-page .ft-q-student-inst {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule-hairline, #d8dce2);
+  font-size: 12.5px;
+}
+
+body.my-classes-page .ft-q-student-inst:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* Unified Student Preview Sandbox Broadsheet Adjustments */
+body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-bar {
+  background: var(--bg-mineral, #f2f3f5);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-top: 2px solid var(--ink-obsidian, #141618);
+  border-radius: var(--radius-sm, 2px);
+  padding: 12px 14px;
+}
+
+body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-stage {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  body.portal-shell-page .tcd-command-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.portal-shell-page .tcd-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  body.portal-shell-page .sn-search-wrap {
+    min-width: 0;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  body.my-classes-page .ft-opt-bar-row {
+    grid-template-columns: 18px minmax(0, 1fr) 54px;
+  }
+
+  body.my-classes-page .ft-opt-bar-track {
+    display: none;
+  }
+
+  body.portal-shell-page .tcd-misc-counts {
+    align-items: flex-start;
+  }
+}
+
+
 
 
 

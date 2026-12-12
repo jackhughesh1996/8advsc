@@ -99,12 +99,14 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.locator('#active-class-heading')).toHaveText('8A Advanced Science');
 
   // Invite student-a
+  await page.locator('[data-teacher-tab="roster"]').click();
   await page.locator('#invite-student-email').fill('student-a@pilot.test');
   await page.locator('#invite-student-alias').fill('Alex K.');
   await page.locator('#invite-student-form button[type="submit"]').click();
   await expect(page.getByRole('status')).toContainText('Invitation ready');
 
   // Assign public lesson (with class-facing title)
+  await page.locator('[data-teacher-tab="lessons"]').click();
   const catalogSelect = page.locator('#catalog-resource-select');
   await catalogSelect.selectOption('public:elements-and-compounds:lesson-1');
   await page.locator('#assign-class-title').fill('Class 8A: Elements Kickoff');
@@ -128,10 +130,12 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('#create-class-form button[type="submit"]').click();
   await expect(page.locator('#active-class-heading')).toHaveText('8B Advanced Science');
 
+  await page.locator('[data-teacher-tab="roster"]').click();
   await page.locator('#invite-student-email').fill('student-b@pilot.test');
   await page.locator('#invite-student-alias').fill('Samira R.');
   await page.locator('#invite-student-form button[type="submit"]').click();
 
+  await page.locator('[data-teacher-tab="lessons"]').click();
   await page.locator('#catalog-resource-select').selectOption('private:elements-and-compounds:isotopes-and-ions-private');
   await page.locator('#assign-class-title').fill('8B Scheduled Isotopes');
   await page.locator('#assign-schedule-mode').selectOption('scheduled');
@@ -211,6 +215,11 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('#pilot-auth-password').fill('pilot-pass');
   await page.locator('#pilot-email-submit').click();
 
+  // Verify streamlined teacher topbar omits redundant Course catalogue nav link and keeps Student View
+  await expect(page.locator('.top-bar .top-nav a.top-nav-btn')).toHaveCount(0);
+  await expect(page.locator('.top-bar [data-pilot-tab="student"]')).toBeVisible();
+
+  await page.locator('[data-teacher-tab="roster"]').click();
   await page.locator('#invite-student-email').fill('student-a@pilot.test');
   await page.locator('#invite-student-alias').fill('Alex K.');
   await page.locator('#invite-student-form button[type="submit"]').click();
@@ -220,10 +229,10 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('[data-edit-alias]').first().click();
   await page.locator('[data-save-alias-form] input[name="displayName"]').fill('Alex K. (Front Row)');
   await page.locator('[data-save-alias-form] button[type="submit"]').click();
-  await expect(page.getByText('Alex K. (Front Row)').first()).toBeVisible();
-  await expect(page.getByText('student-a@pilot.test').first()).toBeVisible();
+  await expect(page.locator('[data-teacher-panel="roster"]').getByText('Alex K. (Front Row)').first()).toBeVisible();
+  await expect(page.locator('[data-teacher-panel="roster"]').getByText('student-a@pilot.test').first()).toBeVisible();
 
-  await page.getByRole('link', { name: 'Course catalogue' }).click();
+  await page.locator('.top-bar a.brand-link').click();
   await expect(page.getByRole('button', { name: 'Manage class lessons' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Manage class lessons' }).click();
   const manager = page.getByRole('dialog', { name: 'Manage class lessons' });
@@ -252,6 +261,7 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await manager.getByRole('button', { name: 'Save changes' }).click();
   await expect(manager.getByRole('status')).toHaveText('Saved 1 change.');
   await page.goto('/my-classes.html');
+  await page.locator('[data-teacher-tab="lessons"]').click();
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toContainText('Class 8A: Elements Kickoff');
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toContainText('Withdrawn');
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-3"]')).toContainText('Withdrawn');
@@ -323,10 +333,12 @@ test('direct links respect access rules after a student changes class from 8A to
     await teacher1Page.locator('#create-class-form button[type="submit"]').click();
     await expect(teacher1Page.locator('#active-class-heading')).toHaveText('8A Science');
 
+    await teacher1Page.locator('[data-teacher-tab="roster"]').click();
     await teacher1Page.locator('#invite-student-email').fill('student-move@pilot.test');
     await teacher1Page.locator('#invite-student-alias').fill('Jordan M.');
     await teacher1Page.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacher1Page.getByRole('status')).toContainText('Invitation ready');
+    await teacher1Page.locator('[data-teacher-tab="lessons"]').click();
     await teacher1Page.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacher1Page.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacher1Page.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
@@ -342,6 +354,7 @@ test('direct links respect access rules after a student changes class from 8A to
     await teacher2Page.locator('#new-class-name').fill('8B Science');
     await teacher2Page.locator('#create-class-form button[type="submit"]').click();
     await expect(teacher2Page.locator('#active-class-heading')).toHaveText('8B Science');
+    await teacher2Page.locator('[data-teacher-tab="lessons"]').click();
     await teacher2Page.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-2');
     await teacher2Page.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacher2Page.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toBeVisible();
@@ -367,9 +380,11 @@ test('direct links respect access rules after a student changes class from 8A to
 
     // Move student from 8A to 8B
     await teacher1Page.getByRole('button', { name: 'Refresh classes' }).click();
+    await teacher1Page.locator('[data-teacher-tab="roster"]').click();
     await teacher1Page.locator('[data-remove-member]').first().click();
     await expect(teacher1Page.getByRole('status')).toContainText('Removed Jordan M.');
 
+    await teacher2Page.locator('[data-teacher-tab="roster"]').click();
     await teacher2Page.locator('#invite-student-email').fill('student-move@pilot.test');
     await teacher2Page.locator('#invite-student-alias').fill('Jordan M.');
     await teacher2Page.locator('#invite-student-form button[type="submit"]').click();

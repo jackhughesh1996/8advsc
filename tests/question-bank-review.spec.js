@@ -558,13 +558,14 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('10S Question Bank Pilot');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-qb@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Jordan P.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Filter class Spaced Practice bank to ONLY l5-fission-fusion (1 approved item + 1 draft item)
-    await teacherPage.locator('#sp-toggle-config-btn').click();
+    await teacherPage.locator('[data-teacher-tab="settings"]').click();
     await expect(teacherPage.locator('[data-sp-config-panel]')).toBeVisible();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const count = await skillBoxes.count();
@@ -649,6 +650,7 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
 
     // 4. Teacher opens Formative Test composer and verifies "Add from Approved Bank" shows approved item & hides still-draft items
     await teacherPage.locator('[data-pilot-tab="teacher"]').click();
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-new-test-btn').click();
     await teacherPage.locator('#ft-toggle-bank-picker-btn').click();
     await expect(teacherPage.locator('[data-ft-bank-drawer]')).toBeVisible();

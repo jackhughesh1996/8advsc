@@ -245,13 +245,14 @@ test('Pong E2E: Neon CRT Focus Mode launch, 16:10 viewport fit, paddle control, 
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('8D Pong');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('pong@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Jordan K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Focus class bank on Lesson 5 + add deterministic custom MCQ
-    await teacherPage.locator('#sp-toggle-config-btn').click();
+    await teacherPage.locator('[data-teacher-tab="settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const skillCount = await skillBoxes.count();
     for (let i = 0; i < skillCount; i += 1) {

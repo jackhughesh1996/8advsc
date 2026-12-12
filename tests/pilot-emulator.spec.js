@@ -34,6 +34,7 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await expect(studentB.getByRole('heading', { name: 'Lesson unavailable' })).toBeVisible();
     await expect(studentB.locator('.slide')).toHaveCount(0);
 
+    await teacher.locator('[data-teacher-tab="roster"]').click();
     await teacher.locator('#invite-student-email').fill('student-b@pilot.test');
     await teacher.locator("#invite-student-alias").fill("Samira R.");
     await teacher.locator('#invite-student-form button[type="submit"]').click();
@@ -51,6 +52,7 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await teacher.locator('#invite-student-alias').fill('New student');
     await teacher.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacher.getByRole('status')).toContainText(email);
+    await teacher.locator('[data-teacher-tab="lessons"]').click();
     await teacher.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-2');
     await teacher.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacher.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toBeVisible();
@@ -110,6 +112,7 @@ test('Phase 4 live class formative test runs against real Firebase Auth and Fire
     const studentC = await signIn('student-c');
     const studentB = await signIn('student-d');
 
+    await teacher.locator('[data-teacher-tab="tests"]').click();
     await expect(teacher.locator('#ft-new-test-btn')).toBeVisible();
     await expect(studentA.locator('#student-formative-mount')).toBeVisible();
     await expect(studentC.locator('#student-formative-mount')).toBeVisible();

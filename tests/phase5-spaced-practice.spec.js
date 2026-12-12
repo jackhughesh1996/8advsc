@@ -527,13 +527,14 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('8A Spaced Practice');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-sp@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Maya L.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Configure class bank to focus on Lesson 5 so recurrence is deterministic and fast to verify
-    await teacherPage.locator('#sp-toggle-config-btn').click();
+    await teacherPage.locator('[data-teacher-tab="settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const count = await skillBoxes.count();
     for (let i = 0; i < count; i += 1) {
@@ -715,6 +716,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
 
     // 4. Teacher refreshes dashboard and sees Science Performance clearly separated from Game Performance
     await teacherPage.getByRole('button', { name: 'Refresh classes' }).click();
+    await teacherPage.locator('[data-teacher-tab="mastery"]').click();
     await teacherPage.locator('#sp-teacher-refresh-btn').click();
 
     const studentRow = teacherPage.locator('[data-sp-teacher-student]').filter({ hasText: 'Maya L.' });
@@ -730,6 +732,22 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Game: Quick Drill');
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('+1 free play');
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Plain Practice');
+
+    // Switch to By Question tab in Spaced Practice & verify question accuracy, filters & Reteach Slide deep-link
+    await teacherPage.locator('[data-sp-teacher-tab="question"]').click();
+    await expect(teacherPage.locator('[data-sp-question-analytics]')).toBeVisible();
+    await expect(teacherPage.locator('[data-sp-question-row]')).toHaveCount(2);
+    await expect(teacherPage.locator('[data-sp-question-row="sp_l5_fission_vs_fusion"] a[href*="#slide="]')).toBeVisible();
+    await teacherPage.locator('[data-sp-q-filter="custom"]').click();
+    await expect(teacherPage.locator('[data-sp-question-row]')).toHaveCount(1);
+    await expect(teacherPage.locator('[data-sp-question-row]').first()).toContainText('splits a heavy Uranium-235');
+
+    // Verify Class Misconceptions & Today's Desk views render live cohort data cleanly
+    await teacherPage.locator('[data-teacher-tab="misconceptions"]').click();
+    await expect(teacherPage.locator('[data-teacher-misconceptions]')).toBeVisible();
+    await teacherPage.locator('[data-teacher-tab="desk"]').click();
+    await expect(teacherPage.locator('#teacher-desk-slot')).toContainText('75%');
+    await expect(teacherPage.locator('#teacher-desk-slot')).toContainText('Class Retrieval Snapshot');
 
     // 4b. Caught-up Plain Practice enters schedule-safe random Free Play without mutating cards or science accuracy
     await device2Page.locator('[data-student-tab="practice"]').click();

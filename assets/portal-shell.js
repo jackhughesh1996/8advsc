@@ -346,7 +346,7 @@ export function wirePortalSidebarDrawer(root = document) {
   closeBtn?.addEventListener('click', () => setOpen(false));
   backdrop?.addEventListener('click', () => setOpen(false));
 
-  drawer.querySelectorAll('a, button[data-student-tab], button[data-pilot-tab], button[data-open-periodic-table], button[data-mobile-refresh], button[data-mobile-signout]').forEach((el) => {
+  drawer.querySelectorAll('a, button[data-student-tab], button[data-teacher-tab], button[data-pilot-tab], button[data-mobile-pilot-tab], button[data-sandbox-section], button[data-select-class], button[data-open-periodic-table], button[data-mobile-refresh], button[data-mobile-signout]').forEach((el) => {
     el.addEventListener('click', () => {
       if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
         setOpen(false);

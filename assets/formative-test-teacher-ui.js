@@ -38,6 +38,7 @@ import {
   endFormativeTestForEveryone,
   buildStudentMarkingSheet,
   buildStudentAdaptiveMarkingSheet,
+  buildFormativeQuestionAnalytics,
   saveStudentTeacherMarks,
   releaseFormativeTestResults,
   formatFormativeErrorMessage,
@@ -399,6 +400,9 @@ export function createTeacherFormativeController() {
     activeTestDetails: null,
     attempts: [],
     markingDrafts: new Map(),
+    existingMarksByUid: new Map(),
+    markingTab: 'student', // 'student' | 'question'
+    expandedQuestionId: null,
     selectedMarkUid: null,
     confirmEndTestId: null,
     confirmReleaseTestId: null,
@@ -410,6 +414,7 @@ export function createTeacherFormativeController() {
     unsubRoster: null,
     unsubAttempts: null,
     tickTimer: null,
+    onSummaryChange: null,
     bankPickerOpen: false,
     bankPickerLoading: false,
     bankPickerError: null,
@@ -418,6 +423,29 @@ export function createTeacherFormativeController() {
     bankFormatFilter: 'all',
     bankSearch: '',
   };
+
+  function emitSummary() {
+    if (typeof state.onSummaryChange !== 'function') return;
+    const nowMs = estimateServerNowMs(state.clockState);
+    const liveTest =
+      state.tests.find((t) => t.status === 'live' && !isTestEndedByClock(t, nowMs)) || null;
+    const waitingTest = state.tests.find((t) => t.status === 'waiting') || null;
+    const endedUnmarkedTest =
+      state.tests.find(
+        (t) =>
+          (t.status === 'ended' || (t.status === 'live' && isTestEndedByClock(t, nowMs))) &&
+          !t.resultsReleased
+      ) || null;
+    const latestTest = state.tests[0] || null;
+    state.onSummaryChange({
+      totalTests: state.tests.length,
+      liveTest,
+      waitingTest,
+      endedUnmarkedTest,
+      latestTest,
+      hasLiveOrWaiting: Boolean(liveTest || waitingTest),
+    });
+  }
 
   function cleanupSubscriptions() {
     if (typeof state.unsubTests === 'function') {
@@ -1652,6 +1680,153 @@ export function createTeacherFormativeController() {
     `;
   }
 
+  function renderQuestionAnalyticsHtml(details, studentList) {
+    const { test } = details;
+    const isAdaptive = test.mode === 'adaptive';
+    const analytics = buildFormativeQuestionAnalytics({
+      test,
+      questions: details.questions || [],
+      adaptiveBank: details.adaptiveBank || null,
+      answerKey: details.answerKey || [],
+      studentList,
+      markingDrafts: state.markingDrafts,
+      existingMarksByUid: state.existingMarksByUid,
+    });
+
+    if (analytics.rows.length === 0) {
+      return '<p class="pilot-muted" style="margin-top: 14px;">No questions or bank items found for this test.</p>';
+    }
+
+    return `
+      <div class="ft-question-analytics-wrap" data-ft-question-analytics style="margin-top: 14px;">
+        <div class="pilot-header-row" style="margin-bottom: 10px;">
+          <div class="pilot-muted ft-tabular">
+            Showing <strong>${analytics.rows.length}</strong> ${isAdaptive ? 'adaptive bank items' : 'questions'} ·
+            <strong>${analytics.attemptedQuestions}</strong> with student responses ·
+            <strong>${analytics.totalStudents}</strong> student${analytics.totalStudents === 1 ? '' : 's'}
+          </div>
+          <span class="pilot-muted">${isAdaptive ? 'Sorted lowest accuracy first' : 'Sorted in test order'}</span>
+        </div>
+
+        <div class="sp-table-wrap">
+          <table class="sp-analytics-table ft-question-table">
+            <thead>
+              <tr>
+                <th style="width: 68px;">${isAdaptive ? 'Item' : 'Q#'}</th>
+                <th>Prompt &amp; Response Breakdown</th>
+                <th style="width: 120px;">Responses</th>
+                <th style="width: 120px;">Avg Score</th>
+                <th style="width: 120px;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${analytics.rows
+                .map((row) => {
+                  const isExpanded = state.expandedQuestionId === row.questionId;
+                  const typeLabel = isAdaptive
+                    ? `Tier ${row.tier} · ${row.kind === 'written_synthesis' ? 'Written' : 'Auto'}`
+                    : row.type === 'mcq'
+                      ? `MCQ · ${row.maxMarks} mk`
+                      : `Written · ${row.maxMarks} mk${row.maxMarks === 1 ? '' : 's'}`;
+                  const accuracyCls =
+                    row.avgPct === null
+                      ? ''
+                      : row.avgPct < 60
+                        ? 'is-maroon'
+                        : row.avgPct >= 80
+                          ? 'is-green'
+                          : '';
+
+                  return `
+                    <tr data-ft-question-row="${escapeHtml(row.questionId)}">
+                      <td class="ft-tabular">
+                        <strong>${isAdaptive ? `#${row.order}` : `Q${row.order}`}</strong>
+                        <div class="pilot-muted" style="font-size: 0.72rem;">${escapeHtml(typeLabel)}</div>
+                      </td>
+                      <td>
+                        <div class="ft-q-prompt-cell">${escapeHtml(row.prompt)}</div>
+                        ${
+                          row.skillLabel
+                            ? `<div class="pilot-muted" style="font-size: 0.76rem; margin-top: 3px;">Skill: ${escapeHtml(row.skillLabel)}</div>`
+                            : ''
+                        }
+                        ${
+                          Array.isArray(row.optionBreakdown) && row.optionBreakdown.length > 0
+                            ? `<div class="ft-opt-breakdown-list">
+                                ${row.optionBreakdown
+                                  .map(
+                                    (opt) => `
+                                  <div class="ft-opt-bar-row ${opt.isCorrect ? 'is-correct' : ''}">
+                                    <span class="ft-opt-letter ft-tabular">${escapeHtml(opt.letter)}</span>
+                                    <span class="ft-opt-text">${escapeHtml(opt.text)}${opt.isCorrect ? ' <em>(Key)</em>' : ''}</span>
+                                    <span class="ft-opt-bar-track" aria-hidden="true">
+                                      <span class="ft-opt-bar-fill ${opt.isCorrect ? 'is-correct' : opt.count > 0 ? 'is-distractor' : ''}" style="width: ${opt.pct}%;"></span>
+                                    </span>
+                                    <span class="ft-opt-pct ft-tabular">${opt.count} (${opt.pct}%)</span>
+                                  </div>`
+                                  )
+                                  .join('')}
+                              </div>`
+                            : ''
+                        }
+                        ${
+                          Array.isArray(row.topMisconceptions) && row.topMisconceptions.length > 0
+                            ? `<div class="pilot-muted" style="font-size: 0.76rem; margin-top: 4px;">Misconceptions: ${row.topMisconceptions.map((m) => `${m.title} (${m.count}×)`).map(escapeHtml).join(' · ')}</div>`
+                            : ''
+                        }
+                        ${
+                          row.needsMarkingCount > 0
+                            ? `<div class="ft-needs-mark-note">${row.needsMarkingCount} written response${row.needsMarkingCount === 1 ? '' : 's'} at 0 / ${row.maxMarks} — check in By Student</div>`
+                            : ''
+                        }
+                        ${
+                          isExpanded
+                            ? `<div class="ft-q-student-drawer">
+                                ${
+                                  row.studentInstances.length === 0
+                                    ? '<p class="pilot-muted">No student responses recorded.</p>'
+                                    : row.studentInstances
+                                        .map(
+                                          (inst) => `
+                                        <div class="ft-q-student-inst">
+                                          <div>
+                                            <strong>${escapeHtml(inst.displayName)}</strong>
+                                            <span class="ft-tabular pilot-muted"> · ${inst.earnedMarks} / ${inst.maxMarks}</span>
+                                            <div class="pilot-muted" style="white-space: pre-line;">${escapeHtml(inst.studentAnswerText)}</div>
+                                          </div>
+                                          <button type="button" class="pilot-btn pilot-btn-sm" data-ft-jump-student-mark="${escapeHtml(inst.uid)}">Mark student</button>
+                                        </div>`
+                                        )
+                                        .join('')
+                                }
+                              </div>`
+                            : ''
+                        }
+                      </td>
+                      <td class="ft-tabular">
+                        <strong>${row.attemptedCount}</strong>${isAdaptive ? ` turns` : ` / ${analytics.totalStudents}`}
+                        ${isAdaptive && row.distinctStudents ? `<div class="pilot-muted" style="font-size: 0.75rem;">${row.distinctStudents} student${row.distinctStudents === 1 ? '' : 's'}</div>` : ''}
+                      </td>
+                      <td class="ft-tabular">
+                        <strong class="ft-q-pct ${accuracyCls}">${row.avgPct === null ? '—' : `${row.avgPct}%`}</strong>
+                        ${row.avgMark !== null ? `<div class="pilot-muted" style="font-size: 0.75rem;">${row.avgMark} / ${row.maxMarks}</div>` : ''}
+                      </td>
+                      <td>
+                        <button type="button" class="pilot-btn pilot-btn-sm" data-ft-toggle-q-detail="${escapeHtml(row.questionId)}" ${row.studentInstances.length === 0 ? 'disabled' : ''}>
+                          ${isExpanded ? 'Hide answers' : `Answers (${row.studentInstances.length})`}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
   function renderMarkingHtml() {
     const details = state.activeTestDetails;
     if (!details) return '<p class="pilot-muted">Loading responses and answer key…</p>';
@@ -1703,8 +1878,8 @@ export function createTeacherFormativeController() {
             <h3 style="margin-top: 6px;">${isAdaptive ? 'Adaptive review &amp; written marking' : 'Mark &amp; release'}: ${escapeHtml(test.title)}</h3>
             <p class="pilot-muted">${
               isAdaptive
-                ? 'Auto-marked adaptive turns calculate each student’s Rubric Mastery Tier and misconception patterns automatically. Mark any post-gate written synthesis answers below and release.'
-                : 'Multiple choice items are auto-marked against your frozen answer key. Enter written marks and feedback, then release when ready.'
+                ? 'Auto-marked adaptive turns calculate each student’s Rubric Mastery Tier and misconception patterns automatically. Switch between By Student and By Question below.'
+                : 'Multiple choice items are auto-marked against your frozen answer key. Switch between By Student marking and By Question item analysis below.'
             }</p>
             ${endMs ? `<p class="pilot-muted">Session closed: ${escapeHtml(formatMelbourneDateTime(new Date(endMs)))}</p>` : ''}
           </div>
@@ -1728,10 +1903,19 @@ export function createTeacherFormativeController() {
 
         ${isAdaptive ? renderClassAdaptiveOverview(details) : ''}
 
+        <div class="ft-marking-view-bar" style="margin-top: 14px;">
+          <div class="qb-segmented" role="tablist" aria-label="Marking and diagnostic view">
+            <button type="button" class="qb-seg-btn ${state.markingTab === 'student' ? 'is-active' : ''}" role="tab" aria-selected="${state.markingTab === 'student'}" data-ft-marking-tab="student">By Student (${studentList.length})</button>
+            <button type="button" class="qb-seg-btn ${state.markingTab === 'question' ? 'is-active' : ''}" role="tab" aria-selected="${state.markingTab === 'question'}" data-ft-marking-tab="question">By Question</button>
+          </div>
+        </div>
+
         ${
-          studentList.length === 0
-            ? '<p class="pilot-muted" style="margin-top: 14px;">No enrolled students in this class.</p>'
-            : `
+          state.markingTab === 'question'
+            ? renderQuestionAnalyticsHtml(details, studentList)
+            : studentList.length === 0
+              ? '<p class="pilot-muted" style="margin-top: 14px;">No enrolled students in this class.</p>'
+              : `
               <div class="ft-marking-layout" style="margin-top: 16px;">
                 <div class="ft-student-picker" role="tablist" aria-label="Students to mark">
                   ${studentList
@@ -2248,8 +2432,11 @@ export function createTeacherFormativeController() {
     state.activeTestId = testId;
     state.confirmReleaseTestId = null;
     state.mode = 'marking';
+    state.markingTab = 'student';
+    state.expandedQuestionId = null;
     state.activeTestDetails = null;
     state.markingDrafts = new Map();
+    state.existingMarksByUid = new Map();
     render();
 
     try {
@@ -2257,6 +2444,7 @@ export function createTeacherFormativeController() {
       state.activeTestDetails = details;
       const attemptByUid = new Map((details.attempts || []).map((a) => [a.studentUid || a.id, a]));
       const markByUid = new Map((details.marks || []).map((m) => [m.studentUid || m.id, m]));
+      state.existingMarksByUid = markByUid;
       const activeUids = new Set(
         (state.rosterMemberships || []).filter((m) => m.status === 'active').map((m) => m.studentUid)
       );
@@ -3056,10 +3244,40 @@ export function createTeacherFormativeController() {
     });
 
     // Marking workspace events
+    state.mountEl.querySelectorAll('[data-ft-marking-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.markingTab === 'student') {
+          syncMarkingInputsFromDom();
+        }
+        const nextTab = btn.dataset.ftMarkingTab === 'question' ? 'question' : 'student';
+        if (state.markingTab !== nextTab) {
+          state.markingTab = nextTab;
+          render();
+        }
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-toggle-q-detail]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qId = btn.dataset.ftToggleQDetail;
+        state.expandedQuestionId = state.expandedQuestionId === qId ? null : qId;
+        render();
+      });
+    });
+
+    state.mountEl.querySelectorAll('[data-ft-jump-student-mark]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedMarkUid = btn.dataset.ftJumpStudentMark;
+        state.markingTab = 'student';
+        render();
+      });
+    });
+
     state.mountEl.querySelectorAll('[data-ft-mark-student]').forEach((btn) => {
       btn.addEventListener('click', () => {
         syncMarkingInputsFromDom();
         state.selectedMarkUid = btn.dataset.ftMarkStudent;
+        state.markingTab = 'student';
         render();
       });
     });
@@ -3193,7 +3411,10 @@ export function createTeacherFormativeController() {
   }
 
   return {
-    mount({ mountEl, uid, isAdmin = false, classObj, rosterMemberships }) {
+    mount({ mountEl, uid, isAdmin = false, classObj, rosterMemberships, onSummaryChange }) {
+      if (typeof onSummaryChange === 'function') {
+        state.onSummaryChange = onSummaryChange;
+      }
       if (!mountEl) {
         cleanupSubscriptions();
         state.mountEl = null;
@@ -3211,6 +3432,7 @@ export function createTeacherFormativeController() {
       if (!classObj) {
         cleanupSubscriptions();
         state.tests = [];
+        emitSummary();
         return;
       }
 
@@ -3230,6 +3452,7 @@ export function createTeacherFormativeController() {
           calibrateServerClock(uid)
             .then((cs) => {
               state.clockState = cs;
+              emitSummary();
               if (state.mode === 'list') render();
               else updateCountdownAndRosterInPlace();
             })
@@ -3261,6 +3484,7 @@ export function createTeacherFormativeController() {
             const prevStatus = state.activeTestId ? getActiveTestFromList(state.activeTestId)?.status : null;
             state.error = null;
             state.tests = tests;
+            emitSummary();
             const nextStatus = state.activeTestId ? getActiveTestFromList(state.activeTestId)?.status : null;
             if (state.mode === 'list' || (state.mode === 'live' && prevStatus !== nextStatus)) {
               render();
@@ -3276,14 +3500,34 @@ export function createTeacherFormativeController() {
       } else if (state.mode === 'live') {
         updateCountdownAndRosterInPlace();
       } else if ((state.mode === 'editor' || state.mode === 'marking') && state.mountEl.innerHTML) {
+        emitSummary();
         return;
       }
 
+      emitSummary();
       render();
+    },
+    openNewTest() {
+      cleanupAttemptSubscription();
+      stopTick();
+      state.editingTestId = null;
+      state.draft = makeDefaultDraft('fixed');
+      state.variantSamples.clear();
+      state.mode = 'editor';
+      setSectionStatus('');
+      state.error = null;
+      render();
+    },
+    openTestMonitor(testId) {
+      if (testId) openLiveMonitor(testId);
+    },
+    openTestMarking(testId) {
+      if (testId) openMarkingWorkspace(testId);
     },
     destroy() {
       cleanupSubscriptions();
       state.mountEl = null;
+      state.onSummaryChange = null;
     },
   };
 }

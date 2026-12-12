@@ -1480,4 +1480,304 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
   };
 }
 
+function resolveUnitSlideTarget(bank, lessonId, slideId) {
+  const slideIndex = bank?.slideIndex || {};
+  const unitDir = bank?.unitId || 'elements-and-compounds';
+  const lessonMeta = lessonId ? slideIndex[lessonId] || null : null;
+  const rawHref = String(lessonMeta?.href || '').trim();
+  let lessonHref = '';
+  if (rawHref) {
+    const cleanRel = rawHref.replace(/^\.\//, '');
+    lessonHref = `./${unitDir}/${cleanRel}`;
+  }
+  const slides = Array.isArray(lessonMeta?.slides) ? lessonMeta.slides : [];
+  const matchedSlide =
+    (slideId ? slides.find((s) => s.slideId === slideId) : null) || slides[0] || null;
+  const resolvedSlideId = matchedSlide?.slideId || slideId || '';
+  const reteachHref =
+    lessonHref && resolvedSlideId
+      ? `${lessonHref}#slide=${encodeURIComponent(resolvedSlideId)}`
+      : lessonHref || '';
+  return {
+    lessonHref,
+    slideId: resolvedSlideId,
+    slideTitle: matchedSlide?.title || '',
+    reteachHref,
+    lessonTitle: lessonMeta?.title || '',
+    lessonNumber: lessonMeta?.lessonNumber ?? null,
+    successCriteria: Array.isArray(lessonMeta?.successCriteria) ? lessonMeta.successCriteria : [],
+  };
+}
+
+/**
+ * Aggregate Spaced Practice & Science Arcade item telemetry across enrolled students
+ * so teachers can inspect By Question accuracy, lapses, due queues, and misconceptions.
+ */
+export function summarizeClassPracticeQuestions({
+  bank,
+  studentEntries = [],
+  nowMs = Date.now(),
+} = {}) {
+  const items = Array.isArray(bank?.items) ? bank.items : [];
+  const skillsById = new Map((bank?.microSkills || []).map((s) => [s.skillId, s]));
+  const misconceptionsReg = bank?.misconceptions || {};
+  const slideIndex = bank?.slideIndex || {};
+
+  const rows = items.map((item, idx) => {
+    const sk = skillsById.get(item.skillId) || null;
+    const lessonId = item.lessonId || sk?.lessonId || '';
+    const scId = item.scId || sk?.scId || '';
+    const lessonMeta = lessonId ? slideIndex[lessonId] || null : null;
+    const lessonNumber = Number(lessonMeta?.lessonNumber || 0) || null;
+    const scMeta = (lessonMeta?.successCriteria || []).find((c) => c.id === scId) || null;
+    const firstSlideId = Array.isArray(item.grounding?.sourceSlideIds)
+      ? item.grounding.sourceSlideIds[0] || ''
+      : '';
+    const slideTarget = resolveUnitSlideTarget(bank, lessonId, firstSlideId);
+
+    let studentsSeen = 0;
+    let totalAttempts = 0;
+    let totalCorrect = 0;
+    let plainAttempts = 0;
+    let plainCorrect = 0;
+    let gameAttempts = 0;
+    let gameCorrect = 0;
+    let totalLapses = 0;
+    let currentlyDueCount = 0;
+    let masteredStudents = 0;
+    let lastReviewedAtMs = 0;
+    const miscCounts = new Map();
+    const strugglingStudents = [];
+
+    for (const entry of studentEntries) {
+      const card = entry?.progressDoc?.cards?.[item.itemId] || null;
+      if (!card) continue;
+      const att = Number(card.totalAttempts || 0);
+      const cor = Number(card.totalCorrect || 0);
+      const lapses = Number(card.lapses || 0);
+      const isDue = Number(card.dueAtMs || 0) <= nowMs;
+      const isMastered = Number(card.reps || 0) >= 2 && Number(card.intervalDays || 0) >= 3 && !isDue;
+      studentsSeen += 1;
+      totalAttempts += att;
+      totalCorrect += cor;
+      plainAttempts += Number(card.plainAttempts || 0);
+      plainCorrect += Number(card.plainCorrect || 0);
+      gameAttempts += Number(card.gameAttempts || 0);
+      gameCorrect += Number(card.gameCorrect || 0);
+      totalLapses += lapses;
+      if (isDue) currentlyDueCount += 1;
+      if (isMastered) masteredStudents += 1;
+      lastReviewedAtMs = Math.max(lastReviewedAtMs, Number(card.lastReviewedAtMs || 0));
+
+      if (card.lastMisconceptionId) {
+        miscCounts.set(card.lastMisconceptionId, (miscCounts.get(card.lastMisconceptionId) || 0) + 1);
+      }
+      if (card.lastCorrect === false || lapses > 0) {
+        strugglingStudents.push({
+          studentUid: entry.studentUid,
+          displayName: entry.displayName || 'Student',
+          lapses,
+          lastCorrect: card.lastCorrect,
+        });
+      }
+    }
+
+    const accuracyPct = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : null;
+    const plainAccuracyPct = plainAttempts > 0 ? Math.round((plainCorrect / plainAttempts) * 100) : null;
+    const gameAccuracyPct = gameAttempts > 0 ? Math.round((gameCorrect / gameAttempts) * 100) : null;
+    const topMiscEntry = [...miscCounts.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+    const topMisconception = topMiscEntry
+      ? {
+          id: topMiscEntry[0],
+          count: topMiscEntry[1],
+          title: misconceptionsReg[topMiscEntry[0]]?.title || topMiscEntry[0],
+        }
+      : null;
+
+    const needsReteach =
+      totalAttempts > 0 && ((accuracyPct !== null && accuracyPct < 65) || totalLapses >= 2);
+
+    return {
+      order: idx + 1,
+      itemId: item.itemId,
+      kind: item.kind || 'static_mcq',
+      tier: Number(item.tier || 1),
+      isCustom: Boolean(item.isCustom),
+      prompt: item.prompt || '(Parametric question template)',
+      skillId: item.skillId || '',
+      skillLabel: sk?.label || item.skillId || '',
+      lessonId,
+      lessonNumber,
+      lessonRef: sk?.lessonRef || (lessonNumber ? `Lesson ${lessonNumber}` : ''),
+      scId,
+      scLabel: scMeta?.label || '',
+      studentsSeen,
+      totalAttempts,
+      totalCorrect,
+      accuracyPct,
+      plainAttempts,
+      plainCorrect,
+      plainAccuracyPct,
+      gameAttempts,
+      gameCorrect,
+      gameAccuracyPct,
+      totalLapses,
+      currentlyDueCount,
+      masteredStudents,
+      lastReviewedAtMs,
+      needsReteach,
+      topMisconception,
+      strugglingStudents: strugglingStudents.slice(0, 6),
+      reteachHref: slideTarget.reteachHref,
+      slideTitle: slideTarget.slideTitle,
+    };
+  });
+
+  rows.sort((a, b) => {
+    const aHas = a.totalAttempts > 0 ? 0 : 1;
+    const bHas = b.totalAttempts > 0 ? 0 : 1;
+    if (aHas !== bHas) return aHas - bHas;
+    if (aHas === 0) {
+      if ((a.accuracyPct ?? 100) !== (b.accuracyPct ?? 100)) {
+        return (a.accuracyPct ?? 100) - (b.accuracyPct ?? 100);
+      }
+      if (b.totalLapses !== a.totalLapses) return b.totalLapses - a.totalLapses;
+    }
+    if ((a.lessonNumber || 99) !== (b.lessonNumber || 99)) {
+      return (a.lessonNumber || 99) - (b.lessonNumber || 99);
+    }
+    return a.order - b.order;
+  });
+
+  return {
+    totalQuestions: rows.length,
+    attemptedQuestions: rows.filter((r) => r.totalAttempts > 0).length,
+    reteachQuestions: rows.filter((r) => r.needsReteach).length,
+    customQuestions: rows.filter((r) => r.isCustom).length,
+    rows,
+  };
+}
+
+/**
+ * Aggregate class-wide misconceptions from Spaced Practice cards & misconceptionCounts,
+ * linked directly to affected students and the exact reteach slide in the unit deck.
+ */
+export function summarizeClassMisconceptions({
+  bank,
+  studentEntries = [],
+} = {}) {
+  const items = Array.isArray(bank?.items) ? bank.items : [];
+  const skillsById = new Map((bank?.microSkills || []).map((s) => [s.skillId, s]));
+  const misconceptionsReg = bank?.misconceptions || {};
+  const slideIndex = bank?.slideIndex || {};
+
+  // Map misconceptionId -> linked bank items (and infer from card snapshots too)
+  const itemsByMisc = new Map();
+  const addMiscItem = (miscId, item) => {
+    if (!miscId || !item) return;
+    if (!itemsByMisc.has(miscId)) itemsByMisc.set(miscId, []);
+    const list = itemsByMisc.get(miscId);
+    if (!list.some((x) => x.itemId === item.itemId)) list.push(item);
+  };
+
+  for (const item of items) {
+    if (item.misconceptionId) addMiscItem(item.misconceptionId, item);
+    if (Array.isArray(item.optionMisconceptions)) {
+      for (const mId of item.optionMisconceptions) {
+        if (mId) addMiscItem(mId, item);
+      }
+    }
+  }
+
+  const itemsById = new Map(items.map((it) => [it.itemId, it]));
+  const agg = new Map();
+
+  for (const entry of studentEntries) {
+    const doc = entry?.progressDoc || null;
+    if (!doc) continue;
+    const studentUid = entry.studentUid;
+    const displayName = entry.displayName || 'Student';
+
+    const perStudentCounts = new Map();
+    const rawCounts = doc.misconceptionCounts && typeof doc.misconceptionCounts === 'object'
+      ? doc.misconceptionCounts
+      : {};
+    for (const [mId, rawCount] of Object.entries(rawCounts)) {
+      const c = Number(rawCount || 0);
+      if (c > 0) perStudentCounts.set(mId, c);
+    }
+
+    const cards = doc.cards && typeof doc.cards === 'object' ? doc.cards : {};
+    for (const card of Object.values(cards)) {
+      if (!card?.lastMisconceptionId) continue;
+      const mId = card.lastMisconceptionId;
+      const matchedItem = itemsById.get(card.itemId);
+      if (matchedItem) addMiscItem(mId, matchedItem);
+      if (!perStudentCounts.has(mId)) {
+        perStudentCounts.set(mId, Math.max(1, Number(card.lapses || 1)));
+      }
+    }
+
+    for (const [mId, count] of perStudentCounts.entries()) {
+      if (!agg.has(mId)) {
+        agg.set(mId, {
+          misconceptionId: mId,
+          totalSlips: 0,
+          affectedStudents: [],
+        });
+      }
+      const bucket = agg.get(mId);
+      bucket.totalSlips += count;
+      bucket.affectedStudents.push({ studentUid, displayName, count });
+    }
+  }
+
+  const rows = [...agg.values()].map((bucket) => {
+    const meta = misconceptionsReg[bucket.misconceptionId] || {};
+    const linked = itemsByMisc.get(bucket.misconceptionId) || [];
+    const primaryItem = linked[0] || null;
+    const sk = primaryItem ? skillsById.get(primaryItem.skillId) || null : null;
+    const lessonId = primaryItem?.lessonId || sk?.lessonId || '';
+    const scId = primaryItem?.scId || sk?.scId || '';
+    const lessonMeta = lessonId ? slideIndex[lessonId] || null : null;
+    const lessonNumber = Number(lessonMeta?.lessonNumber || 0) || null;
+    const scMeta = (lessonMeta?.successCriteria || []).find((c) => c.id === scId) || null;
+    const firstSlideId = Array.isArray(primaryItem?.grounding?.sourceSlideIds)
+      ? primaryItem.grounding.sourceSlideIds[0] || ''
+      : '';
+    const slideTarget = resolveUnitSlideTarget(bank, lessonId, firstSlideId);
+
+    bucket.affectedStudents.sort((a, b) => b.count - a.count || a.displayName.localeCompare(b.displayName));
+
+    return {
+      misconceptionId: bucket.misconceptionId,
+      title: meta.title || bucket.misconceptionId,
+      explanation: meta.explanation || '',
+      tip: meta.tip || '',
+      totalSlips: bucket.totalSlips,
+      affectedCount: bucket.affectedStudents.length,
+      affectedStudents: bucket.affectedStudents,
+      lessonId,
+      lessonNumber,
+      lessonTitle: lessonMeta?.title || '',
+      scId,
+      scLabel: scMeta?.label || '',
+      skillLabel: sk?.label || '',
+      linkedItemIds: linked.map((it) => it.itemId),
+      reteachHref: slideTarget.reteachHref,
+      slideId: slideTarget.slideId,
+      slideTitle: slideTarget.slideTitle,
+    };
+  });
+
+  rows.sort((a, b) => b.affectedCount - a.affectedCount || b.totalSlips - a.totalSlips || a.title.localeCompare(b.title));
+
+  return {
+    totalMisconceptions: rows.length,
+    totalSlips: rows.reduce((s, r) => s + r.totalSlips, 0),
+    rows,
+  };
+}
+
+
 

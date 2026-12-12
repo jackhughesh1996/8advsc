@@ -1617,3 +1617,249 @@ export async function persistStudentAdaptiveAttempt(command) {
   await store.adaptiveTurn(command);
   return loadStudentAttempt(command.classId, command.testId, store.auth.currentUser.uid);
 }
+
+/**
+ * Aggregate Fixed or Adaptive formative test results by question/bank item
+ * directly from loaded questions, answer keys, attempts, and live marking drafts.
+ */
+export function buildFormativeQuestionAnalytics({
+  test,
+  questions = [],
+  adaptiveBank = null,
+  answerKey = [],
+  studentList = [],
+  markingDrafts = new Map(),
+  existingMarksByUid = new Map(),
+} = {}) {
+  const isAdaptive = test?.mode === 'adaptive';
+
+  if (isAdaptive) {
+    const skillsById = new Map((adaptiveBank?.microSkills || []).map((s) => [s.skillId, s]));
+    const miscReg = adaptiveBank?.misconceptions || {};
+    const bankItems = Array.isArray(adaptiveBank?.items) ? adaptiveBank.items : [];
+    const byItemId = new Map();
+
+    bankItems.forEach((it, idx) => {
+      const sk = skillsById.get(it.skillId) || null;
+      byItemId.set(it.itemId, {
+        order: idx + 1,
+        questionId: it.itemId,
+        type: it.kind === 'written_synthesis' || it.isAutoMarked === false ? 'written' : 'adaptive_auto',
+        kind: it.kind || 'static_mcq',
+        tier: Number(it.tier || 1),
+        skillId: it.skillId || '',
+        skillLabel: sk?.label || it.skillId || '',
+        prompt: it.prompt || `Adaptive item (${it.templateKey || it.itemId})`,
+        maxMarks: Number(it.maxMarks || 1),
+        timesServed: 0,
+        distinctStudents: 0,
+        earnedSum: 0,
+        maxSum: 0,
+        avgPct: null,
+        avgMark: null,
+        miscCounts: new Map(),
+        studentInstances: [],
+        seenUids: new Set(),
+      });
+    });
+
+    for (const st of studentList) {
+      const sheet = markingDrafts.get(st.uid);
+      if (!sheet || !Array.isArray(sheet.items)) continue;
+      for (const item of sheet.items) {
+        const rawId = item.rawItemId || item.questionId;
+        if (!rawId || rawId === '__no_turns__') continue;
+        if (!byItemId.has(rawId)) {
+          const sk = skillsById.get(item.skillId) || null;
+          byItemId.set(rawId, {
+            order: byItemId.size + 1,
+            questionId: rawId,
+            type: item.type || 'adaptive_auto',
+            kind: item.type || 'adaptive_auto',
+            tier: Number(item.tier || 1),
+            skillId: item.skillId || '',
+            skillLabel: sk?.label || item.skillId || '',
+            prompt: item.prompt || rawId,
+            maxMarks: Number(item.maxMarks || 1),
+            timesServed: 0,
+            distinctStudents: 0,
+            earnedSum: 0,
+            maxSum: 0,
+            avgPct: null,
+            avgMark: null,
+            miscCounts: new Map(),
+            studentInstances: [],
+            seenUids: new Set(),
+          });
+        }
+        const bucket = byItemId.get(rawId);
+        bucket.timesServed += 1;
+        bucket.seenUids.add(st.uid);
+        bucket.earnedSum += Number(item.earnedMarks || 0);
+        bucket.maxSum += Number(item.maxMarks || 1);
+        if (item.misconceptionId) {
+          bucket.miscCounts.set(item.misconceptionId, (bucket.miscCounts.get(item.misconceptionId) || 0) + 1);
+        }
+        bucket.studentInstances.push({
+          uid: st.uid,
+          displayName: st.displayName,
+          earnedMarks: Number(item.earnedMarks || 0),
+          maxMarks: Number(item.maxMarks || 1),
+          studentAnswerText: item.studentAnswerText || '',
+        });
+      }
+    }
+
+    const rows = [...byItemId.values()].map((b) => {
+      const distinctStudents = b.seenUids.size;
+      const avgPct = b.maxSum > 0 ? Math.round((b.earnedSum / b.maxSum) * 100) : null;
+      const avgMark = b.timesServed > 0 ? Number((b.earnedSum / b.timesServed).toFixed(2)) : null;
+      const topMisconceptions = [...b.miscCounts.entries()]
+        .sort((a, b2) => b2[1] - a[1])
+        .slice(0, 3)
+        .map(([id, count]) => ({
+          id,
+          count,
+          title: miscReg[id]?.title || id,
+        }));
+      return {
+        order: b.order,
+        questionId: b.questionId,
+        type: b.type,
+        kind: b.kind,
+        tier: b.tier,
+        skillId: b.skillId,
+        skillLabel: b.skillLabel,
+        prompt: b.prompt,
+        maxMarks: b.maxMarks,
+        attemptedCount: b.timesServed,
+        distinctStudents,
+        avgPct,
+        avgMark,
+        topMisconceptions,
+        studentInstances: b.studentInstances,
+      };
+    });
+
+    rows.sort((a, b) => {
+      const aServed = a.attemptedCount > 0 ? 0 : 1;
+      const bServed = b.attemptedCount > 0 ? 0 : 1;
+      if (aServed !== bServed) return aServed - bServed;
+      if (aServed === 0 && (a.avgPct ?? 100) !== (b.avgPct ?? 100)) {
+        return (a.avgPct ?? 100) - (b.avgPct ?? 100);
+      }
+      return a.order - b.order;
+    });
+
+    return {
+      mode: 'adaptive',
+      totalStudents: studentList.length,
+      totalQuestions: rows.length,
+      attemptedQuestions: rows.filter((r) => r.attemptedCount > 0).length,
+      rows,
+    };
+  }
+
+  // Fixed-order formative test
+  const keyById = new Map((answerKey || []).map((k) => [k.questionId, k]));
+  const rows = (questions || []).map((q, idx) => {
+    const maxMarks = Number(q.maxMarks || 1);
+    const key = keyById.get(q.id);
+    const isMcq = q.type === 'mcq';
+    const options = Array.isArray(q.options) ? q.options : [];
+    const correctIdx = Number.isInteger(key?.correctOptionIndex) ? key.correctOptionIndex : null;
+    const optionCounts = isMcq ? options.map(() => 0) : [];
+
+    let attemptedCount = 0;
+    let correctCount = 0;
+    let earnedSum = 0;
+    let needsMarkingCount = 0;
+    const studentInstances = [];
+
+    for (const st of studentList) {
+      const sheet = markingDrafts.get(st.uid);
+      const item = sheet?.items?.find((it) => it.questionId === q.id) || null;
+      if (!item) continue;
+
+      if (isMcq) {
+        const sel = Number.isInteger(item.studentOptionIndex) ? item.studentOptionIndex : null;
+        if (sel !== null && sel >= 0 && sel < options.length) {
+          attemptedCount += 1;
+          optionCounts[sel] += 1;
+          if (correctIdx !== null && sel === correctIdx) correctCount += 1;
+          earnedSum += Number(item.earnedMarks || 0);
+        }
+        studentInstances.push({
+          uid: st.uid,
+          displayName: st.displayName,
+          responded: sel !== null,
+          earnedMarks: Number(item.earnedMarks || 0),
+          maxMarks,
+          studentAnswerText: item.studentAnswerText || 'No option selected',
+        });
+      } else {
+        const hasResp = Boolean(item.hasResponse);
+        const earned = Number(item.earnedMarks || 0);
+        if (hasResp || earned > 0) {
+          attemptedCount += 1;
+          earnedSum += earned;
+          if (earned === maxMarks) correctCount += 1;
+          const savedMark = existingMarksByUid?.get(st.uid);
+          if (hasResp && !savedMark && earned === 0) {
+            needsMarkingCount += 1;
+          }
+        }
+        studentInstances.push({
+          uid: st.uid,
+          displayName: st.displayName,
+          responded: hasResp,
+          earnedMarks: earned,
+          maxMarks,
+          studentAnswerText: item.studentAnswerText || 'No written answer submitted',
+        });
+      }
+    }
+
+    const avgPct =
+      attemptedCount > 0 && maxMarks > 0
+        ? Math.round((earnedSum / (maxMarks * attemptedCount)) * 100)
+        : null;
+    const avgMark = attemptedCount > 0 ? Number((earnedSum / attemptedCount).toFixed(2)) : null;
+
+    const optionBreakdown = isMcq
+      ? options.map((optText, oIdx) => ({
+          index: oIdx,
+          letter: String.fromCharCode(65 + oIdx),
+          text: optText,
+          count: optionCounts[oIdx] || 0,
+          pct: attemptedCount > 0 ? Math.round(((optionCounts[oIdx] || 0) / attemptedCount) * 100) : 0,
+          isCorrect: correctIdx === oIdx,
+        }))
+      : [];
+
+    return {
+      order: q.order || idx + 1,
+      questionId: q.id,
+      type: q.type || 'mcq',
+      prompt: q.prompt || '',
+      maxMarks,
+      attemptedCount,
+      unansweredCount: Math.max(0, studentList.length - attemptedCount),
+      correctCount,
+      avgPct,
+      avgMark,
+      needsMarkingCount,
+      optionBreakdown,
+      studentInstances,
+    };
+  });
+
+  return {
+    mode: 'fixed',
+    totalStudents: studentList.length,
+    totalQuestions: rows.length,
+    attemptedQuestions: rows.filter((r) => r.attemptedCount > 0).length,
+    rows,
+  };
+}
+

@@ -13,6 +13,7 @@ async function setupClassWithTwoStudents(teacherPage, studentAPage, studentBPage
   await teacherPage.locator('#create-class-form button[type="submit"]').click();
   await expect(teacherPage.locator('#active-class-heading')).toHaveText('8A Adaptive Chemistry');
 
+  await teacherPage.locator('[data-teacher-tab="roster"]').click();
   await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
   await teacherPage.locator('#invite-student-alias').fill('Alex K.');
   await teacherPage.locator('#invite-student-form button[type="submit"]').click();
@@ -75,6 +76,7 @@ test('Phase 4 Timed Adaptive formative test: parametric variants, branching tier
     await setupClassWithTwoStudents(teacherPage, studentAPage, studentBPage, harness);
 
     // 1. Teacher loads Lessons 1–4 Adaptive sample, verifies micro-skills & parametric preview, tests interactive branching preview
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-load-adaptive-sample-btn').click();
     await expect(teacherPage.locator('#ft-draft-title')).toHaveValue(
       'Lessons 1–4 Adaptive Check: Elements, Atoms, Ions & Decay'
@@ -184,10 +186,15 @@ test('Phase 4 Timed Adaptive formative test: parametric variants, branching tier
     await expect(studentBPage.locator('[data-ft-adaptive-outcome]')).toContainText('Provisional');
     await expect(studentBPage.locator('[data-ft-misconception-feedback]')).not.toContainText('No recurring misconception patterns');
 
-    // 6. Teacher reviews class adaptive diagnostics, marks Alex's written synthesis response, and releases results
+    // 6. Teacher reviews class adaptive diagnostics (including By Question view), marks Alex's written synthesis response, and releases results
     await teacherPage.getByRole('button', { name: /Review diagnostics/ }).click();
     await expect(teacherPage.locator('[data-ft-class-adaptive-summary]')).toContainText('Class rubric distribution');
     await expect(teacherPage.locator('[data-ft-class-adaptive-summary]')).toContainText('Top misconceptions across class');
+
+    await teacherPage.locator('[data-ft-marking-tab="question"]').click();
+    await expect(teacherPage.locator('[data-ft-question-analytics]')).toBeVisible();
+    await expect(teacherPage.locator('[data-ft-question-row]').first()).toContainText('turns');
+    await teacherPage.locator('[data-ft-marking-tab="student"]').click();
 
     // Select Alex K. and score the written synthesis prompt (2 marks)
     await teacherPage.locator('[data-ft-mark-student]').filter({ hasText: 'Alex K.' }).click();
@@ -342,6 +349,7 @@ test('adaptive builder derives variable-depth rubrics from Sub-SCs and preserves
   await page.locator('#new-class-name').fill('8B Rubric Depth Test');
   await page.locator('#create-class-form button[type="submit"]').click();
 
+  await page.locator('[data-teacher-tab="tests"]').click();
   await page.locator('#ft-load-adaptive-sample-btn').click();
   await expect(page.locator('.ft-rubric-tier-box')).toHaveCount(4);
 

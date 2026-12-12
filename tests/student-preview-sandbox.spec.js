@@ -63,6 +63,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('10S Sandbox Pilot');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-sandbox@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Sam T.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
@@ -74,14 +75,21 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     const sandbox = teacherPage.locator('[data-student-preview-sandbox]');
     await expect(sandbox).toBeVisible();
+    await expect(sandbox.locator('#sandboxLeftRail[data-portal-sidebar]')).toBeVisible();
+    await expect(sandbox.locator('[data-sandbox-streak-host]')).toContainText('21-Day Activity');
     await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
     await expect(sandbox.locator('[data-sandbox-pool-readout]')).toContainText('approved items');
 
-    // Scope dropdown includes All Unit Sub-Skills + the teacher's class
+    // Left-rail Scope Switcher card + toolbar dropdown include All Unit Sub-Skills + teacher's class
     await expect(sandbox.locator('[data-sandbox-scope]')).toContainText('All Unit Sub-Skills (L1–L8)');
     await expect(sandbox.locator('[data-sandbox-scope]')).toContainText('Class: 10S Sandbox Pilot');
+    await sandbox.locator('[data-sandbox-scope-toggle]').click();
+    await expect(sandbox.locator('[data-sandbox-scope-drawer]')).toBeVisible();
+    await expect(sandbox.locator('[data-sandbox-scope-opt="all"]')).toBeVisible();
+    await expect(sandbox.locator('[data-sandbox-scope-opt]').filter({ hasText: '10S Sandbox Pilot' })).toBeVisible();
+    await sandbox.locator('[data-sandbox-scope-toggle]').click();
 
-    // Switch to Mastery & Review tab in Sandbox to verify SC Sub-Skill Progress Checklist
+    // Switch to Mastery & Review tab in Sandbox left rail to verify SC Sub-Skill Progress Checklist
     await sandbox.locator('[data-sandbox-section="mastery"]').click();
     await expect(sandbox.locator('[data-sp-sc-checklist]')).toBeVisible();
 
@@ -369,6 +377,28 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(sandbox.locator('[data-sp-reviewed-section]')).toContainText('Needs revision (1)');
 
     expect([...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'))).toEqual([]);
+
+    // 6d. Verify 390px mobile drawer on Sandbox and Teacher Command Desk (zero horizontal overflow)
+    await teacherPage.setViewportSize({ width: 390, height: 844 });
+    const sandboxMenuBtn = teacherPage.locator('[data-portal-drawer-open]');
+    await expect(sandboxMenuBtn).toBeVisible();
+    await sandboxMenuBtn.click();
+    await expect(sandbox.locator('#sandboxLeftRail')).toHaveClass(/is-open/);
+    await sandbox.locator('[data-sandbox-section="practice"]').click();
+    await expect(sandbox.locator('#sandboxLeftRail')).not.toHaveClass(/is-open/);
+    const sandboxMobileOverflow = await teacherPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(sandboxMobileOverflow).toBe(false);
+
+    await sandboxMenuBtn.click();
+    await sandbox.locator('[data-sandbox-back-teacher]').click();
+    await expect(teacherPage.locator('#teacherLeftRail')).toBeVisible();
+    await teacherPage.locator('[data-portal-drawer-open]').click();
+    await expect(teacherPage.locator('#teacherLeftRail')).toHaveClass(/is-open/);
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
+    await expect(teacherPage.locator('#teacherLeftRail')).not.toHaveClass(/is-open/);
+    const teacherMobileOverflow = await teacherPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(teacherMobileOverflow).toBe(false);
+    await teacherPage.setViewportSize({ width: 1280, height: 800 });
 
     // 7. Student role isolation: student-only account never sees Sandbox or Draft toggle
     await studentPage.goto('/my-classes.html');

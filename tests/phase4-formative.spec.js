@@ -77,6 +77,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await teacherPage.locator('#pilot-email-submit').click();
     await teacherPage.locator('#new-class-name').fill('8B Advanced Science');
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-b@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Samira R.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
@@ -91,6 +92,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('8A Advanced Science');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Alex K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
@@ -99,6 +101,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await teacherPage.locator('#invite-student-alias').fill('Jordan T.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('student-c@pilot.test');
+    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
     await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Saved assignment');
@@ -148,6 +151,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await expect(studentBPage.getByRole('status')).toContainText('Joined 8B Advanced Science');
 
     // 2. Teacher 1 creates draft with 1 MCQ and 1 written question, tests teacher paste + preview
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-new-test-btn').click();
     await teacherPage.locator('#ft-draft-title').fill('Week 4 Atomic Check');
     await teacherPage.locator('#ft-draft-duration').fill('2');
@@ -293,8 +297,16 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     // Results MUST stay hidden from students until deliberate release
     await expect(studentAPage.locator('[data-ft-released-result]')).toHaveCount(0);
 
-    // 9. Teacher marks written responses, verifies MCQ auto-mark, and deliberately releases results
+    // 9. Teacher switches to By Question analytics (checks MCQ distractor split & jumps to student), marks written responses, and releases
     await teacherPage.getByRole('button', { name: 'Mark & release results' }).click();
+    await teacherPage.locator('[data-ft-marking-tab="question"]').click();
+    await expect(teacherPage.locator('[data-ft-question-analytics]')).toBeVisible();
+    await expect(teacherPage.locator('[data-ft-question-row]').first()).toContainText('Number of protons');
+    await expect(teacherPage.locator('[data-ft-question-row]').first()).toContainText('1 (50%)');
+    await teacherPage.locator('[data-ft-toggle-q-detail]').nth(1).click();
+    await expect(teacherPage.locator('.ft-q-student-drawer')).toContainText('Same electron shells and valence count');
+    await teacherPage.locator('[data-ft-jump-student-mark]').first().click();
+
     await expect(teacherPage.locator('[data-ft-mark-total]')).toContainText('Total: 1 / 3');
     await teacherPage.locator('[data-ft-mark-input]').first().fill('2');
     await teacherPage.locator('[data-ft-feedback-input]').nth(1).fill('Exact valence explanation.');
@@ -375,10 +387,12 @@ test('Phase 4 natural deadline expiry works with teacher offline, and formative 
     await teacherPage.locator('#pilot-email-submit').click();
     await teacherPage.locator('#new-class-name').fill('8A Timer Test');
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Alex K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('student-a@pilot.test');
+    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
     await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Saved assignment');
@@ -391,6 +405,7 @@ test('Phase 4 natural deadline expiry works with teacher offline, and formative 
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
 
     // Create 1-minute live test and immediately close Teacher browser
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-new-test-btn').click();
     await teacherPage.locator('#ft-draft-title').fill('1-Minute Exit Check');
     await teacherPage.locator('#ft-draft-duration').fill('1');
@@ -438,9 +453,11 @@ test('Phase 4 permission-denied errors show actionable teacher & student guidanc
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('8ADVSC');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Alex K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
+    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
     await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacherPage.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
@@ -460,7 +477,9 @@ test('Phase 4 permission-denied errors show actionable teacher & student guidanc
     harness.setFailFormativeQueryForUid(studentAUid, 'Missing or insufficient permissions.');
 
     await teacherPage.reload();
+    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
     await expect(teacherPage.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await expect(teacherPage.locator('[data-teacher-formative-section] [role="alert"]')).toContainText(
       'Permission denied for Formative tests in this class'
     );
@@ -504,6 +523,7 @@ test('Phase 4 teacher can load, preview, and launch the Lessons 1–4 sample for
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
     await expect(teacherPage.locator('#active-class-heading')).toHaveText('8ADVSC');
 
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Alex K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
@@ -516,6 +536,7 @@ test('Phase 4 teacher can load, preview, and launch the Lessons 1–4 sample for
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
 
     // Load the built-in Lessons 1–4 sample test
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-load-sample-btn').click();
     await expect(teacherPage.locator('#ft-draft-title')).toHaveValue(
       'Lessons 1–4 Check: Elements, Atoms, Origins & Radiation (Sample)'
@@ -555,6 +576,7 @@ test('Phase 4 multi-part SAQ (3+ marks): enforces sub-parts on save, renders sep
 
     await teacherPage.locator('#new-class-name').fill('8ADV Multi-Part SAQ');
     await teacherPage.locator('#create-class-form button[type="submit"]').click();
+    await teacherPage.locator('[data-teacher-tab="roster"]').click();
     await teacherPage.locator('#invite-student-email').fill('student-mp@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Maya L.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
@@ -567,6 +589,7 @@ test('Phase 4 multi-part SAQ (3+ marks): enforces sub-parts on save, renders sep
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
 
     // Teacher creates a 3-mark unsplit SAQ -> save blocked with clear validation error
+    await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-new-test-btn').click();
     await teacherPage.locator('#ft-draft-title').fill('Alpha Radiation Multi-Part');
     await teacherPage.locator('#ft-draft-duration').fill('5');
