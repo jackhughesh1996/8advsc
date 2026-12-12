@@ -20,9 +20,10 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await expect(teacher.getByText('8B Advanced Science', { exact: true })).toHaveCount(0);
 
     const studentA = await signIn('student-a');
+    await studentA.locator('[data-student-tab="lessons"]').click();
     const privateAssignment = studentA.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"]');
     await expect(privateAssignment).toBeVisible();
-    await privateAssignment.getByRole('link').click();
+    await privateAssignment.getByRole('link').first().click();
     await expect(studentA.locator('.slide.is-active h2')).toHaveText('Do Now');
     const protectedUrl = studentA.url();
 
@@ -39,6 +40,7 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await expect(teacher.getByRole('status')).toContainText('Invitation ready');
     await studentB.goto(site + '/my-classes.html');
     await studentB.getByRole('button', { name: 'Accept invite' }).click();
+    await studentB.locator('[data-student-tab="lessons"]').click();
     await expect(studentB.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"]')).toBeVisible();
 
     // Exercise the email-verification path with a local account and no external inbox.
@@ -75,6 +77,7 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await signup.locator('#pilot-refresh-verify').click();
     await expect(signup).toHaveURL(/my-classes\.html$/);
     await signup.getByRole('button', { name: 'Accept invite' }).click();
+    await signup.locator('[data-student-tab="lessons"]').click();
     await signup.locator('[data-student-assignment="elements-and-compounds__lesson-2"]').getByRole('link', { name: 'Worksheet' }).click();
     await expect(signup).toHaveURL(/lesson-2-worksheet\.html\?classId=/);
     await expect(signup.locator('.worksheet-page')).toBeVisible();

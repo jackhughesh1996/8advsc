@@ -55,6 +55,12 @@ const studentPracticeCtrl = createStudentSpacedPracticeController({
       ui.practiceSnapshot = snapshot;
       updatePracticeSidebarAndFocus();
     },
+    onNavigateSection: (nextSec, opts = {}) => {
+      if (['practice', 'arcade', 'mastery'].includes(nextSec)) {
+        ui.studentTab = nextSec;
+        applyStudentTabLayout({ userSwitch: true, masteryTab: opts.masteryTab || null });
+      }
+    },
   },
 });
 const teacherSandboxCtrl = createTeacherStudentSandboxController();
@@ -87,7 +93,11 @@ const ui = {
   // Student data
   studentClasses: [],
   studentAssignments: [],
-  studentTab: 'overview', // 'overview' | 'practice' | 'lessons' | 'tests' | 'classes'
+  selectedStudentClassId: null,
+  studentClassMenuOpen: false,
+  studentLessonFilter: 'all', // 'all' | 'due' | 'mastered'
+  studentLessonSearch: '',
+  studentTab: 'overview', // 'overview' | 'lessons' | 'practice' | 'arcade' | 'mastery' | 'tests'
   formativeSummary: {
     totalTests: 0,
     hasLiveOrWaiting: false,
@@ -148,10 +158,17 @@ async function refreshWorkspaceData() {
       .then((res) => {
         ui.studentClasses = res.classes || [];
         ui.studentAssignments = res.assignments || [];
+        if (
+          !ui.selectedStudentClassId ||
+          !ui.studentClasses.some((c) => getStudentClassId(c) === ui.selectedStudentClassId)
+        ) {
+          ui.selectedStudentClassId = getStudentClassId(ui.studentClasses[0]);
+        }
       })
       .catch((err) => {
         ui.studentClasses = [];
         ui.studentAssignments = [];
+        ui.selectedStudentClassId = null;
         setStatus('Could not load class assignments. Refresh to try again.', 'error');
         console.warn('Could not load student assignments', err.code || 'unknown');
       })
@@ -474,58 +491,357 @@ function renderPendingInvitesSection(ctx) {
   `;
 }
 
-function renderStudentSubTabs() {
+function getStudentClassId(cls) {
+  return cls?.id || cls?.classId || null;
+}
+
+function getActiveStudentClass() {
+  if (!ui.studentClasses.length) return null;
+  if (ui.selectedStudentClassId) {
+    const match = ui.studentClasses.find((c) => getStudentClassId(c) === ui.selectedStudentClassId);
+    if (match) return match;
+  }
+  return ui.studentClasses[0];
+}
+
+function getVisibleStudentAssignments() {
+  const active = getActiveStudentClass();
+  const activeId = getStudentClassId(active);
+  if (ui.studentClasses.length > 1 && activeId) {
+    return ui.studentAssignments.filter((a) => a.classId === activeId);
+  }
+  return ui.studentAssignments;
+}
+
+function formatEditorialDate(nowMs = Date.now()) {
+  try {
+    return new Intl.DateTimeFormat('en-AU', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(new Date(nowMs));
+  } catch {
+    return '';
+  }
+}
+
+function matchAssignmentToScLesson(assignment, scLessons) {
+  if (!assignment || !Array.isArray(scLessons) || !scLessons.length) return null;
+  const rid = String(assignment.resourceId || '').trim().toLowerCase();
+  if (!rid) return null;
+  return (
+    scLessons.find((l) => String(l.lessonId || '').toLowerCase() === rid) ||
+    null
+  );
+}
+
+function renderNavIcon(name) {
+  switch (name) {
+    case 'overview':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5" height="5" /><rect x="9" y="2" width="5" height="5" /><rect x="2" y="9" width="5" height="5" /><rect x="9" y="9" width="5" height="5" /></svg>`;
+    case 'lessons':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1.5 1.5v8.5H2.5V3.5Z" /><path d="M13.5 3.5H9A1.5 1.5 0 0 0 7.5 5v8.5h6V3.5Z" /></svg>`;
+    case 'practice':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54" /><path d="M13 3v3h-3" /></svg>`;
+    case 'arcade':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4.5" width="12" height="7.5" rx="1.5" /><path d="M5.5 7v2.5M4.25 8.25h2.5" /><circle cx="10.75" cy="7.5" r="0.7" fill="currentColor" /><circle cx="12" cy="9" r="0.7" fill="currentColor" /></svg>`;
+    case 'mastery':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 12.5h11" /><path d="M4 10l2.8-3 2.4 1.8L12.5 4.5" /></svg>`;
+    case 'tests':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /></svg>`;
+    default:
+      return '';
+  }
+}
+
+function renderStudentLeftRail(ctx) {
+  const isTeacher = Boolean(ctx?.isTeacher);
+  const activeClass = getActiveStudentClass();
+  const activeClassId = getStudentClassId(activeClass);
+  const visibleAssignments = getVisibleStudentAssignments();
   const sum = ui.formativeSummary || {};
-  const lessonCount = ui.studentAssignments.length;
-  const testBadge = sum.hasLiveOrWaiting
-    ? ' · Live'
+  const snap = ui.practiceSnapshot;
+  const sci = snap?.summary?.science || {};
+  const dueText =
+    snap && snap.bankEnabled
+      ? snap.dueCount > 0
+        ? `${snap.dueCount} due`
+        : snap.newCount > 0
+          ? `${snap.newCount} new`
+          : 'Caught up'
+      : '—';
+  const accText =
+    sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}%`;
+  const testBadgeText = sum.hasLiveOrWaiting
+    ? '● LIVE'
     : sum.totalTests > 0
-      ? ` (${sum.totalTests})`
-      : '';
-  const classCount = ui.studentClasses.length;
-  const tabs = [
-    { id: 'overview', label: "Today's Focus" },
-    { id: 'lessons', label: lessonCount > 0 ? `Class Lessons (${lessonCount})` : 'Class Lessons' },
-    { id: 'practice', label: 'Spaced Practice' },
-    { id: 'tests', label: `Formative Tests${testBadge}`, isLive: Boolean(sum.hasLiveOrWaiting) },
-    { id: 'classes', label: classCount > 0 ? `My Classes (${classCount})` : 'My Classes' },
-  ];
+      ? String(sum.totalTests)
+      : 'None';
+
+  const heatmap = computePracticeActivityHeatmap({
+    progressDoc: snap?.progress || null,
+    nowMs: snap?.nowMs || Date.now(),
+    days: 21,
+  });
+
+  const displayName = ctx?.user?.displayName || ctx?.emailLower || 'Student';
+  const sidebarAttr = isTeacher ? '' : 'id="studentLeftRail" data-portal-sidebar';
 
   return `
-    <nav class="subnav-strip" role="tablist" aria-label="Student workspace sections">
-      ${tabs
-        .map(
-          (t) => `
+    <aside class="sn-left-rail" ${sidebarAttr} aria-label="Student workspace navigation">
+      ${
+        !isTeacher
+          ? `<div class="sn-rail-mobile-head">
+              <div>
+                <div class="kicker">Student Workspace</div>
+                <div class="sn-rail-mobile-name">${escapeHtml(displayName)}</div>
+              </div>
+              <button type="button" class="sn-rail-close-btn" data-portal-drawer-close aria-label="Close workspace menu">✕</button>
+            </div>`
+          : ''
+      }
+
+      <div class="sn-class-switcher">
         <button
           type="button"
-          class="subnav-link ${ui.studentTab === t.id ? 'is-active' : ''} ${t.isLive ? 'is-live-tab' : ''}"
+          class="sn-class-switcher-btn ${ui.studentClassMenuOpen ? 'is-open' : ''}"
+          data-student-class-toggle
+          aria-expanded="${ui.studentClassMenuOpen ? 'true' : 'false'}"
+          aria-controls="studentClassEnrolmentDrawer"
+        >
+          <span class="sn-class-switcher-kicker">
+            <span>${ui.studentClasses.length > 1 ? `Active Class · ${ui.studentClasses.length} enrolled` : 'Enrolled Class'}</span>
+            <span class="sn-class-chevron" aria-hidden="true">${ui.studentClassMenuOpen ? '▴' : '▾'}</span>
+          </span>
+          <span class="sn-class-switcher-name">${escapeHtml(activeClass?.name || 'No active class')}</span>
+          <span class="sn-class-switcher-sub">
+            Elements &amp; Compounds${activeClass?.teacherName ? ` · ${escapeHtml(activeClass.teacherName)}` : ''}
+          </span>
+        </button>
+
+        <div class="sn-class-drawer" id="studentClassEnrolmentDrawer" data-student-class-drawer ${ui.studentClassMenuOpen ? '' : 'hidden'}>
+          ${
+            ui.studentClasses.length > 0
+              ? `<div class="sn-class-drawer-list">
+                  ${ui.studentClasses
+                    .map((c) => {
+                      const cid = getStudentClassId(c);
+                      const isCurrent = cid === activeClassId;
+                      return `
+                        <button
+                          type="button"
+                          class="sn-class-option ${isCurrent ? 'is-active' : ''}"
+                          data-student-switch-class="${escapeHtml(cid || '')}"
+                          aria-pressed="${isCurrent ? 'true' : 'false'}"
+                        >
+                          <div class="sn-class-option-top">
+                            <strong>${escapeHtml(c.name)}</strong>
+                            ${isCurrent ? '<span class="sn-class-active-tag">● Active</span>' : '<span class="sn-class-switch-hint">Switch</span>'}
+                          </div>
+                          <div class="sn-class-option-meta">
+                            Teacher: ${escapeHtml(c.teacherName || 'Assigned teacher')} · Name: ${escapeHtml(c.displayName || displayName)}
+                          </div>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+              : `<p class="sn-class-drawer-empty">No active class enrolments yet. Accept a class invite above to get started.</p>`
+          }
+          <div class="sn-class-drawer-footer">
+            <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+            <span class="mono tabular-nums">${visibleAssignments.length} ${visibleAssignments.length === 1 ? 'lesson' : 'lessons'}</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sn-rail-nav" role="tablist" aria-label="Student workspace sections">
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'overview' ? 'is-active' : ''}"
           role="tab"
-          aria-selected="${ui.studentTab === t.id ? 'true' : 'false'}"
-          data-student-tab="${t.id}"
-        >${escapeHtml(t.label)}</button>`
-        )
-        .join('')}
-    </nav>
+          aria-selected="${ui.studentTab === 'overview' ? 'true' : 'false'}"
+          data-student-tab="overview"
+        >
+          <span class="sn-rail-item-label">${renderNavIcon('overview')}<span>Overview</span></span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'lessons' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === 'lessons' ? 'true' : 'false'}"
+          data-student-tab="lessons"
+        >
+          <span class="sn-rail-item-label">${renderNavIcon('lessons')}<span>Class Lessons</span></span>
+          <span class="sn-rail-meta tabular-nums" data-rail-lessons-badge>${visibleAssignments.length}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'practice' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === 'practice' ? 'true' : 'false'}"
+          data-student-tab="practice"
+        >
+          <span class="sn-rail-item-label">${renderNavIcon('practice')}<span>Spaced Practice</span></span>
+          <span class="sn-rail-meta tabular-nums ${snap?.dueCount > 0 ? 'is-green' : ''}" data-rail-due-badge>${escapeHtml(dueText)}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'arcade' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === 'arcade' ? 'true' : 'false'}"
+          data-student-tab="arcade"
+        >
+          <span class="sn-rail-item-label">${renderNavIcon('arcade')}<span>Science Arcade</span></span>
+          <span class="sn-rail-meta tabular-nums">9 games</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'mastery' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === 'mastery' ? 'true' : 'false'}"
+          data-student-tab="mastery"
+        >
+          <span class="sn-rail-item-label">${renderNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
+          <span class="sn-rail-meta tabular-nums" data-rail-acc-badge>${escapeHtml(accText)}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'tests' ? 'is-active' : ''} ${sum.hasLiveOrWaiting ? 'is-live-tab' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === 'tests' ? 'true' : 'false'}"
+          data-student-tab="tests"
+        >
+          <span class="sn-rail-item-label">${renderNavIcon('tests')}<span>Formative Tests</span></span>
+          <span class="sn-rail-meta tabular-nums ${sum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-rail-tests-badge>${escapeHtml(testBadgeText)}</span>
+        </button>
+      </nav>
+
+      ${
+        !isTeacher
+          ? `<div class="sn-rail-mobile-util">
+              <a class="sn-rail-util-link" href="./course.html">Course catalogue &rarr;</a>
+              <div class="sn-rail-util-row">
+                <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
+                <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
+              </div>
+            </div>`
+          : ''
+      }
+
+      <div class="sn-rail-footer">
+        <div data-portal-streak-host>
+          ${renderStreakHeatmapWidget(heatmap, { title: '21-Day Activity', compact: true })}
+        </div>
+      </div>
+    </aside>
+  `;
+}
+
+function renderOverviewKpisInner() {
+  const snap = ui.practiceSnapshot;
+  const hasClass = ui.studentClasses.length > 0;
+  if (!hasClass) {
+    return `
+      <div class="sn-kpi-cell">
+        <div class="kicker">Due Today</div>
+        <div class="sn-kpi-val tabular-nums">—</div>
+        <div class="sn-kpi-sub">Join a class to start</div>
+      </div>
+      <div class="sn-kpi-cell">
+        <div class="kicker">Science Accuracy</div>
+        <div class="sn-kpi-val tabular-nums">—</div>
+        <div class="sn-kpi-sub">Tracked from your reviews</div>
+      </div>
+      <div class="sn-kpi-cell">
+        <div class="kicker">Sub-Skills Mastered</div>
+        <div class="sn-kpi-val tabular-nums">0 / 0</div>
+        <div class="sn-kpi-sub">Elements &amp; Compounds</div>
+      </div>
+    `;
+  }
+
+  if (!snap || (snap.loading && !snap.bank)) {
+    return `
+      <div class="sn-kpi-cell">
+        <div class="kicker">Due Today</div>
+        <div class="sn-kpi-val tabular-nums">…</div>
+        <div class="sn-kpi-sub">Checking review queue</div>
+      </div>
+      <div class="sn-kpi-cell">
+        <div class="kicker">Science Accuracy</div>
+        <div class="sn-kpi-val tabular-nums">…</div>
+        <div class="sn-kpi-sub">Loading history</div>
+      </div>
+      <div class="sn-kpi-cell">
+        <div class="kicker">Sub-Skills Mastered</div>
+        <div class="sn-kpi-val tabular-nums">…</div>
+        <div class="sn-kpi-sub">Calculating progress</div>
+      </div>
+    `;
+  }
+
+  const sci = snap.summary?.science || {};
+  const accText = sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}%`;
+  const dueVal = snap.bankEnabled ? snap.dueCount : '—';
+  const totalSub = Number(snap.totalSubSkills || 0);
+  const masteredSub = Number(snap.masteredSubSkills || 0);
+  const pct = totalSub > 0 ? Math.round((masteredSub / totalSub) * 100) : 0;
+  const heatmap = computePracticeActivityHeatmap({
+    progressDoc: snap.progress || null,
+    nowMs: snap.nowMs || Date.now(),
+    days: 21,
+  });
+
+  return `
+    <button type="button" class="sn-kpi-cell sn-kpi-btn" data-goto-student-tab="practice">
+      <div class="kicker">Due Today</div>
+      <div class="sn-kpi-val tabular-nums ${snap.dueCount > 0 ? 'is-green' : ''}">${escapeHtml(String(dueVal))}</div>
+      <div class="sn-kpi-sub tabular-nums">
+        ${snap.bankEnabled ? `${snap.needsRevisionCount || 0} missed · ${snap.newCount || 0} new ready` : 'Practice paused by teacher'}
+      </div>
+    </button>
+
+    <button type="button" class="sn-kpi-cell sn-kpi-btn" data-goto-student-tab="mastery">
+      <div class="kicker">Science Accuracy</div>
+      <div class="sn-kpi-val tabular-nums">${escapeHtml(accText)}</div>
+      <div class="sn-kpi-sub tabular-nums">${sci.totalAnswered || 0} reviews · ${heatmap.streakDays || 0}d streak</div>
+    </button>
+
+    <button type="button" class="sn-kpi-cell sn-kpi-btn" data-goto-student-tab="mastery">
+      <div class="kicker">Sub-Skills Mastered</div>
+      <div class="sn-kpi-val tabular-nums">${masteredSub} <span class="sn-kpi-denom">/ ${totalSub}</span></div>
+      <div class="sn-progress-track" aria-hidden="true">
+        <div class="sn-progress-fill" style="width: ${pct}%;"></div>
+      </div>
+      <div class="sn-kpi-sub tabular-nums">${pct}% of unit criteria</div>
+    </button>
   `;
 }
 
 function renderFocusLessonCard() {
-  if (ui.studentAssignments.length === 0) {
+  const assignments = getVisibleStudentAssignments();
+  if (assignments.length === 0) {
     return `
-      <article class="focus-pane" data-focus-lesson>
+      <article class="sn-card sn-card-obsidian-rule" data-focus-lesson>
         <div>
-          <div class="kicker">Next Class Lesson</div>
-          <h3 class="focus-title">Browse Unit Slideshows</h3>
-          <p class="focus-desc">No class lessons are assigned yet. Explore published lessons anytime in the Course Catalogue.</p>
+          <div class="kicker">Latest Class Lesson</div>
+          <h3 class="sn-card-title">Browse Unit Slideshows</h3>
+          <p class="sn-card-desc">No class lessons are assigned yet. Explore published lessons anytime in the Course Catalogue.</p>
         </div>
-        <div class="focus-actions">
+        <div class="sn-card-actions">
           <a class="btn btn-primary btn-sm" href="./course.html">Browse Unit Catalogue &rarr;</a>
         </div>
       </article>
     `;
   }
 
-  const nextLesson = ui.studentAssignments[0];
+  const nextLesson = assignments[0];
   const isPrivate = nextLesson.resourceVisibility === 'private';
   const query = new URLSearchParams({ classId: nextLesson.classId, assignmentId: nextLesson.assignmentId });
   const href = './class-lesson.html?' + query;
@@ -535,20 +851,15 @@ function renderFocusLessonCard() {
     : 'Available now';
 
   return `
-    <article class="focus-pane" data-focus-lesson>
+    <article class="sn-card sn-card-obsidian-rule" data-focus-lesson>
       <div>
-        <div class="kicker">Next Class Lesson · ${escapeHtml(nextLesson.className)}</div>
-        <h3 class="focus-title">${escapeHtml(nextLesson.classTitle)}</h3>
-        <p class="focus-desc">${isPrivate ? 'Private class lesson' : 'Course lesson'} · ${escapeHtml(scheduleNote)}</p>
+        <div class="kicker">Latest Class Lesson · ${escapeHtml(nextLesson.className)}</div>
+        <h3 class="sn-card-title">${escapeHtml(nextLesson.classTitle)}</h3>
+        <p class="sn-card-desc">${isPrivate ? 'Private class lesson' : 'Course lesson'} · ${escapeHtml(scheduleNote)}</p>
       </div>
-      <div class="focus-actions">
-        <a class="btn btn-primary btn-sm" href="${escapeHtml(href)}">Open lesson &rarr;</a>
-        ${worksheet ? `<a class="text-action text-action-muted" href="${escapeHtml(href + '&resource=worksheet')}">Preview worksheet</a>` : ''}
-        ${
-          ui.studentAssignments.length > 1
-            ? `<button type="button" class="text-action text-action-muted" data-focus-open-lessons>All ${ui.studentAssignments.length} lessons</button>`
-            : ''
-        }
+      <div class="sn-card-actions">
+        <a class="btn btn-primary btn-sm" href="${escapeHtml(href)}">Open Slideshow &rarr;</a>
+        ${worksheet ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(href + '&resource=worksheet')}">Worksheet</a>` : ''}
       </div>
     </article>
   `;
@@ -559,33 +870,32 @@ function renderFocusPracticeInner() {
   if (ui.studentClasses.length === 0) {
     return `
       <div>
-        <div class="kicker">Spaced Retrieval · Due Today</div>
-        <h3 class="focus-title">Join a class to start</h3>
-        <p class="focus-desc">Accept a class invitation to unlock daily spaced repetition and the Science Arcade.</p>
+        <div class="kicker">Daily Retrieval Queue</div>
+        <h3 class="sn-card-title">Join a class to start</h3>
+        <p class="sn-card-desc">Accept a class invitation to unlock daily spaced repetition and the Science Arcade.</p>
       </div>
     `;
   }
   if (!snap || (snap.loading && !snap.bank)) {
     return `
       <div>
-        <div class="kicker">Spaced Retrieval · Due Today</div>
-        <h3 class="focus-title">Loading due queue…</h3>
-        <p class="focus-desc">Checking your review schedule and missed-question queue.</p>
+        <div class="kicker">Daily Retrieval Queue</div>
+        <h3 class="sn-card-title">Loading due queue…</h3>
+        <p class="sn-card-desc">Checking your review schedule and missed-question queue.</p>
       </div>
     `;
   }
   if (!snap.bankEnabled) {
     return `
       <div>
-        <div class="kicker">Spaced Retrieval · Paused</div>
-        <h3 class="focus-title">Practice paused</h3>
-        <p class="focus-desc">Your teacher has currently paused spaced practice for this class.</p>
+        <div class="kicker">Daily Retrieval Queue · Paused</div>
+        <h3 class="sn-card-title">Practice paused</h3>
+        <p class="sn-card-desc">Your teacher has currently paused spaced practice for this class.</p>
       </div>
     `;
   }
 
   const sci = snap.summary?.science || {};
-  const accText = sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}%`;
   const dueText =
     snap.dueCount > 0
       ? `${snap.dueCount} due now`
@@ -603,70 +913,368 @@ function renderFocusPracticeInner() {
 
   return `
     <div>
-      <div class="kicker">Spaced Retrieval · Due Today</div>
-      <h3 class="focus-title tabular-nums">${escapeHtml(headline)}</h3>
-      <p class="focus-desc tabular-nums">${escapeHtml(dueText)} · ${sci.masteredCount || 0} mastered · ${snap.needsRevisionCount || 0} missed or lapsed</p>
+      <div class="kicker">Daily Retrieval Queue</div>
+      <h3 class="sn-card-title tabular-nums">${escapeHtml(headline)}</h3>
+      <p class="sn-card-desc tabular-nums">${escapeHtml(dueText)} · ${sci.masteredCount || 0} mastered · ${snap.needsRevisionCount || 0} missed or lapsed</p>
     </div>
-    <div class="focus-actions">
-      <button type="button" class="btn btn-green btn-sm" data-focus-start-plain>Start Practice &rarr;</button>
-      <button type="button" class="text-action text-action-muted" data-focus-start-game>Science Arcade</button>
+    <div class="sn-card-actions">
+      <button type="button" class="btn btn-green btn-sm" data-focus-start-plain>Start Plain Practice &rarr;</button>
+      <button type="button" class="btn btn-outline btn-sm" data-focus-open-arcade>Science Arcade</button>
       ${
         snap.needsRevisionCount > 0
           ? `<button type="button" class="text-action text-action-muted" data-focus-start-revision>Revise Missed (${snap.needsRevisionCount})</button>`
           : ''
       }
-      <span class="meta-line mono tabular-nums">Science Accuracy ${escapeHtml(accText)}</span>
+    </div>
+  `;
+}
+
+function renderOverviewNeedsAttentionInner() {
+  const snap = ui.practiceSnapshot;
+  if (ui.studentClasses.length === 0 || !snap || !snap.bankEnabled) {
+    return '';
+  }
+
+  const nextSc = snap.nextRecommendedSc;
+  const missedEntries = Array.isArray(snap.needsRevisionEntries) ? snap.needsRevisionEntries : [];
+  const focusTips = Array.isArray(snap.summary?.science?.topMisconceptions)
+    ? snap.summary.science.topMisconceptions.slice(0, 2)
+    : [];
+
+  if (!nextSc && missedEntries.length === 0 && focusTips.length === 0) {
+    return `
+      <div class="sn-section-head">
+        <h2 class="section-title">Needs Attention</h2>
+      </div>
+      <div class="sn-attention-empty">
+        <p class="meta-line">All enabled Success Criteria are caught up and no missed items need repair right now.</p>
+        <button type="button" class="text-action" data-goto-student-tab="mastery">Inspect Mastery Checklist &rarr;</button>
+      </div>
+    `;
+  }
+
+  const nextScCode = nextSc?.scId ? String(nextSc.scId).toUpperCase() : 'SC';
+  const nextScTitle = nextSc
+    ? `Lesson ${nextSc.lessonNumber} · ${nextScCode} — ${nextSc.label || ''}`
+    : '';
+
+  return `
+    <div class="sn-section-head">
+      <h2 class="section-title">Needs Attention</h2>
+      <button type="button" class="text-action" data-goto-student-tab="mastery">Open Mastery &amp; Review &rarr;</button>
+    </div>
+
+    <div class="sn-attention-stack">
+      ${
+        nextSc
+          ? `<div class="sn-attention-row sn-attention-sc">
+              <div class="sn-attention-main">
+                <div class="kicker">Next Recommended Success Criterion</div>
+                <div class="sn-attention-title">${escapeHtml(nextScTitle)}</div>
+                <div class="sn-attention-meta tabular-nums">${nextSc.masteredSubSkills}/${nextSc.totalSubSkills} sub-skills mastered${nextSc.dueSubSkills > 0 ? ` · ${nextSc.dueSubSkills} due now` : ''}</div>
+              </div>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                data-overview-practice-sc="${escapeHtml(nextSc.lessonId)}::${escapeHtml(nextSc.scId)}"
+                data-overview-practice-label="${escapeHtml(nextScTitle)}"
+              >Practise this SC &rarr;</button>
+            </div>`
+          : ''
+      }
+
+      ${
+        missedEntries.length > 0
+          ? `<div class="sn-attention-block">
+              <div class="sn-attention-block-head">
+                <div class="kicker" style="color: var(--soc-maroon);">● Missed &amp; Lapsed Questions (${snap.needsRevisionCount})</div>
+                <button type="button" class="text-action" data-focus-start-revision>Revise All Missed &rarr;</button>
+              </div>
+              <div class="sn-attention-list">
+                ${missedEntries
+                  .map((entry) => {
+                    const snippet =
+                      String(entry.lastPrompt || entry.skill?.label || entry.item?.itemId || 'Review item').slice(0, 110);
+                    const lessonTag = entry.lessonNumber ? `Lesson ${entry.lessonNumber}` : entry.lessonId || '';
+                    const scTag = entry.scLabel || (entry.scId ? String(entry.scId).toUpperCase() : '');
+                    const itemId = entry.item?.itemId || '';
+                    return `
+                      <div class="sn-attention-item">
+                        <div class="sn-attention-item-copy">
+                          <span class="sn-attention-item-prompt">${escapeHtml(snippet)}</span>
+                          <span class="sn-attention-item-meta">${escapeHtml(lessonTag)}${scTag ? ` · ${escapeHtml(scTag)}` : ''}</span>
+                        </div>
+                        <button
+                          type="button"
+                          class="text-action"
+                          data-overview-revise-item="${escapeHtml(itemId)}"
+                        >Revise &rarr;</button>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>`
+          : ''
+      }
+
+      ${
+        focusTips.length > 0
+          ? `<div class="sn-attention-tips">
+              ${focusTips
+                .map(
+                  (tip) => `
+                  <div class="sn-focus-tip-row">
+                    <span class="sn-focus-tip-dot" aria-hidden="true">●</span>
+                    <div>
+                      <div class="sn-focus-tip-title">${escapeHtml(tip.title || 'Focus area')} <span class="mono tabular-nums">(${tip.count}×)</span></div>
+                      ${tip.tip ? `<p class="sn-focus-tip-body">${escapeHtml(tip.tip)}</p>` : ''}
+                    </div>
+                  </div>
+                `
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+function renderStudentLessonsListInner() {
+  const assignments = getVisibleStudentAssignments();
+  if (assignments.length === 0) {
+    return '<p class="meta-line" style="padding: 16px 0;">No assignments are currently available for this class. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
+  }
+
+  const scLessons = ui.practiceSnapshot?.scLessons || [];
+  const bankEnabled = Boolean(ui.practiceSnapshot?.bankEnabled);
+  const queryText = String(ui.studentLessonSearch || '').trim().toLowerCase();
+  const filterMode = ui.studentLessonFilter || 'all';
+
+  const enriched = assignments.map((a, idx) => {
+    const matched = matchAssignmentToScLesson(a, scLessons);
+    const hasDue = Boolean(matched && matched.dueSubSkills > 0);
+    const isMastered = Boolean(
+      matched && matched.totalSubSkills > 0 && matched.masteredSubSkills >= matched.totalSubSkills
+    );
+    return { a, idx, matched, hasDue, isMastered };
+  });
+
+  const filtered = enriched.filter(({ a, hasDue, isMastered }) => {
+    if (filterMode === 'due' && !hasDue) return false;
+    if (filterMode === 'mastered' && !isMastered) return false;
+    if (queryText) {
+      const hay = `${a.classTitle || ''} ${a.canonicalTitle || ''} ${a.className || ''}`.toLowerCase();
+      if (!hay.includes(queryText)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    return `<p class="meta-line" style="padding: 16px 0;">No class lessons match the current filter.</p>`;
+  }
+
+  return `
+    <div class="list-table">
+      ${filtered
+        .map(({ a, idx, matched }) => {
+          const isPrivate = a.resourceVisibility === 'private';
+          const query = new URLSearchParams({ classId: a.classId, assignmentId: a.assignmentId });
+          const href = './class-lesson.html?' + query;
+          const worksheet = !isPrivate && publicLessonHref(a.unitId, a.resourceId, 'worksheetHref');
+          const scheduleNote = a.releaseAt
+            ? `Released ${escapeHtml(formatMelbourneDateTime(a.releaseAt))}`
+            : 'Available now';
+          const renamedNote =
+            a.classTitle !== a.canonicalTitle ? ` · ${escapeHtml(a.canonicalTitle)}` : '';
+          const scSummary = matched
+            ? ` · ${matched.masteredSubSkills}/${matched.totalSubSkills} sub-skills${matched.dueSubSkills > 0 ? ` · ${matched.dueSubSkills} due` : ''}`
+            : '';
+
+          return `
+            <div class="list-row sn-lesson-row" data-student-assignment="${escapeHtml(a.assignmentId)}">
+              <div class="list-row-index tabular-nums">${String(idx + 1).padStart(2, '0')}</div>
+              <div>
+                <div class="list-row-title">${escapeHtml(a.classTitle)}</div>
+                <div class="list-row-meta">
+                  ${escapeHtml(a.className)} <span class="meta-sep">·</span> ${isPrivate ? 'Private class lesson' : 'Course lesson'} <span class="meta-sep">·</span> ${scheduleNote}${renamedNote}${escapeHtml(scSummary)}
+                </div>
+              </div>
+              <div class="pilot-btn-row sn-lesson-actions">
+                <a class="btn btn-outline btn-sm" href="${escapeHtml(href)}">Slideshow &rarr;</a>
+                ${worksheet ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(href + '&resource=worksheet')}">Worksheet</a>` : ''}
+                ${
+                  matched && bankEnabled
+                    ? `<button type="button" class="btn btn-green btn-sm" data-student-practise-lesson="${escapeHtml(matched.lessonId)}" data-student-practise-label="${escapeHtml(a.classTitle)}">Practise</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
     </div>
   `;
 }
 
 function wireFocusCardActions() {
-  rootEl?.querySelector('[data-focus-open-lessons]')?.addEventListener('click', () => {
-    ui.studentTab = 'lessons';
-    applyStudentTabLayout();
+  rootEl?.querySelectorAll('[data-focus-open-lessons]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'lessons';
+      applyStudentTabLayout({ userSwitch: true });
+    });
   });
-  rootEl?.querySelector('[data-focus-start-plain]')?.addEventListener('click', () => {
-    ui.studentTab = 'practice';
-    applyStudentTabLayout();
-    studentPracticeCtrl.startPlain();
+  rootEl?.querySelectorAll('[data-goto-student-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.gotoStudentTab;
+      if (!target) return;
+      ui.studentTab = target;
+      applyStudentTabLayout({ userSwitch: true });
+    });
   });
-  rootEl?.querySelector('[data-focus-start-game]')?.addEventListener('click', () => {
-    ui.studentTab = 'practice';
-    applyStudentTabLayout();
-    studentPracticeCtrl.startGame();
+  rootEl?.querySelectorAll('[data-focus-start-plain], [data-overview-start-practice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'practice';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl.startPlain();
+    });
   });
-  rootEl?.querySelector('[data-focus-start-revision]')?.addEventListener('click', () => {
-    ui.studentTab = 'practice';
-    applyStudentTabLayout();
-    studentPracticeCtrl.startRevision();
+  rootEl?.querySelectorAll('[data-focus-open-arcade]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'arcade';
+      applyStudentTabLayout({ userSwitch: true });
+    });
+  });
+  rootEl?.querySelectorAll('[data-focus-start-game]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'arcade';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl.startGame();
+    });
+  });
+  rootEl?.querySelectorAll('[data-focus-start-revision]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'practice';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl.startRevision();
+    });
+  });
+  rootEl?.querySelectorAll('[data-overview-practice-sc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [lessonId, scId] = String(btn.dataset.overviewPracticeSc || '').split('::');
+      if (!lessonId) return;
+      ui.studentTab = 'practice';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl.startPlain({
+        lessonId,
+        scId: scId || null,
+        focusLabel: btn.dataset.overviewPracticeLabel || `${lessonId} ${scId}`,
+      });
+    });
+  });
+  rootEl?.querySelectorAll('[data-overview-revise-item]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const itemId = btn.dataset.overviewReviseItem;
+      if (!itemId) return;
+      ui.studentTab = 'practice';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl.startRevision({
+        itemIds: [itemId],
+        focusLabel: 'Targeted question revision (practice only)',
+      });
+    });
+  });
+}
+
+function wireLessonListActions() {
+  rootEl?.querySelectorAll('[data-student-practise-lesson]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lessonId = btn.dataset.studentPractiseLesson;
+      if (!lessonId) return;
+      ui.studentTab = 'practice';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl.startPlain({
+        lessonId,
+        focusLabel: btn.dataset.studentPractiseLabel || lessonId,
+      });
+    });
   });
 }
 
 function updatePracticeSidebarAndFocus() {
   if (!rootEl) return;
+  const snap = ui.practiceSnapshot;
+  const sci = snap?.summary?.science || {};
+
   const streakHost = rootEl.querySelector('[data-portal-streak-host]');
   if (streakHost) {
     const heatmap = computePracticeActivityHeatmap({
-      progressDoc: ui.practiceSnapshot?.progress || null,
-      nowMs: ui.practiceSnapshot?.nowMs || Date.now(),
+      progressDoc: snap?.progress || null,
+      nowMs: snap?.nowMs || Date.now(),
       days: 21,
     });
-    streakHost.innerHTML = renderStreakHeatmapWidget(heatmap, { title: 'Activity Consistency · Last 21 Days' });
+    streakHost.innerHTML = renderStreakHeatmapWidget(heatmap, {
+      title: '21-Day Activity',
+      compact: true,
+    });
     wireStreakHeatmapInteraction(streakHost);
   }
+
+  const dueBadge = rootEl.querySelector('[data-rail-due-badge]');
+  if (dueBadge) {
+    const txt =
+      snap && snap.bankEnabled
+        ? snap.dueCount > 0
+          ? `${snap.dueCount} due`
+          : snap.newCount > 0
+            ? `${snap.newCount} new`
+            : 'Caught up'
+        : '—';
+    dueBadge.textContent = txt;
+    dueBadge.classList.toggle('is-green', Boolean(snap?.bankEnabled && snap?.dueCount > 0));
+  }
+
+  const accBadge = rootEl.querySelector('[data-rail-acc-badge]');
+  if (accBadge) {
+    accBadge.textContent =
+      sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}%`;
+  }
+
+  const kpiSlot = rootEl.querySelector('#student-overview-kpis');
+  if (kpiSlot) {
+    kpiSlot.innerHTML = renderOverviewKpisInner();
+  }
+
   const focusPracticeSlot = rootEl.querySelector('#student-focus-practice-slot');
   if (focusPracticeSlot) {
     focusPracticeSlot.innerHTML = renderFocusPracticeInner();
-    wireFocusCardActions();
   }
+
+  const attentionSlot = rootEl.querySelector('#student-needs-attention-slot');
+  if (attentionSlot) {
+    const html = renderOverviewNeedsAttentionInner();
+    attentionSlot.innerHTML = html;
+    attentionSlot.hidden = !html;
+  }
+
+  const lessonsSlot = rootEl.querySelector('#student-lessons-list');
+  if (lessonsSlot) {
+    lessonsSlot.innerHTML = renderStudentLessonsListInner();
+    wireLessonListActions();
+  }
+
+  wireFocusCardActions();
 }
 
-function applyStudentTabLayout() {
+function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
   if (!rootEl) return;
   const stage = rootEl.querySelector('.pilot-student-stage');
   if (!stage) return;
 
-  const tab = ui.studentTab || 'overview';
+  const validTabs = ['overview', 'lessons', 'practice', 'arcade', 'mastery', 'tests'];
+  const tab = validTabs.includes(ui.studentTab) ? ui.studentTab : 'overview';
+  ui.studentTab = tab;
   const sum = ui.formativeSummary || {};
   const pinnedTop = Boolean(sum.shouldPinTop);
 
@@ -676,39 +1284,31 @@ function applyStudentTabLayout() {
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
     btn.classList.toggle('is-active', active);
     if (id === 'tests') {
-      const testBadge = sum.hasLiveOrWaiting
-        ? ' · Live'
-        : sum.totalTests > 0
-          ? ` (${sum.totalTests})`
-          : '';
-      btn.textContent = `Formative Tests${testBadge}`;
       btn.classList.toggle('is-live-tab', Boolean(sum.hasLiveOrWaiting));
     }
   });
 
-  // Sync top-bar active indicator for non-teacher Student View
-  rootEl.querySelectorAll('[data-student-top-nav]').forEach((btn) => {
-    const target = btn.dataset.studentTopNav;
-    const isTopActive = target === 'practice' ? tab === 'practice' : tab !== 'practice';
-    btn.classList.toggle('is-active', isTopActive);
-  });
+  const testsBadge = rootEl.querySelector('[data-rail-tests-badge]');
+  if (testsBadge) {
+    testsBadge.textContent = sum.hasLiveOrWaiting
+      ? '● LIVE'
+      : sum.totalTests > 0
+        ? String(sum.totalTests)
+        : 'None';
+    testsBadge.classList.toggle('is-ochre', Boolean(sum.hasLiveOrWaiting));
+  }
 
-  const focusHeaderEl = stage.querySelector('#student-focus-header');
-  const focusGridEl = stage.querySelector('#student-focus-grid');
+  const overviewEl = stage.querySelector('#student-overview-panel');
   const formativeEl = stage.querySelector('#student-formative-mount');
   const practiceEl = stage.querySelector('#student-practice-mount');
   const lessonsEl = stage.querySelector('#student-work-section');
-  const classesEl = stage.querySelector('#student-classes-section');
-  const showAllLessonsBtn = stage.querySelector('#student-show-all-lessons-btn');
 
   const isOverview = tab === 'overview';
-  if (focusHeaderEl) {
-    focusHeaderEl.hidden = !isOverview;
-    focusHeaderEl.style.order = pinnedTop ? '2' : '1';
-  }
-  if (focusGridEl) {
-    focusGridEl.hidden = !isOverview;
-    focusGridEl.style.order = pinnedTop ? '3' : '2';
+  const isPracticeFamily = tab === 'practice' || tab === 'arcade' || tab === 'mastery';
+
+  if (overviewEl) {
+    overviewEl.hidden = !isOverview;
+    overviewEl.style.order = pinnedTop ? '2' : '1';
   }
 
   if (formativeEl) {
@@ -721,36 +1321,28 @@ function applyStudentTabLayout() {
   }
 
   if (lessonsEl) {
-    const showLessons = isOverview || tab === 'lessons';
-    lessonsEl.hidden = !showLessons;
-    lessonsEl.classList.toggle('is-compact-overview', isOverview);
-    lessonsEl.style.order = '4';
-    const overflowItems = lessonsEl.querySelectorAll('[data-student-assignment-overflow="true"]');
-    overflowItems.forEach((el) => {
-      el.hidden = isOverview;
-    });
-    if (showAllLessonsBtn) {
-      showAllLessonsBtn.hidden = !isOverview || overflowItems.length === 0;
-    }
+    lessonsEl.hidden = tab !== 'lessons';
+    lessonsEl.style.order = '2';
   }
 
   if (practiceEl) {
-    const showPractice = isOverview || tab === 'practice';
-    practiceEl.hidden = !showPractice;
-    practiceEl.style.order = '4';
+    practiceEl.hidden = !isPracticeFamily;
+    practiceEl.style.order = '2';
   }
 
-  if (classesEl) {
-    classesEl.hidden = tab !== 'classes';
-    classesEl.style.order = '6';
+  if (isPracticeFamily) {
+    const currentSnap = studentPracticeCtrl.getSnapshot();
+    const needsSync = userSwitch || masteryTab || currentSnap?.section !== tab;
+    if (needsSync) {
+      studentPracticeCtrl.setSection(tab, {
+        resetActive: Boolean(userSwitch),
+        masteryTab: masteryTab || null,
+      });
+    }
   }
 
-  if (isOverview && !pinnedTop) {
-    if (lessonsEl) lessonsEl.style.order = '3';
-    if (practiceEl) practiceEl.style.order = '4';
-  } else if (isOverview && pinnedTop) {
-    if (lessonsEl) lessonsEl.style.order = '4';
-    if (practiceEl) practiceEl.style.order = '5';
+  if (userSwitch && typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 }
 
@@ -781,165 +1373,104 @@ function renderStudentWorkspace(ctx) {
 
   const rawName = String(ctx?.user?.displayName || ctx?.emailLower?.split('@')[0] || 'Student').trim();
   const firstName = rawName.split(/\s+/)[0] || rawName;
-  const studentClassNames = ui.studentClasses.map((c) => c.name).filter(Boolean).join(' · ');
-  const teacherNames = [...new Set(ui.studentClasses.map((c) => c.teacherName).filter(Boolean))].join(', ');
-  const studentAliases = [...new Set(ui.studentClasses.map((c) => c.displayName).filter(Boolean))].join(', ');
-
-  const heatmap = computePracticeActivityHeatmap({
-    progressDoc: ui.practiceSnapshot?.progress || null,
-    nowMs: ui.practiceSnapshot?.nowMs || Date.now(),
-    days: 21,
-  });
-
-  const classesHtml =
-    ui.studentClasses.length > 0
-      ? `<div class="list-table" style="margin-top: 10px;">
-          ${ui.studentClasses
-            .map(
-              (c, idx) => `
-            <div class="list-row">
-              <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
-              <div>
-                <div class="list-row-title">${escapeHtml(c.name)}</div>
-                <div class="list-row-meta">Teacher: ${escapeHtml(c.teacherName || 'Assigned teacher')} <span class="meta-sep">·</span> Class name: <strong>${escapeHtml(c.displayName)}</strong></div>
-              </div>
-              <span class="meta-line mono" style="color: var(--soc-green);">Active enrolment</span>
-            </div>`
-            )
-            .join('')}
-        </div>`
-      : '<p class="meta-line" style="margin-top: 8px;">You are not currently enrolled in any active classes.</p>';
-
-  const assignmentsHtml =
-    ui.studentAssignments.length > 0
-      ? `<div class="list-table" style="margin-top: 10px;">
-          ${ui.studentAssignments
-            .map((a, idx) => {
-              const isPrivate = a.resourceVisibility === 'private';
-              const query = new URLSearchParams({ classId: a.classId, assignmentId: a.assignmentId });
-              const href = './class-lesson.html?' + query;
-              const worksheet = !isPrivate && publicLessonHref(a.unitId, a.resourceId, 'worksheetHref');
-              const scheduleNote = a.releaseAt
-                ? `Released ${escapeHtml(formatMelbourneDateTime(a.releaseAt))}`
-                : 'Available now';
-              const renamedNote =
-                a.classTitle !== a.canonicalTitle ? ` · ${escapeHtml(a.canonicalTitle)}` : '';
-              const isOverflow = idx >= 4;
-              return `
-                <div class="list-row" data-student-assignment="${escapeHtml(a.assignmentId)}" ${isOverflow ? 'data-student-assignment-overflow="true"' : ''}>
-                  <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
-                  <div>
-                    <div class="list-row-title">${escapeHtml(a.classTitle)}</div>
-                    <div class="list-row-meta">
-                      ${escapeHtml(a.className)} <span class="meta-sep">·</span> ${isPrivate ? 'Private class lesson' : 'Course lesson'} <span class="meta-sep">·</span> ${scheduleNote}${renamedNote}
-                    </div>
-                  </div>
-                  <div class="pilot-btn-row">
-                    <a class="text-action" href="${escapeHtml(href)}">Open lesson &rarr;</a>
-                    ${worksheet ? `<a class="text-action text-action-muted" href="${escapeHtml(href + '&resource=worksheet')}">Worksheet</a>` : ''}
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>`
-      : '<p class="meta-line" style="margin-top: 8px;">No assignments are currently available. Future-scheduled or withdrawn work will appear only when released by your teacher.</p>';
+  const activeClass = getActiveStudentClass();
+  const visibleAssignments = getVisibleStudentAssignments();
+  const dateLabel = formatEditorialDate(ui.practiceSnapshot?.nowMs || Date.now());
+  const attentionHtml = renderOverviewNeedsAttentionInner();
 
   return `
-    <div class="broadsheet">
-      <main class="main-stage">
-        <div class="masthead">
-          <div class="kicker">Student Workspace${studentClassNames ? ` · ${escapeHtml(studentClassNames)}` : ''}</div>
-          <div class="masthead-row">
-            <h1 class="display-title">${escapeHtml(getGreetingPrefix())}, ${escapeHtml(firstName)}.</h1>
-            <div class="meta-line mono">Elements &amp; Compounds</div>
+    <div class="sn-workspace-shell">
+      ${!isTeacher ? '<div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>' : ''}
+      ${renderStudentLeftRail(ctx)}
+
+      <main class="sn-main-stage">
+        <div class="sn-stage-inner">
+          ${renderStatusBanner()}
+          ${renderPendingInvitesSection(ctx)}
+          ${sandboxHtml}
+
+          <div class="pilot-student-stage">
+            <section class="stage-section" id="student-formative-mount" data-student-panel="formative" aria-labelledby="student-formative-heading"></section>
+
+            <section class="sn-overview-panel" id="student-overview-panel" data-student-panel="overview">
+              <header class="sn-page-head">
+                <div class="sn-page-head-copy">
+                  <div class="kicker">${activeClass ? `${escapeHtml(activeClass.name)} · ` : ''}Elements &amp; Compounds</div>
+                  <h1 class="sn-page-title">${escapeHtml(getGreetingPrefix())}, ${escapeHtml(firstName)}.</h1>
+                  <p class="sn-page-sub">
+                    ${activeClass?.teacherName ? `Teacher: ${escapeHtml(activeClass.teacherName)} · ` : ''}${escapeHtml(dateLabel)}
+                  </p>
+                </div>
+                ${
+                  ui.studentClasses.length > 0
+                    ? `<button type="button" class="btn btn-green" data-overview-start-practice>Start Daily Practice &rarr;</button>`
+                    : `<a class="btn btn-primary" href="./course.html">Browse Catalogue &rarr;</a>`
+                }
+              </header>
+
+              <div class="sn-kpi-strip" id="student-overview-kpis" aria-label="Study snapshot">
+                ${renderOverviewKpisInner()}
+              </div>
+
+              <section class="sn-section" aria-label="Continue Learning">
+                <div class="sn-section-head">
+                  <h2 class="section-title">Continue Learning</h2>
+                  ${
+                    visibleAssignments.length > 0
+                      ? `<button type="button" class="text-action" data-focus-open-lessons>All ${visibleAssignments.length} ${visibleAssignments.length === 1 ? 'lesson' : 'lessons'} &rarr;</button>`
+                      : ''
+                  }
+                </div>
+                <div class="sn-continue-grid">
+                  ${renderFocusLessonCard()}
+                  <article class="sn-card sn-card-green-rule" id="student-focus-practice-slot" data-focus-practice aria-label="Spaced practice focus">
+                    ${renderFocusPracticeInner()}
+                  </article>
+                </div>
+              </section>
+
+              <section class="sn-section" id="student-needs-attention-slot" aria-label="Needs Attention" ${attentionHtml ? '' : 'hidden'}>
+                ${attentionHtml}
+              </section>
+            </section>
+
+            <section class="sn-lessons-panel" id="student-work-section" data-student-panel="lessons" aria-labelledby="student-work-heading" hidden>
+              <header class="sn-page-head">
+                <div class="sn-page-head-copy">
+                  <div class="kicker">Unit 01 · Elements &amp; Compounds</div>
+                  <h1 class="sn-page-title" id="student-work-heading">Class Lessons</h1>
+                  <p class="sn-page-sub">
+                    ${visibleAssignments.length} assigned${activeClass?.name ? ` for ${escapeHtml(activeClass.name)}` : ''}${activeClass?.teacherName ? ` · Released by ${escapeHtml(activeClass.teacherName)}` : ''}
+                  </p>
+                </div>
+                <a class="btn btn-outline btn-sm" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+              </header>
+
+              <div class="sn-filter-bar">
+                <div class="sn-filter-group" role="group" aria-label="Filter class lessons">
+                  <button type="button" class="sn-filter-btn ${ui.studentLessonFilter === 'all' ? 'is-active' : ''}" data-lesson-filter="all" aria-pressed="${ui.studentLessonFilter === 'all'}">All</button>
+                  <button type="button" class="sn-filter-btn ${ui.studentLessonFilter === 'due' ? 'is-active' : ''}" data-lesson-filter="due" aria-pressed="${ui.studentLessonFilter === 'due'}">Has Due Items</button>
+                  <button type="button" class="sn-filter-btn ${ui.studentLessonFilter === 'mastered' ? 'is-active' : ''}" data-lesson-filter="mastered" aria-pressed="${ui.studentLessonFilter === 'mastered'}">Fully Mastered</button>
+                </div>
+                <input
+                  type="search"
+                  id="student-lesson-search"
+                  class="sn-search-input"
+                  value="${escapeHtml(ui.studentLessonSearch)}"
+                  placeholder="Filter lessons by title…"
+                  aria-label="Filter class lessons"
+                />
+              </div>
+
+              <div id="student-lessons-list">
+                ${renderStudentLessonsListInner()}
+              </div>
+            </section>
+
+            <section class="stage-section sn-practice-panel" id="student-practice-mount" data-student-panel="practice" aria-labelledby="student-practice-heading" hidden></section>
           </div>
-          ${renderStudentSubTabs()}
-        </div>
-
-        ${renderStatusBanner()}
-        ${renderPendingInvitesSection(ctx)}
-        ${sandboxHtml}
-
-        <div class="pilot-student-stage">
-          <div class="stage-section-header" id="student-focus-header" data-student-panel="focus-header">
-            <h2 class="section-title">Today's Focus</h2>
-            ${studentClassNames ? `<span class="meta-line mono">${escapeHtml(studentClassNames)}</span>` : ''}
-          </div>
-
-          <section class="focus-band stage-section" id="student-focus-grid" data-student-panel="focus-grid" aria-label="Today's Focus spotlight cards">
-            ${renderFocusLessonCard()}
-            <article class="focus-pane" id="student-focus-practice-slot" data-focus-practice aria-label="Spaced practice focus">
-              ${renderFocusPracticeInner()}
-            </article>
-          </section>
-
-          <section class="stage-section" id="student-formative-mount" data-student-panel="formative" aria-labelledby="student-formative-heading"></section>
-
-          <section class="stage-section" id="student-work-section" data-student-panel="lessons" aria-labelledby="student-work-heading">
-            <div class="stage-section-header">
-              <h2 class="section-title" id="student-work-heading">Available class work</h2>
-              ${
-                ui.studentAssignments.length > 4
-                  ? `<button type="button" class="text-action" id="student-show-all-lessons-btn">All ${ui.studentAssignments.length} lessons &rarr;</button>`
-                  : studentClassNames
-                    ? `<span class="meta-line mono">${escapeHtml(studentClassNames)}</span>`
-                    : ''
-              }
-            </div>
-            ${assignmentsHtml}
-          </section>
-
-          <section class="stage-section" id="student-practice-mount" data-student-panel="practice" aria-labelledby="student-practice-heading"></section>
-
-          <section class="stage-section" id="student-classes-section" data-student-panel="classes" aria-labelledby="student-classes-heading">
-            <div class="stage-section-header">
-              <h2 class="section-title" id="student-classes-heading">My enrolled classes</h2>
-            </div>
-            ${classesHtml}
-          </section>
         </div>
       </main>
-
-      <aside class="utility-rail" aria-label="Study Consistency and Class Summary">
-        <div data-portal-streak-host>
-          ${renderStreakHeatmapWidget(heatmap, { title: 'Activity Consistency · Last 21 Days' })}
-        </div>
-
-        <div class="rail-section">
-          <div class="kicker">Class Summary</div>
-          <div class="kv-list">
-            <div class="kv-row">
-              <span class="kv-key">Class</span>
-              <span class="kv-val">${escapeHtml(studentClassNames || 'No active enrolment')}</span>
-            </div>
-            ${
-              teacherNames
-                ? `<div class="kv-row">
-                    <span class="kv-key">Teacher</span>
-                    <span class="kv-val">${escapeHtml(teacherNames)}</span>
-                  </div>`
-                : ''
-            }
-            ${
-              studentAliases
-                ? `<div class="kv-row">
-                    <span class="kv-key">Class Name</span>
-                    <span class="kv-val">${escapeHtml(studentAliases)}</span>
-                  </div>`
-                : ''
-            }
-            <div class="kv-row">
-              <span class="kv-key">Unit Hub</span>
-              <span class="kv-val"><a class="text-action" href="./elements-and-compounds/">Elements &amp; Compounds &rarr;</a></span>
-            </div>
-            <div class="kv-row">
-              <span class="kv-key">Assigned Work</span>
-              <span class="kv-val mono tabular-nums">${ui.studentAssignments.length} ${ui.studentAssignments.length === 1 ? 'item' : 'items'}</span>
-            </div>
-          </div>
-        </div>
-      </aside>
     </div>
   `;
 }
@@ -1398,6 +1929,7 @@ function renderAdminWorkspace(ctx) {
 function wireWorkspaceEvents(ctx) {
   wirePortalSidebarDrawer(rootEl);
   wireFocusCardActions();
+  wireLessonListActions();
   wireStreakHeatmapInteraction(rootEl);
 
   rootEl.querySelector('#pilot-refresh-classes')?.addEventListener('click', () => loadWorkspace(ctx.user));
@@ -1420,14 +1952,6 @@ function wireWorkspaceEvents(ctx) {
     });
   });
 
-  rootEl.querySelectorAll('[data-student-top-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.studentTopNav;
-      ui.studentTab = target === 'practice' ? 'practice' : 'overview';
-      applyStudentTabLayout();
-    });
-  });
-
   rootEl.querySelector('[data-teacher-open-sandbox]')?.addEventListener('click', () => {
     openStudentPreviewSandbox(ui.selectedClassId);
   });
@@ -1435,13 +1959,64 @@ function wireWorkspaceEvents(ctx) {
   rootEl.querySelectorAll('[data-student-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = btn.dataset.studentTab || 'overview';
-      applyStudentTabLayout();
+      applyStudentTabLayout({ userSwitch: true });
     });
   });
 
-  rootEl.querySelector('#student-show-all-lessons-btn')?.addEventListener('click', () => {
-    ui.studentTab = 'lessons';
-    applyStudentTabLayout();
+  rootEl.querySelector('[data-student-class-toggle]')?.addEventListener('click', () => {
+    ui.studentClassMenuOpen = !ui.studentClassMenuOpen;
+    const toggleBtn = rootEl.querySelector('[data-student-class-toggle]');
+    const drawerEl = rootEl.querySelector('[data-student-class-drawer]');
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('is-open', ui.studentClassMenuOpen);
+      toggleBtn.setAttribute('aria-expanded', ui.studentClassMenuOpen ? 'true' : 'false');
+      const chev = toggleBtn.querySelector('.sn-class-chevron');
+      if (chev) chev.textContent = ui.studentClassMenuOpen ? '▴' : '▾';
+    }
+    if (drawerEl) {
+      drawerEl.hidden = !ui.studentClassMenuOpen;
+    }
+  });
+
+  rootEl.querySelectorAll('[data-student-switch-class]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextClassId = btn.dataset.studentSwitchClass;
+      if (!nextClassId || nextClassId === ui.selectedStudentClassId) {
+        ui.studentClassMenuOpen = false;
+        const drawerEl = rootEl.querySelector('[data-student-class-drawer]');
+        if (drawerEl) drawerEl.hidden = true;
+        return;
+      }
+      ui.selectedStudentClassId = nextClassId;
+      ui.studentClassMenuOpen = false;
+      studentPracticeCtrl.setSelectedClass(nextClassId);
+      render();
+    });
+  });
+
+  rootEl.querySelectorAll('[data-lesson-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentLessonFilter = btn.dataset.lessonFilter || 'all';
+      rootEl.querySelectorAll('[data-lesson-filter]').forEach((b) => {
+        const isAct = b.dataset.lessonFilter === ui.studentLessonFilter;
+        b.classList.toggle('is-active', isAct);
+        b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      });
+      const slot = rootEl.querySelector('#student-lessons-list');
+      if (slot) {
+        slot.innerHTML = renderStudentLessonsListInner();
+        wireLessonListActions();
+      }
+    });
+  });
+
+  rootEl.querySelector('#student-lesson-search')?.addEventListener('input', (e) => {
+    ui.studentLessonSearch = e.target.value || '';
+    const slot = rootEl.querySelector('#student-lessons-list');
+    if (slot) {
+      slot.innerHTML = renderStudentLessonsListInner();
+      wireLessonListActions();
+    }
   });
 
   rootEl.querySelectorAll('[data-claim-teacher]').forEach((btn) => {
@@ -1771,7 +2346,8 @@ function wireWorkspaceEvents(ctx) {
 
 function renderWorkspaceTopBar(ctx) {
   const displayName = ctx.user.displayName || ctx.emailLower;
-  const studentClassNames = ui.studentClasses.map((c) => c.name).filter(Boolean).join(', ');
+  const activeStudentClass = getActiveStudentClass();
+  const activeClassName = activeStudentClass?.name || '';
 
   let navHtml = '';
   let mobileLinksHtml = '';
@@ -1792,23 +2368,13 @@ function renderWorkspaceTopBar(ctx) {
       <a class="mobile-drawer-btn" href="./course.html">Course catalogue</a>
     `;
   } else {
-    const onPractice = ui.studentTab === 'practice';
-    navHtml = `
-      <button type="button" class="top-nav-btn ${!onPractice ? 'is-active' : ''}" data-student-top-nav="overview">Dashboard</button>
-      <button type="button" class="top-nav-btn ${onPractice ? 'is-active' : ''}" data-student-top-nav="practice">Spaced Practice</button>
-      <a class="top-nav-btn" href="./course.html">Course catalogue</a>
-    `;
-    mobileLinksHtml = `
-      <button type="button" class="mobile-drawer-btn ${!onPractice ? 'is-active' : ''}" data-student-top-nav="overview">Student Dashboard</button>
-      <button type="button" class="mobile-drawer-btn ${onPractice ? 'is-active' : ''}" data-student-top-nav="practice">Spaced Practice</button>
-      <a class="mobile-drawer-btn" href="./course.html">Course catalogue</a>
-    `;
+    navHtml = `<a class="top-nav-btn" href="./course.html">Course catalogue</a>`;
   }
 
   const rightHtml = `
     <button type="button" class="top-util-btn" id="pilot-refresh-classes">Refresh classes</button>
     <span class="top-divider" aria-hidden="true"></span>
-    <span class="top-user-meta"><strong>${escapeHtml(displayName)}</strong> <span aria-hidden="true">·</span> <span>${escapeHtml(ctx.roleLabel)}</span>${studentClassNames ? ` <span aria-hidden="true">·</span> <span>${escapeHtml(studentClassNames)}</span>` : ''}</span>
+    <span class="top-user-meta"><strong>${escapeHtml(displayName)}</strong> <span aria-hidden="true">·</span> <span>${escapeHtml(ctx.roleLabel)}</span>${activeClassName ? ` <span aria-hidden="true">·</span> <span>${escapeHtml(activeClassName)}</span>` : ''}</span>
     <button type="button" class="top-util-btn" id="pilot-signout">Sign out</button>
   `;
 
@@ -1829,6 +2395,8 @@ function renderWorkspaceTopBar(ctx) {
     mobileLinksHtml,
     mobileFooterHtml,
     clipId: 'socDiamondClipWorkspaceNav',
+    includeMobileDrawer: Boolean(ctx.isTeacher),
+    drawerControlsId: ctx.isTeacher ? 'mobileDrawer' : 'studentLeftRail',
   });
 }
 
@@ -1836,6 +2404,7 @@ function render() {
   if (!rootEl) return;
   const ctx = ui.ctx;
   if (!ctx || !ctx.user) {
+    document.body.classList.remove('is-student-notebook');
     teacherFormativeCtrl.destroy();
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
@@ -1846,6 +2415,7 @@ function render() {
     return;
   }
   if (!ctx.verified) {
+    document.body.classList.remove('is-student-notebook');
     teacherFormativeCtrl.destroy();
     studentFormativeCtrl.destroy();
     teacherPracticeCtrl.destroy();
@@ -1857,6 +2427,7 @@ function render() {
   }
 
   let bodyHtml = '';
+  let isLabNotebookView = false;
   if (ui.activeTab === 'admin' && ctx.isAdmin) {
     bodyHtml = renderAdminWorkspace(ctx);
   } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
@@ -1872,8 +2443,12 @@ function render() {
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     bodyHtml = renderTeacherWorkspace(ctx);
   } else {
+    isLabNotebookView =
+      !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
     bodyHtml = renderStudentWorkspace(ctx);
   }
+
+  document.body.classList.toggle('is-student-notebook', isLabNotebookView);
 
   rootEl.innerHTML = `
     ${renderWorkspaceTopBar(ctx)}
@@ -1955,26 +2530,32 @@ function render() {
             prev.hasError !== summaryState.hasError ||
             prev.shouldPinTop !== summaryState.shouldPinTop;
           ui.formativeSummary = summaryState;
-          if (changed) applyStudentTabLayout();
+          if (changed) applyStudentTabLayout({ userSwitch: false });
         },
         onOpenTestsTab: () => {
           ui.studentTab = 'tests';
-          applyStudentTabLayout();
+          applyStudentTabLayout({ userSwitch: true });
         },
       });
     } else {
       studentFormativeCtrl.destroy();
     }
     if (practiceMount) {
+      const activeStudentClassId = getStudentClassId(getActiveStudentClass());
+      const practiceSec = ['practice', 'arcade', 'mastery'].includes(ui.studentTab)
+        ? ui.studentTab
+        : 'practice';
       studentPracticeCtrl.mount({
         mountEl: practiceMount,
         uid: ctx.user.uid,
         classes: ui.studentClasses,
+        selectedClassId: activeStudentClassId,
+        section: practiceSec,
       });
     } else {
       studentPracticeCtrl.destroy();
     }
-    applyStudentTabLayout();
+    applyStudentTabLayout({ userSwitch: false });
     updatePracticeSidebarAndFocus();
   }
 }
@@ -1992,6 +2573,10 @@ async function openWorkspace(user) {
     ui.catalog = { publicLessons: [], privateLessons: [] };
     ui.studentClasses = [];
     ui.studentAssignments = [];
+    ui.selectedStudentClassId = null;
+    ui.studentClassMenuOpen = false;
+    ui.studentLessonFilter = 'all';
+    ui.studentLessonSearch = '';
     ui.studentTab = 'overview';
     ui.practiceSnapshot = null;
     ui.formativeSummary = {

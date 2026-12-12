@@ -1,41 +1,35 @@
 /**
- * Icy Tower — Question-Gated Vertical Climber Plug-In for the Science Arcade
+ * Icy Tower — Question-Gated Widescreen Climber Plug-In for the Science Arcade
  *
  * Rules:
  *  - Run, build horizontal speed, wall-bounce, and chain multi-floor combo leaps
- *    up a vertical rising tower.
+ *    up a full-width vertical shaft with 7 escalating classic Icy Tower floor tiers:
+ *    Stone -> Ice -> Wood -> Metal -> Slime -> Bone -> Cosmic.
  *  - Every 15 floors ends in a sealed Level Gate with 1–3 locks (Relaxed / Standard / Fast).
  *  - Reaching the Level Gate pauses the tower safely and opens the shared SRS Question Terminal:
  *      • Each correct answer permanently breaks 1 gate lock.
  *      • Breaking all locks shatters the gate, awards a Level Clear bonus, and unlocks
- *        the next tower level with a new biome, platform mechanics, and scroll speed.
- *      • Missing a question keeps the remaining lock(s) sealed and safely bounces the climber
+ *        the next tower level with a new floor tier, platform mechanics, and scroll speed.
+ *      • Missing a question keeps remaining lock(s) sealed and safely bounces the climber
  *        down 4 floors so they must climb back up to finish unlocking the level.
  */
 
-import { escapeHtml } from '../../elements-and-compounds/assets/modal.js';
 import {
   TOWER_WIDTH,
   TOWER_HEIGHT,
-  WALL_WIDTH,
   PLAY_LEFT,
   PLAY_RIGHT,
   PLAY_WIDTH,
-  PLATFORM_HEIGHT,
-  FLOORS_PER_LEVEL,
-  PLAYER_WIDTH,
-  PLAYER_HEIGHT,
-  MAX_RUN_SPEED,
   SPEED_PRESETS,
   SPEED_PRESET_ORDER,
   createIcyTowerGame,
   stepIcyTower,
   resolveGateQuestions,
-  getLevelProgress,
   getThemeForLevel,
   getFloorWorldY,
-  getComboRankLabel,
 } from './icy-tower-engine.js';
+import { createIcyTowerRenderer } from './icy-tower-renderer.js';
+import { escapeHtml } from '../../elements-and-compounds/assets/modal.js';
 
 function createSoundPlayer() {
   let audioCtx = null;
@@ -93,6 +87,8 @@ function createSoundPlayer() {
         playTone({ freq: 440, endFreq: 690, duration: 0.075, type: 'triangle', gain: 0.045 });
       } else if (cue === 'land') {
         playTone({ freq: 165, endFreq: 110, duration: 0.04, type: 'sine', gain: 0.025 });
+      } else if (cue === 'slime') {
+        playTone({ freq: 220, endFreq: 480, duration: 0.1, type: 'sine', gain: 0.04 });
       } else if (cue === 'combo') {
         playTone({ freq: 587.33, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0 });
         playTone({ freq: 783.99, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.06 });
@@ -121,59 +117,11 @@ function createSoundPlayer() {
   };
 }
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const rad = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-  ctx.lineTo(x + rad, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-  ctx.lineTo(x, y + rad);
-  ctx.quadraticCurveTo(x, y, x + rad, y);
-  ctx.closePath();
-}
-
-function drawLockGlyph(ctx, cx, cy, locked) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = locked ? '#fef3c7' : 'rgba(148, 163, 184, 0.5)';
-  ctx.fillStyle = locked ? '#f59e0b' : 'rgba(51, 65, 85, 0.55)';
-  ctx.lineWidth = 2;
-
-  // Shackle
-  ctx.beginPath();
-  if (locked) {
-    ctx.arc(0, -4, 4.5, Math.PI, 0, false);
-    ctx.lineTo(4.5, 0);
-    ctx.moveTo(-4.5, -4);
-    ctx.lineTo(-4.5, 0);
-  } else {
-    ctx.arc(2.5, -5.5, 4.5, Math.PI * 1.05, Math.PI * 0.05, false);
-  }
-  ctx.stroke();
-
-  // Body
-  drawRoundedRect(ctx, -6.5, -0.5, 13, 10, 2.5);
-  ctx.fill();
-  ctx.stroke();
-
-  if (locked) {
-    ctx.fillStyle = '#451a03';
-    ctx.beginPath();
-    ctx.arc(0, 4.2, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 export const icyTowerPlugin = {
   id: 'icy-tower',
   title: 'Icy Tower',
   tagline:
-    'Climb 15 icy floors per level using momentum jumps and wall bounces. Answer spaced-practice questions at each Level Gate to unlock the next level.',
+    'Climb wide tower floors using momentum jumps and wall bounces. Answer spaced-practice questions at every 15th-floor Level Gate to advance.',
   genre: 'Vertical Climber',
   badge: 'Level Gates · Combos',
   controlsHint: '← → / A D move · Space / ↑ jump',
@@ -188,7 +136,6 @@ export const icyTowerPlugin = {
 
     let game = createIcyTowerGame({ presetKey });
 
-    // Cumulative arcade session metrics across runs
     let score = 0;
     let bonusPoints = 0;
     let streak = 0;
@@ -199,11 +146,8 @@ export const icyTowerPlugin = {
     let questionsAnswered = 0;
     let lastGamePointsSynced = 0;
 
-    let statusTone = 'neutral';
-    let statusMessage =
-      'Build horizontal speed to jump higher and bounce off walls. Reach Floor 15 to unlock the Level 1 Gate!';
+    let srStatusMessage = 'Icy Tower ready. Climb to Floor 15 to reach the Level 1 Gate.';
 
-    // Input state
     const keys = {
       left: false,
       right: false,
@@ -211,12 +155,11 @@ export const icyTowerPlugin = {
       jumpJustPressed: false,
     };
 
-    // Frame timing, visual particles, floating popups, snow & grace timer
     let rafId = null;
     let lastFrameMs = 0;
-    let scrollFreezeSec = 0; // brief grace pause on camera scroll after gate modal closes
+    let scrollFreezeSec = 0;
     let screenShakeSec = 0;
-    let bannerFlash = null; // { title, subtitle, color, timer, maxTimer }
+    let bannerFlash = null;
 
     const particles = [];
     const popups = [];
@@ -226,15 +169,23 @@ export const icyTowerPlugin = {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const snowMotes = Array.from({ length: prefersReducedMotion ? 10 : 28 }, (_, i) => ({
-      x: PLAY_LEFT + ((i * 53) % PLAY_WIDTH),
-      y: (i * 71) % TOWER_HEIGHT,
-      r: 1.1 + (i % 3) * 0.65,
+    const ambientMotes = Array.from({ length: prefersReducedMotion ? 14 : 42 }, (_, i) => ({
+      x: PLAY_LEFT + ((i * 89 + 23) % PLAY_WIDTH),
+      y: (i * 67 + 19) % TOWER_HEIGHT,
+      r: 1.1 + (i % 3) * 0.7,
       speed: 14 + (i % 5) * 6,
-      drift: ((i % 2 === 0 ? 1 : -1) * (5 + (i % 4) * 3)),
+      drift: (i % 2 === 0 ? 1 : -1) * (5 + (i % 4) * 3.2),
+    }));
+
+    const cosmicStars = Array.from({ length: 56 }, (_, i) => ({
+      x: PLAY_LEFT + ((i * 137 + 41) % PLAY_WIDTH),
+      y: (i * 97 + 17) % TOWER_HEIGHT,
+      r: i % 5 === 0 ? 1.8 : 1.0,
+      phase: i * 0.7,
     }));
 
     const sound = createSoundPlayer();
+    const renderer = createIcyTowerRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
       <div class="it-arena" data-it-arena>
@@ -250,6 +201,7 @@ export const icyTowerPlugin = {
             <span class="it-metric">
               <span class="it-metric-label">Level</span>
               <strong class="ft-tabular" data-it-level>1</strong>
+              <span class="it-tier-label" data-it-tier>Stone</span>
             </span>
             <span class="it-sep" aria-hidden="true">·</span>
             <span class="it-metric">
@@ -263,7 +215,7 @@ export const icyTowerPlugin = {
             </span>
             <span class="it-sep" aria-hidden="true">·</span>
             <span class="it-metric it-metric-locks" data-it-locks-wrap>
-              <span class="it-metric-label">Gate Locks</span>
+              <span class="it-metric-label">Locks</span>
               <strong class="ft-tabular" data-it-locks>2 left</strong>
             </span>
           </div>
@@ -272,75 +224,39 @@ export const icyTowerPlugin = {
             <button type="button" class="sp-hud-btn" data-it-pause aria-pressed="false">Pause</button>
             <button type="button" class="sp-hud-btn" data-it-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-it-new-game>New Climb</button>
-            <button type="button" class="sp-hud-btn" data-it-rules-toggle aria-expanded="false">Rules</button>
           </div>
         </div>
 
-        <div class="sp-rules-popover it-rules-panel" data-it-rules-panel hidden>
-          <p><strong>Super Jumps:</strong> Build horizontal speed before jumping, or bounce off stone walls mid-air to leap 2–4 floors at once.</p>
-          <p><strong>Level Gates:</strong> Every 15th floor is sealed. Each correct answer breaks 1 lock; missed answers bounce you 4 floors down while broken locks stay broken.</p>
-          <p><strong>Controls:</strong> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> run · <kbd>Space</kbd>/<kbd>↑</kbd>/<kbd>W</kbd> jump · <kbd>P</kbd> pause</p>
-        </div>
+        <div class="sr-only" data-it-sr-status role="status" aria-live="polite"></div>
 
-        <div class="it-status-bar" data-it-status-bar data-tone="neutral" role="status" aria-live="polite"></div>
+        <div class="it-board-frame" data-it-board-frame>
+          <canvas
+            class="it-board-canvas"
+            data-it-canvas
+            width="${TOWER_WIDTH}"
+            height="${TOWER_HEIGHT}"
+            aria-label="Icy Tower widescreen vertical climbing arena"
+          ></canvas>
 
-        <div class="it-outcome-banner" data-it-outcome-banner hidden></div>
-
-        <div class="it-stage-layout">
-          <div class="it-tower-col">
-            <div class="it-board-frame" data-it-board-frame>
-              <canvas
-                class="it-board-canvas"
-                data-it-canvas
-                width="${TOWER_WIDTH}"
-                height="${TOWER_HEIGHT}"
-                aria-label="Icy Tower vertical climbing arena"
-              ></canvas>
-              <div class="it-pause-overlay" data-it-pause-overlay hidden>
-                <p class="it-pause-title">Paused</p>
-                <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-it-resume-btn>Resume</button>
-              </div>
-            </div>
-
-            <div class="it-touch-controls" data-it-touch-controls role="group" aria-label="Icy Tower controls">
-              <button type="button" class="pilot-btn pilot-btn-sm it-ctrl-btn" data-it-hold="left" aria-label="Move left">← Left</button>
-              <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm it-ctrl-btn" data-it-hold="jump" aria-label="Jump">↑ Jump</button>
-              <button type="button" class="pilot-btn pilot-btn-sm it-ctrl-btn" data-it-hold="right" aria-label="Move right">Right →</button>
-            </div>
+          <div class="it-pause-overlay" data-it-pause-overlay hidden>
+            <p class="it-pause-title">Paused</p>
+            <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-it-resume-btn>Resume</button>
           </div>
 
-          <aside class="it-sidebar" aria-label="Level progress, momentum and tower status">
-            <div class="it-side-section">
-              <div class="it-side-head">
-                <span class="it-side-title" data-it-biome-name>Frost Courtyard</span>
-                <strong class="it-side-badge ft-tabular" data-it-level-chip>Level 1</strong>
-              </div>
-              <p class="it-side-desc" data-it-biome-sub>Sturdy snow-capped ledges</p>
-              <div class="it-meter-track" aria-hidden="true">
-                <div class="it-meter-fill it-meter-climb" data-it-climb-bar style="transform: scaleX(0);"></div>
-              </div>
-              <p class="it-side-meta ft-tabular" data-it-climb-meta>Floor 0 of 15 to Level 1 Gate</p>
+          <div class="it-gameover-overlay" data-it-gameover-overlay hidden>
+            <p class="it-gameover-title">Climb Over</p>
+            <p class="it-gameover-stats ft-tabular" data-it-gameover-stats></p>
+            <div class="pilot-btn-row">
+              <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-it-play-again>Play Again</button>
+              <button type="button" class="pilot-btn pilot-btn-sm" data-it-end-run>End Run</button>
             </div>
+          </div>
+        </div>
 
-            <div class="it-side-section">
-              <div class="it-side-head">
-                <span class="it-side-title">Momentum &amp; Combo</span>
-                <strong class="it-combo-state ft-tabular" data-it-combo-label>Ready</strong>
-              </div>
-              <div class="it-meter-track" aria-hidden="true">
-                <div class="it-meter-fill it-meter-speed" data-it-speed-bar style="transform: scaleX(0);"></div>
-              </div>
-              <p class="it-side-meta ft-tabular" data-it-combo-meta>Best combo: 0 floors</p>
-            </div>
-
-            <div class="it-side-section">
-              <div class="it-side-head">
-                <span class="it-side-title">Next Level Gate</span>
-                <strong class="it-gate-state ft-tabular" data-it-gate-state>Sealed · 2 locks</strong>
-              </div>
-              <p class="it-side-meta" data-it-gate-note>Reach Floor 15 and answer 2 questions to unlock Level 2.</p>
-            </div>
-          </aside>
+        <div class="it-touch-controls" data-it-touch-controls role="group" aria-label="Icy Tower controls">
+          <button type="button" class="pilot-btn pilot-btn-sm it-ctrl-btn" data-it-hold="left" aria-label="Move left">← Left</button>
+          <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm it-ctrl-btn" data-it-hold="jump" aria-label="Jump">↑ Jump</button>
+          <button type="button" class="pilot-btn pilot-btn-sm it-ctrl-btn" data-it-hold="right" aria-label="Move right">Right →</button>
         </div>
       </div>
     `;
@@ -349,51 +265,36 @@ export const icyTowerPlugin = {
     const toolbarEl = stageEl.querySelector('[data-it-toolbar]');
     const presetButtons = Array.from(stageEl.querySelectorAll('[data-it-preset]'));
     const levelEl = stageEl.querySelector('[data-it-level]');
+    const tierEl = stageEl.querySelector('[data-it-tier]');
     const floorEl = stageEl.querySelector('[data-it-floor]');
     const bestFloorEl = stageEl.querySelector('[data-it-best-floor]');
     const locksEl = stageEl.querySelector('[data-it-locks]');
     const pauseBtn = stageEl.querySelector('[data-it-pause]');
     const muteBtn = stageEl.querySelector('[data-it-mute]');
     const newGameBtn = stageEl.querySelector('[data-it-new-game]');
-    const rulesToggleBtn = stageEl.querySelector('[data-it-rules-toggle]');
-    const rulesPanelEl = stageEl.querySelector('[data-it-rules-panel]');
-    const statusBarEl = stageEl.querySelector('[data-it-status-bar]');
-    const outcomeBannerEl = stageEl.querySelector('[data-it-outcome-banner]');
+    const srStatusEl = stageEl.querySelector('[data-it-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-it-pause-overlay]');
     const resumeBtn = stageEl.querySelector('[data-it-resume-btn]');
+    const gameoverOverlayEl = stageEl.querySelector('[data-it-gameover-overlay]');
+    const gameoverStatsEl = stageEl.querySelector('[data-it-gameover-stats]');
+    const playAgainBtn = stageEl.querySelector('[data-it-play-again]');
+    const endRunBtn = stageEl.querySelector('[data-it-end-run]');
     const boardCanvas = stageEl.querySelector('[data-it-canvas]');
     const touchControlsEl = stageEl.querySelector('[data-it-touch-controls]');
     const touchButtons = Array.from(stageEl.querySelectorAll('[data-it-hold]'));
-
-    const biomeNameEl = stageEl.querySelector('[data-it-biome-name]');
-    const levelChipEl = stageEl.querySelector('[data-it-level-chip]');
-    const biomeSubEl = stageEl.querySelector('[data-it-biome-sub]');
-    const climbBarEl = stageEl.querySelector('[data-it-climb-bar]');
-    const climbMetaEl = stageEl.querySelector('[data-it-climb-meta]');
-    const comboLabelEl = stageEl.querySelector('[data-it-combo-label]');
-    const speedBarEl = stageEl.querySelector('[data-it-speed-bar]');
-    const comboMetaEl = stageEl.querySelector('[data-it-combo-meta]');
-    const gateStateEl = stageEl.querySelector('[data-it-gate-state]');
-    const gateNoteEl = stageEl.querySelector('[data-it-gate-note]');
-
-    let rulesOpen = false;
 
     function fitTowerToViewport() {
       if (!boardCanvas || !stageEl) return;
       const stageH = stageEl.clientHeight || window.innerHeight - 64;
       const stageW = stageEl.clientWidth || window.innerWidth - 32;
-      const toolbarH = toolbarEl?.offsetHeight || 44;
-      const statusH = statusBarEl?.offsetHeight || 34;
-      const outcomeH = outcomeBannerEl && !outcomeBannerEl.hidden ? outcomeBannerEl.offsetHeight + 10 : 0;
-      const rulesH = rulesPanelEl && !rulesPanelEl.hidden ? rulesPanelEl.offsetHeight + 10 : 0;
+      const toolbarH = toolbarEl?.offsetHeight || 46;
       const touchH =
         touchControlsEl && window.getComputedStyle(touchControlsEl).display !== 'none'
           ? (touchControlsEl.offsetHeight || 48) + 12
           : 0;
-      const availH = Math.max(300, stageH - toolbarH - statusH - outcomeH - rulesH - touchH - 44);
-      const isStacked = stageW <= 780;
-      const maxBoardW = isStacked ? Math.max(220, stageW - 36) : Math.max(240, stageW - 310);
-      const boardH = Math.floor(Math.min(availH, (maxBoardW * 4) / 3, 760));
+      const availH = Math.max(280, stageH - toolbarH - touchH - 34);
+      const maxBoardW = Math.max(320, Math.min(stageW - 28, 1340));
+      const boardH = Math.floor(Math.min(availH, (maxBoardW * TOWER_HEIGHT) / TOWER_WIDTH));
       boardCanvas.style.setProperty('--it-board-h', `${boardH}px`);
     }
 
@@ -402,11 +303,11 @@ export const icyTowerPlugin = {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(logicalW * dpr);
       canvas.height = Math.round(logicalH * dpr);
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const c = canvas.getContext('2d');
+      if (c) {
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      return ctx;
+      return c;
     }
 
     const ctx = configureHiDpiCanvas(boardCanvas, TOWER_WIDTH, TOWER_HEIGHT);
@@ -423,9 +324,11 @@ export const icyTowerPlugin = {
       touchButtons.forEach((btn) => btn.classList.remove('is-held'));
     }
 
-    function setStatus(text, tone = 'neutral') {
-      statusMessage = text;
-      statusTone = tone;
+    function setSrStatus(text) {
+      srStatusMessage = text;
+      if (srStatusEl) {
+        srStatusEl.textContent = text;
+      }
     }
 
     function syncGamePointsIntoScore() {
@@ -467,7 +370,7 @@ export const icyTowerPlugin = {
 
     function spawnParticles(worldX, worldY, count, color, speed = 150) {
       if (prefersReducedMotion) return;
-      const cap = Math.min(count, 24);
+      const cap = Math.min(count, 26);
       for (let i = 0; i < cap; i += 1) {
         const angle = (Math.PI * 2 * i) / cap + Math.random() * 0.5;
         const mag = speed * (0.45 + Math.random() * 0.75);
@@ -475,8 +378,8 @@ export const icyTowerPlugin = {
           x: worldX,
           y: worldY,
           vx: Math.cos(angle) * mag,
-          vy: Math.sin(angle) * mag + 40,
-          r: 2 + Math.random() * 2.4,
+          vy: Math.sin(angle) * mag + 45,
+          r: 2 + Math.random() * 2.5,
           color,
           life: 0.42 + Math.random() * 0.28,
           maxLife: 0.7,
@@ -495,41 +398,6 @@ export const icyTowerPlugin = {
       });
     }
 
-    function worldToScreenY(worldY) {
-      return TOWER_HEIGHT - (worldY - game.cameraY);
-    }
-
-    function renderOutcomeBanner() {
-      if (!outcomeBannerEl) return;
-      if (game.status !== 'gameover') {
-        outcomeBannerEl.hidden = true;
-        outcomeBannerEl.innerHTML = '';
-        return;
-      }
-
-      outcomeBannerEl.hidden = false;
-      outcomeBannerEl.dataset.outcome = 'gameover';
-      outcomeBannerEl.innerHTML = `
-        <div class="it-outcome-copy">
-          <strong>Fell Off the Tower — Climb Over</strong>
-          <span class="ft-tabular">
-            Reached Level ${game.level} · Floor ${game.highestFloor} · ${game.levelsCleared} ${game.levelsCleared === 1 ? 'level' : 'levels'} unlocked · Best combo ${game.bestCombo} floors
-          </span>
-        </div>
-        <div class="pilot-btn-row">
-          <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" data-it-play-again>Play Again</button>
-          <button type="button" class="pilot-btn pilot-btn-sm" data-it-end-run>End Run</button>
-        </div>
-      `;
-
-      outcomeBannerEl.querySelector('[data-it-play-again]')?.addEventListener('click', () => {
-        resetClimb(presetKey);
-      });
-      outcomeBannerEl.querySelector('[data-it-end-run]')?.addEventListener('click', () => {
-        finishArcadeRun();
-      });
-    }
-
     function renderHud() {
       if (destroyed) return;
 
@@ -542,14 +410,13 @@ export const icyTowerPlugin = {
         btn.classList.toggle('is-active', active);
       }
 
-      const prog = getLevelProgress(game);
+      const theme = getThemeForLevel(game.level);
 
       if (levelEl) levelEl.textContent = String(game.level);
+      if (tierEl) tierEl.textContent = theme.name;
       if (floorEl) floorEl.textContent = `${game.currentFloor} / ${game.gateFloor}`;
       if (bestFloorEl) bestFloorEl.textContent = String(bestFloorOverall);
-      if (locksEl) {
-        locksEl.textContent = `${game.gateLocksRemaining} left`;
-      }
+      if (locksEl) locksEl.textContent = `${game.gateLocksRemaining} left`;
 
       if (pauseBtn) {
         pauseBtn.textContent = userPaused ? 'Resume' : 'Pause';
@@ -561,53 +428,21 @@ export const icyTowerPlugin = {
         pauseOverlayEl.hidden = !(userPaused && game.status === 'playing' && !asking);
       }
 
+      if (gameoverOverlayEl) {
+        const isOver = game.status === 'gameover';
+        gameoverOverlayEl.hidden = !isOver;
+        if (isOver && gameoverStatsEl) {
+          gameoverStatsEl.textContent = `Level ${game.level} (${theme.name}) · Floor ${game.highestFloor} · ${game.levelsCleared} ${game.levelsCleared === 1 ? 'gate' : 'gates'} cleared · Best combo ${game.bestCombo}`;
+        }
+      }
+
       if (muteBtn) {
         muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
         muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
       }
 
-      if (statusBarEl) {
-        statusBarEl.textContent = statusMessage;
-        statusBarEl.dataset.tone = statusTone;
-      }
-
-      if (biomeNameEl) biomeNameEl.textContent = prog.theme.name;
-      if (levelChipEl) levelChipEl.textContent = `Level ${game.level}`;
-      if (biomeSubEl) biomeSubEl.textContent = prog.theme.subtitle;
-      if (climbBarEl) {
-        climbBarEl.style.transform = `scaleX(${prog.pct.toFixed(3)})`;
-      }
-      if (climbMetaEl) {
-        const floorsLeft = Math.max(0, game.gateFloor - game.currentFloor);
-        climbMetaEl.textContent =
-          floorsLeft === 0
-            ? `At Level ${game.level} Gate!`
-            : `${floorsLeft} ${floorsLeft === 1 ? 'floor' : 'floors'} to Level ${game.level} Gate (Floor ${game.gateFloor})`;
-      }
-
-      if (comboLabelEl) {
-        if (game.comboCount >= 2) {
-          comboLabelEl.textContent = `${getComboRankLabel(game.comboCount)} (${game.comboCount})`;
-          comboLabelEl.dataset.active = 'true';
-        } else {
-          const speedPct = Math.round((Math.abs(game.player.vx) / MAX_RUN_SPEED) * 100);
-          comboLabelEl.textContent = speedPct >= 65 ? 'Super Jump!' : `${speedPct}% speed`;
-          comboLabelEl.dataset.active = 'false';
-        }
-      }
-      if (speedBarEl) {
-        const speedRatio = Math.min(1, Math.abs(game.player.vx) / MAX_RUN_SPEED);
-        speedBarEl.style.transform = `scaleX(${speedRatio.toFixed(3)})`;
-      }
-      if (comboMetaEl) {
-        comboMetaEl.textContent = `Best combo: ${game.bestCombo} floors · Levels cleared: ${totalLevelsCleared}`;
-      }
-
-      if (gateStateEl) {
-        gateStateEl.textContent = `Sealed · ${game.gateLocksRemaining} ${game.gateLocksRemaining === 1 ? 'lock' : 'locks'}`;
-      }
-      if (gateNoteEl) {
-        gateNoteEl.textContent = `Reach Floor ${game.gateFloor} and answer ${game.gateLocksRemaining} ${game.gateLocksRemaining === 1 ? 'question' : 'questions'} correctly to unlock Level ${game.level + 1}.`;
+      if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
+        srStatusEl.textContent = srStatusMessage;
       }
 
       if (arenaEl) {
@@ -624,438 +459,24 @@ export const icyTowerPlugin = {
         }
       }
 
-      renderOutcomeBanner();
       syncHostHud();
     }
 
-    function drawTowerBackdrop(theme) {
-      // Sky / tower interior vertical gradient
-      const grad = ctx.createLinearGradient(0, 0, 0, TOWER_HEIGHT);
-      grad.addColorStop(0, theme.skyTop);
-      grad.addColorStop(1, theme.skyBottom);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, TOWER_WIDTH, TOWER_HEIGHT);
-
-      // Parallax gothic stone arches in background
-      const parallaxY = ((game.cameraY * 0.35) % 140 + 140) % 140;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
-      ctx.lineWidth = 1.5;
-      for (let sy = -140 + parallaxY; sy < TOWER_HEIGHT + 140; sy += 140) {
-        for (const cx of [PLAY_LEFT + PLAY_WIDTH * 0.27, PLAY_LEFT + PLAY_WIDTH * 0.73]) {
-          ctx.beginPath();
-          ctx.arc(cx, sy + 28, 26, Math.PI, 0, false);
-          ctx.lineTo(cx + 26, sy + 92);
-          ctx.lineTo(cx - 26, sy + 92);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-
-      // Subtle snow motes drifting in shaft
-      ctx.fillStyle = 'rgba(226, 244, 255, 0.34)';
-      for (const m of snowMotes) {
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    function drawTowerWalls(theme) {
-      const brickH = 28;
-      const offsetY = ((game.cameraY) % brickH + brickH) % brickH;
-
-      for (const side of ['left', 'right']) {
-        const wx = side === 'left' ? 0 : PLAY_RIGHT;
-        ctx.fillStyle = theme.wallBase;
-        ctx.fillRect(wx, 0, WALL_WIDTH, TOWER_HEIGHT);
-
-        // Staggered stone brick courses
-        ctx.strokeStyle = theme.wallBrick;
-        ctx.lineWidth = 1.5;
-        let rowIdx = Math.floor(game.cameraY / brickH);
-        for (let y = TOWER_HEIGHT + offsetY; y > -brickH; y -= brickH) {
-          ctx.beginPath();
-          ctx.moveTo(wx, y);
-          ctx.lineTo(wx + WALL_WIDTH, y);
-          const seamX = rowIdx % 2 === 0 ? wx + WALL_WIDTH * 0.45 : wx + WALL_WIDTH * 0.68;
-          ctx.moveTo(seamX, y);
-          ctx.lineTo(seamX, y - brickH);
-          ctx.stroke();
-          rowIdx += 1;
-        }
-
-        // Inner bevel frost trim
-        ctx.fillStyle = theme.wallHighlight;
-        const trimX = side === 'left' ? WALL_WIDTH - 3 : PLAY_RIGHT;
-        ctx.fillRect(trimX, 0, 3, TOWER_HEIGHT);
-      }
-    }
-
-    function drawPlatform(plat, nowMs) {
-      if (plat.crumbleState === 'broken') return;
-      const sy = worldToScreenY(plat.y);
-      if (sy < -40 || sy > TOWER_HEIGHT + 40) return;
-
-      const shakeX =
-        plat.crumbleState === 'shaking' && !prefersReducedMotion
-          ? Math.sin(nowMs * 0.08) * 3.2
-          : 0;
-      const px = plat.x + shakeX;
-      const py = sy;
-      const pw = plat.width;
-      const ph = PLATFORM_HEIGHT;
-
-      if (plat.kind === 'gate') {
-        const isLocked = plat.floor === game.gateFloor && game.gateLocksRemaining > 0;
-        const isClearedGate = plat.gateUnlocked || plat.floor < game.gateFloor;
-
-        // Golden-trimmed stone gate slab
-        ctx.fillStyle = isClearedGate ? '#14532d' : '#78350f';
-        ctx.fillRect(px, py, pw, ph + 4);
-        ctx.fillStyle = isClearedGate ? '#22c55e' : '#f59e0b';
-        ctx.fillRect(px, py, pw, 4);
-        ctx.strokeStyle = isClearedGate ? '#86efac' : '#fde68a';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph + 3);
-
-        // Etched label on the gate floor
-        ctx.fillStyle = '#fefce8';
-        ctx.font = '700 10px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(
-          isClearedGate
-            ? `LEVEL ${plat.level} CLEARED`
-            : `LEVEL ${plat.level} GATE · FLOOR ${plat.floor}`,
-          px + pw / 2,
-          py + ph / 2 + 2
-        );
-
-        // Sealed glowing frost/gold barrier above the gate floor
-        if (isLocked) {
-          const pulse = prefersReducedMotion ? 0.55 : 0.45 + 0.25 * Math.sin(nowMs * 0.006);
-          const beamTop = py - 50;
-          const beamGrad = ctx.createLinearGradient(0, beamTop, 0, py);
-          beamGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
-          beamGrad.addColorStop(0.5, `rgba(245, 158, 11, ${(pulse * 0.34).toFixed(2)})`);
-          beamGrad.addColorStop(1, `rgba(251, 191, 36, ${(pulse * 0.55).toFixed(2)})`);
-          ctx.fillStyle = beamGrad;
-          ctx.fillRect(px, beamTop, pw, 50);
-
-          // Horizontal laser/seal line
-          ctx.strokeStyle = `rgba(253, 224, 71, ${(0.65 + pulse * 0.35).toFixed(2)})`;
-          ctx.lineWidth = 2;
-          ctx.setLineDash([8, 6]);
-          ctx.beginPath();
-          ctx.moveTo(px + 6, py - 24);
-          ctx.lineTo(px + pw - 6, py - 24);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Lock glyphs representing total locks (broken vs remaining)
-          const total = Math.max(1, game.gateLocksTotal);
-          const broken = total - game.gateLocksRemaining;
-          const spacing = 26;
-          const startX = px + pw / 2 - ((total - 1) * spacing) / 2;
-          for (let i = 0; i < total; i += 1) {
-            drawLockGlyph(ctx, startX + i * spacing, py - 25, i >= broken);
-          }
-        }
-        return;
-      }
-
-      if (plat.kind === 'ground') {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(px, py, pw, ph + 8);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(px, py, pw, 4);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '700 10px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('FLOOR 0 · TOWER BASE', px + pw / 2, py + ph / 2 + 3);
-        return;
-      }
-
-      // Standard, Ice, Moving, Crumble ledges with distinct shape/pattern cues
-      ctx.save();
-      drawRoundedRect(ctx, px, py, pw, ph, 5);
-
-      if (plat.kind === 'ice') {
-        ctx.fillStyle = '#0284c7';
-        ctx.fill();
-        ctx.fillStyle = '#bae6fd';
-        drawRoundedRect(ctx, px + 1, py + 1, pw - 2, 5, 3);
-        ctx.fill();
-        // Diagonal crystal gleam
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(px + 12, py + ph - 3);
-        ctx.lineTo(px + 22, py + 3);
-        ctx.moveTo(px + pw - 26, py + ph - 3);
-        ctx.lineTo(px + pw - 16, py + 3);
-        ctx.stroke();
-      } else if (plat.kind === 'moving') {
-        ctx.fillStyle = '#5b21b6';
-        ctx.fill();
-        ctx.fillStyle = '#c4b5fd';
-        drawRoundedRect(ctx, px + 1, py + 1, pw - 2, 4, 2);
-        ctx.fill();
-        // Directional chevron cues so moving ledges are recognizable without hue alone
-        ctx.fillStyle = '#ede9fe';
-        ctx.font = '700 10px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('◂  ▸', px + pw / 2, py + ph / 2 + 1.5);
-      } else if (plat.kind === 'crumble') {
-        ctx.fillStyle = plat.crumbleState === 'shaking' ? '#991b1b' : '#475569';
-        ctx.fill();
-        ctx.fillStyle = plat.crumbleState === 'shaking' ? '#fca5a5' : '#cbd5e1';
-        drawRoundedRect(ctx, px + 1, py + 1, pw - 2, 4, 2);
-        ctx.fill();
-        // Jagged crack marks
-        ctx.strokeStyle = plat.crumbleState === 'shaking' ? '#fef2f2' : '#1e293b';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(px + pw * 0.32, py + 2);
-        ctx.lineTo(px + pw * 0.36, py + 9);
-        ctx.lineTo(px + pw * 0.3, py + ph - 1);
-        ctx.moveTo(px + pw * 0.68, py + 2);
-        ctx.lineTo(px + pw * 0.63, py + 10);
-        ctx.lineTo(px + pw * 0.7, py + ph - 1);
-        ctx.stroke();
-      } else {
-        // Classic stone ledge with crisp snow cap
-        ctx.fillStyle = '#475569';
-        ctx.fill();
-        ctx.fillStyle = '#e2e8f0';
-        drawRoundedRect(ctx, px + 1, py + 1, pw - 2, 5, 3);
-        ctx.fill();
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-
-      // Milestone floor badge every 5 floors
-      if (plat.floor > 0 && plat.floor % 5 === 0) {
-        ctx.fillStyle = '#0f172a';
-        drawRoundedRect(ctx, px + pw / 2 - 14, py + 2, 28, 12, 3);
-        ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '700 9px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(plat.floor), px + pw / 2, py + 8.5);
-      }
-
-      ctx.restore();
-    }
-
-    function drawClimber() {
-      const p = game.player;
-      const sx = p.x;
-      const sy = worldToScreenY(p.y); // bottom of feet
-
-      ctx.save();
-      ctx.translate(sx, sy - PLAYER_HEIGHT / 2);
-
-      // Trailing scarf behind climber proportional to horizontal velocity
-      const scarfDir = -Math.sign(p.vx || p.facing);
-      const scarfLen = 10 + Math.min(16, Math.abs(p.vx) * 0.045);
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(0, -1);
-      ctx.quadraticCurveTo(
-        scarfDir * scarfLen * 0.6,
-        -4 + Math.min(8, Math.max(-8, p.vy * 0.015)),
-        scarfDir * scarfLen,
-        2 + Math.min(10, Math.max(-6, p.vy * 0.02))
-      );
-      ctx.stroke();
-
-      if (p.isSpinning && !prefersReducedMotion) {
-        ctx.rotate(p.spinAngle);
-      }
-      ctx.scale(p.squashX, p.squashY);
-
-      // Subtle glow ring while super-jumping / combo active
-      if (p.isSpinning || game.comboCount >= 2) {
-        ctx.beginPath();
-        ctx.arc(0, 0, 19, 0, Math.PI * 2);
-        ctx.fillStyle = game.comboCount >= 4 ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.2)';
-        ctx.fill();
-      }
-
-      // Parka torso (South Oakleigh green / teal alpine jacket)
-      ctx.fillStyle = '#0f766e';
-      drawRoundedRect(ctx, -10, -4, 20, 17, 6);
-      ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Scarf collar
-      ctx.fillStyle = '#f59e0b';
-      drawRoundedRect(ctx, -9, -5, 18, 4.5, 2);
-      ctx.fill();
-
-      // Head
-      ctx.fillStyle = '#fde68a';
-      ctx.beginPath();
-      ctx.arc(0, -10, 8.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Knit alpine beanie + pom-pom
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.arc(0, -12, 8.5, Math.PI, 0, false);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-8.5, -13, 17, 2.8);
-      ctx.beginPath();
-      ctx.arc(0, -21, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Eyes looking in facing direction
-      const eyeShift = p.facing * 2.2;
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(-2.4 + eyeShift, -9.5, 1.4, 0, Math.PI * 2);
-      ctx.arc(2.4 + eyeShift, -9.5, 1.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Boots
-      ctx.fillStyle = '#1e293b';
-      const stepOffset = p.onGround && Math.abs(p.vx) > 25 ? Math.sin(game.elapsedSec * 22) * 2.5 : 0;
-      drawRoundedRect(ctx, -8.5, 12 + stepOffset * 0.4, 6.5, 5, 2);
-      ctx.fill();
-      drawRoundedRect(ctx, 2, 12 - stepOffset * 0.4, 6.5, 5, 2);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
     function drawCanvas(nowMs = performance.now()) {
-      if (!ctx) return;
-
-      const theme = getThemeForLevel(game.level);
-      ctx.save();
-
-      if (screenShakeSec > 0 && !prefersReducedMotion) {
-        const mag = Math.min(5, screenShakeSec * 18);
-        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
-      }
-
-      drawTowerBackdrop(theme);
-      drawTowerWalls(theme);
-
-      // Platforms
-      for (const plat of game.platforms) {
-        drawPlatform(plat, nowMs);
-      }
-
-      // Particles
-      for (const pt of particles) {
-        const sy = worldToScreenY(pt.y);
-        const alpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color;
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        ctx.arc(pt.x, sy, pt.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      // Climber
-      drawClimber();
-
-      // Floating callout popups (combos, wall bounces, gate unlocks)
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (const pop of popups) {
-        const sy = worldToScreenY(pop.y);
-        const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = '800 14px system-ui, -apple-system, sans-serif';
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.lineWidth = 3.5;
-        ctx.strokeText(pop.text, pop.x, sy);
-        ctx.fillStyle = pop.color;
-        ctx.fillText(pop.text, pop.x, sy);
-        ctx.restore();
-      }
-
-      // On-canvas compact top-right altitude & combo badge (unobtrusive)
-      if (game.comboCount >= 2) {
-        ctx.save();
-        drawRoundedRect(ctx, PLAY_LEFT + 10, 10, 128, 30, 6);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-        ctx.fill();
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = '#fde047';
-        ctx.font = '800 12px ui-monospace, monospace';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${getComboRankLabel(game.comboCount)} ×${game.comboCount}`, PLAY_LEFT + 20, 25);
-        ctx.restore();
-      }
-
-      // Top-right scroll grace indicator when safely paused after gate
-      if (scrollFreezeSec > 0 && game.status === 'playing' && game.scrollStarted) {
-        ctx.save();
-        drawRoundedRect(ctx, PLAY_RIGHT - 134, 10, 124, 24, 5);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-        ctx.fill();
-        ctx.fillStyle = '#bae6fd';
-        ctx.font = '600 11px ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('READY TO CLIMB', PLAY_RIGHT - 72, 22);
-        ctx.restore();
-      }
-
-      // Celebratory Level Unlocked banner
-      if (bannerFlash && bannerFlash.timer > 0) {
-        const alpha = Math.min(1, bannerFlash.timer * 2.2);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        drawRoundedRect(ctx, PLAY_LEFT + 28, 76, PLAY_WIDTH - 56, 62, 8);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-        ctx.fill();
-        ctx.strokeStyle = bannerFlash.color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = bannerFlash.color;
-        ctx.font = '800 16px system-ui, -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(bannerFlash.title, TOWER_WIDTH / 2, 99);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '600 12px system-ui, -apple-system, sans-serif';
-        ctx.fillText(bannerFlash.subtitle, TOWER_WIDTH / 2, 121);
-        ctx.restore();
-      }
-
-      // Subtle scrim on game over
-      if (game.status === 'gameover') {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.48)';
-        ctx.fillRect(0, 0, TOWER_WIDTH, TOWER_HEIGHT);
-      }
-
-      ctx.restore();
+      renderer.drawScene(
+        ctx,
+        game,
+        {
+          ambientMotes,
+          cosmicStars,
+          particles,
+          popups,
+          scrollFreezeSec,
+          screenShakeSec,
+          bannerFlash,
+        },
+        nowMs
+      );
     }
 
     function renderAll(nowMs = performance.now()) {
@@ -1072,10 +493,7 @@ export const icyTowerPlugin = {
       asking = true;
       clearHeldKeys();
       sound.play('gate_reached', muted);
-      setStatus(
-        `Level ${currentLevel} Gate reached! Answer ${locksNeeded} ${locksNeeded === 1 ? 'question' : 'questions'} to unlock Level ${currentLevel + 1}.`,
-        'warn'
-      );
+      setSrStatus(`Level ${currentLevel} Gate reached. Answer ${locksNeeded} questions to advance.`);
       renderAll();
 
       try {
@@ -1087,8 +505,8 @@ export const icyTowerPlugin = {
           subtitle: (idx, total) =>
             buildQueueSubtitle(
               total > 1
-                ? `Break lock ${idx + 1} of ${total} to enter Level ${currentLevel + 1}. Correct answers stay unlocked even if you miss one.`
-                : `Answer correctly to shatter the Level ${currentLevel} Gate and advance to Level ${currentLevel + 1}.`
+                ? `Break lock ${idx + 1} of ${total} to enter Level ${currentLevel + 1}.`
+                : `Answer correctly to unlock Level ${currentLevel + 1}.`
             ),
           count: locksNeeded,
         });
@@ -1111,21 +529,18 @@ export const icyTowerPlugin = {
           totalLevelsCleared += 1;
           bonusPoints += res.levelBonus;
           sound.play('level_unlocked', muted);
-          spawnParticles(TOWER_WIDTH / 2, gateY + 12, 24, '#fde047', 210);
-          spawnParticles(TOWER_WIDTH / 2, gateY + 12, 16, '#38bdf8', 170);
+          spawnParticles(TOWER_WIDTH / 2, gateY + 12, 26, '#fde047', 220);
+          spawnParticles(TOWER_WIDTH / 2, gateY + 12, 16, res.theme.accent, 180);
           spawnPopup(TOWER_WIDTH / 2, gateY + 46, `LEVEL ${res.nextLevel} UNLOCKED! +${res.levelBonus}`, '#fde047');
           bannerFlash = {
             title: `LEVEL ${res.nextLevel} — ${res.theme.name.toUpperCase()}`,
-            subtitle: `${res.theme.subtitle} · +${res.levelBonus} level bonus pts`,
-            color: '#4ade80',
+            subtitle: `${res.theme.subtitle} · +${res.levelBonus} pts`,
+            color: res.theme.accent || '#4ade80',
             timer: 2.3,
             maxTimer: 2.3,
           };
           scrollFreezeSec = 1.25;
-          setStatus(
-            `Level ${res.clearedLevel} Gate unlocked (+${res.levelBonus} bonus pts)! Welcome to Level ${res.nextLevel}: ${res.theme.name}.`,
-            'ok'
-          );
+          setSrStatus(`Level ${res.clearedLevel} Gate unlocked! Welcome to Level ${res.nextLevel}: ${res.theme.name}.`);
         } else if (res.kind === 'gate_locked') {
           sound.play('gate_locked', muted);
           screenShakeSec = 0.22;
@@ -1137,13 +552,8 @@ export const icyTowerPlugin = {
             '#fca5a5'
           );
           scrollFreezeSec = 1.2;
-          const brokenNote =
-            res.locksBroken > 0
-              ? `You broke ${res.locksBroken} ${res.locksBroken === 1 ? 'lock' : 'locks'}! `
-              : '';
-          setStatus(
-            `${brokenNote}Gate stays sealed (${res.locksRemaining} ${res.locksRemaining === 1 ? 'lock' : 'locks'} remaining) — bounced back to Floor ${res.recoveryFloor}. Climb back up to unlock Level ${game.level + 1}!`,
-            'warn'
+          setSrStatus(
+            `Gate stays sealed (${res.locksRemaining} remaining) — bounced back to Floor ${res.recoveryFloor}.`
           );
         }
 
@@ -1156,23 +566,40 @@ export const icyTowerPlugin = {
     }
 
     function processEngineEvents(events) {
+      const theme = getThemeForLevel(game.level);
+      const tierBurstColors = {
+        stone: '#e2e8f0',
+        ice: '#7dd3fc',
+        wood: '#fbbf24',
+        metal: '#fb923c',
+        slime: '#a3e635',
+        bone: '#f5f5f4',
+        cosmic: '#e879f9',
+      };
+      const burstColor = tierBurstColors[theme.id] || '#cbd5e1';
+
       for (const ev of events) {
         if (ev.type === 'jump') {
           sound.play('jump', muted);
-          spawnParticles(ev.x, ev.y, 5, '#e0f2fe', 70);
+          spawnParticles(ev.x, ev.y, 6, burstColor, 78);
         } else if (ev.type === 'super_jump') {
           sound.play('super_jump', muted);
-          spawnParticles(ev.x, ev.y, 10, '#38bdf8', 110);
+          spawnParticles(ev.x, ev.y, 12, '#38bdf8', 120);
         } else if (ev.type === 'wall_bounce') {
           sound.play('wall_bounce', muted);
-          spawnParticles(ev.x, ev.y, 10, '#7dd3fc', 125);
-          spawnPopup(ev.x + (ev.side === 'left' ? 44 : -44), ev.y + 10, 'WALL BOUNCE!', '#7dd3fc');
+          spawnParticles(ev.x, ev.y, 12, '#7dd3fc', 135);
+          spawnPopup(ev.x + (ev.side === 'left' ? 50 : -50), ev.y + 10, 'WALL BOUNCE!', '#7dd3fc');
         } else if (ev.type === 'land') {
-          sound.play('land', muted);
-          spawnParticles(ev.x, ev.y, 4, '#cbd5e1', 55);
+          if (ev.kind === 'slime') {
+            sound.play('slime', muted);
+            spawnParticles(ev.x, ev.y, 8, '#a3e635', 90);
+          } else {
+            sound.play('land', muted);
+            spawnParticles(ev.x, ev.y, 5, ev.kind === 'ice' ? '#bae6fd' : burstColor, 62);
+          }
         } else if (ev.type === 'crumble_break') {
           sound.play('crumble', muted);
-          spawnParticles(ev.x, ev.y, 12, '#94a3b8', 110);
+          spawnParticles(ev.x, ev.y, 14, '#94a3b8', 115);
         } else if (ev.type === 'combo_hit') {
           sound.play('combo', muted);
           spawnPopup(ev.x, ev.y + 10, `${ev.label} +${ev.delta}`, '#fde047');
@@ -1183,10 +610,7 @@ export const icyTowerPlugin = {
         } else if (ev.type === 'gameover') {
           sound.play('gameover', muted);
           screenShakeSec = 0.25;
-          setStatus(
-            `Fell off the tower at Level ${ev.level} (Floor ${ev.highestFloor}). Hit Play Again to climb higher!`,
-            'err'
-          );
+          setSrStatus(`Climb over at Level ${ev.level}, Floor ${ev.highestFloor}.`);
         }
       }
     }
@@ -1202,12 +626,10 @@ export const icyTowerPlugin = {
       bannerFlash = null;
       particles.length = 0;
       popups.length = 0;
+      renderer.resetTrail();
       clearHeldKeys();
       const p = SPEED_PRESETS[presetKey];
-      setStatus(
-        `${p.label} tower ready — climb ${FLOORS_PER_LEVEL} floors and answer ${p.gateQuestions} ${p.gateQuestions === 1 ? 'question' : 'questions'} at the Level 1 Gate to advance!`,
-        'neutral'
-      );
+      setSrStatus(`${p.label} tower ready — ${p.gateQuestions} locks at each Level Gate.`);
       lastFrameMs = performance.now();
       renderAll(lastFrameMs);
     }
@@ -1217,11 +639,7 @@ export const icyTowerPlugin = {
       userPaused = !userPaused;
       clearHeldKeys();
       lastFrameMs = performance.now();
-      if (userPaused) {
-        setStatus('Tower paused — press P or Resume to continue climbing.', 'neutral');
-      } else {
-        setStatus(`Resumed on Level ${game.level} (Floor ${game.currentFloor}).`, 'neutral');
-      }
+      setSrStatus(userPaused ? 'Tower paused.' : `Resumed on Level ${game.level}.`);
       renderAll();
     }
 
@@ -1244,9 +662,8 @@ export const icyTowerPlugin = {
       const dt = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
       lastFrameMs = nowMs;
 
-      // Ambient snow & particles update even gently when not hard-paused
       if (!isEffectivelyPaused()) {
-        for (const m of snowMotes) {
+        for (const m of ambientMotes) {
           m.y += m.speed * dt;
           m.x += m.drift * dt;
           if (m.y > TOWER_HEIGHT) m.y = -4;
@@ -1286,7 +703,6 @@ export const icyTowerPlugin = {
         const savedScrollStarted = game.scrollStarted;
         if (scrollFreezeSec > 0) {
           scrollFreezeSec = Math.max(0, scrollFreezeSec - dt);
-          // End grace early once player actively jumps to resume climbing
           if (keys.jumpJustPressed) {
             scrollFreezeSec = 0;
           } else {
@@ -1302,9 +718,22 @@ export const icyTowerPlugin = {
         });
         keys.jumpJustPressed = false;
 
-        // Restore scrollStarted flag if temporarily frozen during post-gate grace
         if (scrollFreezeSec > 0 && savedScrollStarted) {
           game.scrollStarted = true;
+        }
+
+        renderer.updateEffects(game, dt);
+
+        if (arenaEl) {
+          arenaEl.dataset.itStatus = game.status;
+          arenaEl.dataset.itFloorNum = String(game.currentFloor);
+          arenaEl.dataset.itOnGround = game.player.onGround ? 'true' : 'false';
+          const nextPlat = game.platforms.find((pl) => pl.floor === game.currentFloor + 1);
+          if (nextPlat) {
+            const targetX = nextPlat.x + nextPlat.width / 2;
+            const dx = targetX - game.player.x;
+            arenaEl.dataset.itSteer = Math.abs(dx) < 28 ? 'align' : dx > 0 ? 'right' : 'left';
+          }
         }
 
         if (stepRes.events.length > 0) {
@@ -1321,7 +750,6 @@ export const icyTowerPlugin = {
           return;
         }
 
-        // Throttle HUD DOM updates to ~8Hz during smooth 60fps canvas animation
         const hudBucket = Math.floor(nowMs / 120);
         if (hudBucket !== lastHudSyncBucket) {
           lastHudSyncBucket = hudBucket;
@@ -1403,15 +831,12 @@ export const icyTowerPlugin = {
       resetClimb(presetKey);
     }
 
-    function onRulesToggleClick(e) {
-      e.currentTarget?.blur?.();
-      rulesOpen = !rulesOpen;
-      if (rulesPanelEl) rulesPanelEl.hidden = !rulesOpen;
-      if (rulesToggleBtn) {
-        rulesToggleBtn.setAttribute('aria-expanded', rulesOpen ? 'true' : 'false');
-        rulesToggleBtn.classList.toggle('is-active', rulesOpen);
-      }
-      fitTowerToViewport();
+    function onPlayAgainClick() {
+      resetClimb(presetKey);
+    }
+
+    function onEndRunClick() {
+      finishArcadeRun();
     }
 
     function setTouchAction(act, isDown, btn) {
@@ -1445,7 +870,8 @@ export const icyTowerPlugin = {
     resumeBtn?.addEventListener('click', onPauseClick);
     muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
-    rulesToggleBtn?.addEventListener('click', onRulesToggleClick);
+    playAgainBtn?.addEventListener('click', onPlayAgainClick);
+    endRunBtn?.addEventListener('click', onEndRunClick);
     window.addEventListener('keydown', onWindowKeyDown);
     window.addEventListener('keyup', onWindowKeyUp);
     window.addEventListener('blur', onWindowBlur);
@@ -1497,7 +923,8 @@ export const icyTowerPlugin = {
         resumeBtn?.removeEventListener('click', onPauseClick);
         muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
-        rulesToggleBtn?.removeEventListener('click', onRulesToggleClick);
+        playAgainBtn?.removeEventListener('click', onPlayAgainClick);
+        endRunBtn?.removeEventListener('click', onEndRunClick);
         for (const h of touchHandlers) {
           h.btn.removeEventListener('pointerdown', h.onDown);
           h.btn.removeEventListener('pointerup', h.onUp);
@@ -1508,6 +935,7 @@ export const icyTowerPlugin = {
         window.removeEventListener('keyup', onWindowKeyUp);
         window.removeEventListener('blur', onWindowBlur);
         sound.destroy();
+        renderer.destroy();
         stageEl.innerHTML = '';
       },
     };

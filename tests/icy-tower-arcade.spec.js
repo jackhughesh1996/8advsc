@@ -1,20 +1,45 @@
 import { test, expect } from '@playwright/test';
 import {
-  FLOORS_PER_LEVEL,
+  TOWER_WIDTH,
+  TOWER_HEIGHT,
   PLAY_LEFT,
   PLAY_RIGHT,
+  PLAY_WIDTH,
+  FLOORS_PER_LEVEL,
+  SLIME_JUMP_BONUS,
   GATE_KNOCKBACK_FLOORS,
+  TOWER_THEMES,
   createIcyTowerGame,
   stepIcyTower,
   resolveGateQuestions,
+  getThemeForLevel,
   getFloorWorldY,
   getPlatformByFloor,
   computeLevelClearBonus,
 } from '../assets/games/icy-tower-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
-test('Icy Tower engine: momentum jumps, wall bounce, combos, sealed Level Gate locks, bounce-back, unlock & fall-off', () => {
+test('Icy Tower engine: widescreen geometry, 7 classic tiers, slime boost, momentum jumps, wall bounce, combos, gate unlock & fall-off', () => {
   const fixedRng = () => 0.45;
+
+  // 0. Widescreen geometry & 7 escalating classic tiers (Stone -> Ice -> Wood -> Metal -> Slime -> Bone -> Cosmic)
+  expect(TOWER_WIDTH).toBe(960);
+  expect(TOWER_HEIGHT).toBe(600);
+  expect(PLAY_WIDTH).toBe(880);
+  expect(TOWER_THEMES.map((t) => t.id)).toEqual([
+    'stone',
+    'ice',
+    'wood',
+    'metal',
+    'slime',
+    'bone',
+    'cosmic',
+  ]);
+  expect(getThemeForLevel(1).name).toBe('Stone');
+  expect(getThemeForLevel(2).name).toBe('Ice');
+  expect(getThemeForLevel(5).name).toBe('Slime');
+  expect(getThemeForLevel(7).name).toBe('Cosmic');
+  expect(getThemeForLevel(8).name).toBe('Stone II');
 
   // 1. Platform generation creates Floor 0 ground and full-width sealed Level 1 Gate at Floor 15
   const game = createIcyTowerGame({ presetKey: 'standard', rng: fixedRng });
@@ -24,35 +49,43 @@ test('Icy Tower engine: momentum jumps, wall bounce, combos, sealed Level Gate l
   expect(game.gateLocksRemaining).toBe(2);
 
   const floor0 = getPlatformByFloor(game, 0);
+  const floor1 = getPlatformByFloor(game, 1);
   const gate1 = getPlatformByFloor(game, FLOORS_PER_LEVEL);
   expect(floor0?.kind).toBe('ground');
+  expect(floor1?.tier).toBe('stone');
+  expect(floor1?.width).toBeGreaterThanOrEqual(200);
   expect(gate1?.kind).toBe('gate');
   expect(gate1?.x).toBe(PLAY_LEFT);
   expect(gate1?.width).toBe(PLAY_RIGHT - PLAY_LEFT);
 
-  // 2. Speed-boosted jump reaches higher than standing jump
+  // 2. Speed-boosted jump and Slime spring boost reach higher than standing jump
   const standGame = createIcyTowerGame({ presetKey: 'standard', rng: fixedRng });
   stepIcyTower(standGame, 0.016, { jumpPressed: true, jumpHeld: true });
   const standingVy = standGame.player.vy;
+
+  const slimeGame = createIcyTowerGame({ presetKey: 'standard', rng: fixedRng });
+  slimeGame.player.standingKind = 'slime';
+  stepIcyTower(slimeGame, 0.016, { jumpPressed: true, jumpHeld: true });
+  expect(slimeGame.player.vy).toBeGreaterThan(standingVy + SLIME_JUMP_BONUS - 5);
 
   const runGame = createIcyTowerGame({ presetKey: 'standard', rng: fixedRng });
   for (let i = 0; i < 20; i += 1) {
     stepIcyTower(runGame, 0.016, { right: true });
   }
-  expect(runGame.player.vx).toBeGreaterThan(200);
+  expect(runGame.player.vx).toBeGreaterThan(300);
   stepIcyTower(runGame, 0.016, { right: true, jumpPressed: true, jumpHeld: true });
-  expect(runGame.player.vy).toBeGreaterThan(standingVy + 100);
+  expect(runGame.player.vy).toBeGreaterThan(standingVy + 140);
 
   // 3. Airborne wall bounce reverses horizontal velocity and emits wall_bounce event
   const wallGame = createIcyTowerGame({ presetKey: 'standard', rng: fixedRng });
   wallGame.player.onGround = false;
   wallGame.player.x = PLAY_RIGHT - 15;
   wallGame.player.y = 80;
-  wallGame.player.vx = 280;
+  wallGame.player.vx = 340;
   wallGame.player.vy = 180;
   const wallRes = stepIcyTower(wallGame, 0.03, { right: true, jumpHeld: true });
   expect(wallRes.events.some((e) => e.type === 'wall_bounce')).toBe(true);
-  expect(wallGame.player.vx).toBeLessThan(-200);
+  expect(wallGame.player.vx).toBeLessThan(-280);
   expect(wallGame.player.isSpinning).toBe(true);
 
   // 4. Multi-floor leap builds combo and awards points
@@ -98,7 +131,7 @@ test('Icy Tower engine: momentum jumps, wall bounce, combos, sealed Level Gate l
   expect(game.gateLocksRemaining).toBe(1);
   expect(game.currentFloor).toBe(FLOORS_PER_LEVEL - GATE_KNOCKBACK_FLOORS);
 
-  // 7. Climb back up to Floor 15 -> only 1 lock remains; answering correctly unlocks Level 2!
+  // 7. Climb back up to Floor 15 -> only 1 lock remains; answering correctly unlocks Level 2 (Ice)!
   game.player.onGround = false;
   game.player.x = (PLAY_LEFT + PLAY_RIGHT) / 2;
   game.player.y = gateY + 6;
@@ -115,6 +148,7 @@ test('Icy Tower engine: momentum jumps, wall bounce, combos, sealed Level Gate l
     locksBroken: 1,
     levelBonus: computeLevelClearBonus(1),
   });
+  expect(unlockRes.theme.id).toBe('ice');
   expect(game.status).toBe('playing');
   expect(game.level).toBe(2);
   expect(game.levelsCleared).toBe(1);
@@ -122,6 +156,7 @@ test('Icy Tower engine: momentum jumps, wall bounce, combos, sealed Level Gate l
   expect(game.gateLocksRemaining).toBe(2);
   expect(game.player.onGround).toBe(true);
   expect(getPlatformByFloor(game, FLOORS_PER_LEVEL)?.gateUnlocked).toBe(true);
+  expect(getPlatformByFloor(game, FLOORS_PER_LEVEL + 1)?.tier).toBe('ice');
   expect(getPlatformByFloor(game, FLOORS_PER_LEVEL * 2)?.kind).toBe('gate');
 
   // 8. Falling below camera bottom triggers gameover
@@ -136,7 +171,7 @@ test('Icy Tower engine: momentum jumps, wall bounce, combos, sealed Level Gate l
   expect(fallGame.status).toBe('gameover');
 });
 
-test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, unlock Level 2 via Question Terminal, and save summary', async ({
+test('Icy Tower Arcade E2E: widescreen layout, minimal HUD, climb to Level 1 Gate, unlock Level 2 (Ice) via Question Terminal, and save summary', async ({
   browser,
   baseURL,
 }) => {
@@ -180,10 +215,9 @@ test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, u
   }
 
   /**
-   * Steer the climber upward using genuine keyboard inputs until the Level Gate opens
-   * (or max attempts reached).
+   * Steer the climber upward using genuine keyboard inputs until the Level Gate opens.
    */
-  async function climbUntilGateModal(page, maxCycles = 95) {
+  async function climbUntilGateModal(page, maxCycles = 150) {
     const arena = page.locator('[data-it-arena]');
     const terminalTitle = page.locator('#sp-terminal-title');
     for (let i = 0; i < maxCycles; i += 1) {
@@ -208,10 +242,10 @@ test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, u
       }
       if (onGround === 'true') {
         await page.keyboard.down('Space');
-        await page.waitForTimeout(120);
+        await page.waitForTimeout(115);
         await page.keyboard.up('Space');
       } else {
-        await page.waitForTimeout(90);
+        await page.waitForTimeout(85);
       }
     }
     await page.keyboard.up('ArrowLeft');
@@ -274,6 +308,7 @@ test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, u
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await studentPage.locator('[data-student-tab="arcade"]').click();
 
     const icyTowerBtn = studentPage.locator('[data-sp-launch-game="icy-tower"]');
     await expect(icyTowerBtn).toBeVisible();
@@ -282,15 +317,22 @@ test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, u
     await expect(studentPage.locator('[data-sp-arcade-shell="icy-tower"]')).toBeVisible();
     await expect(studentPage.locator('body')).toHaveClass(/is-arcade-focus-open/);
     await expect(studentPage.locator('[data-it-canvas]')).toBeVisible();
+
+    // Verify widescreen 16:10 canvas fills stage width and fits viewport without clipping
     const itVp = studentPage.viewportSize();
     const itCanvasBox = await studentPage.locator('[data-it-canvas]').boundingBox();
+    expect(itCanvasBox.width).toBeGreaterThan(700);
+    expect(itCanvasBox.width / itCanvasBox.height).toBeGreaterThan(1.55);
+    expect(itCanvasBox.width / itCanvasBox.height).toBeLessThan(1.65);
     expect(itCanvasBox.y + itCanvasBox.height).toBeLessThanOrEqual(itVp.height + 2);
-    await expect(studentPage.locator('[data-it-rules-panel]')).toBeHidden();
-    await studentPage.locator('[data-it-rules-toggle]').click();
-    await expect(studentPage.locator('[data-it-rules-panel]')).toBeVisible();
-    await studentPage.locator('[data-it-rules-toggle]').click();
-    await expect(studentPage.locator('[data-it-rules-panel]')).toBeHidden();
+
+    // Verify minimal single-bar HUD (no sidebar, no status bar, no rules panel)
+    await expect(studentPage.locator('.it-sidebar')).toHaveCount(0);
+    await expect(studentPage.locator('[data-it-status-bar]')).toHaveCount(0);
+    await expect(studentPage.locator('[data-it-rules-toggle]')).toHaveCount(0);
+    await expect(studentPage.locator('[data-it-rules-panel]')).toHaveCount(0);
     await expect(studentPage.locator('[data-it-level]')).toHaveText('1');
+    await expect(studentPage.locator('[data-it-tier]')).toHaveText('Stone');
     await expect(studentPage.locator('[data-it-locks]')).toHaveText('2 left');
 
     // Speed preset switching updates gate lock counts cleanly
@@ -316,10 +358,10 @@ test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, u
     // Answer WRONGLY first -> gate stays sealed & bounces climber down 4 floors
     await answerQuestionTerminal(studentPage, false);
     await expect(studentPage.locator('[data-it-level]')).toHaveText('1');
-    await expect(studentPage.locator('[data-it-status-bar]')).toContainText(/Gate stays sealed/i);
+    await expect(studentPage.locator('[data-it-sr-status]')).toContainText(/Gate stays sealed/i);
 
-    // Climb back up the 4 floors to re-open the Level 1 Gate and answer CORRECTLY -> Level 2 unlocks!
-    const reachedGateAgain = await climbUntilGateModal(studentPage, 50);
+    // Climb back up the 4 floors to re-open the Level 1 Gate and answer CORRECTLY -> Level 2 (Ice) unlocks!
+    const reachedGateAgain = await climbUntilGateModal(studentPage, 150);
     await studentPage.keyboard.up('ArrowLeft');
     await studentPage.keyboard.up('ArrowRight');
     await studentPage.keyboard.up('Space');
@@ -328,7 +370,8 @@ test('Icy Tower Arcade E2E: launch from Science Arcade, climb to Level 1 Gate, u
 
     await answerQuestionTerminal(studentPage, true);
     await expect(studentPage.locator('[data-it-level]')).toHaveText('2');
-    await expect(studentPage.locator('[data-it-status-bar]')).toContainText(/Level 1 Gate unlocked/i);
+    await expect(studentPage.locator('[data-it-tier]')).toHaveText('Ice');
+    await expect(studentPage.locator('[data-it-sr-status]')).toContainText(/Level 1 Gate unlocked/i);
     await expect(studentPage.locator('[data-sp-game-score]')).not.toHaveText('0 pts');
 
     // End run cleanly -> exits focus mode, session summary shows Icy Tower Complete & zero page errors

@@ -113,9 +113,9 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await expect(studentAPage.getByRole('status')).toContainText('Joined 8A Advanced Science');
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('No live or waiting formative tests right now');
 
-    // Verify default Overview places Available class work & Spaced Practice BEFORE the quiet Formative bar when idle
+    // Verify default Overview places Overview focus content BEFORE the quiet Formative bar when idle
     const cardBoxes = await studentAPage.evaluate(() => {
-      const ids = ['#student-work-section', '#student-practice-mount', '#student-formative-mount'];
+      const ids = ['#student-overview-panel', '#student-formative-mount'];
       return ids.map((id) => {
         const el = document.querySelector(id);
         return el ? el.getBoundingClientRect().top : -1;
@@ -123,9 +123,8 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     });
     expect(cardBoxes[0]).toBeGreaterThan(0);
     expect(cardBoxes[1]).toBeGreaterThan(cardBoxes[0]);
-    expect(cardBoxes[2]).toBeGreaterThan(cardBoxes[1]);
 
-    // Verify slim student header & sub-tabs exist
+    // Verify Lab Notebook left rail tabs exist
     await expect(studentAPage.locator('[data-student-tab="overview"]')).toHaveAttribute('aria-selected', 'true');
     await expect(studentAPage.locator('[data-student-tab="tests"]')).toBeVisible();
 
@@ -180,10 +179,10 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('Week 4 Atomic Check');
     await expect(studentAPage.locator('#student-formative-mount')).toContainText('2 minutes');
     await expect(studentAPage.locator('#student-formative-mount')).not.toContainText('What does the atomic number represent?');
-    // When waiting room is open, Formative tests pins ABOVE Available class work & Practice
+    // When waiting room is open, Formative tests pins ABOVE Overview content
     const pinnedBoxes = await studentAPage.evaluate(() => {
       const f = document.querySelector('#student-formative-mount')?.getBoundingClientRect().top ?? 9999;
-      const w = document.querySelector('#student-work-section')?.getBoundingClientRect().top ?? -1;
+      const w = document.querySelector('#student-overview-panel')?.getBoundingClientRect().top ?? -1;
       return { f, w };
     });
     expect(pinnedBoxes.f).toBeLessThan(pinnedBoxes.w);
@@ -327,8 +326,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     // 10. Reloading after test has ended/released collapses past test behind quiet bar + "View answers" toggle
     harness.setOfflineForUid(studentCUid, false);
     await studentCPage.reload();
-    await expect(studentCPage.locator('#student-work-section')).toBeVisible();
-    await expect(studentCPage.locator('#student-practice-mount')).toBeVisible();
+    await expect(studentCPage.locator('#student-overview-panel')).toBeVisible();
     await expect(studentCPage.locator('#student-formative-mount .ft-quiet-strip')).toContainText('1 past formative test');
     await expect(studentCPage.locator('[data-ft-released-result]')).toHaveCount(0);
 
@@ -415,6 +413,7 @@ test('Phase 4 natural deadline expiry works with teacher offline, and formative 
     harness.setFailFormativeQueryForUid(studentAUid, 'Simulated formative index failure');
     await studentPage.reload();
     await expect(studentPage.locator('#student-formative-mount')).toContainText('Could not check live formative tests right now');
+    await studentPage.locator('[data-student-tab="lessons"]').click();
     await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
   } finally {
     await studentPage.close();
@@ -452,6 +451,7 @@ test('Phase 4 permission-denied errors show actionable teacher & student guidanc
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await studentPage.locator('[data-student-tab="lessons"]').click();
     await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
 
     // Simulate missing/undeployed rules for teacher & student formativeTests queries
@@ -470,10 +470,11 @@ test('Phase 4 permission-denied errors show actionable teacher & student guidanc
     await expect(teacherPage.locator('[data-teacher-formative-section]')).not.toContainText('Missing or insufficient permissions.');
 
     await studentPage.reload();
-    await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
     await expect(studentPage.locator('#student-formative-mount [role="alert"]')).toContainText(
       'Could not check live formative tests right now because your account does not have active access for this class'
     );
+    await studentPage.locator('[data-student-tab="lessons"]').click();
+    await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
 
     // Restoring rules clears the teacher & student error banners cleanly
     harness.setFailFormativeQueryForUid('owner-uid', null);

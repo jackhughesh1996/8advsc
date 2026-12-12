@@ -118,7 +118,7 @@ const SHELL_ATOMS_BASIC = [
 ];
 
 const SHELL_ATOMS_FOURTH = [
-  { name: 'potassium', symbol: 'K', z: 19, shells: '2, 8, 8, 1', wrongOverflow: '2, 8, 9', wrongReversed: '2, 9, 8', wrongExtra: '2, 8, 1' },
+  { name: 'potassium', symbol: 'K', z: 19, shells: '2, 8, 8, 1', wrongOverflow: '2, 8, 9', wrongReversed: '2, 9, 8', wrongExtra: '2, 8, 8, 2' },
   { name: 'calcium', symbol: 'Ca', z: 20, shells: '2, 8, 8, 2', wrongOverflow: '2, 8, 10', wrongReversed: '2, 10, 8', wrongExtra: '2, 8, 8, 1' },
 ];
 
@@ -1379,7 +1379,12 @@ function pickParametricVariant(templateKey, item, rng) {
     return renderShellTemplate(SHELL_ATOMS_FOURTH, item, rng);
   }
   if (templateKey === 'shell-config-20') {
-    const pool = item?.tier >= 2 ? SHELL_ATOMS.filter((a) => a.z >= 11) : SHELL_ATOMS;
+    const pool =
+      item?.skillId === 'l2-sc2-shells-fourth'
+        ? SHELL_ATOMS.filter((a) => a.z >= 18)
+        : item?.tier >= 2
+          ? SHELL_ATOMS.filter((a) => a.z >= 11)
+          : SHELL_ATOMS;
     return renderShellTemplate(pool, item, rng);
   }
 
@@ -2594,7 +2599,7 @@ function pickParametricVariant(templateKey, item, rng) {
       inputHint: 'Subtract total product mass from total reactant mass.',
       evalMeta: {
         mode: 'short-text',
-        acceptedAnswers: [c.dmStr, String(c.dm), `${c.dmStr} u`, `${c.dm} u`],
+        acceptedAnswers: [...new Set([c.dmStr, String(c.dm), `${c.dmStr} u`, `${c.dm} u`])],
         numericAnswer: c.dm,
         numericTolerance: 0.0002,
         caseSensitive: false,
@@ -2647,7 +2652,7 @@ function pickParametricVariant(templateKey, item, rng) {
     const cases = [
       { key: 'd_t', title: 'Deuterium + Tritium Fusion', r1: { a: 2, z: 1, sym: 'H' }, r2: { a: 3, z: 1, sym: 'H' }, dSym: 'He', dA: 4, dZ: 2, extra: { a: 1, z: 0, sym: 'n' } },
       { key: 'd_d', title: 'Deuterium + Deuterium Fusion', r1: { a: 2, z: 1, sym: 'H' }, r2: { a: 2, z: 1, sym: 'H' }, dSym: 'He', dA: 3, dZ: 2, extra: { a: 1, z: 0, sym: 'n' } },
-      { key: 'p_p', title: 'Proton–Proton Chain Step 1', r1: { a: 1, z: 1, sym: 'H' }, r2: { a: 1, z: 1, sym: 'H' }, dSym: 'H', dA: 2, dZ: 1, extra: { text: 'β⁺' } },
+      { key: 'p_p', title: 'Proton–Proton Chain Step 1', r1: { a: 1, z: 1, sym: 'H' }, r2: { a: 1, z: 1, sym: 'H' }, dSym: 'H', dA: 2, dZ: 1, extra: { a: 0, z: '+1', sym: 'e' } },
       { key: 'd_he3', title: 'Deuterium + Helium-3 Fusion', r1: { a: 2, z: 1, sym: 'H' }, r2: { a: 3, z: 2, sym: 'He' }, dSym: 'He', dA: 4, dZ: 2, extra: { a: 1, z: 1, sym: 'H' } },
       { key: 'c_he', title: 'Helium Capture in Massive Stars', r1: { a: 12, z: 6, sym: 'C' }, r2: { a: 4, z: 2, sym: 'He' }, dSym: 'O', dA: 16, dZ: 8, extra: null },
     ];
@@ -2791,7 +2796,7 @@ function pickParametricVariant(templateKey, item, rng) {
       inputHint: `Find how many halving steps occurred, then divide total time t by n to find T½ in ${c.unit}.`,
       evalMeta: {
         mode: 'short-text',
-        acceptedAnswers: [String(c.hl), `${c.hl} ${c.unit}`, `${c.hl} ${c.shortUnit}`],
+        acceptedAnswers: [...new Set([String(c.hl), `${c.hl} ${c.unit}`, `${c.hl} ${c.shortUnit}`])],
         numericAnswer: c.hl,
         numericTolerance: 0.01,
         caseSensitive: false,
@@ -2830,7 +2835,7 @@ function pickParametricVariant(templateKey, item, rng) {
       inputHint: `Read the time when the initial ${c.n0} ${c.qtyUnit} drops to ${c.n0 / 2} ${c.qtyUnit}.`,
       evalMeta: {
         mode: 'short-text',
-        acceptedAnswers: [String(c.hl), `${c.hl} ${c.unitWord}`, `${c.hl} ${c.unit}`],
+        acceptedAnswers: [...new Set([String(c.hl), `${c.hl} ${c.unitWord}`, `${c.hl} ${c.unit}`])],
         numericAnswer: c.hl,
         numericTolerance: 0.1,
         caseSensitive: false,
@@ -2870,7 +2875,7 @@ function pickParametricVariant(templateKey, item, rng) {
       inputHint: `Subtract the earlier clock time from the later clock time where the value halves.`,
       evalMeta: {
         mode: 'short-text',
-        acceptedAnswers: [String(c.hl), `${c.hl} ${c.unitWord}`, `${c.hl} ${c.unit}`],
+        acceptedAnswers: [...new Set([String(c.hl), `${c.hl} ${c.unitWord}`, `${c.hl} ${c.unit}`])],
         numericAnswer: c.hl,
         numericTolerance: 0.1,
         caseSensitive: false,
@@ -2884,14 +2889,14 @@ function pickParametricVariant(templateKey, item, rng) {
     const cases = [
       { key: 'f15', iso: 'Iodine-131', n0: 100, hl: 8, t: 12, unit: 'days', rem: 35.4 },
       { key: 'f25', iso: 'Technetium-99m', n0: 80, hl: 6, t: 15, unit: 'hours', rem: 14.1 },
-      { key: 'f125', iso: 'Sodium-24', n0: 200, hl: 12, t: 15, unit: 'hours', rem: 84.1 },
-      { key: 'f05', iso: 'Fluorine-18', n0: 60, hl: 10, t: 5, unit: 'minutes', rem: 42.4 },
+      { key: 'f125', iso: 'Potassium-42', n0: 200, hl: 12, t: 15, unit: 'hours', rem: 84.1 },
+      { key: 'f05', iso: 'Nitrogen-13', n0: 60, hl: 10, t: 5, unit: 'minutes', rem: 42.4 },
     ];
     const c = cases[Math.floor(rng() * cases.length)];
     return {
       variantKey: `hl_frac_${c.key}`,
       renderedKind: 'structured',
-      renderedPrompt: `Use N = N₀(1/2)^n and the table above to calculate the remaining mass of ${c.iso} in grams (to 1 decimal place).`,
+      renderedPrompt: `Use N = N₀(½)ⁿ and the table above to calculate the remaining mass of ${c.iso} in grams (to 1 decimal place).`,
       renderedOptions: [],
       stimulus: {
         kind: 'data_table',
@@ -2906,7 +2911,7 @@ function pickParametricVariant(templateKey, item, rng) {
         ],
       },
       inputPlaceholder: 'Grams to 1 decimal place',
-      inputHint: 'Compute n = t / T½ first (a decimal), then evaluate N₀ × (0.5)^n.',
+      inputHint: 'Compute n first (elapsed time relative to half-life), then evaluate N₀ × (0.5)ⁿ.',
       evalMeta: {
         mode: 'short-text',
         acceptedAnswers: [String(c.rem), `${c.rem} g`, `${c.rem}g`],
@@ -2930,7 +2935,7 @@ function pickParametricVariant(templateKey, item, rng) {
     return {
       variantKey: `hl_log_${c.key}`,
       renderedKind: 'structured',
-      renderedPrompt: `Use logarithms (n = log(N / N₀) / log(0.5)) and the data in the table above to calculate the elapsed time t in ${c.unit} (to ${c.roundCue === 'nearest whole year' ? 'the nearest whole year' : '1 decimal place'}).`,
+      renderedPrompt: `Use logarithms with N = N₀(½)ⁿ and the data in the table above to calculate the elapsed time t in ${c.unit} (to ${c.roundCue === 'nearest whole year' ? 'the nearest whole year' : '1 decimal place'}).`,
       renderedOptions: [],
       stimulus: {
         kind: 'data_table',
@@ -2945,7 +2950,7 @@ function pickParametricVariant(templateKey, item, rng) {
         ],
       },
       inputPlaceholder: `Time in ${c.unit}`,
-      inputHint: `Find n = log(N / N₀) / log(0.5), then multiply n by T½ and round to ${c.roundCue}.`,
+      inputHint: `Find n using logarithms for N relative to N₀, then multiply n by T½ and round to ${c.roundCue}.`,
       evalMeta: {
         mode: 'short-text',
         acceptedAnswers: [String(c.t), `${c.t} ${c.unit}`],
@@ -2967,10 +2972,10 @@ function pickParametricVariant(templateKey, item, rng) {
         stimulus: {
           kind: 'data_table',
           title: 'Reactor Waste Isotope Half-Lives',
-          headers: ['Isotope', 'Half-life (T½)', 'Time for ~10 half-lives (~0.1% left)'],
+          headers: ['Isotope', 'Half-life (T½)'],
           rows: [
-            ['Caesium-137', '30 years', '~300 years'],
-            ['Plutonium-239', '24,100 years', '~241,000 years'],
+            ['Caesium-137', '30 years'],
+            ['Plutonium-239', '24,100 years'],
           ],
         },
         maxMarks: 4,
@@ -3038,10 +3043,10 @@ function pickParametricVariant(templateKey, item, rng) {
         stimulus: {
           kind: 'data_table',
           title: 'Radiometric Dating Isotopes',
-          headers: ['Isotope', 'Half-life (T½)', 'Usable dating window'],
+          headers: ['Isotope', 'Half-life (T½)'],
           rows: [
-            ['Carbon-14', '5,730 years', 'Up to ~50,000 years (organic once-living matter)'],
-            ['Uranium-238', '4.5 billion years', 'Millions to billions of years (minerals/rocks)'],
+            ['Carbon-14', '5,730 years'],
+            ['Uranium-238', '4.5 billion years'],
           ],
         },
         maxMarks: 4,
@@ -3312,14 +3317,14 @@ function pickParametricVariant(templateKey, item, rng) {
       { key: 'h_o', label: 'Hydrogen (H) and Oxygen (O)', syms: ['H', 'O'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
       { key: 'c_o', label: 'Carbon (C) and Oxygen (O)', syms: ['C', 'O'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
       { key: 'n_h', label: 'Nitrogen (N) and Hydrogen (H)', syms: ['N', 'H'], bond: 'covalent', ans: ['covalent', 'covalent bonding', 'covalent bond'] },
-      { key: 'mg_mg', label: 'Magnesium (Mg) atoms in a pure metal block', syms: ['Mg'], bond: 'metallic', ans: ['metallic', 'metallic bonding', 'metallic bond'] },
-      { key: 'al_al', label: 'Aluminium (Al) atoms in pure aluminium foil', syms: ['Al'], bond: 'metallic', ans: ['metallic', 'metallic bonding', 'metallic bond'] },
+      { key: 'mg_mg', label: 'Magnesium (Mg) atoms bonded in pure solid magnesium', syms: ['Mg'], bond: 'metallic', ans: ['metallic', 'metallic bonding', 'metallic bond'] },
+      { key: 'al_al', label: 'Aluminium (Al) atoms bonded in pure solid aluminium foil', syms: ['Al'], bond: 'metallic', ans: ['metallic', 'metallic bonding', 'metallic bond'] },
     ];
     const p = pairs[Math.floor(rng() * pairs.length)];
     return {
       variantKey: `bond_pair_${p.key}`,
       renderedKind: 'structured',
-      renderedPrompt: `Use Periodic Table position in the excerpt above to predict the chemical bond formed between ${p.label} (note: hydrogen behaves as a non-metal when bonding).`,
+      renderedPrompt: `Use Periodic Table position in the excerpt above to predict the chemical bond formed between ${p.label}.`,
       renderedOptions: [],
       stimulus: {
         kind: 'periodic_snippet',

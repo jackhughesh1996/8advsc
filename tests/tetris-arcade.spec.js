@@ -238,6 +238,7 @@ test('Tetris Arcade E2E: launch from Science Arcade, presets, pause, drought sur
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await studentPage.locator('[data-student-tab="arcade"]').click();
 
     const tetrisBtn = studentPage.locator('[data-sp-launch-game="tetris"]');
     await expect(tetrisBtn).toBeVisible();

@@ -148,14 +148,25 @@ export async function getPilotUser() {
   return store.auth.currentUser;
 }
 
+async function readDocServerFirst(store, ref) {
+  if (!store.getDocFromServer) return store.getDoc(ref);
+  try {
+    return await store.getDocFromServer(ref);
+  } catch (err) {
+    if (isTransientServerFetchError(err)) {
+      return store.getDoc(ref);
+    }
+    throw err;
+  }
+}
+
 export async function getStaffRole(user) {
   if (!user?.emailVerified) return { isAdmin: false, hasTeacherRecord: false, isTeacher: false };
   await ensureVerifiedToken(user);
   const store = await getStore();
-  const read = store.getDocFromServer || store.getDoc;
   const isAdmin = normalizeEmail(user.email) === OWNER_ADMIN_EMAIL ||
-    (await read(store.doc(store.db, 'admins', user.uid))).exists();
-  const hasTeacherRecord = (await read(store.doc(store.db, 'teachers', user.uid))).exists();
+    (await readDocServerFirst(store, store.doc(store.db, 'admins', user.uid))).exists();
+  const hasTeacherRecord = (await readDocServerFirst(store, store.doc(store.db, 'teachers', user.uid))).exists();
   return { isAdmin, hasTeacherRecord, isTeacher: isAdmin || hasTeacherRecord };
 }
 
@@ -239,21 +250,88 @@ export async function resolveUserContext(user) {
   };
 }
 
+function isTransientServerFetchError(err) {
+  if (isPermissionDenied(err)) return false;
+  const code = String(err?.code || '').toLowerCase();
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    code === 'unavailable' ||
+    msg.includes('failed to get document from server') ||
+    msg.includes('client is offline') ||
+    msg.includes('unavailable')
+  );
+}
+
+const clockSyncInFlight = new Map();
+
 /**
  * Anchor queries on server request.time via self-owned clockSync document.
  */
 export async function syncServerClock(uid) {
-  const store = await getStore();
-  const ref = store.doc(store.db, 'clockSync', uid);
-  try {
-    await store.setDoc(ref, { uid, syncedAt: store.serverTimestamp() });
-    const snap = store.getDocFromServer ? await store.getDocFromServer(ref) : await store.getDoc(ref);
-    const syncedAt = snap.data()?.syncedAt;
-    if (syncedAt) return syncedAt;
-  } catch (err) {
-    store.handleFirestoreError(err, store.OperationType.WRITE, `clockSync/${uid}`);
+  if (!uid) throw new Error('User ID is required for clock sync.');
+  if (clockSyncInFlight.has(uid)) {
+    return clockSyncInFlight.get(uid);
   }
-  throw new Error('Could not verify the server time.');
+
+  const task = (async () => {
+    const store = await getStore();
+    const ref = store.doc(store.db, 'clockSync', uid);
+    const path = `clockSync/${uid}`;
+
+    try {
+      await store.setDoc(ref, { uid, syncedAt: store.serverTimestamp() });
+    } catch (err) {
+      if (isPermissionDenied(err)) {
+        store.handleFirestoreError(err, store.OperationType.WRITE, path);
+      }
+      if (isTransientServerFetchError(err)) {
+        try {
+          const cachedSnap = await store.getDoc(ref);
+          const cachedAt = cachedSnap.data()?.syncedAt;
+          if (cachedAt) return cachedAt;
+        } catch {
+          // Ignore cache fallback read error
+        }
+      }
+      throw err;
+    }
+
+    let snap = null;
+    if (store.getDocFromServer) {
+      try {
+        snap = await store.getDocFromServer(ref);
+      } catch (err) {
+        if (isPermissionDenied(err)) {
+          store.handleFirestoreError(err, store.OperationType.GET, path);
+        }
+        if (isTransientServerFetchError(err)) {
+          await new Promise((resolve) => setTimeout(resolve, 150));
+          try {
+            snap = await store.getDocFromServer(ref);
+          } catch (retryErr) {
+            if (isPermissionDenied(retryErr)) {
+              store.handleFirestoreError(retryErr, store.OperationType.GET, path);
+            }
+            if (!isTransientServerFetchError(retryErr)) throw retryErr;
+            snap = await store.getDoc(ref);
+          }
+        } else {
+          throw err;
+        }
+      }
+    } else {
+      snap = await store.getDoc(ref);
+    }
+
+    const syncedAt = snap?.data()?.syncedAt;
+    if (syncedAt) return syncedAt;
+    throw new Error('Could not verify the server time.');
+  })().finally(() => {
+    clockSyncInFlight.delete(uid);
+  });
+
+  clockSyncInFlight.set(uid, task);
+  return task;
 }
 
 /* ==========================================================================

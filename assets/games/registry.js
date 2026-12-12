@@ -9,8 +9,23 @@ import { quickDrillPlugin } from './quick-drill.js';
 import { minesweeperPlugin } from './minesweeper.js';
 import { tetrisPlugin } from './tetris.js';
 import { icyTowerPlugin } from './icy-tower.js';
+import { spaceInvadersPlugin } from './space-invaders.js';
+import { pacmanPlugin } from './pacman.js';
+import { pongPlugin } from './pong.js';
+import { soccerPlugin } from './soccer.js';
+import { basketballPlugin } from './basketball.js';
 
-export const ARCADE_GAMES = [quickDrillPlugin, minesweeperPlugin, tetrisPlugin, icyTowerPlugin];
+export const ARCADE_GAMES = [
+  quickDrillPlugin,
+  minesweeperPlugin,
+  tetrisPlugin,
+  icyTowerPlugin,
+  spaceInvadersPlugin,
+  pacmanPlugin,
+  pongPlugin,
+  soccerPlugin,
+  basketballPlugin,
+];
 
 export const DEFAULT_GAME_ID = 'quick-drill';
 

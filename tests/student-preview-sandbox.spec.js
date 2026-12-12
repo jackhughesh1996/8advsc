@@ -7,6 +7,38 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
   const initialNowMs = Date.UTC(2026, 4, 10, 9, 0, 0);
   const harness = createVirtualFirebaseHarness({ initialNowMs });
+  // Seed deterministic L5 SC-3 pool (1 approved + 1 draft) in virtual Firestore independent of canonical bank approvals
+  harness.applyOps(
+    { uid: 'admin-uid', email: 'jackhughes.h@gmail.com', emailVerified: true },
+    [
+      ['qb_l5_sc3_balance_fission_draft', 'draft'],
+      ['sp_l5_sc3_fusion_az_param', 'archived'],
+      ['sp_l5_sc3_fission_daughter_param', 'archived'],
+    ].flatMap(([itemId, status]) => [
+      {
+        type: 'set',
+        path: `units/elements-and-compounds/questionReviews/${itemId}`,
+        data: {
+          unitId: 'elements-and-compounds',
+          itemId,
+          status,
+          overrides: {},
+          approvedSlideHashes: {},
+        },
+      },
+      {
+        type: 'set',
+        path: `units/elements-and-compounds/approvedBank/${itemId}`,
+        data: {
+          unitId: 'elements-and-compounds',
+          itemId,
+          status,
+          spacedPractice: false,
+          itemPayload: null,
+        },
+      },
+    ])
+  );
 
   const teacherCtx = await browser.newContext({ baseURL });
   const studentCtx = await browser.newContext({ baseURL });
@@ -44,11 +76,14 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(sandbox).toBeVisible();
     await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
     await expect(sandbox.locator('[data-sandbox-pool-readout]')).toContainText('approved items');
-    await expect(sandbox.locator('[data-sp-sc-checklist]')).toBeVisible();
 
     // Scope dropdown includes All Unit Sub-Skills + the teacher's class
     await expect(sandbox.locator('[data-sandbox-scope]')).toContainText('All Unit Sub-Skills (L1–L8)');
     await expect(sandbox.locator('[data-sandbox-scope]')).toContainText('Class: 10S Sandbox Pilot');
+
+    // Switch to Mastery & Review tab in Sandbox to verify SC Sub-Skill Progress Checklist
+    await sandbox.locator('[data-sandbox-section="mastery"]').click();
+    await expect(sandbox.locator('[data-sp-sc-checklist]')).toBeVisible();
 
     // 3. Open Lesson 5 details & launch "Practise this SC" for Lesson 5 SC 3 (Approved-only mode)
     const l5Details = sandbox.locator('[data-sp-lesson-group="lesson-5"]');
@@ -98,13 +133,15 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     // Verify KPI & SC checklist updated locally
     await expect(sandbox.locator('[data-sp-science-accuracy]')).toContainText('100%');
-    await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('0');
     await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'building');
+    await sandbox.locator('[data-sandbox-section="practice"]').click();
+    await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('0');
 
     // 4. Simulate +1 day passing -> card becomes Due for review immediately!
     await sandbox.locator('[data-sandbox-advance-days="1"]').click();
     await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +1');
     await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('1');
+    await sandbox.locator('[data-sandbox-section="mastery"]').click();
     await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'due');
 
     // Answer the due card correctly again on Day +1 -> extends interval to 3 days (Mastered!)
@@ -120,6 +157,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-back-overview-btn').click();
 
     await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'mastered');
+    await sandbox.locator('[data-sandbox-section="practice"]').click();
     await expect(sandbox.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('0');
 
     // Advance +3 days -> Day +4, card becomes due again!
@@ -136,6 +174,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('[data-sandbox-reset-all]').click();
     await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
     await expect(sandbox.locator('[data-sp-science-accuracy]')).toContainText('—');
+    await sandbox.locator('[data-sandbox-section="mastery"]').click();
     await expect(sandbox.locator('[data-sp-subskill="l5-fission-fusion"]')).toHaveAttribute('data-sp-stage', 'not_started');
 
     const l5DetailsDraft = sandbox.locator('[data-sp-lesson-group="lesson-5"]');
@@ -168,6 +207,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-back-overview-btn').click();
 
     // 6. Test Science Arcade (Quick Drill) in Sandbox + Focus Mode + Periodic Table modal Escape stacking + zero Firestore writes
+    await sandbox.locator('[data-sandbox-section="arcade"]').click();
     await sandbox.locator('#sp-start-game-btn').click();
     await expect(sandbox.locator('[data-sp-active-mode="game"]')).toBeVisible();
     await expect(teacherPage.locator('body')).toHaveClass(/is-arcade-focus-open/);
@@ -183,6 +223,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     // 6b. Verify inline table inputs & accurate multi_blank grading in Sandbox (pure table + mixed table/below)
     await sandbox.locator('[data-sandbox-pool="approved"]').click();
+    await sandbox.locator('[data-sandbox-section="mastery"]').click();
     const l6Details = sandbox.locator('[data-sp-lesson-group="lesson-6"]');
     if ((await l6Details.getAttribute('open')) === null) {
       await l6Details.locator('summary').click();
@@ -210,6 +251,12 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
       }
       if ((await sandbox.locator('[data-sp-mcq]').count()) > 0) {
         await sandbox.locator('[data-sp-mcq="0"]').check();
+      } else if ((await sandbox.locator('#sp-structured-input').count()) > 0) {
+        await sandbox.locator('#sp-structured-input').fill('1');
+      } else {
+        const blanks = sandbox.locator('[data-sp-blank-key]');
+        const blankCount = await blanks.count();
+        for (let b = 0; b < blankCount; b += 1) await blanks.nth(b).fill('1');
       }
       await sandbox.locator('#sp-check-btn').click();
       await sandbox.locator('#sp-next-btn').click();
@@ -245,6 +292,12 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
       }
       if ((await sandbox.locator('[data-sp-mcq]').count()) > 0) {
         await sandbox.locator('[data-sp-mcq="0"]').check();
+      } else if ((await sandbox.locator('#sp-structured-input').count()) > 0) {
+        await sandbox.locator('#sp-structured-input').fill('1');
+      } else {
+        const blanks = sandbox.locator('[data-sp-blank-key]');
+        const blankCount = await blanks.count();
+        for (let b = 0; b < blankCount; b += 1) await blanks.nth(b).fill('1');
       }
       await sandbox.locator('#sp-check-btn').click();
       await sandbox.locator('#sp-next-btn').click();
@@ -273,6 +326,12 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
       }
       if ((await sandbox.locator('[data-sp-mcq]').count()) > 0) {
         await sandbox.locator('[data-sp-mcq="0"]').check();
+      } else if ((await sandbox.locator('#sp-structured-input').count()) > 0) {
+        await sandbox.locator('#sp-structured-input').fill('1');
+      } else {
+        const blanks = sandbox.locator('[data-sp-blank-key]');
+        const blankCount = await blanks.count();
+        for (let b = 0; b < blankCount; b += 1) await blanks.nth(b).fill('1');
       }
       await sandbox.locator('#sp-check-btn').click();
       await sandbox.locator('#sp-next-btn').click();
@@ -289,6 +348,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-back-overview-btn').click();
 
     // Hub Reviewed Questions & Mistakes section shows the table item under Needs revision
+    await sandbox.locator('[data-sp-mastery-tab="history"]').click();
     const sandboxRevSection = sandbox.locator('[data-sp-reviewed-section]');
     await expect(sandboxRevSection).toContainText('Needs revision (1)');
     const tableRevRow = sandboxRevSection.locator('[data-sp-reviewed-item="sp_l6_sc1_conservation_clozes"]');
@@ -317,6 +377,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await studentPage.locator('#pilot-email-submit').click();
     await expect(studentPage.locator('[data-claim-class]')).toBeVisible();
     await studentPage.locator('[data-claim-class]').click();
+    await studentPage.locator('[data-student-tab="practice"]').click();
     await expect(studentPage.locator('#student-practice-mount')).toContainText('Spaced Practice');
     await expect(studentPage.locator('[data-student-preview-sandbox]')).toHaveCount(0);
     await expect(studentPage.locator('[data-sandbox-pool="drafts"]')).toHaveCount(0);

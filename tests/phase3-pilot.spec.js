@@ -148,8 +148,9 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.getByRole('button', { name: 'Accept invite' }).click();
   await expect(page.getByRole('status')).toContainText('Joined 8A Advanced Science');
 
+  await page.locator('[data-student-tab="lessons"]').click();
   await expect(page.locator('[data-student-assignment]')).toHaveCount(2);
-  await page.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').click();
+  await page.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').first().click();
   await expect(page).toHaveURL(/what-is-an-element\.html\?classId=/);
   await expect(page.locator('.slide.is-active')).toBeVisible();
   const classScopedSearch = new URL(page.url()).search;
@@ -157,7 +158,8 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.goto(`/elements-and-compounds/inside-the-atom.html${classScopedSearch}`);
   await expect(page).toHaveURL(/my-classes\.html$/);
 
-  await page.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').click();
+  await page.locator('[data-student-tab="lessons"]').click();
+  await page.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').first().click();
   await expect(page).toHaveURL(/class-lesson\.html\?/);
 
   // Slide 01 Do Now -> reveal answers -> advance to Slide 02 -> Slide 03
@@ -350,14 +352,16 @@ test('direct links respect access rules after a student changes class from 8A to
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await studentPage.locator('[data-student-tab="lessons"]').click();
     await expect(studentPage.locator('[data-student-assignment]')).toHaveCount(2);
 
-    await studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').click();
+    await studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-1"] a').first().click();
     await expect(studentPage).toHaveURL(/what-is-an-element\.html\?classId=/);
     const class8APublicUrl = studentPage.url();
 
     await studentPage.goto('/my-classes.html');
-    await studentPage.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').click();
+    await studentPage.locator('[data-student-tab="lessons"]').click();
+    await studentPage.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"] a').first().click();
     await expect(studentPage.locator('.slide.is-active h2')).toHaveText('Do Now');
     const class8APrivateUrl = studentPage.url();
 
@@ -374,6 +378,7 @@ test('direct links respect access rules after a student changes class from 8A to
     await studentPage.goto('/my-classes.html');
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
     await expect(studentPage.getByRole('status')).toContainText('Joined 8B Science');
+    await studentPage.locator('[data-student-tab="lessons"]').click();
     await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__lesson-2"]')).toBeVisible();
     await expect(studentPage.locator('[data-student-assignment="elements-and-compounds__isotopes-and-ions-private"]')).toHaveCount(0);
 
@@ -388,3 +393,70 @@ test('direct links respect access rules after a student changes class from 8A to
     await Promise.all(contexts.map((ctx) => ctx.close()));
   }
 });
+
+test('syncServerClock falls back to cached clockSync on transient server-read failure without emitting Firestore Error logs @core', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4174'), 'Imports unbundled /assets/pilot-service.js directly on source server');
+  const ctx = await browser.newContext({ baseURL });
+  const page = await ctx.newPage();
+  const consoleErrors = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.route('**/assets/pilot-firebase.js*', async (route) => {
+      const code = `
+        let writeCount = 0;
+        const cached = { uid: 'uid-clock-test', syncedAt: { seconds: 1797000000, nanoseconds: 0 } };
+        export default {
+          auth: { currentUser: { uid: 'uid-clock-test', email: 'jackhughes.h@gmail.com', emailVerified: true } },
+          db: {},
+          OperationType: { CREATE: 'create', UPDATE: 'update', DELETE: 'delete', LIST: 'list', GET: 'get', WRITE: 'write' },
+          doc: (_db, ...parts) => ({ path: parts.join('/') }),
+          serverTimestamp: () => ({ __type: 'serverTimestamp' }),
+          setDoc: async () => { writeCount += 1; },
+          getDocFromServer: async () => {
+            const err = new Error('Failed to get document from server. (However, this document does exist in the local cache. Run again without setting source to "server" to retrieve the cached document.)');
+            err.code = 'unavailable';
+            throw err;
+          },
+          getDoc: async () => ({ exists: () => true, data: () => cached }),
+          handleFirestoreError: (err, op, path) => {
+            console.error('Firestore Error: ' + JSON.stringify({ error: err.message, operationType: op, path }));
+            throw err;
+          },
+          __getWriteCount: () => writeCount,
+        };
+      `;
+      await route.fulfill({ contentType: 'application/javascript', body: code });
+    });
+
+    await page.goto('/my-classes.html');
+    const result = await page.evaluate(async () => {
+      const [{ syncServerClock }, storeMod] = await Promise.all([
+        import('/assets/pilot-service.js'),
+        import('/assets/pilot-firebase.js'),
+      ]);
+      const [t1, t2] = await Promise.all([
+        syncServerClock('uid-clock-test'),
+        syncServerClock('uid-clock-test'),
+      ]);
+      return {
+        seconds1: t1?.seconds,
+        seconds2: t2?.seconds,
+        writes: storeMod.default.__getWriteCount(),
+      };
+    });
+
+    expect(result.seconds1).toBe(1797000000);
+    expect(result.seconds2).toBe(1797000000);
+    expect(result.writes).toBe(1);
+    expect(consoleErrors.filter((e) => e.includes('Firestore Error:'))).toEqual([]);
+  } finally {
+    await ctx.close();
+  }
+});
+

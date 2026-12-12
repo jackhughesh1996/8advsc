@@ -476,6 +476,31 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
 
   const initialNowMs = Date.UTC(2026, 4, 1, 9, 0, 0);
   const harness = createVirtualFirebaseHarness({ initialNowMs });
+  // Keep l5-fission-fusion at 1 canonical approved item (+1 custom MCQ = 2 total) for deterministic recurrence checks
+  harness.applyOps({ uid: 'admin-uid', email: 'jackhughes.h@gmail.com', emailVerified: true }, [
+    {
+      type: 'set',
+      path: 'units/elements-and-compounds/questionReviews/qb_l5_sc3_balance_fission_draft',
+      data: {
+        unitId: 'elements-and-compounds',
+        itemId: 'qb_l5_sc3_balance_fission_draft',
+        status: 'draft',
+        overrides: {},
+        approvedSlideHashes: {},
+      },
+    },
+    {
+      type: 'set',
+      path: 'units/elements-and-compounds/approvedBank/qb_l5_sc3_balance_fission_draft',
+      data: {
+        unitId: 'elements-and-compounds',
+        itemId: 'qb_l5_sc3_balance_fission_draft',
+        status: 'draft',
+        spacedPractice: false,
+        itemPayload: null,
+      },
+    },
+  ]);
 
   const teacherCtx = await browser.newContext({ baseURL });
   const device1Ctx = await browser.newContext({ baseURL });
@@ -535,15 +560,17 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await device1Page.locator('#pilot-auth-password').fill('pilot-pass');
     await device1Page.locator('#pilot-email-submit').click();
     await device1Page.getByRole('button', { name: 'Accept invite' }).click();
-    await expect(device1Page.locator('#student-practice-mount')).toContainText('Spaced Practice');
     await expect(device1Page.locator('[data-portal-streak-widget]')).toContainText('0 Days');
     await expect(device1Page.locator('[data-focus-lesson]')).toBeVisible();
     await expect(device1Page.locator('[data-focus-practice]')).toBeVisible();
 
-    // Verify Student SC Sub-Skill Progress Checklist is visible with "Practise this SC" button
+    // Verify Student SC Sub-Skill Progress Checklist is visible under Mastery & Review
+    await device1Page.locator('[data-student-tab="mastery"]').click();
     await expect(device1Page.locator('[data-sp-sc-checklist]')).toBeVisible();
     await expect(device1Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Not started');
 
+    // Return to Overview and start Plain Practice from the Continue Learning card
+    await device1Page.locator('[data-student-tab="overview"]').click();
     await device1Page.locator('[data-focus-start-plain]').click();
     await expect(device1Page.locator('[data-sp-active-mode="plain"]')).toBeVisible();
     const firstItemId = await device1Page.locator('[data-sp-active-mode="plain"]').getAttribute('data-sp-item-id');
@@ -575,8 +602,9 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await device1Page.locator('#sp-next-btn').click();
     await expect(device1Page.locator('[data-sp-session-summary="plain"]')).toContainText('100%');
 
-    // Return to overview and verify SC checklist stage updated & sidebar streak incremented to 1 Day
+    // Return to hub and verify SC checklist stage updated & sidebar streak incremented to 1 Day
     await device1Page.locator('#sp-back-overview-btn').click();
+    await device1Page.locator('[data-student-tab="mastery"]').click();
     await expect(device1Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Building');
     await expect(device1Page.locator('[data-portal-streak-widget]')).toContainText('1 Day');
 
@@ -589,13 +617,18 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await device2Page.locator('#pilot-email-submit').click();
 
     // Both Day-1 items are now due again on Device 2! Focus card + streak reflect Day 1
-    await expect(device2Page.locator('[data-sp-due-count]')).toContainText('2');
-    await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('100%');
-    await expect(device2Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Due for review');
     await expect(device2Page.locator('[data-focus-practice]')).toContainText('2 questions due today');
     await expect(device2Page.locator('[data-portal-streak-widget]')).toContainText('1 Day');
 
+    await device2Page.locator('[data-student-tab="practice"]').click();
+    await expect(device2Page.locator('[data-sp-due-count]')).toContainText('2');
+    await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('100%');
+
+    await device2Page.locator('[data-student-tab="mastery"]').click();
+    await expect(device2Page.locator('[data-sp-subskill="l5-fission-fusion"]')).toContainText('Due for review');
+
     // Launch Quick Drill (Science Arcade) on Device 2 — draws due items first, then seamlessly switches to Free Play!
+    await device2Page.locator('[data-student-tab="arcade"]').click();
     await device2Page.locator('#sp-start-game-btn').click();
     await expect(device2Page.locator('[data-sp-active-mode="game"]')).toBeVisible();
     await expect(device2Page.locator('[data-arcade-stage]')).toBeVisible();
@@ -648,7 +681,8 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(device2Page.locator('[data-sp-session-summary="revision"]')).toContainText('Due dates & stats unchanged');
 
     await device2Page.locator('#sp-back-overview-btn').click();
-    // Return to overview: 1 mastered, science accuracy stays 75% (Free Play did not inflate 3/4!), consecutive streak is now 2 Days
+    await device2Page.locator('[data-student-tab="practice"]').click();
+    // Return to Spaced Practice: 1 due, science accuracy stays 75% (Free Play did not inflate 3/4!), consecutive streak is now 2 Days
     await expect(device2Page.locator('[data-sp-due-count]')).toContainText('1');
     await expect(device2Page.locator('[data-sp-science-accuracy]')).toContainText('75%');
     await expect(device2Page.locator('#sp-revise-missed-btn')).toContainText('Revise missed questions (1)');
@@ -666,7 +700,9 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     expect(studentMobileOverflow).toBe(false);
     await device2Page.setViewportSize({ width: 1280, height: 800 });
 
-    // Inspect reviewed questions & mistakes log in hub
+    // Inspect reviewed questions & mistakes log under Mastery & Review -> Reviewed Questions tab
+    await device2Page.locator('[data-student-tab="mastery"]').click();
+    await device2Page.locator('[data-sp-mastery-tab="history"]').click();
     const revSection = device2Page.locator('[data-sp-reviewed-section]');
     await expect(revSection).toContainText('Needs revision (1)');
     await expect(revSection).toContainText('All reviewed (2)');
@@ -696,6 +732,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(teacherPage.locator('[data-sp-student-detail]')).toContainText('Plain Practice');
 
     // 4b. Caught-up Plain Practice enters schedule-safe random Free Play without mutating cards or science accuracy
+    await device2Page.locator('[data-student-tab="practice"]').click();
     await expect(device2Page.locator('#sp-start-plain-btn')).toContainText('Start Free Play');
     await device2Page.locator('#sp-start-plain-btn').click();
     await expect(device2Page.locator('[data-sp-active-mode="plain"]')).toBeVisible();

@@ -1722,7 +1722,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "particle-classify-compound",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -1747,7 +1747,7 @@ export const QUESTION_BANK = {
       "skillId": "l1-sc1-compound-vs-mixture",
       "tier": 2,
       "kind": "short_clozes",
-      "prompt": "Compare pure oxygen (O₂), pure water (H₂O), and a mixture of hydrogen and oxygen gas (H₂ + O₂) in the table below by filling in the missing definition terms.",
+      "prompt": "Compare pure oxygen (O₂), pure water (H₂O), and a sample containing both hydrogen and oxygen gas (H₂ + O₂) in the table below by filling in the missing definition terms.",
       "stimulus": {
         "kind": "data_table",
         "title": "Comparing Elements, Compounds, and Mixtures",
@@ -1769,7 +1769,7 @@ export const QUESTION_BANK = {
           ],
           [
             "H₂ and O₂ gases together",
-            "Different molecules ? together (not bonded)",
+            "Different unbonded molecules ? in the same container",
             "?"
           ]
         ]
@@ -1799,7 +1799,7 @@ export const QUESTION_BANK = {
         },
         {
           "key": "mixtureState",
-          "label": "How substances share a mixture",
+          "label": "How unbonded substances sit together",
           "placeholder": "Verb",
           "acceptedAnswers": [
             "mixed",
@@ -1819,7 +1819,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "Elements contain one kind of atom; compounds have two or more different elements chemically bonded in a fixed ratio; mixtures contain two or more unbonded substances.",
       "misconceptionId": "compound-confused-with-mixture",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -1873,7 +1873,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_structured",
       "templateKey": "formula-subscripts-implicit",
       "explanation": "When a chemical element symbol has no subscript digit printed after it, there is implicitly 1 atom of that element in one unit.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -1899,7 +1899,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "formula-element-atom-counts",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -1929,38 +1929,38 @@ export const QUESTION_BANK = {
         "kind": "data_table",
         "title": "Subscripts vs. Separate Atoms",
         "headers": [
-          "Formula",
-          "Number of oxygen atoms",
-          "Bonding state"
+          "Notation",
+          "Element present",
+          "Total oxygen atoms"
         ],
         "rows": [
           [
             "O₂",
-            "2",
-            "Bonded together"
+            "Oxygen (O)",
+            "2"
           ],
           [
             "2O",
-            "2",
-            "Unbonded"
+            "Oxygen (O)",
+            "2"
           ]
         ]
       },
       "options": [
-        "O₂ represents two oxygen atoms chemically bonded in one molecule, whereas 2O means two separate oxygen atoms",
         "O₂ represents two unbonded oxygen atoms floating apart, whereas 2O means two oxygen atoms chemically joined",
+        "O₂ represents two oxygen atoms chemically bonded in one molecule, whereas 2O means two separate oxygen atoms",
         "O₂ contains two protons in a single oxygen nucleus, whereas 2O contains two valence electrons around the atom",
         "O₂ means an infinite oxygen crystal lattice, whereas 2O means an aqueous mixture of oxygen dissolved in water"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 1,
       "optionMisconceptions": [
-        null,
         "molecule-vs-atom-confusion",
+        null,
         "formula-subscript-misread",
         "lattice-vs-molecule-confusion"
       ],
       "explanation": "A subscript applies directly to the preceding element symbol to show atoms chemically bonded inside one molecule; a front number counts separate unbonded units.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -2014,7 +2014,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_structured",
       "templateKey": "particle-arrangement-molecules",
       "explanation": "Small separate groups of bonded atoms are discrete molecules; one type of atom per molecule indicates an element, while two or more bonded elements indicate a compound.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -2041,7 +2041,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_structured",
       "templateKey": "particle-arrangement-single-atoms",
       "explanation": "Unbonded individual spheres spread across the container represent single atoms of a pure element.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -2491,7 +2491,7 @@ export const QUESTION_BANK = {
       "kind": "written_synthesis",
       "templateKey": "particle-unfamiliar-element-written",
       "maxMarks": 3,
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -2518,7 +2518,7 @@ export const QUESTION_BANK = {
       "kind": "written_synthesis",
       "templateKey": "particle-unfamiliar-compound-written",
       "maxMarks": 3,
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -2545,7 +2545,7 @@ export const QUESTION_BANK = {
       "kind": "written_synthesis",
       "templateKey": "particle-unfamiliar-mixture-written",
       "maxMarks": 3,
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -2597,7 +2597,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "element-symbol-to-name",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -2830,7 +2830,7 @@ export const QUESTION_BANK = {
             "Neutron",
             "0",
             "?",
-            "Nucleus"
+            "Shares proton region"
           ],
           [
             "Electron",
@@ -2876,7 +2876,7 @@ export const QUESTION_BANK = {
         {
           "key": "electronMass",
           "label": "Electron relative mass",
-          "placeholder": "Negligible or 1/1836",
+          "placeholder": "Word or fraction",
           "acceptedAnswers": [
             "negligible",
             "1/1836",
@@ -2889,7 +2889,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "Protons and neutrons each have relative mass 1 inside the central nucleus, whereas electrons occupy shells with negligible (~1/1836) relative mass.",
       "misconceptionId": "ion-zero-charge-confusion",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -2927,35 +2927,35 @@ export const QUESTION_BANK = {
           [
             "Proton",
             "1",
-            "Tiny central nucleus"
+            "Nucleus"
           ],
           [
             "Neutron",
             "1",
-            "Tiny central nucleus"
+            "Nucleus"
           ],
           [
             "Electron",
             "~1/1836",
-            "Wide outer shells"
+            "Outer shells"
           ]
         ]
       },
       "options": [
-        "Heavy protons and neutrons sit in the nucleus, whereas nearly massless electrons move through wide outer shells",
         "Heavy electrons stay inside the central nucleus while lighter protons orbit slowly through the outer shells",
         "Protons and electrons share the exact same relative mass, so the outer electron shells hold half the total mass",
+        "Heavy protons and neutrons sit in the nucleus, whereas nearly massless electrons move through wide outer shells",
         "Neutrons carry most of the atom’s volume inside wide shells while protons give the atom zero total electric charge"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
-        null,
         "electron-loss-negative-sign",
         "mass-destroyed-not-converted",
+        null,
         "ion-zero-charge-confusion"
       ],
       "explanation": "Protons and neutrons each weigh about 1,836 times more than an electron and reside in the dense nucleus, while electrons sweep through the wide surrounding volume.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -2981,7 +2981,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "shell-config-20",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3209,7 +3209,7 @@ export const QUESTION_BANK = {
           "markingGuide": "1 mark: Electrostatic attraction between the positive nucleus and negative electrons keeps electrons bound in shells."
         }
       ],
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3407,7 +3407,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "atom-ion-pne-counts",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -3431,7 +3431,7 @@ export const QUESTION_BANK = {
       "tier": 3,
       "kind": "parametric_structured",
       "templateKey": "atom-ion-az-charge-reverse",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -3455,7 +3455,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "atom-ion-pne-plus1",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3479,7 +3479,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "atom-ion-pne-plus2",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3503,7 +3503,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "atom-ion-pne-minus1",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3527,7 +3527,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "atom-ion-pne-minus2",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3741,7 +3741,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "The Big Bang formed H and He; gravity collapsed clouds into stars; hotter cores overcame stronger proton repulsion up to iron.",
       "misconceptionId": "iron-fusion-misconception",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -3789,20 +3789,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
+        "Carbon and oxygen atoms hold more outer electron shells, so higher heat is needed to push their shells together",
         "Nuclei with more protons repel electrostatically much more strongly, so faster collisions are needed to reach the strong force",
-        "Carbon and oxygen nuclei carry negative charges that push electrons out of the star before protons can touch",
-        "Heavier nuclei weigh more, so stellar gravity cools down the centre of the star and freezes protons in place",
-        "Iron nuclei form directly inside hydrogen clouds and absorb heat until carbon melts inside the outer layers"
+        "Heavier carbon and oxygen nuclei contain more neutrons, which weaken gravity and cool down the centre of the star",
+        "Fusing carbon and oxygen absorbs all nearby heat because every element heavier than helium requires iron to ignite"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 1,
       "optionMisconceptions": [
+        "wrong-group-valence-count",
         null,
-        "electron-gain-positive-sign",
         "iron-fusion-misconception",
         "iron-fusion-misconception"
       ],
       "explanation": "Positive nuclei repel each other electrostatically; higher proton counts produce stronger repulsion, so nuclei need higher kinetic energy (hotter cores) to get close enough for the strong nuclear force to bind them.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -3827,99 +3827,100 @@ export const QUESTION_BANK = {
       "skillId": "l3-sc1-hotter-cores-synthesis",
       "tier": 3,
       "kind": "short_clozes",
-      "prompt": "Match each cosmic event or location in the table below to the elements it forms or the driver that causes it.",
+      "prompt": "Compare Earth’s extreme temperatures, core fusion forces, and Sun-like star limits in the table below by completing each missing term.",
       "stimulus": {
         "kind": "data_table",
-        "title": "Matching Cosmic Stages and Elements Formed",
+        "title": "Fusion Forces, Star Mass, and Earth vs. Space",
         "headers": [
-          "Cosmic stage",
-          "Process / Driver",
-          "Main elements formed"
+          "Setting / Process",
+          "Conditions",
+          "Atomic outcome"
         ],
         "rows": [
           [
-            "Early Universe (Big Bang)",
-            "Rapid cooling after ~3 minutes",
-            "Hydrogen and ?"
+            "Earth’s core & volcanoes",
+            "~1,200–6,000 °C (far below 10M °C)",
+            "Chemical changes only move outer ?; no new elements form"
           ],
           [
-            "First star birth",
-            "? pulls gas clouds together",
-            "Ignites hydrogen fusion"
+            "Forging a new element",
+            "Extreme star cores or explosions",
+            "Must change the proton count inside the ?"
           ],
           [
-            "Massive star onion shells",
-            "Hotter cores overcome proton repulsion",
-            "Elements up to ? (Z = 26)"
+            "Overcoming proton repulsion",
+            "Higher charge needs hotter cores",
+            "Fast collisions let the ? force lock protons together"
           ],
           [
-            "? explosion / merger",
-            "Extreme energy when core collapses",
-            "Heavy elements (Au, U, Cu)"
+            "Sun-like star (~1× Sun)",
+            "Too little mass to heat past ~150M °C",
+            "Fusion stops at carbon and ? (only >8× Sun stars reach iron)"
           ]
         ]
       },
       "fields": [
         {
-          "key": "bigBangEl",
-          "label": "Big Bang second element",
-          "placeholder": "Element name",
+          "key": "earthParticle",
+          "label": "Moved by chemical reactions",
+          "placeholder": "Subatomic particle",
           "acceptedAnswers": [
-            "helium",
-            "he",
-            "helium-4"
+            "electrons",
+            "electron",
+            "valence electrons",
+            "outer electrons"
           ]
         },
         {
-          "key": "starBirthForce",
-          "label": "Force pulling gas clouds together",
+          "key": "elementRegion",
+          "label": "Changed to form a new element",
+          "placeholder": "Atom region",
+          "acceptedAnswers": [
+            "nucleus",
+            "atomic nucleus",
+            "central nucleus"
+          ]
+        },
+        {
+          "key": "bindingForce",
+          "label": "Short-range binding force",
           "placeholder": "Force name",
           "acceptedAnswers": [
-            "gravity",
-            "gravitational force",
-            "gravitational attraction"
+            "strong",
+            "strong nuclear",
+            "strong force",
+            "strong nuclear force"
           ]
         },
         {
-          "key": "coreCeilingEl",
-          "label": "Heaviest core-fusion element",
+          "key": "sunStopElement",
+          "label": "Second element where Sun-like stars stop",
           "placeholder": "Element name",
           "acceptedAnswers": [
-            "iron",
-            "fe",
-            "iron-56"
-          ]
-        },
-        {
-          "key": "explosiveStage",
-          "label": "Stage making Au, U, and Cu",
-          "placeholder": "Event name",
-          "acceptedAnswers": [
-            "supernova",
-            "supernovae",
-            "supernovas",
-            "neutron-star merger"
+            "oxygen",
+            "o",
+            "oxygen-16"
           ]
         }
       ],
-      "explanation": "The Big Bang produced H and He; gravity formed the first stars; hotter cores fused elements up to iron (Z = 26); supernovae and neutron-star mergers created heavier elements.",
+      "explanation": "Even Earth’s ~6,000 °C core only rearranges outer electrons chemically; building new elements changes protons in the nucleus via the short-range strong nuclear force, and Sun-like stars stop fusing at carbon and oxygen while only massive stars (>8× Sun) reach iron.",
       "misconceptionId": "iron-fusion-misconception",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
       },
       "grounding": {
         "sourceSlideIds": [
-          "cosmic-origins-timeline",
           "why-fusion-needs-hotter-cores",
-          "star-layers-atomic-reactions"
+          "star-layers-atomic-reactions",
+          "extreme-conditions-earth-vs-space"
         ],
-        "groundingNote": "Year 8 mix-and-match cloze table replacing the dense 4-mark synthesis SAQ on Lesson 3 Slides 03–05.",
+        "groundingNote": "Level 3 synthesis table grounded in Lesson 3 Slides 04–06 comparing Earth’s chemical temperature limit (electrons vs. nucleus), strong nuclear force binding, and Sun-like vs. massive star fusion limits.",
         "sourceSlideHashes": {
-          "cosmic-origins-timeline": "2864fb2d0fc9",
           "why-fusion-needs-hotter-cores": "50df9e909f40",
-          "star-layers-atomic-reactions": "c8b1cc729561"
+          "star-layers-atomic-reactions": "c8b1cc729561",
+          "extreme-conditions-earth-vs-space": "25349e70c91c"
         }
       }
     },
@@ -4041,20 +4042,20 @@ export const QUESTION_BANK = {
         "caption": "Relative cosmic abundance across Z = 1 to 92 showing steep drop for heavy elements"
       },
       "options": [
-        "Light nuclei form in the Big Bang and lower-temperature stars, while oversized or imbalanced nuclei decay radioactively",
-        "Heavy nuclei form first in cold nebulae and sink into black holes before stars can begin fusing hydrogen",
-        "Light elements carry extra neutrons that prevent radioactive decay, whereas carbon atoms decay rapidly into uranium",
-        "Oversized nuclei release more energy during stellar core fusion than hydrogen, quickly exhausting heavy stars"
+        "Very heavy nuclei fuse readily inside ordinary cool stars, quickly using up all heavy atoms across the Universe",
+        "Light nuclei carry extra neutrons that prevent radioactive decay, whereas medium nuclei break down into uranium",
+        "Fusing elements heavier than iron releases more energy than hydrogen fusion, rapidly draining massive stellar cores",
+        "Light nuclei form in the Big Bang and lower-temperature stars, while oversized or imbalanced nuclei decay radioactively"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 3,
       "optionMisconceptions": [
-        null,
         "iron-fusion-misconception",
         "beta-changes-mass-number",
-        "iron-fusion-misconception"
+        "iron-fusion-misconception",
+        null
       ],
       "explanation": "Hydrogen and helium come directly from the Big Bang and build light elements in all stars, whereas very heavy or imbalanced nuclei form rarely and undergo radioactive decay.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -4206,7 +4207,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "isotope-pair-identify",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -4383,7 +4384,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "nuclear-nz-ratio-table",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -4432,7 +4433,7 @@ export const QUESTION_BANK = {
           "markingGuide": "1 mark: Uranium-238 is oversized (Z = 92), so long-range electrostatic repulsion across protons outweighs the short-range strong nuclear force."
         }
       ],
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -4563,7 +4564,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_structured",
       "templateKey": "beta-plus-az",
       "explanation": "In beta-plus (β⁺) decay, a proton converts into a neutron while emitting a positron, so mass number A stays constant and atomic number Z decreases by 1.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -4590,7 +4591,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_mcq",
       "templateKey": "beta-plus-az",
       "explanation": "In beta-plus (β⁺) decay, mass number A stays unchanged while atomic number Z drops by 1.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -4617,7 +4618,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_structured",
       "templateKey": "gamma-decay-az",
       "explanation": "Gamma (γ) emission releases electromagnetic energy with zero mass and zero charge, so both A and Z stay identical.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -4644,7 +4645,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_mcq",
       "templateKey": "gamma-decay-az",
       "explanation": "Emitting a gamma photon changes neither proton count nor nucleon count, so both A and Z remain unchanged.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -4670,7 +4671,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "decay-emission-identify",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -4723,20 +4724,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
-        "One neutron inside the nucleus transforms into a proton and an emitted electron, increasing the proton count by 1",
         "An outer-shell valence electron falls into the nucleus and adds one negative charge to a proton inside carbon",
         "Four nucleons leave the nucleus as an alpha cluster while one extra proton stays trapped behind inside nitrogen",
-        "High-energy gamma radiation strikes an electron shell and splits one carbon proton into two smaller neutrons"
+        "One neutron inside the nucleus transforms into a proton and an emitted electron, increasing the proton count by 1",
+        "High-energy gamma radiation transforms a carbon proton into nitrogen while knocking off an outer electron"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
-        null,
         "beta-minus-decreases-z",
         "beta-confused-with-alpha",
+        null,
         "gamma-changes-az"
       ],
       "explanation": "In beta-minus decay, a nuclear neutron transforms into a proton (raising Z by 1) and emits a fast beta-minus electron from the nucleus while A stays unchanged.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -4970,7 +4971,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "Ionisation knocks electrons out of atoms; penetration and ionising density trade off inversely from alpha through beta to gamma.",
       "misconceptionId": "skin-vs-inhaled-alpha",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -5017,7 +5018,7 @@ export const QUESTION_BANK = {
           "markingGuide": "1 mark: Inhaled alpha sources sit directly against unshielded living lung cells. 1 mark: Alpha has the highest ionising power, depositing intense cell/DNA damage over a very short track."
         }
       ],
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -5204,20 +5205,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
-        "The 0.0188 u mass defect converted into a huge release of energy according to Einstein’s equation E = mc²",
         "Several protons vanished completely from the products so the total mass number A dropped to zero",
+        "The 0.0188 u mass defect converted into a huge release of energy according to Einstein’s equation E = mc²",
         "The missing nuclear mass escaped as outer valence electrons moving into nearby chemical bonds",
-        "Nuclear mass defect occurs only during chemical dissolving rather than inside nuclear reactions"
+        "The 0.0188 u of missing mass was permanently destroyed from the Universe without forming any energy"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 1,
       "optionMisconceptions": [
+        "mass-destroyed-not-converted",
         null,
         "mass-destroyed-not-converted",
-        "mass-destroyed-not-converted",
-        "ionic-vs-covalent-swap"
+        "mass-destroyed-not-converted"
       ],
       "explanation": "Nucleon counts (A = 5 and Z = 2) are conserved, while the 0.0188 u mass defect converts directly into energy via E = mc².",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -5310,7 +5311,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "mass-defect-table",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -5418,7 +5419,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "Light nuclei (A < 56) move upward by fusion; heavy nuclei (A > 56) move upward by fission; higher binding energy per nucleon means greater nuclear stability.",
       "misconceptionId": "binding-energy-stability-reversal",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -5451,20 +5452,20 @@ export const QUESTION_BANK = {
         "caption": "Curve of Binding Energy per nucleon vs. mass number A"
       },
       "options": [
-        "Helium-4 nucleons are more tightly bound and stable than deuterium, so fusing releases energy",
         "Helium-4 is far less stable than deuterium, so energy must be permanently absorbed to break it",
         "Both nuclei sit past Iron-56 on the right slope, so helium decays rapidly by neutron fission",
-        "Moving upward on the curve adds extra nuclear mass to the product without converting energy"
+        "Moving upward on the curve adds extra nuclear mass to the product without converting energy",
+        "Helium-4 nucleons are more tightly bound and stable than deuterium, so fusing releases energy"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 3,
       "optionMisconceptions": [
-        null,
         "binding-energy-stability-reversal",
         "fission-fusion-reversed",
-        "mass-destroyed-not-converted"
+        "mass-destroyed-not-converted",
+        null
       ],
       "explanation": "Higher binding energy per nucleon indicates greater nuclear stability (tighter binding), so moving up toward the Iron-56 peak reduces mass and releases energy.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -5523,7 +5524,7 @@ export const QUESTION_BANK = {
           "markingGuide": "1 mark: Iron-56 sits at the curve peak, so forcing nuclei past iron moves downward in binding energy per nucleon and absorbs energy."
         }
       ],
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -5610,7 +5611,7 @@ export const QUESTION_BANK = {
       "kind": "parametric_structured",
       "templateKey": "fission-free-neutrons",
       "explanation": "Conserve total mass number A across the fission equation: reactant total A equals the sum of both daughter nuclei plus the released free neutrons.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -5636,7 +5637,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "fusion-balance-az",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -5662,7 +5663,7 @@ export const QUESTION_BANK = {
       "tier": 3,
       "kind": "parametric_structured",
       "templateKey": "fission-daughter-az",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -5770,27 +5771,27 @@ export const QUESTION_BANK = {
             "Slow neutrons split U-235"
           ],
           [
-            "If containment drops",
-            "Plasma cools and stops",
+            "Reaction control",
+            "Magnetic confinement of hot plasma",
             "Control rods absorb excess neutrons"
           ]
         ]
       },
       "options": [
-        "Positive hydrogen nuclei repel strongly so extreme heat is needed, and losing confinement cools the plasma",
         "Fusion relies on slow neutrons that lose energy quickly whenever helium atoms collect inside the vacuum chamber",
         "Extreme reactor pressure lowers the strong nuclear force so heavy uranium atoms can combine into lighter hydrogen",
+        "Positive hydrogen nuclei repel strongly so extreme heat is needed, and losing confinement cools the plasma",
         "Fusion plasma automatically inserts metallic control rods whenever temperatures fall below one hundred million degrees"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
+        "fission-fusion-reversed",
+        "fission-fusion-reversed",
         null,
-        "fission-fusion-reversed",
-        "fission-fusion-reversed",
         "fission-fusion-reversed"
       ],
       "explanation": "Positively charged nuclei repel electrostatically, requiring extreme temperature to collide closely; if magnetic confinement fails, plasma expands, cools, and stops reacting.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -5843,7 +5844,7 @@ export const QUESTION_BANK = {
           "markingGuide": "1 mark: Fission creates long-lived high-level radioactive fragments, whereas fusion produces harmless helium-4 (with minimal short-lived wall activation)."
         }
       ],
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6013,7 +6014,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "decay-dual-curve-conservation",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6061,20 +6062,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
-        "Individual decays are random, so random fluctuations average out into a smooth proportion only in large samples",
         "Larger samples squeeze atoms together so nuclei share timing signals to decay in exact 50% batches",
+        "Individual decays are random, so random fluctuations average out into a smooth proportion only in large samples",
         "In a 10-nuclei sample, protons slowly change into neutrons so half-life gets shorter over each minute",
         "Large samples stop emitting random alpha particles once half of the original nuclei have already decayed"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 1,
       "optionMisconceptions": [
-        null,
         "linear-half-life-subtraction",
+        null,
         "beta-minus-decreases-z",
         "activity-vs-dose-confusion"
       ],
       "explanation": "Each individual nucleus decays randomly and independently, so small samples jump noisily whereas millions of nuclei average out closely to the predicted halving curve.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6153,20 +6154,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
-        "20 g, because each half-life halves the remaining sample rather than subtracting a fixed mass",
         "0 g, because subtracting 40 g twice removes all of the original radioactive iodine",
         "10 g, because the second 8-day interval removes three-quarters of the starting 40 g mass",
+        "20 g, because each half-life halves the remaining sample rather than subtracting a fixed mass",
         "60 g, because 20 g of undecayed iodine reforms back into parent nuclei after 16 days"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
+        "linear-half-life-subtraction",
+        "linear-half-life-subtraction",
         null,
-        "linear-half-life-subtraction",
-        "linear-half-life-subtraction",
         "mass-destroyed-not-converted"
       ],
       "explanation": "Radioactive decay halves the remaining amount every half-life (80 g -> 40 g -> 20 g after 2 half-lives), never subtracting a constant 40 g step.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6218,7 +6219,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "halflife-graph-read",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6244,7 +6245,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "halflife-from-data",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6270,7 +6271,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "halflife-cropped-graph",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6296,7 +6297,7 @@ export const QUESTION_BANK = {
       "tier": 3,
       "kind": "parametric_structured",
       "templateKey": "halflife-nonexact-power",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6320,7 +6321,7 @@ export const QUESTION_BANK = {
       "tier": 3,
       "kind": "parametric_structured",
       "templateKey": "halflife-nonexact-logs",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6507,20 +6508,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
-        "After 100 million years virtually zero Carbon-14 remains measurable, while Uranium-238 still retains parent atoms",
-        "Dinosaur bones absorbed Uranium-238 rapidly while breathing instead of taking in Carbon-14 from atmosphere",
         "Carbon-14 half-life increases to billions of years inside sedimentary rock, blocking radiation detectors",
-        "Uranium-238 decays completely within 50,000 years, leaving measurable lead ratios inside recent wooden tools"
+        "Carbon-14 stops decaying once bones turn to stone, whereas Uranium-238 decays faster inside ancient volcanic rock",
+        "Uranium-238 decays completely within 50,000 years, leaving measurable lead ratios inside recent wooden tools",
+        "After 100 million years virtually zero Carbon-14 remains measurable, while Uranium-238 still retains parent atoms"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 3,
       "optionMisconceptions": [
-        null,
-        "activity-vs-dose-confusion",
         "linear-half-life-subtraction",
-        "linear-half-life-subtraction"
+        "linear-half-life-subtraction",
+        "linear-half-life-subtraction",
+        null
       ],
       "explanation": "Carbon-14 works only back to ~50,000 years (~9 half-lives); beyond that too little parent C-14 remains, so billion-year Uranium-238 is used for ancient rocks.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6547,7 +6548,7 @@ export const QUESTION_BANK = {
       "kind": "written_synthesis",
       "templateKey": "halflife-context-written",
       "maxMarks": 4,
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6624,7 +6625,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "periodic-shells-valence",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6650,7 +6651,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "periodic-reverse-position",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6785,7 +6786,7 @@ export const QUESTION_BANK = {
       "skillId": "l7-sc2-radius-electronegativity",
       "tier": 1,
       "kind": "short_clozes",
-      "prompt": "Use the Periodic Table excerpt to complete the atomic mass and electronegativity trend table (including the Group 18 noble gases rule).",
+      "prompt": "Use the Periodic Table excerpt to complete the atomic mass and electronegativity trend table (including the unreactive noble gases rule).",
       "stimulus": {
         "kind": "periodic_snippet",
         "highlightSymbols": [
@@ -6794,7 +6795,7 @@ export const QUESTION_BANK = {
           "F",
           "Ne"
         ],
-        "caption": "Atomic mass and electronegativity trends (Noble Gases in Group 18)"
+        "caption": "Atomic mass and electronegativity trends across main-group elements"
       },
       "fields": [
         {
@@ -6834,7 +6835,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "Atomic mass increases across and down; electronegativity decreases down a group; Group 18 noble gases have full outer shells and do not attract extra bonding electrons.",
       "misconceptionId": "group-vs-period-swapped",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6869,20 +6870,20 @@ export const QUESTION_BANK = {
         "caption": "Group 17 halogens F (Period 2) and Cl (Period 3)"
       },
       "options": [
-        "Fluorine has fewer electron shells so its outer shell sits closer to the nucleus with less inner shielding",
         "Fluorine has more inner electron shells, pushing bonding electrons strongly toward other metal atoms",
+        "Fluorine has fewer electron shells so its outer shell sits closer to the nucleus with less inner shielding",
         "Chlorine contains fewer protons in its nucleus than fluorine, giving chlorine a weaker electrostatic pull",
         "Chlorine sits in Group 18 as a stable noble gas with a full outer shell that rejects extra electrons"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 1,
       "optionMisconceptions": [
-        null,
         "group-vs-period-swapped",
+        null,
         "group-vs-period-swapped",
         "wrong-group-valence-count"
       ],
       "explanation": "Fluorine has only 2 occupied electron shells (vs. 3 in chlorine), so its outer shell lies closer to the nucleus with less shielding and pulls electrons more strongly.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6922,20 +6923,20 @@ export const QUESTION_BANK = {
         "caption": "Across Period 3 from left (Na, Z = 11) to right (Cl, Z = 17)"
       },
       "options": [
-        "Protons increase across Period 3 while electrons fill the same 3rd shell, pulling the outer shell tighter",
         "Moving left to right removes occupied electron shells at each step, shrinking the atom from three shells to one",
         "Neutrons replace protons across the period, reducing outward electrostatic repulsion between inner shells",
+        "Protons increase across Period 3 while electrons fill the same 3rd shell, pulling the outer shell tighter",
         "Chlorine loses valence electrons into the surrounding space, leaving a smaller positive metal core behind"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
-        null,
         "radius-period-direction-confusion",
         "group-vs-period-swapped",
+        null,
         "electron-loss-negative-sign"
       ],
       "explanation": "Across Period 3, every atom has 3 occupied electron shells, so increasing nuclear proton count draws that outer shell closer inward.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -6961,7 +6962,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "periodic-unknown-x-metal",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -6987,7 +6988,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "periodic-unknown-x-nonmetal",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -7045,7 +7046,7 @@ export const QUESTION_BANK = {
       ],
       "explanation": "Potassium (Period 4, 4 shells) has a larger atomic radius than lithium (Period 2, 2 shells); fluorine (Period 2, 2 shells) pulls more strongly on bonding electrons than chlorine (Period 3) so F has higher electronegativity.",
       "misconceptionId": "group-vs-period-swapped",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -7078,7 +7079,7 @@ export const QUESTION_BANK = {
       "kind": "written_synthesis",
       "templateKey": "periodic-radius-same-period",
       "maxMarks": 2,
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -7105,7 +7106,7 @@ export const QUESTION_BANK = {
       "kind": "written_synthesis",
       "templateKey": "periodic-radius-same-group",
       "maxMarks": 2,
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -7177,7 +7178,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "bond-predict-pair",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -7203,7 +7204,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "bond-tug-of-war-mcq",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -7321,7 +7322,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_structured",
       "templateKey": "bond-structure-diagram",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -7455,20 +7456,20 @@ export const QUESTION_BANK = {
         ]
       },
       "options": [
-        "Delocalised electrons carry current in copper, whereas free-moving ions carry current in molten NaCl",
         "Mobile copper cations swim through the solid wire, whereas free electrons flow through molten NaCl",
         "Neutral sodium molecules move through both conductors whenever an electric battery voltage is attached",
-        "Covalent water molecules carry electrons across copper metal, whereas solid salt locks electrons permanently"
+        "Covalent water molecules carry electrons across copper metal, whereas solid salt locks electrons permanently",
+        "Delocalised electrons carry current in copper, whereas free-moving ions carry current in molten NaCl"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 3,
       "optionMisconceptions": [
-        null,
         "ionic-vs-covalent-swap",
         "lattice-vs-molecule-confusion",
-        "ionic-lattice-ratio-confusion"
+        "ionic-lattice-ratio-confusion",
+        null
       ],
       "explanation": "Metals conduct via delocalised valence electrons; molten or aqueous ionic compounds conduct because their positive and negative ions are free to move.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -7515,7 +7516,7 @@ export const QUESTION_BANK = {
           "markingGuide": "1 mark: Dissolving breaks apart the ionic lattice so Na+ and Cl- ions become free to move and carry electric current."
         }
       ],
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -7571,7 +7572,7 @@ export const QUESTION_BANK = {
       "tier": 1,
       "kind": "parametric_structured",
       "templateKey": "covalent-formula-atom-count",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": true
@@ -7597,7 +7598,7 @@ export const QUESTION_BANK = {
       "tier": 2,
       "kind": "parametric_mcq",
       "templateKey": "formula-spot-mistake-mcq",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false
@@ -7628,37 +7629,37 @@ export const QUESTION_BANK = {
         "title": "Molecular vs. Ionic Lattice Formulas",
         "headers": [
           "Formula",
-          "Bonding type",
-          "Structure"
+          "Elements present",
+          "Bonding type"
         ],
         "rows": [
           [
             "H₂O",
-            "Covalent",
-            "Discrete molecules"
+            "Hydrogen + Oxygen (non-metals)",
+            "Covalent"
           ],
           [
             "MgCl₂",
-            "Ionic",
-            "Continuous 3D lattice"
+            "Magnesium (metal) + Chlorine (non-metal)",
+            "Ionic"
           ]
         ]
       },
       "options": [
-        "H₂O shows exact atoms in one molecule, whereas MgCl₂ shows the 1:2 ratio of ions in a continuous lattice",
         "H₂O forms a continuous 1:2 crystal lattice, whereas MgCl₂ forms isolated three-atom molecules floating apart",
+        "H₂O shows exact atoms in one molecule, whereas MgCl₂ shows the 1:2 ratio of ions in a continuous lattice",
         "Both formulas show separate three-atom molecules that contain no charged particles or extended bonding",
         "MgCl₂ means two magnesium atoms share electrons with one chlorine atom inside each neutral gas molecule"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 1,
       "optionMisconceptions": [
-        null,
         "ionic-lattice-ratio-confusion",
+        null,
         "lattice-vs-molecule-confusion",
         "wrong-group-valence-count"
       ],
       "explanation": "Covalent formulas like H₂O give exact atom counts per discrete molecule; ionic formulas like MgCl₂ express the simplest whole-number ratio of Mg²⁺ to Cl⁻ across a continuous 3D lattice.",
-      "defaultReviewStatus": "draft",
+      "defaultReviewStatus": "approved",
       "eligibility": {
         "formative": true,
         "spacedPractice": false

@@ -1,55 +1,59 @@
 /**
  * Pure Icy Tower Game Engine (Decoupled from DOM & Canvas)
  *
- * Implements classic vertical momentum-jumping arcade gameplay with Science Arcade
- * level-gate progression:
- *  - Horizontal momentum + speed-boosted jumps + airborne wall bounces
- *  - Multi-floor combo chains (jumping 2+ floors in a single leap)
- *  - Rising camera that accelerates smoothly with level & preset
- *  - Every FLOORS_PER_LEVEL floors ends in a full-width sealed Level Gate:
- *      • Reaching the gate pauses the tower safely and asks K spaced-practice
+ * Implements classic widescreen vertical momentum-jumping arcade gameplay with
+ * Science Arcade level-gate progression and 7 escalating classic Icy Tower floor tiers:
+ *   Stone -> Ice -> Wood -> Metal -> Slime -> Bone -> Cosmic
+ *
+ * Core mechanics:
+ *  - Wide 960×600 widescreen shaft (880px playable span) with generous horizontal gaps
+ *  - Speed-boosted jumps, airborne wall bounces, and multi-floor combo chains
+ *  - Smoothly rising camera that accelerates with level & speed preset
+ *  - Every FLOORS_PER_LEVEL (15) floors ends in a full-width sealed Level Gate:
+ *      • Landing on the gate pauses the tower safely and asks K spaced-practice
  *        questions (1 on Relaxed, 2 on Standard, 3 on Fast).
- *      • Each correct answer breaks 1 gate lock permanently.
+ *      • Each correct answer permanently breaks 1 gate lock.
  *      • Breaking all locks shatters the gate, awards a level-clear bonus,
- *        advances to Level N + 1 (with new biome, platform mechanics & scroll speed),
- *        and gives a crisp launch boost onto the new level.
- *      • Missing any question keeps the remaining lock(s) sealed and safely bounces
- *        the climber down several floors so they must climb back up to finish unlocking.
+ *        advances to Level N + 1 (unlocking the next classic floor tier), and places
+ *        the climber safely on the unlocked gate balcony.
+ *      • Missing any question keeps remaining locks sealed and safely bounces the
+ *        climber down 4 floors onto restored platforms to climb back up.
  */
 
-export const TOWER_WIDTH = 420;
-export const TOWER_HEIGHT = 560;
-export const WALL_WIDTH = 24;
+export const TOWER_WIDTH = 960;
+export const TOWER_HEIGHT = 600;
+export const WALL_WIDTH = 40;
 export const PLAY_LEFT = WALL_WIDTH;
 export const PLAY_RIGHT = TOWER_WIDTH - WALL_WIDTH;
-export const PLAY_WIDTH = PLAY_RIGHT - PLAY_LEFT;
+export const PLAY_WIDTH = PLAY_RIGHT - PLAY_LEFT; // 880px wide shaft
 
-export const FLOOR_SPACING = 76;
-export const PLATFORM_HEIGHT = 16;
+export const FLOOR_SPACING = 84;
+export const PLATFORM_HEIGHT = 18;
 export const FLOORS_PER_LEVEL = 15;
 
-export const PLAYER_WIDTH = 26;
-export const PLAYER_HEIGHT = 34;
+export const PLAYER_WIDTH = 28;
+export const PLAYER_HEIGHT = 38;
 
-export const GRAVITY = 1580; // px / s^2
-export const MAX_FALL_SPEED = 940;
-export const MOVE_ACCEL_GROUND = 2150;
-export const MOVE_ACCEL_ICE = 1480;
-export const MOVE_ACCEL_AIR = 1520;
-export const FRICTION_GROUND = 1650;
-export const FRICTION_ICE = 520;
-export const MAX_RUN_SPEED = 360;
+export const GRAVITY = 1760; // px / s^2
+export const MAX_FALL_SPEED = 1020;
+export const MOVE_ACCEL_GROUND = 2850;
+export const MOVE_ACCEL_ICE = 1850;
+export const MOVE_ACCEL_AIR = 2050;
+export const FRICTION_GROUND = 2150;
+export const FRICTION_ICE = 580;
+export const MAX_RUN_SPEED = 540;
 
-export const BASE_JUMP_VY = 610;
-export const SPEED_JUMP_BONUS = 0.56; // extra upward velocity per px/s of |vx|
-export const WALL_BOUNCE_MIN_VX = 225;
-export const WALL_BOUNCE_FACTOR = 1.06;
-export const WALL_BOUNCE_UP_KICK = 90;
+export const BASE_JUMP_VY = 675;
+export const SPEED_JUMP_BONUS = 0.5; // extra upward velocity per px/s of |vx|
+export const SLIME_JUMP_BONUS = 75;
+export const WALL_BOUNCE_MIN_VX = 320;
+export const WALL_BOUNCE_FACTOR = 1.08;
+export const WALL_BOUNCE_UP_KICK = 115;
 
-export const COYOTE_TIME_S = 0.1;
-export const JUMP_BUFFER_S = 0.11;
-export const COMBO_TIMEOUT_S = 2.6;
-export const CRUMBLE_DURATION_S = 0.48;
+export const COYOTE_TIME_S = 0.11;
+export const JUMP_BUFFER_S = 0.12;
+export const COMBO_TIMEOUT_S = 2.7;
+export const CRUMBLE_DURATION_S = 0.5;
 export const GATE_KNOCKBACK_FLOORS = 4;
 
 export const SPEED_PRESETS = {
@@ -57,99 +61,134 @@ export const SPEED_PRESETS = {
     key: 'relaxed',
     label: 'Relaxed',
     gateQuestions: 1,
-    baseScrollSpeed: 32,
+    baseScrollSpeed: 34,
     scrollPerLevel: 7,
-    maxScrollSpeed: 105,
-    widthBonus: 22,
+    maxScrollSpeed: 112,
+    widthBonus: 36,
   },
   standard: {
     key: 'standard',
     label: 'Standard',
     gateQuestions: 2,
-    baseScrollSpeed: 46,
+    baseScrollSpeed: 48,
     scrollPerLevel: 10,
-    maxScrollSpeed: 138,
+    maxScrollSpeed: 146,
     widthBonus: 0,
   },
   fast: {
     key: 'fast',
     label: 'Fast',
     gateQuestions: 3,
-    baseScrollSpeed: 62,
+    baseScrollSpeed: 64,
     scrollPerLevel: 13,
-    maxScrollSpeed: 172,
-    widthBonus: -14,
+    maxScrollSpeed: 184,
+    widthBonus: -24,
   },
 };
 
 export const SPEED_PRESET_ORDER = ['relaxed', 'standard', 'fast'];
 
+/**
+ * 7 Escalating Classic Icy Tower Floor Tiers:
+ * Stone -> Ice -> Wood -> Metal -> Slime -> Bone -> Cosmic
+ */
 export const TOWER_THEMES = [
   {
-    id: 'frost-courtyard',
-    name: 'Frost Courtyard',
-    subtitle: 'Sturdy snow-capped ledges',
-    skyTop: '#0e1b2e',
-    skyBottom: '#1c3352',
-    wallBase: '#273549',
+    id: 'stone',
+    name: 'Stone',
+    subtitle: 'Chiseled castle masonry',
+    skyTop: '#0f172a',
+    skyBottom: '#1e293b',
+    wallBase: '#334155',
     wallBrick: '#1e293b',
-    wallHighlight: '#475569',
+    wallHighlight: '#64748b',
+    accent: '#94a3b8',
+    gateColor: '#f59e0b',
+  },
+  {
+    id: 'ice',
+    name: 'Ice',
+    subtitle: 'Slick glacier ledges & icicles',
+    skyTop: '#071e32',
+    skyBottom: '#0f4466',
+    wallBase: '#1d4368',
+    wallBrick: '#122c47',
+    wallHighlight: '#7dd3fc',
     accent: '#38bdf8',
-    gateColor: '#f59e0b',
-  },
-  {
-    id: 'glacier-ice',
-    name: 'Glacier Vault',
-    subtitle: 'Slick ice boosts run speed',
-    skyTop: '#082032',
-    skyBottom: '#134e6f',
-    wallBase: '#1e3a5f',
-    wallBrick: '#152c49',
-    wallHighlight: '#60a5fa',
-    accent: '#22d3ee',
     gateColor: '#fbbf24',
   },
   {
-    id: 'crystal-cavern',
-    name: 'Crystal Cavern',
-    subtitle: 'Gliding crystal ledges appear',
-    skyTop: '#161133',
-    skyBottom: '#2d1b59',
-    wallBase: '#2e244d',
-    wallBrick: '#221a3b',
-    wallHighlight: '#7c65b8',
-    accent: '#a78bfa',
+    id: 'wood',
+    name: 'Wood',
+    subtitle: 'Timber planks & gliding lifts',
+    skyTop: '#1d130d',
+    skyBottom: '#3b2416',
+    wallBase: '#4a2e1d',
+    wallBrick: '#2e1b10',
+    wallHighlight: '#b47b4e',
+    accent: '#fbbf24',
     gateColor: '#f59e0b',
   },
   {
-    id: 'aurora-spire',
-    name: 'Aurora Spire',
-    subtitle: 'Cracking frost ledges crumble',
-    skyTop: '#062026',
-    skyBottom: '#0f4c45',
-    wallBase: '#1d3c3a',
-    wallBrick: '#142c2a',
-    wallHighlight: '#34d399',
-    accent: '#2dd4bf',
-    gateColor: '#fbbf24',
-  },
-  {
-    id: 'obsidian-summit',
-    name: 'Obsidian Summit',
-    subtitle: 'High-altitude mastery climb',
-    skyTop: '#1c1218',
-    skyBottom: '#3f1d28',
-    wallBase: '#33222b',
-    wallBrick: '#24171e',
-    wallHighlight: '#b45309',
+    id: 'metal',
+    name: 'Metal',
+    subtitle: 'Riveted steel & cracking girders',
+    skyTop: '#11161d',
+    skyBottom: '#26303d',
+    wallBase: '#374151',
+    wallBrick: '#1f2937',
+    wallHighlight: '#9ca3af',
     accent: '#fb923c',
-    gateColor: '#fcd34d',
+    gateColor: '#f59e0b',
+  },
+  {
+    id: 'slime',
+    name: 'Slime',
+    subtitle: 'Springy neon ooze & mossy stone',
+    skyTop: '#071c14',
+    skyBottom: '#123d2a',
+    wallBase: '#1e3a2b',
+    wallBrick: '#12261b',
+    wallHighlight: '#4ade80',
+    accent: '#84cc16',
+    gateColor: '#fde047',
+  },
+  {
+    id: 'bone',
+    name: 'Bone',
+    subtitle: 'Carved ivory ribs & crypt arches',
+    skyTop: '#1c0f18',
+    skyBottom: '#3b1929',
+    wallBase: '#3a222b',
+    wallBrick: '#221319',
+    wallHighlight: '#d6cbb9',
+    accent: '#f87171',
+    gateColor: '#fbbf24',
+  },
+  {
+    id: 'cosmic',
+    name: 'Cosmic',
+    subtitle: 'Prismatic starlight & nebula spires',
+    skyTop: '#09071a',
+    skyBottom: '#25144a',
+    wallBase: '#271a4d',
+    wallBrick: '#170f33',
+    wallHighlight: '#c084fc',
+    accent: '#e879f9',
+    gateColor: '#fde047',
   },
 ];
 
 export function getThemeForLevel(level) {
-  const idx = Math.max(0, (Math.max(1, Number(level || 1)) - 1) % TOWER_THEMES.length);
-  return TOWER_THEMES[idx];
+  const lvl = Math.max(1, Number(level || 1));
+  const idx = (lvl - 1) % TOWER_THEMES.length;
+  const base = TOWER_THEMES[idx];
+  const cycle = Math.floor((lvl - 1) / TOWER_THEMES.length);
+  if (cycle <= 0) return base;
+  return {
+    ...base,
+    name: `${base.name} ${'I'.repeat(Math.min(4, cycle + 1))}`,
+  };
 }
 
 export function getLevelForFloor(floorNumber) {
@@ -194,38 +233,59 @@ function clamp(val, min, max) {
 function pickPlatformKind(floorNumber, level, rng) {
   if (floorNumber === 0) return 'ground';
   if (floorNumber % FLOORS_PER_LEVEL === 0) return 'gate';
-  // Keep floor right after a gate & floor right before a gate solid and reliable
+
+  // Keep floor right after a gate & floor right before a gate steady and reliable
   const offset = floorNumber % FLOORS_PER_LEVEL;
   if (offset === 1 || offset === FLOORS_PER_LEVEL - 1) {
-    return level >= 2 ? 'ice' : 'stone';
+    if (level === 2) return 'ice';
+    if (level === 5) return 'slime';
+    return 'standard';
   }
 
   const r = rng();
   if (level === 1) {
-    return r < 0.25 ? 'ice' : 'stone';
+    // Stone tier: sturdy masonry ledges
+    return 'standard';
   }
   if (level === 2) {
-    return r < 0.65 ? 'ice' : 'stone';
+    // Ice tier: mostly slick glacier ice
+    return r < 0.78 ? 'ice' : 'standard';
   }
   if (level === 3) {
-    if (r < 0.32) return 'moving';
-    if (r < 0.7) return 'ice';
-    return 'stone';
+    // Wood tier: introduces gliding moving lifts
+    return r < 0.34 ? 'moving' : 'standard';
   }
   if (level === 4) {
+    // Metal tier: introduces cracking girders alongside moving lifts
     if (r < 0.28) return 'crumble';
     if (r < 0.56) return 'moving';
-    return 'ice';
+    return 'standard';
   }
-  // Level 5+
-  if (r < 0.3) return 'crumble';
-  if (r < 0.62) return 'moving';
-  return 'ice';
+  if (level === 5) {
+    // Slime tier: springy ooze ledges + moving + crumble
+    if (r < 0.52) return 'slime';
+    if (r < 0.76) return 'moving';
+    return 'crumble';
+  }
+  if (level === 6) {
+    // Bone tier: crisp bone bridges + moving + crumble + slick ice
+    if (r < 0.3) return 'crumble';
+    if (r < 0.58) return 'moving';
+    if (r < 0.76) return 'ice';
+    return 'standard';
+  }
+  // Level 7+ Cosmic tier: full classic medley
+  if (r < 0.26) return 'crumble';
+  if (r < 0.54) return 'moving';
+  if (r < 0.72) return 'slime';
+  if (r < 0.86) return 'ice';
+  return 'standard';
 }
 
 function generatePlatform(floorNumber, prevPlatform, preset, rng) {
   const y = getFloorWorldY(floorNumber);
   const level = getLevelForFloor(floorNumber);
+  const tier = TOWER_THEMES[(level - 1) % TOWER_THEMES.length].id;
 
   if (floorNumber === 0) {
     return {
@@ -234,6 +294,7 @@ function generatePlatform(floorNumber, prevPlatform, preset, rng) {
       x: PLAY_LEFT,
       width: PLAY_WIDTH,
       kind: 'ground',
+      tier: 'stone',
       level: 1,
       vx: 0,
       crumbleState: 'intact', // 'intact' | 'shaking' | 'broken'
@@ -249,6 +310,7 @@ function generatePlatform(floorNumber, prevPlatform, preset, rng) {
       x: PLAY_LEFT,
       width: PLAY_WIDTH,
       kind: 'gate',
+      tier,
       level,
       vx: 0,
       crumbleState: 'intact',
@@ -258,25 +320,24 @@ function generatePlatform(floorNumber, prevPlatform, preset, rng) {
   }
 
   const kind = pickPlatformKind(floorNumber, level, rng);
-  const baseMinW = Math.max(82, 134 - (level - 1) * 9 + (preset?.widthBonus || 0));
-  const baseMaxW = Math.max(baseMinW + 24, 178 - (level - 1) * 10 + (preset?.widthBonus || 0));
+  // Wide classic Icy Tower floor slabs spanning generous chunks of the 880px shaft
+  const baseMinW = Math.max(124, 210 - (level - 1) * 12 + (preset?.widthBonus || 0));
+  const baseMaxW = Math.max(baseMinW + 55, 315 - (level - 1) * 14 + (preset?.widthBonus || 0));
   const width = Math.round(baseMinW + rng() * (baseMaxW - baseMinW));
 
-  const minX = PLAY_LEFT + 6;
-  const maxX = PLAY_RIGHT - width - 6;
+  const minX = PLAY_LEFT + 12;
+  const maxX = PLAY_RIGHT - width - 12;
 
-  // Guarantee horizontal reachability from previous platform while keeping varied zig-zag climb
+  // Wide horizontal sweeps across the full 880px shaft while staying 100% reachable
   let x;
   if (prevPlatform && prevPlatform.kind !== 'ground' && prevPlatform.kind !== 'gate') {
     const prevCenter = prevPlatform.x + prevPlatform.width / 2;
-    // Encourage horizontal separation so the tower doesn't become a straight ladder,
-    // while capping max gap at ~195px center-to-center so every floor is reachable with a normal jump.
-    const maxShift = 185;
-    const minShift = 45;
+    const maxShift = 365;
+    const minShift = 115;
     const goRight =
-      prevCenter < PLAY_LEFT + PLAY_WIDTH * 0.34
+      prevCenter < PLAY_LEFT + PLAY_WIDTH * 0.28
         ? true
-        : prevCenter > PLAY_LEFT + PLAY_WIDTH * 0.66
+        : prevCenter > PLAY_LEFT + PLAY_WIDTH * 0.72
           ? false
           : rng() < 0.5;
     const shift = minShift + rng() * (maxShift - minShift);
@@ -287,7 +348,7 @@ function generatePlatform(floorNumber, prevPlatform, preset, rng) {
   }
 
   const moveSpeed =
-    kind === 'moving' ? (68 + Math.min(55, (level - 2) * 14)) * (rng() < 0.5 ? -1 : 1) : 0;
+    kind === 'moving' ? (105 + Math.min(85, (level - 2) * 18)) * (rng() < 0.5 ? -1 : 1) : 0;
 
   return {
     floor: floorNumber,
@@ -295,6 +356,7 @@ function generatePlatform(floorNumber, prevPlatform, preset, rng) {
     x,
     width,
     kind,
+    tier,
     level,
     vx: moveSpeed,
     crumbleState: 'intact',
@@ -423,8 +485,8 @@ export function stepIcyTower(game, dtSec, input = {}) {
     if (plat.kind === 'moving' && plat.vx !== 0) {
       const prevX = plat.x;
       plat.x += plat.vx * dt;
-      const minX = PLAY_LEFT + 6;
-      const maxX = PLAY_RIGHT - plat.width - 6;
+      const minX = PLAY_LEFT + 10;
+      const maxX = PLAY_RIGHT - plat.width - 10;
       if (plat.x < minX) {
         plat.x = minX;
         plat.vx = Math.abs(plat.vx);
@@ -467,7 +529,7 @@ export function stepIcyTower(game, dtSec, input = {}) {
       ? p.standingKind === 'ice'
         ? FRICTION_ICE
         : FRICTION_GROUND
-      : 220;
+      : 240;
     if (Math.abs(p.vx) <= friction * dt) {
       p.vx = 0;
     } else {
@@ -490,11 +552,12 @@ export function stepIcyTower(game, dtSec, input = {}) {
 
   if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0) {
     const speedBonus = Math.abs(p.vx) * SPEED_JUMP_BONUS;
-    p.vy = BASE_JUMP_VY + speedBonus;
+    const slimeBoost = p.standingKind === 'slime' ? SLIME_JUMP_BONUS : 0;
+    p.vy = BASE_JUMP_VY + speedBonus + slimeBoost;
     p.onGround = false;
     p.coyoteTimer = 0;
     p.jumpBufferTimer = 0;
-    p.isSpinning = speedBonus >= 105;
+    p.isSpinning = speedBonus >= 120 || slimeBoost > 0;
     p.squashX = 0.78;
     p.squashY = 1.24;
     events.push({
@@ -516,10 +579,10 @@ export function stepIcyTower(game, dtSec, input = {}) {
   const halfW = PLAYER_WIDTH / 2;
   if (p.x - halfW < PLAY_LEFT) {
     p.x = PLAY_LEFT + halfW;
-    if (!p.onGround && p.vx < -90) {
+    if (!p.onGround && p.vx < -110) {
       p.vx = Math.min(MAX_RUN_SPEED * 1.08, Math.max(WALL_BOUNCE_MIN_VX, Math.abs(p.vx) * WALL_BOUNCE_FACTOR));
-      if (p.vy > -180) {
-        p.vy = Math.max(p.vy + WALL_BOUNCE_UP_KICK, BASE_JUMP_VY * 0.75);
+      if (p.vy > -190) {
+        p.vy = Math.max(p.vy + WALL_BOUNCE_UP_KICK, BASE_JUMP_VY * 0.76);
       }
       p.facing = 1;
       p.isSpinning = true;
@@ -529,10 +592,10 @@ export function stepIcyTower(game, dtSec, input = {}) {
     }
   } else if (p.x + halfW > PLAY_RIGHT) {
     p.x = PLAY_RIGHT - halfW;
-    if (!p.onGround && p.vx > 90) {
+    if (!p.onGround && p.vx > 110) {
       p.vx = -Math.min(MAX_RUN_SPEED * 1.08, Math.max(WALL_BOUNCE_MIN_VX, Math.abs(p.vx) * WALL_BOUNCE_FACTOR));
-      if (p.vy > -180) {
-        p.vy = Math.max(p.vy + WALL_BOUNCE_UP_KICK, BASE_JUMP_VY * 0.75);
+      if (p.vy > -190) {
+        p.vy = Math.max(p.vy + WALL_BOUNCE_UP_KICK, BASE_JUMP_VY * 0.76);
       }
       p.facing = -1;
       p.isSpinning = true;
@@ -544,7 +607,6 @@ export function stepIcyTower(game, dtSec, input = {}) {
 
   // Vertical physics
   if (p.onGround) {
-    // Check if player walked off the edge of their current platform
     const standingPlat = getPlatformByFloor(game, p.standingFloor);
     const footLeft = p.x - halfW + 4;
     const footRight = p.x + halfW - 4;
@@ -582,7 +644,6 @@ export function stepIcyTower(game, dtSec, input = {}) {
       let landedPlat = null;
       for (const plat of game.platforms) {
         if (plat.crumbleState === 'broken') continue;
-        // Skip floors above the sealed gate
         if (game.gateLocksRemaining > 0 && plat.floor > game.gateFloor) continue;
         if (footRight >= plat.x && footLeft <= plat.x + plat.width) {
           if (prevY >= plat.y - 4 && p.y <= plat.y + 4) {
@@ -599,8 +660,8 @@ export function stepIcyTower(game, dtSec, input = {}) {
         p.onGround = true;
         p.isSpinning = false;
         p.spinAngle = 0;
-        p.squashX = 1.2;
-        p.squashY = 0.82;
+        p.squashX = landedPlat.kind === 'slime' ? 1.3 : 1.2;
+        p.squashY = landedPlat.kind === 'slime' ? 0.72 : 0.82;
         p.standingFloor = landedPlat.floor;
         p.standingKind = landedPlat.kind;
 
@@ -647,7 +708,6 @@ export function stepIcyTower(game, dtSec, input = {}) {
           cashOutCombo(game, events);
           game.status = 'gate_pending';
           p.vx = 0;
-          // Frame the gate cleanly near the center-lower area of the screen
           const targetCamY = Math.max(game.cameraY, landedPlat.y - TOWER_HEIGHT * 0.38);
           game.cameraY = targetCamY;
           events.push({
@@ -680,7 +740,7 @@ export function stepIcyTower(game, dtSec, input = {}) {
     game.cameraY += game.scrollSpeed * dt;
   }
 
-  // Smoothly track upward whenever climber rises past the upper 40% of the viewport
+  // Smoothly track upward whenever climber rises past the upper 44% of the viewport
   const desiredCamY = p.y - TOWER_HEIGHT * 0.56;
   if (desiredCamY > game.cameraY) {
     const catchup = (desiredCamY - game.cameraY) * Math.min(1, dt * 8.5);
@@ -710,13 +770,6 @@ export function stepIcyTower(game, dtSec, input = {}) {
 
 /**
  * Resolve the Question Terminal outcomes when the climber reaches a Level Gate.
- *
- * - Each correct answer permanently breaks 1 lock on the current level's gate.
- * - If all locks are broken: gate unlocks, level advances to level + 1, climber
- *   gets a celebratory launch boost onto the new level, and level-clear bonus is awarded.
- * - If locks remain (one or more wrong answers): climber is bounced safely back down
- *   GATE_KNOCKBACK_FLOORS onto a restored sturdy platform, and camera resets safely
- *   below them so they can climb back up to break the remaining lock(s).
  */
 export function resolveGateQuestions(game, outcomes = []) {
   if (!game || game.status !== 'gate_pending') {
@@ -780,7 +833,6 @@ export function resolveGateQuestions(game, outcomes = []) {
   const recoveryFloor = Math.max(minFloorInLevel, game.gateFloor - GATE_KNOCKBACK_FLOORS);
   const recoveryPlat = getPlatformByFloor(game, recoveryFloor);
 
-  // Restore any crumbled platforms in the climb-back zone so the path back up is 100% fair
   for (const plat of game.platforms) {
     if (plat.floor >= recoveryFloor && plat.floor <= game.gateFloor) {
       if (plat.crumbleState !== 'intact') {
@@ -800,7 +852,6 @@ export function resolveGateQuestions(game, outcomes = []) {
     game.player.standingKind = recoveryPlat.kind;
     game.player.isSpinning = false;
     game.currentFloor = recoveryPlat.floor;
-    // Reset camera safely below the recovery ledge so the student has breathing room
     game.cameraY = Math.max(-46, recoveryPlat.y - TOWER_HEIGHT * 0.28);
   }
 
@@ -816,9 +867,6 @@ export function resolveGateQuestions(game, outcomes = []) {
   };
 }
 
-/**
- * Helper to return clean progress stats inside the current level (0..FLOORS_PER_LEVEL).
- */
 export function getLevelProgress(game) {
   const levelBaseFloor = (game.level - 1) * FLOORS_PER_LEVEL;
   const currentInLevel = clamp(game.currentFloor - levelBaseFloor, 0, FLOORS_PER_LEVEL);

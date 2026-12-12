@@ -47,19 +47,35 @@ function extractExampleTokens(text) {
 
 /**
  * Check whether an example hint/placeholder directly leaks any target answer.
+ * - Any token inside an "e.g. ..." clause matching an accepted answer is a leak.
+ * - Any direct placeholder whose sole token—or every token separated by "or" / "/"—
+ *   is an accepted answer (as opposed to contrasting binary choices like "even or odd")
+ *   is also a leak.
  */
 function findLeakedExamples(hintText, answerValues) {
-  const examples = extractExampleTokens(hintText);
-  if (examples.length === 0) return [];
   const normAnswers = answerValues.map(normToken).filter(Boolean);
+  if (normAnswers.length === 0) return [];
+  const answerSet = new Set(normAnswers);
+
   const leaks = [];
+  const examples = extractExampleTokens(hintText);
   for (const ex of examples) {
-    for (const ans of normAnswers) {
-      if (ex === ans) {
-        leaks.push(ex);
-      }
+    if (answerSet.has(ex)) {
+      leaks.push(ex);
     }
   }
+
+  const trimmed = String(hintText || '').trim();
+  if (trimmed && trimmed.length <= 64 && !/\be\.?g\.?\b/i.test(trimmed)) {
+    const parts = trimmed
+      .split(/\s+(?:or|\/)\s+/i)
+      .map((p) => normToken(p.replace(/^['"`]|['"`]$/g, '')))
+      .filter(Boolean);
+    if (parts.length > 0 && parts.every((p) => answerSet.has(p))) {
+      leaks.push(...parts);
+    }
+  }
+
   return [...new Set(leaks)];
 }
 

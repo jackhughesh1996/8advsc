@@ -242,6 +242,7 @@ test('Minesweeper Arcade E2E: presets, right-click question flagging, free unfla
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await studentPage.locator('[data-student-tab="arcade"]').click();
 
     const minesweeperBtn = studentPage.locator('[data-sp-launch-game="minesweeper"]');
     await expect(minesweeperBtn).toBeVisible();

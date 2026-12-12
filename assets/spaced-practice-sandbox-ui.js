@@ -107,7 +107,9 @@ export function createTeacherStudentSandboxController() {
     teacherClasses: [],
     data: defaultSandboxData(null),
     notice: '',
+    section: 'practice', // 'practice' | 'arcade' | 'mastery'
     poolSummary: { total: 0, drafts: 0 },
+    liveMeta: { dueCount: 0, accuracyPct: null },
   };
 
   function effectiveNowMs() {
@@ -134,6 +136,26 @@ export function createTeacherStudentSandboxController() {
 
   function persistHostData() {
     saveSandboxStorage(host.uid, host.data);
+  }
+
+  function syncSandboxSectionTabs() {
+    if (!mountEl) return;
+    mountEl.querySelectorAll('[data-sandbox-section]').forEach((btn) => {
+      const isActive = btn.dataset.sandboxSection === host.section;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    const dueEl = mountEl.querySelector('[data-sandbox-tab-due]');
+    if (dueEl) {
+      dueEl.textContent = host.liveMeta.dueCount > 0 ? `${host.liveMeta.dueCount} due` : 'Caught up';
+    }
+    const accEl = mountEl.querySelector('[data-sandbox-tab-acc]');
+    if (accEl) {
+      accEl.textContent =
+        host.liveMeta.accuracyPct === null || host.liveMeta.accuracyPct === undefined
+          ? '—'
+          : `${host.liveMeta.accuracyPct}%`;
+    }
   }
 
   const studentCtrl = createStudentSpacedPracticeController({
@@ -216,13 +238,28 @@ export function createTeacherStudentSandboxController() {
         persistHostData();
         return nextProgress;
       },
-      onStateChange: ({ bank }) => {
+      onNavigateSection: (nextSec) => {
+        if (!['practice', 'arcade', 'mastery'].includes(nextSec)) return;
+        host.section = nextSec;
+        syncSandboxSectionTabs();
+        studentCtrl.setSection(nextSec, { resetActive: true });
+      },
+      onStateChange: (snapshot) => {
+        const bank = snapshot?.bank;
         if (bank && Array.isArray(bank.items)) {
           const total = bank.items.length;
           const drafts = bank.items.filter((it) => it.reviewStatus && it.reviewStatus !== 'approved').length;
           host.poolSummary = { total, drafts };
           updateControlStripReadouts();
         }
+        if (snapshot?.section && ['practice', 'arcade', 'mastery'].includes(snapshot.section)) {
+          host.section = snapshot.section;
+        }
+        host.liveMeta = {
+          dueCount: Number(snapshot?.dueCount || 0),
+          accuracyPct: snapshot?.summary?.science?.accuracyPct ?? null,
+        };
+        syncSandboxSectionTabs();
       },
     },
   });
@@ -263,6 +300,11 @@ export function createTeacherStudentSandboxController() {
     const poolText = host.data.includeDrafts
       ? `${total} items (${drafts} ${drafts === 1 ? 'draft' : 'drafts'})`
       : `${total} approved items`;
+    const dueLabel = host.liveMeta.dueCount > 0 ? `${host.liveMeta.dueCount} due` : 'Caught up';
+    const accLabel =
+      host.liveMeta.accuracyPct === null || host.liveMeta.accuracyPct === undefined
+        ? '—'
+        : `${host.liveMeta.accuracyPct}%`;
 
     mountEl.innerHTML = `
       <div class="sp-sandbox-shell" data-student-preview-sandbox>
@@ -319,6 +361,39 @@ export function createTeacherStudentSandboxController() {
           <p class="sp-sandbox-notice" role="status" data-sandbox-notice ${host.notice ? '' : 'hidden'}>${escapeHtml(host.notice)}</p>
         </div>
 
+        <nav class="sn-sandbox-tabs" role="tablist" aria-label="Sandbox student views">
+          <button
+            type="button"
+            class="sn-sandbox-tab ${host.section === 'practice' ? 'is-active' : ''}"
+            role="tab"
+            aria-selected="${host.section === 'practice' ? 'true' : 'false'}"
+            data-sandbox-section="practice"
+          >
+            <span>Spaced Practice</span>
+            <span class="sn-sandbox-tab-meta tabular-nums" data-sandbox-tab-due>${escapeHtml(dueLabel)}</span>
+          </button>
+          <button
+            type="button"
+            class="sn-sandbox-tab ${host.section === 'arcade' ? 'is-active' : ''}"
+            role="tab"
+            aria-selected="${host.section === 'arcade' ? 'true' : 'false'}"
+            data-sandbox-section="arcade"
+          >
+            <span>Science Arcade</span>
+            <span class="sn-sandbox-tab-meta tabular-nums">9 games</span>
+          </button>
+          <button
+            type="button"
+            class="sn-sandbox-tab ${host.section === 'mastery' ? 'is-active' : ''}"
+            role="tab"
+            aria-selected="${host.section === 'mastery' ? 'true' : 'false'}"
+            data-sandbox-section="mastery"
+          >
+            <span>Mastery &amp; Review</span>
+            <span class="sn-sandbox-tab-meta tabular-nums" data-sandbox-tab-acc>${escapeHtml(accLabel)}</span>
+          </button>
+        </nav>
+
         <div class="sp-sandbox-stage" data-sandbox-student-stage></div>
       </div>
     `;
@@ -329,6 +404,16 @@ export function createTeacherStudentSandboxController() {
 
   function wireControlStripEvents() {
     if (!mountEl) return;
+
+    mountEl.querySelectorAll('[data-sandbox-section]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSec = btn.dataset.sandboxSection;
+        if (!['practice', 'arcade', 'mastery'].includes(nextSec)) return;
+        host.section = nextSec;
+        syncSandboxSectionTabs();
+        studentCtrl.setSection(nextSec, { resetActive: true });
+      });
+    });
 
     mountEl.querySelectorAll('[data-sandbox-pool]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -344,6 +429,7 @@ export function createTeacherStudentSandboxController() {
           mountEl: stageEl,
           uid: host.uid,
           classes: [buildVirtualSandboxClass()],
+          section: host.section,
           forceReload: true,
         });
       });
@@ -381,6 +467,7 @@ export function createTeacherStudentSandboxController() {
         mountEl: stageEl,
         uid: host.uid,
         classes: [buildVirtualSandboxClass()],
+        section: host.section,
         forceReload: true,
       });
     });
@@ -418,6 +505,7 @@ export function createTeacherStudentSandboxController() {
     if (uidChanged) {
       host.data = loadSandboxStorage(uid);
       host.notice = '';
+      host.section = 'practice';
     }
     if (preferredScope) {
       setPreferredScope(preferredScope);
@@ -428,6 +516,7 @@ export function createTeacherStudentSandboxController() {
       mountEl: stageEl,
       uid: host.uid,
       classes: [buildVirtualSandboxClass()],
+      section: host.section,
       forceReload: true,
     });
   }

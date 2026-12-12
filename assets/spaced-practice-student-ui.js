@@ -52,7 +52,34 @@ const DEFAULT_ADAPTER = {
   recordReview: (args) => recordPracticeReview(args),
   recordSessionSummary: (args) => recordPracticeSessionSummary(args),
   onStateChange: null,
+  onNavigateSection: null,
 };
+
+function parseControlKeycaps(hint = '') {
+  const raw = String(hint || '').trim();
+  if (!raw) return ['KEYS'];
+  const tokens = raw
+    .split(/\s*(?:·|,|\/|\+|\bor\b)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return tokens.length > 0 ? tokens.slice(0, 4) : [raw];
+}
+
+function computePerGameBestMap(progressDoc) {
+  const map = new Map();
+  const runs = Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [];
+  for (const run of runs) {
+    if (!run || run.mode !== 'game') continue;
+    const gid = run.gameId || 'quick-drill';
+    const prev = map.get(gid) || { bestScore: 0, runs: 0, bestStreak: 0 };
+    map.set(gid, {
+      bestScore: Math.max(prev.bestScore, Number(run.gameScore || 0)),
+      runs: prev.runs + 1,
+      bestStreak: Math.max(prev.bestStreak, Number(run.bestStreak || 0)),
+    });
+  }
+  return map;
+}
 
 export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   const io = { ...DEFAULT_ADAPTER, ...(adapter || {}) };
@@ -70,6 +97,12 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     bank: null,
     progress: null,
     view: 'overview', // 'overview' | 'plain' | 'arcade' | 'revision' | 'summary'
+    section: 'practice', // 'practice' | 'arcade' | 'mastery'
+    masteryTab: 'sc', // 'sc' | 'history'
+    scLessonFilter: 'all',
+    scOpenLessonIds: null, // Set of expanded lessonIds (initialized once bank loads)
+    plainScope: 'due', // 'due' | lessonId
+    arcadeDeckScope: 'due', // 'due' | 'missed' | lessonId
     activeGameId: DEFAULT_GAME_ID,
     session: null,
     lastSummary: null,
@@ -100,6 +133,45 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     return state.classes.find((c) => getClassId(c) === state.selectedClassId) || state.classes[0] || null;
   }
 
+  function ensureScOpenDefaults(scLessons) {
+    if (state.scOpenLessonIds instanceof Set) return;
+    const defaults = new Set();
+    for (const lesson of scLessons || []) {
+      if (lesson.dueSubSkills > 0 || lesson.lessonNumber <= 2) {
+        defaults.add(lesson.lessonId);
+      }
+    }
+    if (defaults.size === 0 && scLessons?.length > 0) {
+      defaults.add(scLessons[0].lessonId);
+    }
+    state.scOpenLessonIds = defaults;
+  }
+
+  function pickNextRecommendedSc(scLessons) {
+    let bestDue = null;
+    let bestProgress = null;
+    let bestUnstarted = null;
+    for (const lesson of scLessons || []) {
+      for (const sc of lesson.criteria || []) {
+        if (sc.practiseItemCount <= 0) continue;
+        const candidate = {
+          lessonId: lesson.lessonId,
+          lessonNumber: lesson.lessonNumber,
+          lessonTitle: lesson.title,
+          ...sc,
+        };
+        if (sc.dueSubSkills > 0 && !bestDue) {
+          bestDue = candidate;
+        } else if (sc.masteredSubSkills < sc.totalSubSkills && sc.attainedLevel > 0 && !bestProgress) {
+          bestProgress = candidate;
+        } else if (sc.masteredSubSkills < sc.totalSubSkills && !bestUnstarted) {
+          bestUnstarted = candidate;
+        }
+      }
+    }
+    return bestDue || bestProgress || bestUnstarted || null;
+  }
+
   function buildSnapshot() {
     const bankEnabled = Boolean(state.bank?.enabled);
     if (!state.bank || !bankEnabled) {
@@ -108,14 +180,23 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         progress: state.progress,
         nowMs: state.nowMs,
         view: state.view,
+        section: state.section,
         loading: state.loading,
         bankEnabled,
         hasClass: Boolean(currentClassObj()),
+        selectedClassId: state.selectedClassId,
         summary: null,
         dueCount: 0,
         newCount: 0,
         readyCount: 0,
         needsRevisionCount: 0,
+        dueQueueEntries: [],
+        scLessons: [],
+        totalSubSkills: 0,
+        masteredSubSkills: 0,
+        nextRecommendedSc: null,
+        needsRevisionEntries: [],
+        perGameBest: new Map(),
       };
     }
     const summary = summarizeStudentPractice({
@@ -135,19 +216,66 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       filter: 'needs_revision',
       nowMs: state.nowMs,
     });
+    const scLessons = computeScProgression({
+      bank: state.bank,
+      progressDoc: state.progress,
+      nowMs: state.nowMs,
+    });
+    ensureScOpenDefaults(scLessons);
+
+    let totalSubSkills = 0;
+    let masteredSubSkills = 0;
+    for (const l of scLessons) {
+      totalSubSkills += Number(l.totalSubSkills || 0);
+      masteredSubSkills += Number(l.masteredSubSkills || 0);
+    }
+
+    const skillsById = new Map((state.bank.microSkills || []).map((s) => [s.skillId, s]));
+    const cards = state.progress?.cards || {};
+    const dueQueueEntries = (dueInfo.queue || []).slice(0, 6).map((entry) => {
+      const item = entry.item;
+      const card = cards[item.itemId] || null;
+      const skill = skillsById.get(item.skillId) || null;
+      const lessonNum = Number(String(item.lessonId || '').replace(/[^0-9]/g, '')) || null;
+      const intervalLabel =
+        entry.queueReason === 'new'
+          ? 'New'
+          : card?.intervalDays
+            ? `${card.intervalDays} ${card.intervalDays === 1 ? 'day' : 'days'}`
+            : 'Repair';
+      return {
+        item,
+        queueReason: entry.queueReason,
+        skill,
+        lessonId: item.lessonId || '',
+        lessonNumber: lessonNum,
+        scId: item.scId || '',
+        intervalLabel,
+      };
+    });
+
     return {
       bank: state.bank,
       progress: state.progress,
       nowMs: state.nowMs,
       view: state.view,
+      section: state.section,
       loading: state.loading,
       bankEnabled: true,
       hasClass: Boolean(currentClassObj()),
+      selectedClassId: state.selectedClassId,
       summary,
       dueCount: dueInfo.dueCount,
       newCount: dueInfo.newCount,
       readyCount: dueInfo.dueCount + dueInfo.newCount,
       needsRevisionCount: revInfo.counts.needsRevisionCount,
+      dueQueueEntries,
+      scLessons,
+      totalSubSkills,
+      masteredSubSkills,
+      nextRecommendedSc: pickNextRecommendedSc(scLessons),
+      needsRevisionEntries: (revInfo.entries || []).slice(0, 3),
+      perGameBest: computePerGameBestMap(state.progress),
     };
   }
 
@@ -214,14 +342,47 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     render();
   }
 
-  function mount({ mountEl: el, uid, classes, forceReload = false }) {
+  function setSection(nextSection, { resetActive = false, masteryTab = null } = {}) {
+    const valid = ['practice', 'arcade', 'mastery'].includes(nextSection) ? nextSection : 'practice';
+    state.section = valid;
+    if (masteryTab === 'sc' || masteryTab === 'history') {
+      state.masteryTab = masteryTab;
+    }
+    if (resetActive && state.view !== 'overview') {
+      teardownArcade();
+      state.view = 'overview';
+      state.session = null;
+      state.lastSummary = null;
+    }
+    notifyHost();
+    render();
+  }
+
+  function setSelectedClass(classId) {
+    if (!classId || classId === state.selectedClassId) return;
+    if (!state.classes.some((c) => getClassId(c) === classId)) return;
+    teardownArcade();
+    state.selectedClassId = classId;
+    state.view = 'overview';
+    state.session = null;
+    state.lastSummary = null;
+    state.scOpenLessonIds = null;
+    refreshClassData();
+  }
+
+  function mount({ mountEl: el, uid, classes, selectedClassId = null, section = null, forceReload = false }) {
     mountEl = el;
     if (!mountEl) return;
     const prevKey = `${state.uid}:${state.classes.map((c) => getClassId(c)).join(',')}`;
     state.uid = uid;
     state.classes = Array.isArray(classes) ? classes : [];
-    if (!state.selectedClassId || !state.classes.some((c) => getClassId(c) === state.selectedClassId)) {
+    if (selectedClassId && state.classes.some((c) => getClassId(c) === selectedClassId)) {
+      state.selectedClassId = selectedClassId;
+    } else if (!state.selectedClassId || !state.classes.some((c) => getClassId(c) === state.selectedClassId)) {
       state.selectedClassId = getClassId(state.classes[0]);
+    }
+    if (section && ['practice', 'arcade', 'mastery'].includes(section)) {
+      state.section = section;
     }
     const nextKey = `${state.uid}:${state.classes.map((c) => getClassId(c)).join(',')}`;
     if (forceReload || prevKey !== nextKey || !state.bank) {
@@ -229,6 +390,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       state.view = 'overview';
       state.session = null;
       state.lastSummary = null;
+      state.scOpenLessonIds = null;
       refreshClassData();
     } else {
       notifyHost();
@@ -886,177 +1048,369 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     `;
   }
 
-  function renderOverview() {
-    const cls = currentClassObj();
-    if (!cls) {
-      return `
-        <h2 id="student-practice-heading">Spaced Practice &amp; Science Arcade</h2>
-        <p class="pilot-muted" style="margin-top: 8px;">Join a class to unlock cross-device spaced practice and the Science Arcade.</p>
-      `;
-    }
-    if (state.loading && !state.bank) {
-      return `
-        <h2 id="student-practice-heading">Spaced Practice &amp; Science Arcade</h2>
-        <p class="pilot-muted" style="margin-top: 8px;">Loading your due review schedule…</p>
-      `;
-    }
-    if (!state.bank?.enabled) {
-      return `
-        <h2 id="student-practice-heading">Spaced Practice &amp; Science Arcade</h2>
-        <p class="pilot-muted" style="margin-top: 8px;">Spaced practice is currently paused for ${escapeHtml(cls.name)}.</p>
-      `;
-    }
+  function renderEmptyOrLoadingHeader(title, subtitle) {
+    return `
+      <div class="sn-page-header">
+        <div class="sn-page-header-left">
+          <span class="kicker">${io.isSandbox ? 'Student Preview Sandbox · Local Mode' : 'Elements &amp; Compounds'}</span>
+          <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">${title}</h1>
+          <p class="sn-page-subtitle">${subtitle}</p>
+        </div>
+      </div>
+    `;
+  }
 
-    const summary = summarizeStudentPractice({
-      bank: state.bank,
-      progressDoc: state.progress,
-      nowMs: state.nowMs,
-    });
-    const dueInfo = buildDueQueue({
-      bank: state.bank,
-      cards: state.progress?.cards || {},
-      nowMs: state.nowMs,
-      limit: PLAIN_SESSION_LIMIT,
-    });
-    const readyCount = dueInfo.dueCount + dueInfo.newCount;
+  function renderPracticeSection(snap) {
+    const { summary, dueCount, newCount, readyCount, needsRevisionCount, dueQueueEntries, scLessons, needsRevisionEntries } = snap;
+    const accText = summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`;
+    const activeDaysLabel = `${summary.science.activeDaysCount} ${summary.science.activeDaysCount === 1 ? 'day' : 'days'}`;
+    const lessonOptions = (scLessons || [])
+      .map(
+        (l) =>
+          `<option value="${escapeHtml(l.lessonId)}" ${state.plainScope === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}</option>`
+      )
+      .join('');
 
-    const classSelector =
-      state.classes.length > 1
-        ? `<div class="pilot-field" style="max-width: 260px;">
-            <label for="sp-student-class-select">Practice class</label>
-            <select id="sp-student-class-select">
-              ${state.classes
-                .map(
-                  (c) =>
-                    `<option value="${escapeHtml(getClassId(c))}" ${getClassId(c) === getClassId(cls) ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
-                )
-                .join('')}
-            </select>
-          </div>`
-        : `<span class="pilot-badge">${escapeHtml(cls.name)}</span>`;
+    const queueReasonMeta = (reason) => {
+      if (reason === 'lapsed') return { label: 'Lapsed (Missed)', cls: 'sn-tag-maroon' };
+      if (reason === 'due') return { label: 'Scheduled Due', cls: 'sn-tag-green' };
+      return { label: 'New Ready', cls: '' };
+    };
+
+    const missedPreviewList =
+      needsRevisionEntries.length > 0
+        ? needsRevisionEntries
+            .map((entry, idx) => {
+              const label = entry.skill?.label || entry.lastPrompt || entry.item.itemId;
+              const prefix = entry.lessonNumber ? `L${entry.lessonNumber}` : 'Unit';
+              return `${idx + 1}. ${prefix} · ${label}`;
+            })
+            .join('\n')
+        : 'All reviewed items are currently clean.\nMissed questions will queue here automatically.';
 
     return `
-      <div class="pilot-header-row">
-        <div>
-          <p class="course-eyebrow">${io.isSandbox ? 'Student Preview Sandbox · Local Mode' : 'Cross-Device Review Scheduler'}</p>
-          <h2 id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Spaced Practice &amp; Science Arcade</h2>
-          <p class="pilot-muted">${
+      <div class="sn-page-header">
+        <div class="sn-page-header-left">
+          <span class="kicker">${io.isSandbox ? 'Student Preview Sandbox · Local Mode' : 'Retrieval Engine · Elements &amp; Compounds'}</span>
+          <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Spaced Practice</h1>
+          <p class="sn-page-subtitle">${
             io.isSandbox
-              ? 'Exact student review queue, visual stimuli, fill-in-the-blank grading, and SC checklist. Progress stays in your browser only.'
+              ? 'Exact student retrieval queue, visual stimuli, and fill-in-the-blank grading. Progress stays in this browser only.'
               : 'Due questions recur automatically across days and devices. Both modes clear your study queue first, then switch to schedule-safe Free Play.'
           }</p>
         </div>
-        ${io.isSandbox ? '' : classSelector}
+        <button type="button" class="btn btn-green" id="sp-start-plain-btn">
+          ${readyCount > 0 ? `Start Plain Practice (${Math.min(PLAIN_SESSION_LIMIT, readyCount)}) &rarr;` : 'Start Free Play &rarr;'}
+        </button>
       </div>
 
-      ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>` : ''}
+      ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 18px;">${escapeHtml(state.error)}</p>` : ''}
 
-      <div class="sp-kpi-grid" style="margin-top: 14px;">
-        <div class="sp-kpi-card" data-sp-due-count>
-          <span class="sp-kpi-label">Due for review</span>
-          <strong class="sp-kpi-val ft-tabular">${summary.science.dueCount}</strong>
-          <span class="pilot-muted">${summary.science.unseenCount} new · ${summary.science.masteredCount} mastered</span>
+      <div class="sn-queue-ledger" role="region" aria-label="Spaced practice queue summary">
+        <div class="sn-ledger-cell" data-sp-due-count>
+          <span class="kicker">Due today</span>
+          <strong class="sn-ledger-num sp-kpi-val is-green tabular-nums">${summary.science.dueCount}</strong>
+          <span class="sn-ledger-sub">${
+            summary.science.unseenCount > 0
+              ? `${summary.science.unseenCount} new ready`
+              : needsRevisionCount > 0
+                ? `${needsRevisionCount} retry pending`
+                : summary.science.masteredCount > 0
+                  ? `${summary.science.masteredCount} mastered`
+                  : 'Scheduled review'
+          }</span>
         </div>
-        <div class="sp-kpi-card" data-sp-science-accuracy>
-          <span class="sp-kpi-label">Science accuracy</span>
-          <strong class="sp-kpi-val ft-tabular">${summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`}</strong>
-          <span class="pilot-muted">${summary.science.totalCorrect}/${summary.science.totalAnswered} correct across ${summary.science.activeDaysCount} ${summary.science.activeDaysCount === 1 ? 'day' : 'days'}</span>
+        <div class="sn-ledger-cell">
+          <span class="kicker">New ready</span>
+          <strong class="sn-ledger-num tabular-nums">${summary.science.unseenCount}</strong>
+          <span class="sn-ledger-sub">Unseen cards</span>
         </div>
-        <div class="sp-kpi-card sp-kpi-game" data-sp-game-best>
-          <span class="sp-kpi-label">Science Arcade best (game)</span>
-          <strong class="sp-kpi-val ft-tabular">${summary.game.bestScore} pts</strong>
-          <span class="pilot-muted">${summary.game.gamesPlayed} ${summary.game.gamesPlayed === 1 ? 'run' : 'runs'} · Best streak ${summary.game.bestStreak}×</span>
+        <div class="sn-ledger-cell">
+          <span class="kicker">Mastered</span>
+          <strong class="sn-ledger-num tabular-nums">${summary.science.masteredCount}</strong>
+          <span class="sn-ledger-sub">Stable recall</span>
+        </div>
+        <div class="sn-ledger-cell">
+          <span class="kicker">Missed / Lapsed</span>
+          <strong class="sn-ledger-num ${needsRevisionCount > 0 ? 'is-maroon' : ''} tabular-nums">${needsRevisionCount}</strong>
+          <span class="sn-ledger-sub">Priority repair</span>
         </div>
       </div>
 
-      <div class="sp-mode-grid" style="margin-top: 16px;">
-        <div class="pilot-subpanel sp-mode-card">
-          <div class="pilot-role-row">
-            <span class="pilot-badge pilot-badge-public">Untimed · Calm focus</span>
-            ${dueInfo.dueCount > 0 ? `<span class="pilot-badge pilot-badge-warn">${dueInfo.dueCount} due now</span>` : ''}
+      <div class="sn-separation-banner" role="note" aria-label="Science accuracy separated from arcade game scores">
+        <div class="sn-sep-col" data-sp-science-accuracy>
+          <span class="kicker is-green">Science Accuracy (Academic Mastery)</span>
+          <div class="sn-sep-val-row">
+            <strong class="sn-sep-val tabular-nums">${escapeHtml(accText)}</strong>
+            <span class="mono sn-sep-ratio tabular-nums">${summary.science.totalCorrect} / ${summary.science.totalAnswered} correct across ${escapeHtml(activeDaysLabel)}</span>
           </div>
-          <h3 style="margin-top: 8px;">Plain Practice</h3>
-          <p class="pilot-muted">Work through due review questions at your own pace with immediate explanations and misconception tips.</p>
-          <div class="pilot-btn-row" style="margin-top: 12px;">
-            <button type="button" class="pilot-btn pilot-btn-primary" id="sp-start-plain-btn">
-              ${readyCount > 0 ? `Start Plain Practice (${Math.min(PLAIN_SESSION_LIMIT, readyCount)} items)` : 'Start Free Play (random practice)'}
+          <span class="sn-sep-note">Updates your Success Criteria progress and spaced repetition intervals.</span>
+        </div>
+        <div class="sn-sep-col" data-sp-game-best>
+          <span class="kicker">Science Arcade Score (Separate Telemetry)</span>
+          <div class="sn-sep-val-row">
+            <strong class="sn-sep-val tabular-nums">${summary.game.bestScore} pts</strong>
+            <span class="mono sn-sep-ratio tabular-nums">${summary.game.gamesPlayed} ${summary.game.gamesPlayed === 1 ? 'run' : 'runs'} · Best streak ${summary.game.bestStreak}×</span>
+          </div>
+          <span class="sn-sep-note">Arcade scores track game performance only and never inflate science mastery.</span>
+        </div>
+      </div>
+
+      <div class="sn-section-head">
+        <h2 class="sn-section-title">Choose a Practice Mode</h2>
+        <span class="kicker">Study-need-first order</span>
+      </div>
+
+      <div class="sn-modes-grid">
+        <article class="sn-card sn-card-accent-green">
+          <div>
+            <div class="sn-card-meta-top">
+              <span class="kicker is-green">Recommended</span>
+              <span class="sn-meta-inline">Untimed · Calm focus</span>
+            </div>
+            <h3 class="sn-card-title">Plain Practice</h3>
+            <p class="sn-card-desc">Work through due review questions at your own pace with immediate explanations and misconception tips.</p>
+          </div>
+          <div class="sn-card-controls">
+            <label class="kicker" for="sp-plain-scope-select">Queue scope</label>
+            <select id="sp-plain-scope-select" class="sn-select-mono">
+              <option value="due" ${state.plainScope === 'due' ? 'selected' : ''}>${
+                readyCount > 0
+                  ? `Due &amp; New Queue (${Math.min(PLAIN_SESSION_LIMIT, readyCount)} items)`
+                  : 'Free Play (All enabled items)'
+              }</option>
+              ${lessonOptions}
+            </select>
+            <button type="button" class="btn btn-green" id="sp-start-plain-scoped-btn" style="width: 100%;">
+              ${readyCount > 0 ? 'Start Plain Practice &rarr;' : 'Start Free Play &rarr;'}
             </button>
           </div>
-        </div>
+        </article>
 
-        <div class="pilot-subpanel sp-mode-card sp-mode-card-game" data-sp-arcade-panel>
-          <div class="pilot-role-row">
-            <span class="pilot-badge pilot-badge-private">Untimed · Study-need first</span>
-            <span class="pilot-badge">Free Play when caught up</span>
+        <article class="sn-card sn-card-accent-maroon">
+          <div>
+            <div class="sn-card-meta-top">
+              <span class="kicker is-maroon">Repair Queue</span>
+              <span class="sn-meta-inline tabular-nums">${needsRevisionCount} ${needsRevisionCount === 1 ? 'item' : 'items'}</span>
+            </div>
+            <h3 class="sn-card-title">Revise Missed (${needsRevisionCount})</h3>
+            <p class="sn-card-desc">Practise recently missed or lapsed items without altering your spaced repetition due dates.</p>
           </div>
-          <h3 style="margin-top: 8px;">Science Arcade</h3>
-          <p class="pilot-muted sp-arcade-queue-note">${
-            readyCount > 0
-              ? `${readyCount} study-need ${readyCount === 1 ? 'item' : 'items'} cleared first, then random Free Play (schedule unchanged).`
-              : 'All caught up — play on random Free Play without changing your review schedule.'
-          }</p>
-          <div class="sp-arcade-grid" data-sp-arcade-grid>
-            ${ARCADE_GAMES.map(
-              (g, idx) => `
-              <div class="sp-arcade-card" data-sp-arcade-card="${escapeHtml(g.id)}">
-                <div>
-                  <div class="sp-arcade-card-meta">
-                    <span class="pilot-badge">${escapeHtml(g.genre)}</span>
-                    ${g.badge ? `<span class="pilot-badge pilot-badge-public">${escapeHtml(g.badge)}</span>` : ''}
-                  </div>
-                  <h4 style="margin-top: 6px;">${escapeHtml(g.title)}</h4>
-                  <p class="pilot-muted" style="margin-top: 4px; font-size: 0.85rem;">${escapeHtml(g.tagline)}</p>
-                </div>
-                <div class="pilot-header-row" style="align-items: center;">
-                  <span class="pilot-muted" style="font-size: 0.78rem;">${escapeHtml(g.controlsHint)}</span>
-                  <button
-                    type="button"
-                    class="pilot-btn pilot-btn-primary pilot-btn-sm"
-                    ${idx === 0 ? 'id="sp-start-game-btn"' : ''}
-                    data-sp-launch-game="${escapeHtml(g.id)}"
-                  >Play ${escapeHtml(g.title)}</button>
-                </div>
-              </div>`
-            ).join('')}
+          <div class="sn-card-controls">
+            <pre class="sn-mono-preview">${escapeHtml(missedPreviewList)}</pre>
+            <button
+              type="button"
+              class="btn btn-outline"
+              id="sp-revise-missed-btn"
+              style="width: 100%;"
+              ${needsRevisionCount === 0 ? 'disabled' : ''}
+            >${needsRevisionCount > 0 ? `Revise missed questions (${needsRevisionCount}) &rarr;` : 'No missed items to revise'}</button>
           </div>
-        </div>
+        </article>
+
+        <article class="sn-card sn-card-accent-dark">
+          <div>
+            <div class="sn-card-meta-top">
+              <span class="kicker">${ARCADE_GAMES.length} Classic Games</span>
+              <span class="sn-meta-inline">Study-need first</span>
+            </div>
+            <h3 class="sn-card-title">Science Arcade</h3>
+            <p class="sn-card-desc">Answer your due science items to power runs across ${ARCADE_GAMES.length} classic arcade games, then seamlessly enter Free Play.</p>
+          </div>
+          <div class="sn-card-controls">
+            <div class="sn-mono-preview tabular-nums">Best Score: ${summary.game.bestScore} pts&#10;Runs logged: ${summary.game.gamesPlayed} · Best streak: ${summary.game.bestStreak}×&#10;Quick Drill, Minesweeper, Tetris +${Math.max(0, ARCADE_GAMES.length - 3)}</div>
+            <button type="button" class="btn btn-primary" data-sp-goto-section="arcade" style="width: 100%;">Open Science Arcade &rarr;</button>
+          </div>
+        </article>
       </div>
 
-      ${renderScProgressionChecklist()}
-
-      ${renderReviewedQuestionsSection()}
+      <div class="sn-section-head">
+        <h2 class="sn-section-title">Today's Scheduled Queue</h2>
+        <span class="kicker">${
+          dueQueueEntries.length > 0
+            ? `Next ${dueQueueEntries.length} ${dueQueueEntries.length === 1 ? 'item' : 'items'} in retrieval order`
+            : 'All due items caught up'
+        }</span>
+      </div>
 
       ${
-        summary.science.topMisconceptions.length > 0
-          ? `<div class="pilot-subpanel" style="margin-top: 14px;">
-              <strong>Focus tips from your recent answers</strong>
-              <ul class="pilot-list" style="margin-top: 8px;">
-                ${summary.science.topMisconceptions
-                  .map(
-                    (m) => `
-                  <li class="pilot-row">
-                    <div class="pilot-row-main">
-                      <span class="pilot-row-title">${escapeHtml(m.title)}</span>
-                      ${m.tip ? `<span class="pilot-muted">${escapeHtml(m.tip)}</span>` : ''}
-                    </div>
-                    <span class="pilot-badge ft-tabular">${m.count}×</span>
-                  </li>`
-                  )
-                  .join('')}
-              </ul>
+        dueQueueEntries.length > 0
+          ? `<div class="sn-table-wrap">
+              <table class="sn-table">
+                <thead>
+                  <tr>
+                    <th>Lesson / SC</th>
+                    <th>Sub-Skill Concept</th>
+                    <th>Queue Reason</th>
+                    <th>Interval</th>
+                    <th style="text-align: right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${dueQueueEntries
+                    .map((row) => {
+                      const rm = queueReasonMeta(row.queueReason);
+                      const code = `${row.lessonNumber ? `L${row.lessonNumber}` : 'Unit'}${row.scId ? ` · ${row.scId.toUpperCase()}` : ''}`;
+                      const label = row.skill?.label || row.item.prompt || row.item.itemId;
+                      return `
+                        <tr>
+                          <td class="mono" style="font-size: 12px; font-weight: 500; white-space: nowrap;">${escapeHtml(code)}</td>
+                          <td>${escapeHtml(label)}</td>
+                          <td><span class="sn-tag ${rm.cls}">${escapeHtml(rm.label)}</span></td>
+                          <td class="mono" style="font-size: 12px; color: var(--ink-muted); white-space: nowrap;">${escapeHtml(row.intervalLabel)}</td>
+                          <td style="text-align: right; white-space: nowrap;">
+                            <button
+                              type="button"
+                              class="text-action"
+                              data-sp-practice-sc="${escapeHtml(row.lessonId)}::${escapeHtml(row.scId)}"
+                              data-sp-practice-label="${escapeHtml(`${code} · ${label}`)}"
+                            >Review &rarr;</button>
+                          </td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
             </div>`
-          : ''
+          : `<div class="sn-empty-panel">
+              <div>
+                <h3 style="font-size: 17px; font-weight: 700;">Your scheduled queue is clear.</h3>
+                <p class="sn-card-desc" style="margin-top: 4px;">You can still run schedule-safe Free Play or practise a specific Success Criterion in Mastery &amp; Review.</p>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-green btn-sm" data-sp-start-freeplay>Start Free Play &rarr;</button>
+                <button type="button" class="btn btn-outline btn-sm" data-sp-goto-section="mastery">Open Mastery &amp; Review</button>
+              </div>
+            </div>`
       }
     `;
   }
 
-  function renderScProgressionChecklist() {
-    const lessons = computeScProgression({
-      bank: state.bank,
-      progressDoc: state.progress,
-      nowMs: state.nowMs,
-    });
-    if (!lessons.length) return '';
+  function renderArcadeSection(snap) {
+    const { summary, readyCount, perGameBest } = snap;
+    const accText = summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`;
+    const featured = ARCADE_GAMES[0];
+    const featuredBest = perGameBest.get(featured.id);
+    const featuredKeycaps = parseControlKeycaps(featured.controlsHint);
+
+    return `
+      <div class="sn-page-header">
+        <div class="sn-page-header-left">
+          <span class="kicker">Exhibition Catalogue · ${ARCADE_GAMES.length} Study-Need-First Games</span>
+          <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Science Arcade</h1>
+          <p class="sn-page-subtitle">${
+            readyCount > 0
+              ? `${readyCount} study-need ${readyCount === 1 ? 'item' : 'items'} cleared first, then random Free Play. Game scores remain strictly separate from Science Accuracy.`
+              : 'All due items caught up — every title runs on schedule-safe Free Play without changing your review dates.'
+          }</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-sp-goto-section="practice">&larr; Back to Plain Practice</button>
+      </div>
+
+      ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 18px;">${escapeHtml(state.error)}</p>` : ''}
+
+      <div class="sn-arcade-telemetry" data-sp-arcade-panel>
+        <div class="sn-telemetry-group">
+          <div class="sn-telemetry-item" data-sp-game-best>
+            <span class="kicker">Game Best Score</span>
+            <span class="sn-telemetry-val tabular-nums">${summary.game.bestScore} pts</span>
+          </div>
+          <div class="sn-telemetry-item">
+            <span class="kicker">Total Runs</span>
+            <span class="sn-telemetry-val tabular-nums">${summary.game.gamesPlayed} ${summary.game.gamesPlayed === 1 ? 'run' : 'runs'}</span>
+          </div>
+          <div class="sn-telemetry-item">
+            <span class="kicker">Best Streak</span>
+            <span class="sn-telemetry-val tabular-nums">${summary.game.bestStreak}×</span>
+          </div>
+        </div>
+        <div class="sn-telemetry-group sn-telemetry-divider" data-sp-science-accuracy>
+          <div class="sn-telemetry-item">
+            <span class="kicker is-green">Science Accuracy (Separate)</span>
+            <span class="sn-telemetry-val tabular-nums">${escapeHtml(accText)} (${summary.science.totalCorrect}/${summary.science.totalAnswered})</span>
+          </div>
+          <span class="sn-tag">Game score &ne; mastery</span>
+        </div>
+      </div>
+
+      <div class="sn-arcade-featured">
+        <div>
+          <div class="sn-card-meta-top" style="margin-bottom: 6px;">
+            <span class="sn-tag sn-tag-green">Featured · Quick Launch</span>
+            <span class="kicker">01 / ${String(ARCADE_GAMES.length).padStart(2, '0')} · ${escapeHtml(featured.genre)}</span>
+          </div>
+          <h2 class="sn-featured-title">${escapeHtml(featured.title)}</h2>
+          <p class="sn-card-desc" style="max-width: 56ch;">${escapeHtml(featured.tagline)}</p>
+          <div class="sn-featured-meta-row">
+            ${featuredKeycaps.map((k) => `<span class="sn-keycap">${escapeHtml(k)}</span>`).join('')}
+            <span class="mono sn-meta-inline tabular-nums">${
+              featuredBest
+                ? `Best: ${featuredBest.bestScore} pts · ${featuredBest.runs} ${featuredBest.runs === 1 ? 'run' : 'runs'}`
+                : 'Ready to play'
+            }</span>
+          </div>
+        </div>
+        <div class="sn-featured-launch-box">
+          <span class="kicker">Active Queue</span>
+          <p class="mono sn-meta-inline tabular-nums">${
+            readyCount > 0 ? `${readyCount} study-need items first` : 'Schedule-safe Free Play'
+          }</p>
+          <button
+            type="button"
+            class="btn btn-green"
+            id="sp-start-game-btn"
+            data-sp-launch-game="${escapeHtml(featured.id)}"
+            style="width: 100%;"
+          >Launch ${escapeHtml(featured.title)} &rarr;</button>
+        </div>
+      </div>
+
+      <div class="sn-section-head">
+        <h2 class="sn-section-title">All ${ARCADE_GAMES.length} Arcade Titles</h2>
+        <span class="kicker">Keyboard Controls · Study-Need-First</span>
+      </div>
+
+      <div class="sn-catalogue-grid" data-sp-arcade-grid>
+        ${ARCADE_GAMES.map((g, idx) => {
+          const bestInfo = perGameBest.get(g.id);
+          const keys = parseControlKeycaps(g.controlsHint);
+          return `
+            <article class="sn-catalogue-cell" data-sp-arcade-card="${escapeHtml(g.id)}">
+              <div>
+                <div class="sn-cat-top">
+                  <span class="sn-cat-index">${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="sn-tag">${escapeHtml(g.genre)}</span>
+                </div>
+                <h3 class="sn-cat-title">${escapeHtml(g.title)}</h3>
+                <p class="sn-cat-desc">${escapeHtml(g.tagline)}</p>
+                <div class="sn-cat-keys" aria-label="Controls">
+                  ${keys.map((k) => `<span class="sn-keycap">${escapeHtml(k)}</span>`).join('')}
+                </div>
+              </div>
+              <div class="sn-cat-footer">
+                <span class="tabular-nums">${
+                  bestInfo
+                    ? `Best: <strong style="color: var(--ink-obsidian);">${bestInfo.bestScore} pts</strong>`
+                    : 'Not played yet'
+                }</span>
+                <button
+                  type="button"
+                  class="text-action"
+                  data-sp-launch-game="${escapeHtml(g.id)}"
+                >Play &rarr;</button>
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderScProgressionChecklist(scLessons) {
+    if (!scLessons.length) {
+      return `<p class="sn-card-desc">No Success Criteria sub-skills are enabled for this class yet.</p>`;
+    }
 
     const stageGlyph = {
       mastered: '✓',
@@ -1066,74 +1420,217 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       not_started: '○',
     };
 
+    const filteredLessons =
+      state.scLessonFilter === 'all'
+        ? scLessons
+        : scLessons.filter((l) => l.lessonId === state.scLessonFilter);
+
+    const allOpen = scLessons.every((l) => state.scOpenLessonIds?.has(l.lessonId));
+
     return `
-      <section class="sp-sc-checklist" data-sp-sc-checklist style="margin-top: 18px;" aria-label="Success Criteria Sub-Skill Progress">
-        <div class="pilot-header-row">
-          <div>
-            <h3>Success Criteria &amp; Sub-Skill Progress</h3>
-            <p class="pilot-muted">Each Success Criterion is broken into focused sub-skills so you can see exactly what you have mastered and practise one target at a time.</p>
+      <section class="sp-sc-checklist" data-sp-sc-checklist aria-label="Success Criteria Sub-Skill Progress">
+        <div class="sn-filter-toolbar">
+          <div class="sn-filter-group" role="group" aria-label="Filter Success Criteria by lesson">
+            <button type="button" class="sn-filter-btn ${state.scLessonFilter === 'all' ? 'is-active' : ''}" data-sp-sc-lesson-filter="all">All Lessons</button>
+            ${scLessons
+              .map(
+                (l) =>
+                  `<button type="button" class="sn-filter-btn ${state.scLessonFilter === l.lessonId ? 'is-active' : ''}" data-sp-sc-lesson-filter="${escapeHtml(l.lessonId)}">L${l.lessonNumber}</button>`
+              )
+              .join('')}
           </div>
+          <button type="button" class="btn btn-subtle btn-sm" id="sp-toggle-all-sc-btn">${allOpen ? 'Collapse All' : 'Expand All'}</button>
         </div>
 
-        <div class="sp-sc-lesson-list">
-          ${lessons
-            .map(
-              (lesson) => `
-            <details class="sp-sc-lesson-group" ${lesson.dueSubSkills > 0 || lesson.lessonNumber <= 2 ? 'open' : ''} data-sp-lesson-group="${escapeHtml(lesson.lessonId)}">
-              <summary class="sp-sc-lesson-summary">
-                <span class="sp-sc-lesson-title">
-                  <strong class="ft-tabular">Lesson ${lesson.lessonNumber}</strong> · ${escapeHtml(lesson.title)}
-                </span>
-                <span class="sp-sc-lesson-meta ft-tabular">
-                  ${lesson.masteredSubSkills}/${lesson.totalSubSkills} mastered${lesson.dueSubSkills > 0 ? ` · <span class="sp-stage-text is-due">${lesson.dueSubSkills} due</span>` : ''}
-                </span>
-              </summary>
-              <div class="sp-sc-criteria-grid">
-                ${lesson.criteria
-                  .map(
-                    (sc) => `
-                  <div class="sp-sc-card" data-sp-sc-card="${escapeHtml(lesson.lessonId)}::${escapeHtml(sc.scId)}">
-                    <div class="sp-sc-card-head">
-                      <div>
-                        <div class="sp-sc-label-line">
-                          <strong class="ft-tabular">${escapeHtml(sc.scId.toUpperCase())}</strong>
-                          <span>· ${escapeHtml(sc.label)}</span>
-                        </div>
-                        <p class="pilot-muted sp-sc-summary-line ft-tabular">
-                          ${sc.attainedLevel > 0 ? `Level ${sc.attainedLevel} of ${sc.maxLevel} (${escapeHtml(sc.attainedLevelLabel)}) · ` : `Level 0 of ${sc.maxLevel} · `}${sc.masteredSubSkills} of ${sc.totalSubSkills} sub-skills mastered${sc.dueSubSkills > 0 ? ` · ${sc.dueSubSkills} due` : ''}${sc.nextRecommended ? ` · Next: ${escapeHtml(sc.nextRecommended.label)}` : ''}
-                        </p>
-                      </div>
-                      ${
-                        sc.practiseItemCount > 0
-                          ? `<button type="button" class="pilot-btn pilot-btn-sm" data-sp-practice-sc="${escapeHtml(lesson.lessonId)}::${escapeHtml(sc.scId)}" data-sp-practice-label="${escapeHtml(`L${lesson.lessonNumber} ${sc.scId.toUpperCase()} · ${sc.label}`)}">Practise this SC</button>`
+        <div class="sn-status-legend" aria-label="Sub-skill status legend">
+          <span class="sp-stage-text is-mastered">✓ Mastered</span>
+          <span class="sp-stage-text is-building">◐ Building</span>
+          <span class="sp-stage-text is-practising">● Practising</span>
+          <span class="sp-stage-text is-due">▲ Due</span>
+          <span class="sp-stage-text is-not_started">○ Not started</span>
+        </div>
+
+        <div class="sn-sc-lesson-list">
+          ${filteredLessons
+            .map((lesson) => {
+              const isOpen =
+                state.scLessonFilter !== 'all' || Boolean(state.scOpenLessonIds?.has(lesson.lessonId));
+              return `
+                <details class="sn-sc-lesson-block" ${isOpen ? 'open' : ''} data-sp-lesson-group="${escapeHtml(lesson.lessonId)}">
+                  <summary class="sn-sc-lesson-summary">
+                    <span class="sn-sc-lesson-left">
+                      <span class="sn-tag sn-tag-dark">L${lesson.lessonNumber}</span>
+                      <span class="sn-sc-lesson-title">${escapeHtml(lesson.title)}</span>
+                    </span>
+                    <span class="mono sn-sc-lesson-meta tabular-nums">
+                      ${lesson.masteredSubSkills} / ${lesson.totalSubSkills} mastered${
+                        lesson.dueSubSkills > 0
+                          ? ` · <span class="sp-stage-text is-due">${lesson.dueSubSkills} due</span>`
                           : ''
                       }
-                    </div>
-                    <ul class="sp-subskill-list">
-                      ${sc.subSkills
-                        .map(
-                          (sk) => `
-                        <li class="sp-subskill-row" data-sp-subskill="${escapeHtml(sk.skillId)}" data-sp-stage="${escapeHtml(sk.stage)}">
-                          <div class="sp-subskill-main">
-                            <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${stageGlyph[sk.stage] || '○'} ${escapeHtml(sk.stageLabel)}</span>
-                            <span class="sp-subskill-level ft-tabular">L${sk.level}</span>
-                            <span class="sp-subskill-name">${escapeHtml(sk.label)}</span>
+                    </span>
+                  </summary>
+                  <div class="sn-sc-lesson-body">
+                    ${lesson.criteria
+                      .map(
+                        (sc) => `
+                      <div class="sn-sc-group" data-sp-sc-card="${escapeHtml(lesson.lessonId)}::${escapeHtml(sc.scId)}">
+                        <div class="sn-sc-group-head">
+                          <div>
+                            <div class="sn-sc-group-title">
+                              <strong class="mono tabular-nums">${escapeHtml(sc.scId.toUpperCase())}</strong>
+                              <span>— ${escapeHtml(sc.label)}</span>
+                            </div>
+                            <p class="mono sn-sc-group-meta tabular-nums">
+                              ${
+                                sc.attainedLevel > 0
+                                  ? `Level ${sc.attainedLevel} of ${sc.maxLevel} (${escapeHtml(sc.attainedLevelLabel)})`
+                                  : `Level 0 of ${sc.maxLevel}`
+                              } · ${sc.masteredSubSkills} of ${sc.totalSubSkills} sub-skills mastered${
+                                sc.dueSubSkills > 0 ? ` · ${sc.dueSubSkills} due` : ''
+                              }${sc.nextRecommended ? ` · Next: ${escapeHtml(sc.nextRecommended.label)}` : ''}
+                            </p>
                           </div>
-                          <span class="pilot-muted ft-tabular sp-subskill-stat">${sk.attempts > 0 ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)` : `${sk.totalItems} ${sk.totalItems === 1 ? 'card' : 'cards'}`}</span>
-                        </li>`
-                        )
-                        .join('')}
-                    </ul>
-                  </div>`
-                  )
-                  .join('')}
-              </div>
-            </details>`
-            )
+                          ${
+                            sc.practiseItemCount > 0
+                              ? `<button type="button" class="btn btn-outline btn-sm" data-sp-practice-sc="${escapeHtml(lesson.lessonId)}::${escapeHtml(sc.scId)}" data-sp-practice-label="${escapeHtml(`L${lesson.lessonNumber} ${sc.scId.toUpperCase()} · ${sc.label}`)}">Practise this SC &rarr;</button>`
+                              : ''
+                          }
+                        </div>
+                        <table class="sn-subskill-table">
+                          <tbody>
+                            ${sc.subSkills
+                              .map(
+                                (sk) => `
+                              <tr data-sp-subskill="${escapeHtml(sk.skillId)}" data-sp-stage="${escapeHtml(sk.stage)}">
+                                <td class="sn-subskill-code sp-subskill-level tabular-nums">L${sk.level}</td>
+                                <td class="sn-subskill-name">${escapeHtml(sk.label)}</td>
+                                <td class="sn-subskill-status">
+                                  <span class="sp-stage-text is-${escapeHtml(sk.stage)}">${stageGlyph[sk.stage] || '○'} ${escapeHtml(sk.stageLabel)}</span>
+                                </td>
+                                <td class="sn-subskill-acc tabular-nums">${
+                                  sk.attempts > 0
+                                    ? `${sk.correct}/${sk.attempts} (${sk.accuracyPct}%)`
+                                    : `${sk.totalItems} ${sk.totalItems === 1 ? 'card' : 'cards'}`
+                                }</td>
+                              </tr>`
+                              )
+                              .join('')}
+                          </tbody>
+                        </table>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
+                </details>
+              `;
+            })
             .join('')}
         </div>
       </section>
     `;
+  }
+
+  function renderMasterySection(snap) {
+    const { summary, scLessons, totalSubSkills, masteredSubSkills, needsRevisionCount } = snap;
+    const accText = summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`;
+    const tips = (summary.science.topMisconceptions || []).slice(0, 2);
+
+    return `
+      <div class="sn-page-header">
+        <div class="sn-page-header-left">
+          <span class="kicker">Diagnostic Ledger · Elements &amp; Compounds</span>
+          <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Mastery &amp; Review</h1>
+          <p class="sn-page-subtitle">Success Criteria sub-skill progress, reviewed question history, and recurring misconceptions.</p>
+        </div>
+        <div class="mono sn-header-stat tabular-nums" data-sp-science-accuracy>${masteredSubSkills} / ${totalSubSkills} mastered · ${escapeHtml(accText)} accuracy</div>
+      </div>
+
+      ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 18px;">${escapeHtml(state.error)}</p>` : ''}
+
+      ${
+        tips.length > 0
+          ? `<div class="sn-tips-grid" style="margin-bottom: 24px;">
+              ${tips
+                .map(
+                  (m, idx) => `
+                <div class="sn-tip-card">
+                  <div class="sn-card-meta-top">
+                    <span class="kicker is-maroon">Focus Tip 0${idx + 1} · ${m.count}× recurring</span>
+                    ${
+                      needsRevisionCount > 0
+                        ? `<button type="button" class="text-action" style="font-size: 12px;" data-sp-start-revision-inline>Practise &rarr;</button>`
+                        : ''
+                    }
+                  </div>
+                  <div class="sn-tip-title">${escapeHtml(m.title)}</div>
+                  ${m.tip ? `<div class="sn-tip-body">${escapeHtml(m.tip)}</div>` : ''}
+                </div>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+
+      <div class="sn-editorial-tabs" role="tablist" aria-label="Mastery and review sections">
+        <button
+          type="button"
+          class="sn-editorial-tab ${state.masteryTab === 'sc' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${state.masteryTab === 'sc' ? 'true' : 'false'}"
+          data-sp-mastery-tab="sc"
+        >
+          Success Criteria &amp; Sub-Skills
+          <span class="sn-tag tabular-nums">${scLessons.length} ${scLessons.length === 1 ? 'lesson' : 'lessons'}</span>
+        </button>
+        <button
+          type="button"
+          class="sn-editorial-tab ${state.masteryTab === 'history' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${state.masteryTab === 'history' ? 'true' : 'false'}"
+          data-sp-mastery-tab="history"
+        >
+          Reviewed Questions
+          <span class="sn-tag ${needsRevisionCount > 0 ? 'sn-tag-maroon' : ''} tabular-nums">${needsRevisionCount} needs revision</span>
+        </button>
+      </div>
+
+      <div data-sp-mastery-panel="sc" ${state.masteryTab === 'sc' ? '' : 'hidden'}>
+        ${renderScProgressionChecklist(scLessons)}
+      </div>
+
+      <div data-sp-mastery-panel="history" ${state.masteryTab === 'history' ? '' : 'hidden'}>
+        ${renderReviewedQuestionsSection()}
+      </div>
+    `;
+  }
+
+  function renderOverview() {
+    const cls = currentClassObj();
+    if (!cls) {
+      return renderEmptyOrLoadingHeader(
+        'Spaced Practice',
+        'Join a class to unlock cross-device spaced practice, the Science Arcade, and Success Criteria mastery tracking.'
+      );
+    }
+    if (state.loading && !state.bank) {
+      return renderEmptyOrLoadingHeader('Spaced Practice', 'Loading your due review schedule and mastery progress…');
+    }
+    if (!state.bank?.enabled) {
+      return renderEmptyOrLoadingHeader(
+        'Spaced Practice',
+        `Spaced practice is currently paused for ${escapeHtml(cls.name)}.`
+      );
+    }
+
+    const snap = buildSnapshot();
+    if (state.section === 'arcade') {
+      return renderArcadeSection(snap);
+    }
+    if (state.section === 'mastery') {
+      return renderMasterySection(snap);
+    }
+    return renderPracticeSection(snap);
   }
 
   function renderActiveSession() {
@@ -1414,8 +1911,82 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       refreshClassData();
     });
 
+    mountEl.querySelector('#sp-plain-scope-select')?.addEventListener('change', (e) => {
+      state.plainScope = e.target.value || 'due';
+    });
+
     mountEl.querySelector('#sp-start-plain-btn')?.addEventListener('click', () => {
       startPlainSession();
+    });
+
+    mountEl.querySelector('#sp-start-plain-scoped-btn')?.addEventListener('click', () => {
+      const scope = mountEl?.querySelector('#sp-plain-scope-select')?.value || state.plainScope || 'due';
+      state.plainScope = scope;
+      if (scope === 'due') {
+        startPlainSession();
+      } else {
+        startPlainSession({ lessonId: scope, focusLabel: `Lesson ${scope.replace(/[^0-9]/g, '')}` });
+      }
+    });
+
+    mountEl.querySelector('[data-sp-start-freeplay]')?.addEventListener('click', () => {
+      startPlainSession();
+    });
+
+    mountEl.querySelectorAll('[data-sp-goto-section]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSec = btn.dataset.spGotoSection;
+        if (!nextSec) return;
+        if (typeof io.onNavigateSection === 'function') {
+          io.onNavigateSection(nextSec);
+        } else {
+          setSection(nextSec);
+        }
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sp-mastery-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.spMasteryTab;
+        if (!nextTab || state.masteryTab === nextTab) return;
+        state.masteryTab = nextTab;
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sp-sc-lesson-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLesson = btn.dataset.spScLessonFilter || 'all';
+        if (state.scLessonFilter === nextLesson) return;
+        state.scLessonFilter = nextLesson;
+        render();
+      });
+    });
+
+    mountEl.querySelector('#sp-toggle-all-sc-btn')?.addEventListener('click', () => {
+      const scLessons = computeScProgression({
+        bank: state.bank,
+        progressDoc: state.progress,
+        nowMs: state.nowMs,
+      });
+      ensureScOpenDefaults(scLessons);
+      const allOpen = scLessons.every((l) => state.scOpenLessonIds.has(l.lessonId));
+      if (allOpen) {
+        state.scOpenLessonIds.clear();
+      } else {
+        scLessons.forEach((l) => state.scOpenLessonIds.add(l.lessonId));
+      }
+      render();
+    });
+
+    mountEl.querySelectorAll('[data-sp-lesson-group]').forEach((detailsEl) => {
+      detailsEl.addEventListener('toggle', () => {
+        const lid = detailsEl.dataset.spLessonGroup;
+        if (!lid) return;
+        if (!(state.scOpenLessonIds instanceof Set)) state.scOpenLessonIds = new Set();
+        if (detailsEl.open) state.scOpenLessonIds.add(lid);
+        else state.scOpenLessonIds.delete(lid);
+      });
     });
 
     mountEl.querySelectorAll('[data-sp-launch-game]').forEach((btn) => {
@@ -1428,6 +1999,14 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       startRevisionSession({
         lessonId: state.reviewLessonFilter || null,
         focusLabel: 'Missed & lapsed questions (practice only)',
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sp-start-revision-inline]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        startRevisionSession({
+          focusLabel: 'Missed & lapsed questions (practice only)',
+        });
       });
     });
 
@@ -1474,8 +2053,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       btn.addEventListener('click', () => {
         const [lessonId, scId] = String(btn.dataset.spPracticeSc || '').split('::');
         const focusLabel = btn.dataset.spPracticeLabel || `${lessonId} ${scId}`;
-        if (!lessonId || !scId) return;
-        startPlainSession({ lessonId, scId, focusLabel });
+        if (!lessonId) return;
+        startPlainSession({ lessonId, scId: scId || null, focusLabel });
       });
     });
 
@@ -1513,9 +2092,9 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     });
   }
 
-  function startPlain() {
+  function startPlain(opts = {}) {
     if (!state.bank || !state.bank.enabled) return;
-    startPlainSession();
+    startPlainSession(opts);
   }
 
   function startGame(gameId = DEFAULT_GAME_ID) {
@@ -1523,11 +2102,13 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     startArcadeGame(gameId || DEFAULT_GAME_ID);
   }
 
-  function startRevision() {
+  function startRevision(opts = {}) {
     if (!state.bank || !state.bank.enabled) return;
     startRevisionSession({
-      lessonId: state.reviewLessonFilter || null,
-      focusLabel: 'Missed & lapsed questions (practice only)',
+      lessonId: opts.lessonId ?? (state.reviewLessonFilter || null),
+      itemIds: opts.itemIds ?? null,
+      scId: opts.scId ?? null,
+      focusLabel: opts.focusLabel || 'Missed & lapsed questions (practice only)',
     });
   }
 
@@ -1536,6 +2117,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     destroy,
     reload,
     setNowMs,
+    setSection,
+    setSelectedClass,
     startPlain,
     startGame,
     startRevision,

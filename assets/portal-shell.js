@@ -73,6 +73,8 @@ export function renderObsidianTopBar({
   mobileLinksHtml = '',
   mobileFooterHtml = '',
   clipId = 'socDiamondClipNav',
+  includeMobileDrawer = true,
+  drawerControlsId = 'mobileDrawer',
 } = {}) {
   return `
     <header class="top-bar" id="topBar">
@@ -96,27 +98,31 @@ export function renderObsidianTopBar({
           class="mobile-menu-btn"
           data-portal-drawer-open
           aria-expanded="false"
-          aria-controls="mobileDrawer"
+          aria-controls="${escapeHtml(drawerControlsId)}"
         >
           Menu
         </button>
       </div>
 
-      <div class="mobile-drawer" id="mobileDrawer" data-portal-sidebar>
-        <div class="mobile-drawer-head">
-          <span class="kicker" style="color: #9FA7B2;">Navigation</span>
-          <button
-            type="button"
-            class="portal-drawer-close"
-            data-portal-drawer-close
-            aria-label="Close navigation menu"
-          >✕</button>
-        </div>
-        <div class="mobile-drawer-list">
-          ${mobileLinksHtml}
-        </div>
-        ${mobileFooterHtml ? `<div class="mobile-drawer-footer">${mobileFooterHtml}</div>` : ''}
-      </div>
+      ${
+        includeMobileDrawer
+          ? `<div class="mobile-drawer" id="${escapeHtml(drawerControlsId)}" data-portal-sidebar>
+              <div class="mobile-drawer-head">
+                <span class="kicker" style="color: #9FA7B2;">Navigation</span>
+                <button
+                  type="button"
+                  class="portal-drawer-close"
+                  data-portal-drawer-close
+                  aria-label="Close navigation menu"
+                >✕</button>
+              </div>
+              <div class="mobile-drawer-list">
+                ${mobileLinksHtml}
+              </div>
+              ${mobileFooterHtml ? `<div class="mobile-drawer-footer">${mobileFooterHtml}</div>` : ''}
+            </div>`
+          : ''
+      }
     </header>
   `;
 }
@@ -124,7 +130,10 @@ export function renderObsidianTopBar({
 /**
  * Render the real 21-day spaced practice consistency heatmap + interactive day detail bar.
  */
-export function renderStreakHeatmapWidget(heatmap, { title = 'Activity Consistency · Last 21 Days' } = {}) {
+export function renderStreakHeatmapWidget(
+  heatmap,
+  { title = 'Activity Consistency · Last 21 Days', compact = false } = {}
+) {
   const safe = heatmap || {
     streakDays: 0,
     activeDaysInWindow: 0,
@@ -136,6 +145,7 @@ export function renderStreakHeatmapWidget(heatmap, { title = 'Activity Consisten
   const streakNum = Number(safe.streakDays || 0);
   const streakLabel = `${streakNum} ${streakNum === 1 ? 'Day' : 'Days'}`;
   const activeCount = Number(safe.activeDaysInWindow || 0);
+  const totalDays = safe.days || 21;
   const cells = Array.isArray(safe.cells) ? safe.cells : [];
   const defaultCell = cells.find((c) => c.isToday) || cells[cells.length - 1] || null;
   const formatCellDetail = (cell) => {
@@ -152,7 +162,69 @@ export function renderStreakHeatmapWidget(heatmap, { title = 'Activity Consisten
   const rangeText =
     safe.firstDayLabel && safe.lastDayLabel
       ? `${safe.firstDayLabel} — ${safe.lastDayLabel}`
-      : 'Last 21 days';
+      : `Last ${totalDays} days`;
+
+  if (compact) {
+    return `
+      <div class="sn-rail-heatmap sp-streak-card" data-portal-streak-widget>
+        <div class="sn-heatmap-header">
+          <span class="kicker">${escapeHtml(title)}</span>
+          <span class="mono sn-heatmap-hint">Click day</span>
+        </div>
+        <div class="sn-heatmap-stats tabular-nums">
+          <span class="sn-heatmap-streak ${streakNum > 0 ? 'is-green' : ''}">${escapeHtml(streakLabel)} streak</span>
+          <span>${activeCount} / ${totalDays} active</span>
+        </div>
+
+        <div class="heatmap-weekdays" aria-hidden="true">
+          <span class="heatmap-wd">M</span>
+          <span class="heatmap-wd">T</span>
+          <span class="heatmap-wd">W</span>
+          <span class="heatmap-wd">T</span>
+          <span class="heatmap-wd">F</span>
+          <span class="heatmap-wd">S</span>
+          <span class="heatmap-wd">S</span>
+        </div>
+
+        <div
+          class="heatmap-grid"
+          role="grid"
+          aria-label="Last ${cells.length || totalDays} days practice activity: ${streakNum} day streak, ${activeCount} active days"
+        >
+          ${cells
+            .map((cell) => {
+              const detail = formatCellDetail(cell);
+              const lvl = Math.min(3, Number(cell.level || 0));
+              return `
+                <button
+                  type="button"
+                  class="heatmap-cell ${cell.isToday ? 'is-selected' : ''}"
+                  data-level="${lvl}"
+                  data-streak-today="${cell.isToday ? 'true' : 'false'}"
+                  data-heatmap-detail="${escapeHtml(detail)}"
+                  title="${escapeHtml(detail)}"
+                  aria-label="${escapeHtml(detail)}"
+                ></button>
+              `;
+            })
+            .join('')}
+        </div>
+
+        <div class="sn-heatmap-detail" data-portal-streak-detail aria-live="polite">
+          ${escapeHtml(formatCellDetail(defaultCell))}
+        </div>
+
+        <div class="sn-heatmap-legend" aria-label="Activity scale">
+          <span>Rest</span>
+          <span class="legend-swatch" style="background: #EBEEF2;"></span>
+          <span class="legend-swatch" style="background: #B8DACB;"></span>
+          <span class="legend-swatch" style="background: #3E8E6E;"></span>
+          <span class="legend-swatch" style="background: #0F6644;"></span>
+          <span>High</span>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div class="rail-section sp-streak-card" data-portal-streak-widget>
@@ -163,7 +235,7 @@ export function renderStreakHeatmapWidget(heatmap, { title = 'Activity Consisten
           <div class="meta-line">Current streak</div>
         </div>
         <div>
-          <div class="streak-big tabular-nums">${activeCount} / ${safe.days || 21}</div>
+          <div class="streak-big tabular-nums">${activeCount} / ${totalDays}</div>
           <div class="meta-line">Active days</div>
         </div>
       </div>
@@ -181,7 +253,7 @@ export function renderStreakHeatmapWidget(heatmap, { title = 'Activity Consisten
       <div
         class="heatmap-grid"
         role="grid"
-        aria-label="Last ${cells.length || 21} days practice activity: ${streakNum} day streak, ${activeCount} active days"
+        aria-label="Last ${cells.length || totalDays} days practice activity: ${streakNum} day streak, ${activeCount} active days"
       >
         ${cells
           .map((cell) => {
@@ -274,7 +346,7 @@ export function wirePortalSidebarDrawer(root = document) {
   closeBtn?.addEventListener('click', () => setOpen(false));
   backdrop?.addEventListener('click', () => setOpen(false));
 
-  drawer.querySelectorAll('a, button[data-student-tab], button[data-pilot-tab], button[data-open-periodic-table]').forEach((el) => {
+  drawer.querySelectorAll('a, button[data-student-tab], button[data-pilot-tab], button[data-open-periodic-table], button[data-mobile-refresh], button[data-mobile-signout]').forEach((el) => {
     el.addEventListener('click', () => {
       if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
         setOpen(false);

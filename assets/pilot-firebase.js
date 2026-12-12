@@ -60,6 +60,10 @@ export function testConnection() {
   return connectionPromise;
 }
 
+if (typeof window !== 'undefined') {
+  testConnection();
+}
+
 export const OperationType = {
   CREATE: 'create',
   UPDATE: 'update',

@@ -131,6 +131,41 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   const hintRes = lintQuestionItem({ item: hintLeakItem, skillMap, slideIndex });
   expect(hintRes.errors.some((e) => e.toLowerCase().includes('leaks the exact answer'))).toBe(true);
 
+  const clozeDirectLeakItem = {
+    itemId: 'test_cloze_direct_leak',
+    lessonId: 'lesson-2',
+    scId: 'sc-1',
+    skillId: 'l2-subatomic-props',
+    kind: 'short_clozes',
+    prompt: 'Complete the electron mass.',
+    fields: [
+      { key: 'electronMass', label: 'Relative mass', acceptedAnswers: ['negligible', '1/1836'], placeholder: 'Negligible or 1/1836' },
+      { key: 'electronLoc', label: 'Location', acceptedAnswers: ['shells'], placeholder: 'Region' },
+    ],
+    eligibility: { formative: true, spacedPractice: true },
+  };
+  expect(lintQuestionItem({ item: clozeDirectLeakItem, skillMap, slideIndex }).errors.some((e) => e.toLowerCase().includes('leaks its exact answer'))).toBe(true);
+
+  const clozeBinaryCueItem = {
+    itemId: 'test_cloze_binary_cue',
+    lessonId: 'lesson-2',
+    scId: 'sc-1',
+    skillId: 'l2-subatomic-props',
+    kind: 'short_clozes',
+    prompt: 'Compare particle masses.',
+    fields: [
+      { key: 'massRank', label: 'Rank', acceptedAnswers: ['highest'], placeholder: 'highest or lowest' },
+      { key: 'electronMass', label: 'Relative mass', acceptedAnswers: ['negligible', '1/1836'], placeholder: 'Word or fraction' },
+    ],
+    eligibility: { formative: true, spacedPractice: true },
+  };
+  expect(lintQuestionItem({ item: clozeBinaryCueItem, skillMap, slideIndex }).errors).toEqual([]);
+
+  const fixedMassLocItem = canonicalBank.items.find((i) => i.itemId === 'qb_l2_sc1_mass_loc_clozes');
+  expect(fixedMassLocItem).toBeTruthy();
+  expect(fixedMassLocItem.fields.find((f) => f.key === 'electronMass')?.placeholder).toBe('Word or fraction');
+  expect(lintQuestionItem({ item: fixedMassLocItem, skillMap, slideIndex }).errors).toEqual([]);
+
   const parenGiveawayItem = {
     itemId: 'test_paren_giveaway',
     lessonId: 'lesson-4',
@@ -472,6 +507,34 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
 
   const initialNowMs = Date.UTC(2026, 4, 10, 9, 0, 0);
   const harness = createVirtualFirebaseHarness({ initialNowMs });
+  // Seed draft overlays in virtual Firestore so Draft-to-Approved E2E workflow stays independent of canonical bank approvals
+  harness.applyOps(
+    { uid: 'admin-uid', email: 'jackhughes.h@gmail.com', emailVerified: true },
+    ['qb_l5_sc3_balance_fission_draft', 'sp_l6_sc2_from_data_param'].flatMap((draftId) => [
+      {
+        type: 'set',
+        path: `units/elements-and-compounds/questionReviews/${draftId}`,
+        data: {
+          unitId: 'elements-and-compounds',
+          itemId: draftId,
+          status: 'draft',
+          overrides: {},
+          approvedSlideHashes: {},
+        },
+      },
+      {
+        type: 'set',
+        path: `units/elements-and-compounds/approvedBank/${draftId}`,
+        data: {
+          unitId: 'elements-and-compounds',
+          itemId: draftId,
+          status: 'draft',
+          spacedPractice: false,
+          itemPayload: null,
+        },
+      },
+    ])
+  );
 
   const teacherCtx = await browser.newContext({ baseURL });
   const studentCtx = await browser.newContext({ baseURL });
@@ -520,6 +583,7 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+    await studentPage.locator('[data-student-tab="practice"]').click();
     await expect(studentPage.locator('#student-practice-mount')).toContainText('Spaced Practice');
     await expect(studentPage.locator('[data-sp-due-count]')).toContainText('1 new');
 
@@ -597,6 +661,7 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
 
     // 5. Student refreshes Spaced Practice -> newly approved short_auto item now appears (2 new items!) with visual stimulus and auto-marks both blanks
     await studentPage.reload();
+    await studentPage.locator('[data-student-tab="practice"]').click();
     await expect(studentPage.locator('[data-sp-due-count]')).toContainText('2 new');
     await studentPage.locator('#sp-start-plain-btn').click();
 
@@ -637,6 +702,7 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     // Advance clock 2 days so answered cards become due again; only 1 approved item (sp_l5_fission_vs_fusion) should appear!
     harness.advanceTime(2 * 24 * 60 * 60 * 1000);
     await studentPage.reload();
+    await studentPage.locator('[data-student-tab="practice"]').click();
     await expect(studentPage.locator('[data-sp-due-count] .sp-kpi-val')).toHaveText('1');
   } finally {
     await teacherCtx.close();
