@@ -3,7 +3,6 @@ import { getCriterionText } from './lesson-criteria.js';
 import { startPresenter } from '../elements-and-compounds/assets/presenter.js';
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
 import { initSimSlot } from '../elements-and-compounds/assets/sim-slot.js';
-import { wirePortalSidebarDrawer, hydrateSignedInTopBar } from './portal-shell.js';
 
 export function getActiveUnit() {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -677,7 +676,6 @@ export async function bootstrapUnitApp(extensions = {}) {
   updateLessonProgressBar(lessonId, unit);
   renderUnitHubCards(unit, activityIdsByLesson);
   wireWorksheetModeToggle();
-  wirePortalSidebarDrawer(document);
 
   if (canShowPeriodicTable) {
     document.querySelectorAll('[data-open-periodic-table]').forEach((btn) => {
@@ -726,28 +724,41 @@ export async function bootstrapUnitApp(extensions = {}) {
     });
   });
 
-  if (document.body?.classList.contains('unit-hub-page') && unit?.status === 'live') {
-    void hydrateSignedInTopBar({
-      courseRoot: document.documentElement.dataset.courseRoot || '../',
-      pageType: 'unit',
-      showPeriodicTable: canShowPeriodicTable,
-      onOpenPeriodicTable: canShowPeriodicTable
-        ? () => openModal(extensions.ensurePeriodicTableModal())
-        : null,
-      onExportSummary: () => {
-        const modal = ensureSharedExportModal(unit, activityIdsByLesson);
-        populateSharedExportModal(modal, unit, activityIdsByLesson);
-        openModal(modal);
-      },
-      onOpenAiGuide:
-        typeof extensions.ensureAiGuideModal === 'function'
-          ? async () => openModal(await extensions.ensureAiGuideModal())
-          : null,
-      onSignedOut: () => {
-        const manageBtn = document.querySelector('[data-manage-class-lessons]');
-        if (manageBtn) manageBtn.hidden = true;
-      },
-    });
+  const hasPortalSidebar = Boolean(document.querySelector('[data-portal-sidebar]'));
+  const needsHubShell = Boolean(document.body?.classList.contains('unit-hub-page') && unit?.status === 'live');
+  if (hasPortalSidebar || needsHubShell) {
+    void import('./portal-shell.js')
+      .then(({ wirePortalSidebarDrawer, hydrateSignedInTopBar }) => {
+        if (hasPortalSidebar) {
+          wirePortalSidebarDrawer(document);
+        }
+        if (needsHubShell) {
+          void hydrateSignedInTopBar({
+            courseRoot: document.documentElement.dataset.courseRoot || '../',
+            pageType: 'unit',
+            showPeriodicTable: canShowPeriodicTable,
+            onOpenPeriodicTable: canShowPeriodicTable
+              ? () => openModal(extensions.ensurePeriodicTableModal())
+              : null,
+            onExportSummary: () => {
+              const modal = ensureSharedExportModal(unit, activityIdsByLesson);
+              populateSharedExportModal(modal, unit, activityIdsByLesson);
+              openModal(modal);
+            },
+            onOpenAiGuide:
+              typeof extensions.ensureAiGuideModal === 'function'
+                ? async () => openModal(await extensions.ensureAiGuideModal())
+                : null,
+            onSignedOut: () => {
+              const manageBtn = document.querySelector('[data-manage-class-lessons]');
+              if (manageBtn) manageBtn.hidden = true;
+            },
+          });
+        }
+      })
+      .catch((error) => {
+        console.error('Could not load portal shell', error);
+      });
   }
 }
 

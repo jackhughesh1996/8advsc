@@ -1,0 +1,7 @@
+# Generated data and manifest outputs (collapsed in GitHub diffs; do not hand-edit)
+elements-and-compounds/assets/question-bank-data.js linguist-generated=true
+elements-and-compounds/assets/slide-grounding-index.js linguist-generated=true
+elements-and-compounds/assets/lesson-activity-ids.js linguist-generated=true
+
+# Archived design prototypes (not shipped in dist/)
+design-refs/** linguist-documentation=true

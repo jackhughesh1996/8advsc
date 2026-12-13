@@ -1,4 +1,4 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -7,6 +7,7 @@ import {
   onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
+  initializeFirestore,
   getFirestore,
   doc,
   getDoc,
@@ -16,8 +17,20 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+let db;
+try {
+  db = initializeFirestore(
+    app,
+    {
+      experimentalForceLongPolling: true,
+      useFetchStreams: false,
+    },
+    firebaseConfig.firestoreDatabaseId
+  );
+} catch {
+  db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+}
 const auth = getAuth(app);
 
 export default { auth, db, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, doc, getDoc, setDoc, deleteDoc, serverTimestamp };

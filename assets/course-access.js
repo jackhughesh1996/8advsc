@@ -1,5 +1,3 @@
-import { getPilotUser, getStaffRole, loadProtectedAssignmentLesson, publicLessonHref } from './pilot-service.js';
-
 async function showResource() {
   const params = new URLSearchParams(location.search);
   const classId = params.get('classId');
@@ -13,6 +11,9 @@ async function showResource() {
     return;
   }
 
+  const { getPilotUser, getStaffRole, loadProtectedAssignmentLesson, publicLessonHref } = await import(
+    './pilot-service.js'
+  );
   const root = new URL(document.documentElement.dataset.courseRoot || './', location.href);
   const classes = new URL('my-classes.html', root);
   const user = await getPilotUser();

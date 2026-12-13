@@ -83,7 +83,7 @@ test('Lesson 5 renders 12 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   await expect(slide2).toContainText('4.0015 u');
   await expect(page.locator('[data-slide-id="chemical-vs-nuclear"]')).toHaveCount(0);
 
-  // Slide 03 Einstein portrait uses einstein-portrait.png with caption moved below image and intact inline edits
+  // Slide 03 Einstein portrait uses einstein-portrait.webp with caption moved below image and intact inline edits
   await page.addInitScript(() => {
     if (window.top !== window) return;
     try {

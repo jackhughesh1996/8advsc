@@ -14,6 +14,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   connectFirestoreEmulator,
+  initializeFirestore,
   getFirestore,
   collection,
   doc,
@@ -39,7 +40,24 @@ const localPilot = location.hostname === '127.0.0.1' && location.port === '4175'
 const app = localPilot
   ? initializeApp({ projectId: 'demo-elements-compounds', apiKey: 'local-pilot' }, 'local-class-pilot')
   : (getApps().length ? getApp() : initializeApp(firebaseConfig));
-const db = localPilot ? getFirestore(app) : getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function resolveCloudFirestore(firebaseApp, databaseId) {
+  try {
+    // Force XHR long-polling (disabling Fetch streams) to avoid WebChannel stream errors in proxied/iframe environments.
+    return initializeFirestore(
+      firebaseApp,
+      {
+        experimentalForceLongPolling: true,
+        useFetchStreams: false,
+      },
+      databaseId
+    );
+  } catch {
+    return getFirestore(firebaseApp, databaseId);
+  }
+}
+
+const db = localPilot ? getFirestore(app) : resolveCloudFirestore(app, firebaseConfig.firestoreDatabaseId);
 const auth = getAuth(app);
 if (localPilot) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
