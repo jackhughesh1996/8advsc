@@ -339,34 +339,34 @@ export function renderTeacherDeskInner(ui) {
       </article>
     </div>
 
-    <div class="tcd-split-grid" style="margin-top: 22px;">
+    <div class="tcd-split-grid">
       <section class="tcd-panel-box" aria-label="Class retrieval snapshot and watchlist">
-        <div class="stage-section-header" style="margin-bottom: 12px;">
-          <div>
+        <div class="stage-section-header tcd-panel-header">
+          <div class="tcd-panel-header-copy">
             <div class="kicker">Retrieval Diagnostics · Plain vs. Arcade Separated</div>
             <h2 class="section-title">Class Retrieval Snapshot</h2>
           </div>
-          <button type="button" class="text-action" data-goto-teacher-tab="mastery">Full Analytics &rarr;</button>
+          <button type="button" class="text-action tcd-panel-action" data-goto-teacher-tab="mastery">Full Analytics &rarr;</button>
         </div>
 
-        <div class="sn-kpi-strip" style="margin-bottom: 16px;">
+        <div class="sn-kpi-strip tcd-desk-kpi-strip">
           <div class="sn-kpi-cell">
             <div class="kicker">Class Science %</div>
             <div class="sn-kpi-val tabular-nums">${spSum.classSciPct === null || spSum.classSciPct === undefined ? '—' : `${spSum.classSciPct}%`}</div>
-            <div class="sn-kpi-sub tabular-nums">${spSum.classSciCorrect || 0}/${spSum.classSciTotal || 0} checks · ${spSum.classDueTotal || 0} due</div>
+            <div class="sn-kpi-sub tcd-kpi-sub">${spSum.classSciCorrect || 0}/${spSum.classSciTotal || 0} checks · ${spSum.classDueTotal || 0} due</div>
           </div>
           <div class="sn-kpi-cell">
             <div class="kicker">Plain vs. Game %</div>
-            <div class="sn-kpi-val tabular-nums" style="font-size: 1.3rem;">
+            <div class="sn-kpi-val tabular-nums">
               ${spSum.plainAccuracyPct === null || spSum.plainAccuracyPct === undefined ? '—' : `${spSum.plainAccuracyPct}%`}
-              <span class="sn-kpi-denom">/ ${spSum.gameSciAccuracyPct === null || spSum.gameSciAccuracyPct === undefined ? '—' : `${spSum.gameSciAccuracyPct}%`}</span>
+              <span class="sn-kpi-denom"><span class="tcd-kpi-slash">/</span> ${spSum.gameSciAccuracyPct === null || spSum.gameSciAccuracyPct === undefined ? '—' : `${spSum.gameSciAccuracyPct}%`}</span>
             </div>
-            <div class="sn-kpi-sub">Plain recall vs. Arcade science</div>
+            <div class="sn-kpi-sub tcd-kpi-sub">Plain recall vs. Arcade science</div>
           </div>
           <div class="sn-kpi-cell">
             <div class="kicker">Arcade Activity</div>
             <div class="sn-kpi-val tabular-nums">${spSum.totalGamesPlayed || 0}</div>
-            <div class="sn-kpi-sub tabular-nums">runs · Best ${spSum.topGameScore || 0} pts</div>
+            <div class="sn-kpi-sub tcd-kpi-sub">${spSum.totalGamesPlayed === 1 ? 'run' : 'runs'} · Best ${spSum.topGameScore || 0} pts</div>
           </div>
         </div>
 
@@ -376,19 +376,21 @@ export function renderTeacherDeskInner(ui) {
         </div>
         ${
           watchlist.length === 0
-            ? '<p class="pilot-muted" style="margin-top: 8px;">No students currently flagged for low accuracy (&lt;65%) or overdue review backlogs.</p>'
-            : `<div class="list-table" style="margin-top: 8px;">
+            ? '<p class="pilot-muted tcd-watchlist-empty">No students currently flagged for low accuracy (&lt;65%) or overdue review backlogs.</p>'
+            : `<div class="list-table tcd-watchlist-table">
                 ${watchlist
                   .map(
                     (st) => `
-                  <div class="list-row">
-                    <div>
-                      <div class="list-row-title">${escapeHtml(st.displayName)}</div>
-                      <div class="list-row-meta tabular-nums">
-                        Accuracy: ${st.accuracyPct === null ? '—' : `${st.accuracyPct}%`} · ${st.dueCount} due${st.topMisc ? ` · Watch: ${escapeHtml(st.topMisc)}` : st.weakestSkill ? ` · Weakest: ${escapeHtml(st.weakestSkill)}` : ''}
+                  <div class="list-row tcd-watchlist-row">
+                    <div class="tcd-watchlist-main">
+                      <div class="list-row-title tcd-watchlist-name">${escapeHtml(st.displayName)}</div>
+                      <div class="list-row-meta tcd-watchlist-meta">
+                        <span class="tcd-watchlist-stats">Accuracy: ${st.accuracyPct === null ? '—' : `${st.accuracyPct}%`} · ${st.dueCount} due</span>${st.topMisc ? ` · <span class="tcd-watchlist-watch">Watch: ${escapeHtml(st.topMisc)}</span>` : st.weakestSkill ? ` · <span class="tcd-watchlist-watch">Weakest: ${escapeHtml(st.weakestSkill)}</span>` : ''}
                       </div>
                     </div>
-                    <button type="button" class="pilot-btn pilot-btn-sm" data-desk-inspect-student="${escapeHtml(st.studentUid)}">Inspect &rarr;</button>
+                    <div class="tcd-watchlist-action">
+                      <button type="button" class="btn btn-outline btn-sm" data-desk-inspect-student="${escapeHtml(st.studentUid)}">Inspect &rarr;</button>
+                    </div>
                   </div>`
                   )
                   .join('')}
@@ -397,42 +399,46 @@ export function renderTeacherDeskInner(ui) {
       </section>
 
       <section class="tcd-panel-box" aria-label="Cohort status ledger">
-        <div class="stage-section-header" style="margin-bottom: 12px;">
-          <div>
+        <div class="stage-section-header tcd-panel-header">
+          <div class="tcd-panel-header-copy">
             <div class="kicker">Class Setup &amp; Health</div>
             <h2 class="section-title">Cohort Status Ledger</h2>
           </div>
         </div>
 
-        <div class="kv-list">
+        <div class="kv-list tcd-ledger-list">
           <div class="kv-row">
             <span class="kv-key">Enrolled Students</span>
-            <span class="kv-val mono tabular-nums">
-              ${activeMembers.length}
-              <button type="button" class="text-action" style="margin-left: 8px;" data-goto-teacher-tab="roster">Roster</button>
+            <span class="kv-val tcd-ledger-val">
+              <span class="mono tabular-nums">${activeMembers.length}</span>
+              <button type="button" class="text-action" data-goto-teacher-tab="roster">Roster</button>
             </span>
           </div>
           <div class="kv-row">
             <span class="kv-key">Pending Invitations</span>
-            <span class="kv-val mono tabular-nums">${pendingClassInvites.length}</span>
+            <span class="kv-val tcd-ledger-val">
+              <span class="mono tabular-nums">${pendingClassInvites.length}</span>
+            </span>
           </div>
           <div class="kv-row">
             <span class="kv-key">Assigned Lessons</span>
-            <span class="kv-val mono tabular-nums">
-              ${activeAssignments.length} active${scheduledAssignments.length > 0 ? ` · ${scheduledAssignments.length} sched` : ''}
-              <button type="button" class="text-action" style="margin-left: 8px;" data-goto-teacher-tab="lessons">Edit</button>
+            <span class="kv-val tcd-ledger-val">
+              <span class="mono tabular-nums">${activeAssignments.length} active${scheduledAssignments.length > 0 ? ` · ${scheduledAssignments.length} sched` : ''}</span>
+              <button type="button" class="text-action" data-goto-teacher-tab="lessons">Edit</button>
             </span>
           </div>
           <div class="kv-row">
             <span class="kv-key">Practice Bank Skills</span>
-            <span class="kv-val mono tabular-nums">
-              ${spSum.totalSkillCount ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount} active` : 'Loading…'}
-              <button type="button" class="text-action" style="margin-left: 8px;" data-goto-teacher-tab="settings">Skills</button>
+            <span class="kv-val tcd-ledger-val">
+              <span class="mono tabular-nums">${spSum.totalSkillCount ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount} active` : 'Loading…'}</span>
+              <button type="button" class="text-action" data-goto-teacher-tab="settings">Skills</button>
             </span>
           </div>
           <div class="kv-row">
             <span class="kv-key">Bank Access</span>
-            <span class="kv-val">${spSum.bankEnabled === false ? 'Paused for class' : 'Active for class'}</span>
+            <span class="kv-val tcd-ledger-val">
+              <span>${spSum.bankEnabled === false ? 'Paused for class' : 'Active for class'}</span>
+            </span>
           </div>
         </div>
       </section>

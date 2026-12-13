@@ -31,6 +31,10 @@ import {
   wirePortalSidebarDrawer,
   renderSidebarCurriculumSection,
 } from './portal-shell.js';
+import {
+  renderStudentDeskInner,
+  renderStudentNavIcon,
+} from './my-classes-student-views.js';
 
 const STORAGE_PREFIX = 'soc_sp_sandbox_v1:';
 const SANDBOX_CLASS_ID = '__teacher_sandbox__';
@@ -105,21 +109,9 @@ function saveSandboxStorage(uid, data) {
   }
 }
 
-function renderSandboxNavIcon(name) {
-  switch (name) {
-    case 'practice':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54" /><path d="M13 3v3h-3" /></svg>`;
-    case 'arcade':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4.5" width="12" height="7.5" rx="1.5" /><path d="M5.5 7v2.5M4.25 8.25h2.5" /><circle cx="10.75" cy="7.5" r="0.7" fill="currentColor" /><circle cx="12" cy="9" r="0.7" fill="currentColor" /></svg>`;
-    case 'mastery':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 12.5h11" /><path d="M4 10l2.8-3 2.4 1.8L12.5 4.5" /></svg>`;
-    default:
-      return '';
-  }
-}
-
 export function createTeacherStudentSandboxController() {
   let mountEl = null;
+  let deskSlotEl = null;
   let stageEl = null;
   let baseNowMs = Date.now();
 
@@ -128,7 +120,7 @@ export function createTeacherStudentSandboxController() {
     teacherClasses: [],
     data: defaultSandboxData(null),
     notice: '',
-    section: 'practice', // 'practice' | 'arcade' | 'mastery'
+    section: 'overview', // 'overview' | 'practice' | 'arcade' | 'mastery'
     scopeMenuOpen: false,
     compact: false,
     onNavigateTeacher: null,
@@ -136,7 +128,18 @@ export function createTeacherStudentSandboxController() {
     onSectionChange: null,
     poolSummary: { total: 0, drafts: 0 },
     liveMeta: { dueCount: 0, accuracyPct: null },
+    latestSnapshot: null,
   };
+
+  function validSectionsList() {
+    return host.compact
+      ? ['practice', 'arcade', 'mastery']
+      : ['overview', 'practice', 'arcade', 'mastery'];
+  }
+
+  function effectiveStudentSection() {
+    return host.section === 'overview' ? 'practice' : host.section;
+  }
 
   function effectiveNowMs() {
     return baseNowMs + host.data.simulatedDayOffset * DAY_MS;
@@ -187,6 +190,11 @@ export function createTeacherStudentSandboxController() {
       btn.classList.toggle('is-active', isActive);
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     });
+    if (!host.compact && deskSlotEl && stageEl) {
+      const isOverview = host.section === 'overview';
+      deskSlotEl.hidden = !isOverview;
+      stageEl.hidden = isOverview;
+    }
     const dueEl = mountEl.querySelector('[data-sandbox-tab-due]');
     if (dueEl) {
       dueEl.textContent = host.liveMeta.dueCount > 0 ? `${host.liveMeta.dueCount} due` : 'Caught up';
@@ -285,16 +293,14 @@ export function createTeacherStudentSandboxController() {
         return nextProgress;
       },
       onNavigateSection: (nextSec, opts = {}) => {
-        if (!['practice', 'arcade', 'mastery'].includes(nextSec)) return;
-        host.section = nextSec;
-        host.onSectionChange?.(nextSec);
-        syncSandboxSectionTabs();
-        studentCtrl.setSection(nextSec, {
+        if (!validSectionsList().includes(nextSec)) return;
+        navigateSandboxSection(nextSec, {
           resetActive: true,
           masteryTab: opts.masteryTab || null,
         });
       },
       onStateChange: (snapshot) => {
+        host.latestSnapshot = snapshot;
         const bank = snapshot?.bank;
         if (bank && Array.isArray(bank.items)) {
           const total = bank.items.length;
@@ -302,17 +308,149 @@ export function createTeacherStudentSandboxController() {
           host.poolSummary = { total, drafts };
           updateControlStripReadouts();
         }
-        if (snapshot?.section && ['practice', 'arcade', 'mastery'].includes(snapshot.section)) {
+        if (
+          host.section !== 'overview' &&
+          snapshot?.section &&
+          ['practice', 'arcade', 'mastery'].includes(snapshot.section)
+        ) {
           host.section = snapshot.section;
         }
         host.liveMeta = {
           dueCount: Number(snapshot?.dueCount || 0),
           accuracyPct: snapshot?.summary?.science?.accuracyPct ?? null,
         };
+        renderSandboxDeskSlot();
         syncSandboxSectionTabs();
       },
     },
   });
+
+  function navigateSandboxSection(nextSec, opts = {}) {
+    if (!validSectionsList().includes(nextSec)) return;
+    host.section = nextSec;
+    host.onSectionChange?.(nextSec);
+    syncSandboxSectionTabs();
+    if (nextSec === 'overview') {
+      if (studentCtrl.getSnapshot()?.view !== 'overview') {
+        studentCtrl.setSection('practice', { resetActive: true });
+      }
+      renderSandboxDeskSlot();
+      return;
+    }
+    studentCtrl.setSection(nextSec, {
+      resetActive: Boolean(opts.resetActive),
+      masteryTab: opts.masteryTab || null,
+    });
+  }
+
+  function wireSandboxDeskActions(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-goto-student-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.gotoStudentTab;
+        if (!['practice', 'arcade', 'mastery'].includes(target)) return;
+        navigateSandboxSection(target, { resetActive: true });
+      });
+    });
+    container.querySelectorAll('[data-focus-start-plain], [data-overview-start-practice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateSandboxSection('practice', { resetActive: false });
+        studentCtrl.startPlain();
+      });
+    });
+    container.querySelectorAll('[data-focus-open-arcade]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateSandboxSection('arcade', { resetActive: true });
+      });
+    });
+    container.querySelectorAll('[data-focus-start-game]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateSandboxSection('arcade', { resetActive: false });
+        studentCtrl.startGame();
+      });
+    });
+    container.querySelectorAll('[data-focus-start-revision]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateSandboxSection('practice', { resetActive: false });
+        studentCtrl.startRevision();
+      });
+    });
+    container.querySelectorAll('[data-overview-practice-sc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [lessonId, scId] = String(btn.dataset.overviewPracticeSc || '').split('::');
+        if (!lessonId) return;
+        navigateSandboxSection('practice', { resetActive: false });
+        studentCtrl.startPlain({
+          lessonId,
+          scId: scId || null,
+          focusLabel: btn.dataset.overviewPracticeLabel || `${lessonId} ${scId}`,
+        });
+      });
+    });
+    container.querySelectorAll('[data-overview-revise-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.overviewReviseItem;
+        if (!itemId) return;
+        navigateSandboxSection('practice', { resetActive: false });
+        studentCtrl.startRevision({
+          itemIds: [itemId],
+          focusLabel: 'Targeted question revision (practice only)',
+        });
+      });
+    });
+    container.querySelectorAll('[data-student-practise-lesson]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lessonId = btn.dataset.studentPractiseLesson;
+        if (!lessonId) return;
+        navigateSandboxSection('practice', { resetActive: false });
+        studentCtrl.startPlain({
+          lessonId,
+          focusLabel: btn.dataset.studentPractiseLabel || lessonId,
+        });
+      });
+    });
+  }
+
+  function renderSandboxDeskSlot() {
+    if (host.compact || !deskSlotEl) return;
+    const scoped = resolveScopeClassObj();
+    const activeScopeTitle = scoped ? scoped.name : 'All Unit Sub-Skills (L1–L8)';
+    const { total, drafts } = host.poolSummary;
+    const poolLabel = host.data.includeDrafts
+      ? `${total} items (${drafts} ${drafts === 1 ? 'draft' : 'drafts'})`
+      : `${total} approved items`;
+    const dayLabel = `Day +${host.data.simulatedDayOffset} · ${toDayKey(effectiveNowMs())}`;
+
+    const headerHtml = `
+      <header class="sn-page-head tcd-cohort-head sp-sandbox-desk-head">
+        <div class="sn-page-head-copy">
+          <div class="kicker">Student Preview Sandbox · ${escapeHtml(scoped ? scoped.name : 'Elements & Compounds')}</div>
+          <h1 class="sn-page-title">Student View, Preview.</h1>
+          <p class="sn-page-sub">${escapeHtml(activeScopeTitle)} · ${escapeHtml(poolLabel)} · ${escapeHtml(dayLabel)}</p>
+        </div>
+        <div class="pilot-btn-row">
+          <button type="button" class="btn btn-outline btn-sm" data-goto-student-tab="mastery">Mastery &amp; Review</button>
+          <button type="button" class="btn btn-green btn-sm" data-focus-start-plain>Start Daily Practice &rarr;</button>
+        </div>
+      </header>
+    `;
+
+    const deskHtml = renderStudentDeskInner({
+      mode: 'sandbox',
+      hasClass: true,
+      activeClass: scoped,
+      assignments: [],
+      practiceSnapshot: host.latestSnapshot,
+      sandboxMeta: {
+        scopeLabel: activeScopeTitle,
+        poolLabel: host.data.includeDrafts ? 'Approved + Drafts' : 'Approved only',
+        dayLabel,
+      },
+    });
+
+    deskSlotEl.innerHTML = `${headerHtml}${deskHtml}`;
+    wireSandboxDeskActions(deskSlotEl);
+  }
 
   function updateControlStripReadouts() {
     if (!mountEl) return;
@@ -351,7 +489,7 @@ export function createTeacherStudentSandboxController() {
       mountEl: stageEl,
       uid: host.uid,
       classes: [buildVirtualSandboxClass()],
-      section: host.section,
+      section: effectiveStudentSection(),
       forceReload: true,
     });
   }
@@ -413,38 +551,54 @@ export function createTeacherStudentSandboxController() {
     `;
   }
 
-  function renderSandboxNavButtonsHtml(dueLabel, accLabel) {
+  function renderSandboxNavSectionsHtml(dueLabel, accLabel) {
     return `
-      <button
-        type="button"
-        class="sn-rail-item ${host.section === 'practice' ? 'is-active' : ''}"
-        role="tab"
-        aria-selected="${host.section === 'practice' ? 'true' : 'false'}"
-        data-sandbox-section="practice"
-      >
-        <span class="sn-rail-item-label">${renderSandboxNavIcon('practice')}<span>Spaced Practice</span></span>
-        <span class="sn-rail-meta tabular-nums ${host.liveMeta.dueCount > 0 ? 'is-green' : ''}" data-sandbox-tab-due>${escapeHtml(dueLabel)}</span>
-      </button>
-      <button
-        type="button"
-        class="sn-rail-item ${host.section === 'arcade' ? 'is-active' : ''}"
-        role="tab"
-        aria-selected="${host.section === 'arcade' ? 'true' : 'false'}"
-        data-sandbox-section="arcade"
-      >
-        <span class="sn-rail-item-label">${renderSandboxNavIcon('arcade')}<span>Science Arcade</span></span>
-        <span class="sn-rail-meta tabular-nums">9 games</span>
-      </button>
-      <button
-        type="button"
-        class="sn-rail-item ${host.section === 'mastery' ? 'is-active' : ''}"
-        role="tab"
-        aria-selected="${host.section === 'mastery' ? 'true' : 'false'}"
-        data-sandbox-section="mastery"
-      >
-        <span class="sn-rail-item-label">${renderSandboxNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
-        <span class="sn-rail-meta tabular-nums" data-sandbox-tab-acc>${escapeHtml(accLabel)}</span>
-      </button>
+      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Sandbox student desk">
+        <button
+          type="button"
+          class="sn-rail-item ${host.section === 'overview' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${host.section === 'overview' ? 'true' : 'false'}"
+          data-sandbox-section="overview"
+        >
+          <span class="sn-rail-item-label">${renderStudentNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
+        </button>
+      </nav>
+
+      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Sandbox student practice sections">
+        <div class="tcd-rail-divider" aria-hidden="true"></div>
+        <div class="tcd-rail-group-label">Practice</div>
+        <button
+          type="button"
+          class="sn-rail-item ${host.section === 'practice' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${host.section === 'practice' ? 'true' : 'false'}"
+          data-sandbox-section="practice"
+        >
+          <span class="sn-rail-item-label">${renderStudentNavIcon('practice')}<span>Spaced Practice</span></span>
+          <span class="sn-rail-meta tabular-nums ${host.liveMeta.dueCount > 0 ? 'is-green' : ''}" data-sandbox-tab-due>${escapeHtml(dueLabel)}</span>
+        </button>
+        <button
+          type="button"
+          class="sn-rail-item ${host.section === 'arcade' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${host.section === 'arcade' ? 'true' : 'false'}"
+          data-sandbox-section="arcade"
+        >
+          <span class="sn-rail-item-label">${renderStudentNavIcon('arcade')}<span>Science Arcade</span></span>
+          <span class="sn-rail-meta tabular-nums">9 games</span>
+        </button>
+        <button
+          type="button"
+          class="sn-rail-item ${host.section === 'mastery' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${host.section === 'mastery' ? 'true' : 'false'}"
+          data-sandbox-section="mastery"
+        >
+          <span class="sn-rail-item-label">${renderStudentNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
+          <span class="sn-rail-meta tabular-nums" data-sandbox-tab-acc>${escapeHtml(accLabel)}</span>
+        </button>
+      </nav>
     `;
   }
 
@@ -505,6 +659,7 @@ export function createTeacherStudentSandboxController() {
           <div class="sp-sandbox-stage" data-sandbox-student-stage></div>
         </div>
       `;
+      deskSlotEl = null;
       stageEl = mountEl.querySelector('[data-sandbox-student-stage]');
       wireControlStripEvents();
       return;
@@ -590,9 +745,7 @@ export function createTeacherStudentSandboxController() {
             </div>
           </div>
 
-          <nav class="sn-rail-nav" role="tablist" aria-label="Sandbox student sections">
-            ${renderSandboxNavButtonsHtml(dueLabel, accLabel)}
-          </nav>
+          ${renderSandboxNavSectionsHtml(dueLabel, accLabel)}
 
           ${renderSidebarCurriculumSection({
             courseHref: './course.html',
@@ -622,13 +775,18 @@ export function createTeacherStudentSandboxController() {
         <main class="sn-main-stage">
           <div class="sn-stage-inner">
             ${renderSandboxControlStripHtml(poolText)}
-            <div class="sp-sandbox-stage" data-sandbox-student-stage></div>
+            <div class="sp-sandbox-stage" data-sandbox-student-stage>
+              <div class="sp-sandbox-desk-slot" data-sandbox-desk-slot ${host.section === 'overview' ? '' : 'hidden'}></div>
+              <div class="sp-sandbox-practice-slot" data-sandbox-practice-slot ${host.section === 'overview' ? 'hidden' : ''}></div>
+            </div>
           </div>
         </main>
       </div>
     `;
 
-    stageEl = mountEl.querySelector('[data-sandbox-student-stage]');
+    deskSlotEl = mountEl.querySelector('[data-sandbox-desk-slot]');
+    stageEl = mountEl.querySelector('[data-sandbox-practice-slot]');
+    renderSandboxDeskSlot();
     wireControlStripEvents();
   }
 
@@ -670,11 +828,8 @@ export function createTeacherStudentSandboxController() {
     mountEl.querySelectorAll('[data-sandbox-section]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextSec = btn.dataset.sandboxSection;
-        if (!['practice', 'arcade', 'mastery'].includes(nextSec)) return;
-        host.section = nextSec;
-        host.onSectionChange?.(nextSec);
-        syncSandboxSectionTabs();
-        studentCtrl.setSection(nextSec, { resetActive: true });
+        if (!validSectionsList().includes(nextSec)) return;
+        navigateSandboxSection(nextSec, { resetActive: true });
       });
     });
 
@@ -692,7 +847,7 @@ export function createTeacherStudentSandboxController() {
           mountEl: stageEl,
           uid: host.uid,
           classes: [buildVirtualSandboxClass()],
-          section: host.section,
+          section: effectiveStudentSection(),
           forceReload: true,
         });
       });
@@ -761,23 +916,27 @@ export function createTeacherStudentSandboxController() {
     mountEl = el;
     if (!mountEl || !uid) return;
     const uidChanged = host.uid !== uid;
-    const validSections = ['practice', 'arcade', 'mastery'];
-    const requestedSection = validSections.includes(section) ? section : null;
     host.uid = uid;
     host.teacherClasses = Array.isArray(teacherClasses) ? teacherClasses : [];
     host.compact = Boolean(compact);
     host.onNavigateTeacher = typeof onNavigateTeacher === 'function' ? onNavigateTeacher : null;
     host.onNavigateAdmin = typeof onNavigateAdmin === 'function' ? onNavigateAdmin : null;
     host.onSectionChange = typeof onSectionChange === 'function' ? onSectionChange : null;
+    const validSections = validSectionsList();
+    const requestedSection = validSections.includes(section) ? section : null;
+    const defaultSection = host.compact ? 'practice' : 'overview';
     baseNowMs = Date.now();
 
     if (uidChanged) {
       host.data = loadSandboxStorage(uid);
       host.notice = '';
-      host.section = requestedSection || 'practice';
+      host.section = requestedSection || defaultSection;
       host.scopeMenuOpen = false;
+      host.latestSnapshot = null;
     } else if (requestedSection) {
       host.section = requestedSection;
+    } else if (!validSections.includes(host.section)) {
+      host.section = defaultSection;
     }
     if (preferredScope) {
       setPreferredScope(preferredScope);
@@ -788,7 +947,7 @@ export function createTeacherStudentSandboxController() {
       mountEl: stageEl,
       uid: host.uid,
       classes: [buildVirtualSandboxClass()],
-      section: host.section,
+      section: effectiveStudentSection(),
       forceReload: true,
     });
   }
@@ -796,6 +955,7 @@ export function createTeacherStudentSandboxController() {
   function destroy() {
     studentCtrl.destroy();
     mountEl = null;
+    deskSlotEl = null;
     stageEl = null;
   }
 

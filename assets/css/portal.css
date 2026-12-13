@@ -3743,8 +3743,7 @@ body.portal-shell-page .sn-rail-curriculum {
   gap: 3px;
 }
 
-body.portal-shell-page #teacherLeftRail .tcd-rail-nav + .tcd-rail-nav,
-body.portal-shell-page #curriculumLeftRail .tcd-rail-nav + .tcd-rail-nav {
+body.portal-shell-page .sn-left-rail .tcd-rail-nav + .tcd-rail-nav {
   margin-top: -5px;
 }
 
@@ -3884,6 +3883,7 @@ body.unit-hub-page.portal-shell-page .hub-progress-strip-actions {
   }
 }
 
+body.portal-shell-page .tcd-rail-nav > .tcd-rail-divider:first-child,
 body.portal-shell-page .sn-rail-curriculum .tcd-rail-divider {
   margin: 0 10px 4px;
 }
@@ -3978,6 +3978,10 @@ body.portal-shell-page .tcd-cmd-card {
   min-height: 170px;
 }
 
+body.portal-shell-page .tcd-cmd-card .sn-card-title {
+  overflow-wrap: break-word;
+}
+
 body.portal-shell-page .tcd-card-maroon-rule {
   border-top-color: var(--soc-maroon, #882924);
 }
@@ -3987,6 +3991,7 @@ body.portal-shell-page .tcd-split-grid {
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+  margin-top: 22px;
 }
 
 body.portal-shell-page .tcd-panel-box {
@@ -3997,12 +4002,180 @@ body.portal-shell-page .tcd-panel-box {
   min-width: 0;
 }
 
+body.portal-shell-page .tcd-panel-header {
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+body.portal-shell-page .tcd-panel-header-copy {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+body.portal-shell-page .tcd-panel-action {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip {
+  margin-bottom: 18px;
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip .sn-kpi-cell {
+  padding: 15px 14px;
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip .sn-kpi-val {
+  font-size: clamp(20px, 1.75vw, 24px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip .sn-kpi-denom {
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip .tcd-kpi-slash {
+  font-weight: 400;
+  color: var(--ink-muted, #5c636c);
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip .tcd-kpi-sub {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
 body.portal-shell-page .tcd-watchlist-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding-top: 6px;
+  padding-top: 4px;
+  margin-bottom: 10px;
 }
+
+body.portal-shell-page .tcd-watchlist-head .text-action {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .tcd-watchlist-empty {
+  margin-top: 2px;
+}
+
+body.portal-shell-page .tcd-watchlist-table {
+  margin-top: 0;
+}
+
+body.portal-shell-page .tcd-watchlist-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+body.portal-shell-page .tcd-watchlist-main {
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-watchlist-name {
+  overflow-wrap: break-word;
+}
+
+body.portal-shell-page .tcd-watchlist-meta {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+body.portal-shell-page .tcd-watchlist-stats {
+  font-variant-numeric: tabular-nums;
+}
+
+body.portal-shell-page .tcd-watchlist-action {
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .tcd-watchlist-action .btn {
+  white-space: nowrap;
+}
+
+body.portal-shell-page .tcd-ledger-list {
+  margin-top: 0;
+}
+
+body.portal-shell-page .tcd-ledger-list .kv-row {
+  gap: 14px;
+}
+
+body.portal-shell-page .tcd-ledger-list .kv-key {
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-ledger-val {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  overflow-wrap: normal;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .tcd-ledger-val .text-action {
+  white-space: nowrap;
+}
+
+@media (max-width: 1160px) {
+  body.portal-shell-page .tcd-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  body.portal-shell-page .tcd-command-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  body.portal-shell-page .tcd-watchlist-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  body.portal-shell-page .tcd-watchlist-row > :last-child {
+    grid-column: 1;
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
+body.portal-shell-page .tcd-focus-kicker {
+  margin-bottom: 3px;
+}
+
+body.portal-shell-page .tcd-focus-kicker-maroon {
+  color: var(--soc-maroon, #882924);
+}
+
+body.portal-shell-page .tcd-desk-kpi-strip .sn-progress-track {
+  margin-top: 8px;
+}
+
+body.portal-shell-page .sp-sandbox-desk-head {
+  margin-bottom: 18px;
+}
+
+body.portal-shell-page [data-sandbox-desk-slot][hidden],
+body.portal-shell-page [data-sandbox-practice-slot][hidden] {
+  display: none;
+}
+
 

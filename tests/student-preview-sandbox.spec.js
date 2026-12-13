@@ -82,6 +82,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     const sandbox = teacherPage.locator('[data-student-preview-sandbox]');
     await expect(sandbox).toBeVisible();
     await expect(sandbox.locator('#sandboxLeftRail[data-portal-sidebar]')).toBeVisible();
+    await expect(sandbox.locator('#sandboxLeftRail .tcd-rail-group-label')).toHaveText(['Practice', 'Curriculum']);
     await expect(sandbox.locator('#sandboxLeftRail .sn-rail-footer-links')).toHaveCount(0);
     await expect(sandbox.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toBeVisible();
     await expect(sandbox.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toContainText('8 lessons');
@@ -451,18 +452,19 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(teacherPage.locator('#adminLeftRail')).toBeVisible();
     await expect(teacherPage.locator('[data-admin-panel="private-lessons"]')).toBeVisible();
 
-    // Switching to Student View -> Course Catalogue displays the exact 3-item Student Preview Sandbox left rail (no disappearing Overview/Class Lessons/Formative Tests) and deep-links to Science Arcade
+    // Switching to Student View -> Course Catalogue displays the 4-item Student Preview Sandbox left rail (Today's Desk + Spaced Practice + Arcade + Mastery, excluding Class Lessons/Formative Tests) and deep-links to Science Arcade
     await teacherPage.locator('[data-pilot-tab="student"]').click();
     await expect(teacherPage.locator('[data-student-preview-sandbox]')).toBeVisible();
     await teacherPage.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./course.html"]').click();
     await expect(teacherPage).toHaveURL(/\/course\.html$/);
     await expect(teacherPage.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
     await expect(teacherPage.locator('#curriculumLeftRail')).toHaveAttribute('data-perspective', 'student');
+    await expect(teacherPage.locator('#curriculumLeftRail .tcd-rail-group-label')).toHaveText(['Practice', 'Curriculum']);
     await expect(teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Course Catalogue');
+    await expect(teacherPage.locator('#curriculumLeftRail')).toContainText("Today’s Desk");
     await expect(teacherPage.locator('#curriculumLeftRail')).toContainText('Spaced Practice');
     await expect(teacherPage.locator('#curriculumLeftRail')).toContainText('Science Arcade');
     await expect(teacherPage.locator('#curriculumLeftRail')).toContainText('Mastery & Review');
-    await expect(teacherPage.locator('#curriculumLeftRail')).not.toContainText('Overview');
     await expect(teacherPage.locator('#curriculumLeftRail')).not.toContainText('Class Lessons');
     await expect(teacherPage.locator('#curriculumLeftRail')).not.toContainText('Formative Tests');
 
@@ -494,6 +496,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await studentPage.locator('[data-claim-class]').click();
     await expect(studentPage.locator('.top-bar .top-nav')).toHaveCount(0);
     await expect(studentPage.locator('#studentLeftRail .sn-rail-footer-links')).toHaveCount(0);
+    await expect(studentPage.locator('#studentLeftRail .tcd-rail-group-label')).toHaveText(['Classroom', 'Practice', 'Curriculum']);
     await expect(studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./course.html"]')).toBeVisible();
     await expect(studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toBeVisible();
     await studentPage.locator('[data-student-tab="practice"]').click();
@@ -509,6 +512,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(studentPage.locator('#topBar .top-nav a[href*="view=teacher"]')).toHaveCount(0);
     await expect(studentPage.locator('#topBar .top-nav a[href*="view=admin"]')).toHaveCount(0);
     await expect(studentPage.locator('#curriculumLeftRail')).toHaveAttribute('data-perspective', 'student');
+    await expect(studentPage.locator('#curriculumLeftRail .tcd-rail-group-label')).toHaveText(['Classroom', 'Practice', 'Curriculum']);
     await expect(studentPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Unit Hub');
     await studentPage.locator('#curriculumLeftRail a', { hasText: 'Spaced Practice' }).click();
     await expect(studentPage).toHaveURL(/\/my-classes\.html$/);

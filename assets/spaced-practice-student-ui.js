@@ -157,6 +157,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         view: state.view,
         section: state.section,
         loading: state.loading,
+        error: state.error || '',
         bankEnabled,
         hasClass: Boolean(currentClassObj()),
         selectedClassId: state.selectedClassId,
@@ -236,6 +237,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       view: state.view,
       section: state.section,
       loading: state.loading,
+      error: state.error || '',
       bankEnabled: true,
       hasClass: Boolean(currentClassObj()),
       selectedClassId: state.selectedClassId,
@@ -273,6 +275,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     const token = ++loadToken;
     state.loading = true;
     state.error = '';
+    notifyHost();
     render();
     try {
       const [nowMs, workspace] = await Promise.all([

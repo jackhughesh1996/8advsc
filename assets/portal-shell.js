@@ -702,7 +702,15 @@ export function renderCurriculumLeftRail({
     `;
 
     sectionsHtml = `
-      <nav class="sn-rail-nav" aria-label="Sandbox student sections">
+      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Sandbox student desk">
+        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'overview'))}" data-set-perspective="student">
+          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
+        </a>
+      </nav>
+
+      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Sandbox student practice sections">
+        <div class="tcd-rail-divider" aria-hidden="true"></div>
+        <div class="tcd-rail-group-label">Practice</div>
         <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'practice'))}" data-set-perspective="student">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('practice')}<span>Spaced Practice</span></span>
         </a>
@@ -740,13 +748,26 @@ export function renderCurriculumLeftRail({
     `;
 
     sectionsHtml = `
-      <nav class="sn-rail-nav" aria-label="Student workspace sections">
+      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Student desk">
         <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'overview'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('overview')}<span>Overview</span></span>
+          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
         </a>
+      </nav>
+
+      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Student classroom sections">
+        <div class="tcd-rail-divider" aria-hidden="true"></div>
+        <div class="tcd-rail-group-label">Classroom</div>
         <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'lessons'))}" data-set-perspective="student">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('lessons')}<span>Class Lessons</span></span>
         </a>
+        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'tests'))}" data-set-perspective="student">
+          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('tests')}<span>Formative Tests</span></span>
+        </a>
+      </nav>
+
+      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Student practice sections">
+        <div class="tcd-rail-divider" aria-hidden="true"></div>
+        <div class="tcd-rail-group-label">Practice</div>
         <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'practice'))}" data-set-perspective="student">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('practice')}<span>Spaced Practice</span></span>
         </a>
@@ -756,9 +777,6 @@ export function renderCurriculumLeftRail({
         </a>
         <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'mastery'))}" data-set-perspective="student">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'tests'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('tests')}<span>Formative Tests</span></span>
         </a>
       </nav>
 

@@ -51,9 +51,7 @@ import {
 import {
   getStudentClassId,
   getActiveStudentClass,
-  renderOverviewKpisInner,
-  renderFocusPracticeInner,
-  renderOverviewNeedsAttentionInner,
+  renderStudentDeskFromUi,
   renderStudentLessonsListInner,
   renderStudentWorkspace,
 } from './my-classes-student-views.js';
@@ -456,14 +454,15 @@ function renderUnverifiedView(user) {
   });
 }
 
-function wireFocusCardActions() {
-  rootEl?.querySelectorAll('[data-focus-open-lessons]').forEach((btn) => {
+function wireFocusCardActions(scopeEl = rootEl) {
+  if (!scopeEl) return;
+  scopeEl.querySelectorAll('[data-focus-open-lessons]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'lessons';
       applyStudentTabLayout({ userSwitch: true });
     });
   });
-  rootEl?.querySelectorAll('[data-goto-student-tab]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-goto-student-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.gotoStudentTab;
       if (!target) return;
@@ -471,34 +470,34 @@ function wireFocusCardActions() {
       applyStudentTabLayout({ userSwitch: true });
     });
   });
-  rootEl?.querySelectorAll('[data-focus-start-plain], [data-overview-start-practice]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-focus-start-plain], [data-overview-start-practice]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'practice';
       applyStudentTabLayout({ userSwitch: false });
       studentPracticeCtrl?.startPlain();
     });
   });
-  rootEl?.querySelectorAll('[data-focus-open-arcade]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-focus-open-arcade]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'arcade';
       applyStudentTabLayout({ userSwitch: true });
     });
   });
-  rootEl?.querySelectorAll('[data-focus-start-game]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-focus-start-game]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'arcade';
       applyStudentTabLayout({ userSwitch: false });
       studentPracticeCtrl?.startGame();
     });
   });
-  rootEl?.querySelectorAll('[data-focus-start-revision]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-focus-start-revision]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'practice';
       applyStudentTabLayout({ userSwitch: false });
       studentPracticeCtrl?.startRevision();
     });
   });
-  rootEl?.querySelectorAll('[data-overview-practice-sc]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-overview-practice-sc]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [lessonId, scId] = String(btn.dataset.overviewPracticeSc || '').split('::');
       if (!lessonId) return;
@@ -511,7 +510,7 @@ function wireFocusCardActions() {
       });
     });
   });
-  rootEl?.querySelectorAll('[data-overview-revise-item]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-overview-revise-item]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const itemId = btn.dataset.overviewReviseItem;
       if (!itemId) return;
@@ -523,6 +522,20 @@ function wireFocusCardActions() {
       });
     });
   });
+  if (scopeEl !== rootEl) {
+    scopeEl.querySelectorAll('[data-student-practise-lesson]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lessonId = btn.dataset.studentPractiseLesson;
+        if (!lessonId) return;
+        ui.studentTab = 'practice';
+        applyStudentTabLayout({ userSwitch: false });
+        studentPracticeCtrl?.startPlain({
+          lessonId,
+          focusLabel: btn.dataset.studentPractiseLabel || lessonId,
+        });
+      });
+    });
+  }
 }
 
 function wireLessonListActions() {
@@ -579,21 +592,10 @@ function updatePracticeSidebarAndFocus() {
       sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}%`;
   }
 
-  const kpiSlot = rootEl.querySelector('#student-overview-kpis');
-  if (kpiSlot) {
-    kpiSlot.innerHTML = renderOverviewKpisInner(ui);
-  }
-
-  const focusPracticeSlot = rootEl.querySelector('#student-focus-practice-slot');
-  if (focusPracticeSlot) {
-    focusPracticeSlot.innerHTML = renderFocusPracticeInner(ui);
-  }
-
-  const attentionSlot = rootEl.querySelector('#student-needs-attention-slot');
-  if (attentionSlot) {
-    const html = renderOverviewNeedsAttentionInner(ui);
-    attentionSlot.innerHTML = html;
-    attentionSlot.hidden = !html;
+  const deskSlot = rootEl.querySelector('#student-desk-slot');
+  if (deskSlot) {
+    deskSlot.innerHTML = renderStudentDeskFromUi(ui);
+    wireFocusCardActions(deskSlot);
   }
 
   const lessonsSlot = rootEl.querySelector('#student-lessons-list');
@@ -601,8 +603,6 @@ function updatePracticeSidebarAndFocus() {
     lessonsSlot.innerHTML = renderStudentLessonsListInner(ui);
     wireLessonListActions();
   }
-
-  wireFocusCardActions();
 }
 
 function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
@@ -677,6 +677,8 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
         masteryTab: masteryTab || null,
       });
     }
+  } else if (!isPracticeFamily && userSwitch && studentPracticeCtrl?.getSnapshot()?.view === 'arcade') {
+    studentPracticeCtrl.setSection('practice', { resetActive: true });
   }
 
   if (userSwitch && typeof window !== 'undefined') {
@@ -1595,9 +1597,11 @@ function render() {
     if (ctx.isTeacher && teacherSandboxCtrl) {
       const preferredScope = ui.sandboxPreferredScope;
       ui.sandboxPreferredScope = null;
-      const sandboxSection = ['practice', 'arcade', 'mastery'].includes(ui.studentTab)
+      const sandboxSection = ['overview', 'practice', 'arcade', 'mastery'].includes(ui.studentTab)
         ? ui.studentTab
-        : null;
+        : hasRealStudentShell
+          ? null
+          : 'overview';
       teacherSandboxCtrl.mount({
         mountEl: rootEl.querySelector('#teacher-student-sandbox-mount'),
         uid: ctx.user.uid,
@@ -1639,9 +1643,18 @@ function render() {
             prev.totalTests !== summaryState.totalTests ||
             prev.hasLiveOrWaiting !== summaryState.hasLiveOrWaiting ||
             prev.hasError !== summaryState.hasError ||
-            prev.shouldPinTop !== summaryState.shouldPinTop;
+            prev.shouldPinTop !== summaryState.shouldPinTop ||
+            prev.selectedPhase !== summaryState.selectedPhase ||
+            prev.selectedTitle !== summaryState.selectedTitle;
           ui.formativeSummary = summaryState;
-          if (changed) applyStudentTabLayout({ userSwitch: false });
+          if (changed) {
+            applyStudentTabLayout({ userSwitch: false });
+            const deskSlot = rootEl?.querySelector('#student-desk-slot');
+            if (deskSlot) {
+              deskSlot.innerHTML = renderStudentDeskFromUi(ui);
+              wireFocusCardActions(deskSlot);
+            }
+          }
         },
         onOpenTestsTab: () => {
           ui.studentTab = 'tests';

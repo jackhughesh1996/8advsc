@@ -102,6 +102,7 @@ function createSoundPlayer() {
   }
 
   return {
+    getContext,
     play(cue, muted) {
       if (muted) return;
       if (cue === 'move') {
@@ -135,6 +136,117 @@ function createSoundPlayer() {
         audioCtx.close().catch(() => {});
       }
       audioCtx = null;
+    },
+  };
+}
+
+function createTetrisMusic(getContext) {
+  const F = {
+    'G#4': 415.3,
+    A4: 440,
+    B4: 493.9,
+    C5: 523.3,
+    D5: 587.3,
+    E5: 659.3,
+    F5: 698.5,
+    G5: 784,
+    'G#5': 830.6,
+    A5: 880,
+  };
+  const A = [
+    ['E5', 1], ['B4', 0.5], ['C5', 0.5], ['D5', 1], ['C5', 0.5], ['B4', 0.5],
+    ['A4', 1], ['A4', 0.5], ['C5', 0.5], ['E5', 1], ['D5', 0.5], ['C5', 0.5],
+    ['B4', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 1], ['C5', 1], ['A4', 1], ['A4', 1], [0, 1],
+    [0, 0.5], ['D5', 1], ['F5', 0.5], ['A5', 1], ['G5', 0.5], ['F5', 0.5],
+    ['E5', 1.5], ['C5', 0.5], ['E5', 1], ['D5', 0.5], ['C5', 0.5],
+    ['B4', 1], ['B4', 0.5], ['C5', 0.5], ['D5', 1], ['E5', 1], ['C5', 1], ['A4', 1], ['A4', 1], [0, 1],
+  ];
+  const B = [
+    ['E5', 2], ['C5', 2], ['D5', 2], ['B4', 2], ['C5', 2], ['A4', 2], ['G#4', 2], ['B4', 1], [0, 1],
+    ['E5', 2], ['C5', 2], ['D5', 2], ['B4', 2], ['C5', 1], ['E5', 1], ['A5', 2], ['G#5', 3], [0, 1],
+  ];
+  const song = [...A, ...A, ...B];
+  let timer = null;
+  let curOsc = null;
+  let i = 0;
+  let bpm = 144;
+  let playing = false;
+
+  function step() {
+    if (!playing) return;
+    const ctx = getContext();
+    if (!ctx || ctx.state !== 'running') {
+      timer = null;
+      return;
+    }
+    const [note, beats] = song[i];
+    const sec = beats * (60 / bpm);
+    if (note && F[note]) {
+      try {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const t = ctx.currentTime;
+        const end = t + Math.max(0.05, sec - 0.03);
+        o.type = 'square';
+        o.frequency.value = F[note];
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.08, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, end);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(end + 0.01);
+        curOsc = o;
+      } catch {
+        // Ignore blocked audio context cleanly
+      }
+    }
+    i = (i + 1) % song.length;
+    timer = window.setTimeout(step, sec * 1000);
+  }
+
+  function kickStepIfReady(ctx) {
+    if (!playing || timer !== null || !ctx) return;
+    if (ctx.state === 'running') {
+      step();
+    } else if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      ctx.resume()
+        .then(() => {
+          if (playing && timer === null && ctx.state === 'running') {
+            step();
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  return {
+    start() {
+      const ctx = getContext();
+      if (!ctx) return;
+      if (!playing) {
+        playing = true;
+        i = 0;
+      }
+      kickStepIfReady(ctx);
+    },
+    stop() {
+      playing = false;
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+      try {
+        curOsc?.stop();
+      } catch {
+        // Ignore already-stopped oscillator
+      }
+      curOsc = null;
+    },
+    setBpm(v) {
+      const next = Number(v);
+      if (Number.isFinite(next) && next > 0) {
+        bpm = next;
+      }
     },
   };
 }
@@ -259,6 +371,7 @@ export const tetrisPlugin = {
     let userPaused = false;
     let asking = false;
     let muted = false;
+    let musicEnabled = true;
     let presetKey = 'standard';
 
     let game = createTetrisGame({ presetKey });
@@ -284,6 +397,7 @@ export const tetrisPlugin = {
     let effectFlash = null; // { kind: 'penalty'|'brick'|'clear', cells?: [], rows?: [], expiresAt: number }
 
     const sound = createSoundPlayer();
+    const music = createTetrisMusic(() => sound.getContext());
 
     stageEl.innerHTML = `
       <div class="tt-arena" data-tt-arena>
@@ -314,6 +428,7 @@ export const tetrisPlugin = {
 
           <div class="tt-toolbar-actions">
             <button type="button" class="sp-hud-btn" data-tt-pause aria-pressed="false">Pause</button>
+            <button type="button" class="sp-hud-btn" data-tt-music aria-pressed="false">Music On</button>
             <button type="button" class="sp-hud-btn" data-tt-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-tt-new-game>New Game</button>
             <button type="button" class="sp-hud-btn" data-tt-rules-toggle aria-expanded="false">Rules</button>
@@ -396,6 +511,7 @@ export const tetrisPlugin = {
     const brickedEl = stageEl.querySelector('[data-tt-bricked]');
     const brickedWrapEl = stageEl.querySelector('[data-tt-bricked-wrap]');
     const pauseBtn = stageEl.querySelector('[data-tt-pause]');
+    const musicBtn = stageEl.querySelector('[data-tt-music]');
     const muteBtn = stageEl.querySelector('[data-tt-mute]');
     const newGameBtn = stageEl.querySelector('[data-tt-new-game]');
     const rulesToggleBtn = stageEl.querySelector('[data-tt-rules-toggle]');
@@ -453,6 +569,23 @@ export const tetrisPlugin = {
 
     function isEffectivelyPaused() {
       return hostPaused || userPaused || asking;
+    }
+
+    function shouldPlayMusic() {
+      if (destroyed || muted || !musicEnabled || userPaused) return false;
+      if (asking || game.status === 'pending_rows' || game.status === 'pending_drought') {
+        return true;
+      }
+      return !hostPaused && game.status === 'playing';
+    }
+
+    function syncMusicState() {
+      music.setBpm(144 + Math.min(36, Math.max(0, (game.level || 1) - 1) * 4));
+      if (shouldPlayMusic()) {
+        music.start();
+      } else {
+        music.stop();
+      }
     }
 
     function setStatus(text, tone = 'neutral') {
@@ -543,6 +676,12 @@ export const tetrisPlugin = {
 
       if (pauseOverlayEl) {
         pauseOverlayEl.hidden = !(userPaused && game.status === 'playing' && !asking);
+      }
+
+      if (musicBtn) {
+        const musicOff = muted || !musicEnabled;
+        musicBtn.textContent = musicOff ? 'Music Off' : 'Music On';
+        musicBtn.setAttribute('aria-pressed', musicOff ? 'true' : 'false');
       }
 
       if (muteBtn) {
@@ -743,6 +882,7 @@ export const tetrisPlugin = {
       if (count <= 0) return;
 
       asking = true;
+      syncMusicState();
       const clearName = CLEAR_LABELS[Math.min(4, count)] || `${count}-Row`;
       setStatus(
         `${clearName} ready! Answer ${count} ${count === 1 ? 'question' : 'questions'} — each correct answer clears a row, each miss bricks it into stone.`,
@@ -832,12 +972,14 @@ export const tetrisPlugin = {
       } finally {
         asking = false;
         lastFrameMs = performance.now();
+        syncMusicState();
       }
     }
 
     async function handleDroughtSurprise() {
       if (destroyed || asking || game.status !== 'pending_drought') return;
       asking = true;
+      syncMusicState();
       sound.play('drought_alert', muted);
       setStatus(
         'Row drought check! Answer correctly to keep control — a wrong answer drops your block unrotated in the middle.',
@@ -911,6 +1053,7 @@ export const tetrisPlugin = {
       } finally {
         asking = false;
         lastFrameMs = performance.now();
+        syncMusicState();
       }
 
       if (shouldChainRows && !destroyed) {
@@ -922,14 +1065,17 @@ export const tetrisPlugin = {
       if (!res) return;
       if (res.kind === 'rows_pending') {
         sound.play('lock', muted);
+        syncMusicState();
         renderAll();
         handlePendingRows();
       } else if (res.kind === 'drought_triggered') {
         sound.play('lock', muted);
+        syncMusicState();
         renderAll();
         handleDroughtSurprise();
       } else if (res.kind === 'gameover') {
         sound.play('gameover', muted);
+        syncMusicState();
         setStatus('Board topped out — Game Over! Start a new board or end your arcade run.', 'err');
         renderAll();
       } else if (res.kind === 'locked') {
@@ -996,12 +1142,14 @@ export const tetrisPlugin = {
       dropAccumulatorMs = 0;
       resumeGraceMs = 200;
       effectFlash = null;
+      music.stop();
       setStatus(
         `${game.preset.label} speed ready — complete rows to answer questions and clear them. Wrong answers brick rows!`,
         'neutral'
       );
       lastFrameMs = performance.now();
       renderAll(lastFrameMs);
+      syncMusicState();
     }
 
     function toggleUserPause() {
@@ -1014,6 +1162,7 @@ export const tetrisPlugin = {
         setStatus('Resumed! Complete rows to clear them and reset the drought clock.', 'neutral');
       }
       renderAll();
+      syncMusicState();
     }
 
     function finishArcadeRun() {
@@ -1098,24 +1247,31 @@ export const tetrisPlugin = {
 
       if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
         e.preventDefault();
+        syncMusicState();
         performAction('left');
       } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
         e.preventDefault();
+        syncMusicState();
         performAction('right');
       } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
         e.preventDefault();
+        syncMusicState();
         performAction('down');
       } else if (key === 'ArrowUp' || key === 'x' || key === 'X' || key === 'w' || key === 'W') {
         e.preventDefault();
+        syncMusicState();
         performAction('rotate-cw');
       } else if (key === 'z' || key === 'Z') {
         e.preventDefault();
+        syncMusicState();
         performAction('rotate-ccw');
       } else if (key === ' ' || e.code === 'Space') {
         e.preventDefault();
+        syncMusicState();
         performAction('drop');
       } else if (key === 'c' || key === 'C' || key === 'Shift') {
         e.preventDefault();
+        syncMusicState();
         performAction('hold');
       }
     }
@@ -1132,10 +1288,23 @@ export const tetrisPlugin = {
       toggleUserPause();
     }
 
+    function onMusicClick(e) {
+      e.currentTarget?.blur?.();
+      if (muted) {
+        muted = false;
+        musicEnabled = true;
+      } else {
+        musicEnabled = !musicEnabled;
+      }
+      renderHud();
+      syncMusicState();
+    }
+
     function onMuteClick(e) {
       e.currentTarget?.blur?.();
       muted = !muted;
       renderHud();
+      syncMusicState();
     }
 
     function onNewGameClick(e) {
@@ -1156,6 +1325,7 @@ export const tetrisPlugin = {
 
     function onTouchActionClick(e) {
       e.currentTarget?.blur?.();
+      syncMusicState();
       const act = e.currentTarget?.dataset?.ttAct;
       if (act) performAction(act);
     }
@@ -1163,6 +1333,7 @@ export const tetrisPlugin = {
     presetButtons.forEach((btn) => btn.addEventListener('click', onPresetClick));
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
+    musicBtn?.addEventListener('click', onMusicClick);
     muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
     rulesToggleBtn?.addEventListener('click', onRulesToggleClick);
@@ -1174,6 +1345,7 @@ export const tetrisPlugin = {
         hostPaused = false;
         lastFrameMs = performance.now();
         renderAll(lastFrameMs);
+        syncMusicState();
         if (rafId === null) {
           rafId = window.requestAnimationFrame(tick);
         }
@@ -1181,12 +1353,14 @@ export const tetrisPlugin = {
       pause() {
         hostPaused = true;
         if (arenaEl) arenaEl.dataset.ttPaused = 'true';
+        syncMusicState();
       },
       resume() {
         if (destroyed) return;
         hostPaused = false;
         lastFrameMs = performance.now();
         if (arenaEl) arenaEl.dataset.ttPaused = isEffectivelyPaused() ? 'true' : 'false';
+        syncMusicState();
       },
       resize() {
         fitBoardToViewport();
@@ -1210,11 +1384,13 @@ export const tetrisPlugin = {
         presetButtons.forEach((btn) => btn.removeEventListener('click', onPresetClick));
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
+        musicBtn?.removeEventListener('click', onMusicClick);
         muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
         rulesToggleBtn?.removeEventListener('click', onRulesToggleClick);
         touchButtons.forEach((btn) => btn.removeEventListener('click', onTouchActionClick));
         window.removeEventListener('keydown', onWindowKeyDown);
+        music.stop();
         sound.destroy();
         stageEl.innerHTML = '';
       },
