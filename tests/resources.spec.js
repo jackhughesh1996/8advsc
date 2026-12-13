@@ -201,16 +201,20 @@ test('teacher editing waits for published hydration and rejected saves preserve 
   expect(published['title-success-criteria:what-is-an-element']).toBe('Unsaved correction');
 });
 
-test('bare public decks unlock via inline gate without loading pilot-service or portal-shell', { tag: '@core' }, async ({ page }) => {
+test('bare public pages unlock via inline gate without loading pilot-service or portal-shell', { tag: '@core' }, async ({ page }) => {
   const unwanted = [];
   page.on('request', (request) => {
     if (/\/(?:pilot-service|portal-shell)(?:-[\w-]+)?\.js(?:\?|$)/.test(request.url())) {
       unwanted.push(request.url());
     }
   });
-  await page.goto(unit + 'what-is-an-element.html');
-  await expect(page.locator('#proj-next-slide')).toBeVisible();
-  await expect(page.locator('html')).not.toHaveClass(/checking-class-access/);
+  const publicPaths = LESSONS.filter((entry) => entry.status === 'published').flatMap((entry) =>
+    [entry.href, entry.planHref, entry.worksheetHref].filter(Boolean)
+  );
+  for (const relPath of publicPaths) {
+    await page.goto(unit + relPath);
+    await expect(page.locator('html'), relPath).not.toHaveClass(/checking-class-access/);
+  }
   expect(unwanted).toEqual([]);
 });
 

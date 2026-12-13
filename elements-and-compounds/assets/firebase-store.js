@@ -20,14 +20,8 @@ import firebaseConfig from '../../firebase-applet-config.json' with { type: 'jso
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 let db;
 try {
-  db = initializeFirestore(
-    app,
-    {
-      experimentalAutoDetectLongPolling: true,
-      useFetchStreams: false,
-    },
-    firebaseConfig.firestoreDatabaseId
-  );
+  // Workaround for Firebase 13.4 internal Fetch-stream transport errors in proxied/iframe browsers; re-test on SDK upgrades.
+  db = initializeFirestore(app, { useFetchStreams: false }, firebaseConfig.firestoreDatabaseId);
 } catch {
   db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }

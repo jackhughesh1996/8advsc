@@ -4949,23 +4949,6 @@ body.is-slide-edit-mode .slide .is-editable-block:focus {
   background-color: rgba(15, 102, 68, 0.08);
 }
 
-/* Keep subscript & superscript legible without distorting line height site-wide */
-sub,
-sup {
-  font-size: 0.72em;
-  line-height: 0;
-  position: relative;
-  vertical-align: baseline;
-}
-
-sup {
-  top: -0.42em;
-}
-
-sub {
-  bottom: -0.22em;
-}
-
 .modal-dialog-narrow {
   max-width: 480px;
 }
@@ -5747,26 +5730,6 @@ body.is-slideshow-mode:not(.is-scroll-mode):not(.is-slide-edit-mode)
   font-family: var(--font-mono);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.maths-sup-frac {
-  font-size: 0.72em;
-  vertical-align: 0.52em;
-  line-height: 1;
-}
-
-.maths-sup-frac .frac {
-  font-size: 0.92em;
-  margin: 0 0.08em;
-}
-
-.maths-sup-frac .frac-num {
-  border-bottom-width: 1.5px;
-  padding: 0 0.2em 0.06em;
-}
-
-.maths-sup-frac .frac-den {
-  padding: 0.06em 0.2em 0;
 }
 
 .var-n0 {

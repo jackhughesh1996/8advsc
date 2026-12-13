@@ -127,12 +127,6 @@
   line-height: 1.45;
 }
 
-.criteria-bullet {
-  color: var(--accent-accessible);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
 .lesson-card-footer {
   padding-top: 14px;
   border-top: 1px solid var(--border-hairline);
