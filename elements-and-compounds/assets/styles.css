@@ -18875,18 +18875,178 @@ body.portal-shell-page .tcd-admin-identity-card .sn-class-switcher-sub {
   overflow-wrap: anywhere;
 }
 
-body.portal-shell-page .tcd-rail-footer,
-body.portal-shell-page .sn-rail-footer-links {
+body.portal-shell-page .sn-rail-curriculum {
+  gap: 3px;
+}
+
+body.portal-shell-page #teacherLeftRail .tcd-rail-nav + .tcd-rail-nav,
+body.portal-shell-page #curriculumLeftRail .tcd-rail-nav + .tcd-rail-nav {
+  margin-top: -5px;
+}
+
+body.portal-shell-page .curriculum-context-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-top: 2px solid var(--ink-obsidian, #141618);
+  border-radius: var(--radius-sm, 2px);
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+body.portal-shell-page .curriculum-context-card:hover {
+  border-color: var(--rule-strong, #bfc5ce);
+  border-top-color: var(--soc-green, #0f6644);
+  text-decoration: none;
+}
+
+body.portal-shell-page .curriculum-context-card .sn-class-switcher-sub {
+  overflow-wrap: anywhere;
+}
+
+body.course-home-page.portal-shell-page .sn-main-stage.course-main {
+  padding: 20px 32px 32px;
+}
+
+body.course-home-page.portal-shell-page .sn-main-stage.course-main .sn-stage-inner {
+  max-width: 1020px;
+  gap: 16px;
+}
+
+body.course-home-page.portal-shell-page .sn-main-stage.course-main .course-intro-compact {
+  margin-bottom: 0;
+  padding-bottom: 12px;
+}
+
+body.unit-hub-page.portal-shell-page .sn-main-stage.unit-hub-main {
+  padding: 28px 36px 56px;
+}
+
+body.unit-hub-page.portal-shell-page .sn-main-stage.unit-hub-main .sn-stage-inner {
+  max-width: 1020px;
+  gap: 20px;
+}
+
+body.unit-hub-page.portal-shell-page .sn-main-stage.unit-hub-main .masthead,
+body.unit-hub-page.portal-shell-page .sn-main-stage.unit-hub-main .stage-section {
+  margin-bottom: 0;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-strip.hub-progress-panel {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  flex-wrap: wrap;
+  background: var(--bg-mineral, #f2f3f5);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-left: 3px solid var(--soc-green, #0f6644);
+  border-radius: var(--radius-sm, 2px);
+  padding: 14px 18px;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-strip-main {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 
-body.portal-shell-page .sn-rail-footer-links {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rule-hairline, #d8dce2);
+body.unit-hub-page.portal-shell-page .hub-progress-strip .hub-progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-strip .hub-progress-pct {
+  font-size: 20px;
+  line-height: 1;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-strip .hub-progress-pct[hidden],
+body.unit-hub-page.portal-shell-page .hub-progress-strip .progress-track[hidden] {
+  display: none;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-strip .hub-progress-stats {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+body.unit-hub-page.portal-shell-page .hub-progress-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+  body.course-home-page.portal-shell-page .sn-main-stage.course-main,
+  body.unit-hub-page.portal-shell-page .sn-main-stage.unit-hub-main {
+    padding: 20px 16px 40px;
+  }
+}
+
+@media (max-width: 760px) {
+  body.unit-hub-page.portal-shell-page .hub-progress-strip.hub-progress-panel {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  body.unit-hub-page.portal-shell-page .hub-progress-strip-main {
+    flex: 1 1 auto;
+  }
+
+  body.unit-hub-page.portal-shell-page .hub-progress-strip .hub-progress-stats {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+}
+
+body.portal-shell-page .sn-rail-curriculum .tcd-rail-divider {
+  margin: 0 10px 4px;
+}
+
+body.portal-shell-page a.sn-rail-item,
+body.portal-shell-page a.sn-rail-item:hover {
+  text-decoration: none;
+}
+
+body.portal-shell-page a.sn-rail-item:hover .sn-nav-icon {
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .masthead-kicker-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body.portal-shell-page .masthead-kicker-row .kicker {
+  margin: 0;
+}
+
+body.portal-shell-page .hub-back-link {
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 body.portal-shell-page .tcd-main-stage-wide {

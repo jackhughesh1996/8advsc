@@ -5,7 +5,7 @@ import { startPresenter } from '../elements-and-compounds/assets/presenter.js';
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
 import { ensureCompassExportModal, downloadLessonCompassHtml } from '../elements-and-compounds/assets/compass-export.js';
 import { initSimSlot } from '../elements-and-compounds/assets/sim-slot.js';
-import { wirePortalSidebarDrawer } from './portal-shell.js';
+import { wirePortalSidebarDrawer, hydrateSignedInTopBar } from './portal-shell.js';
 
 export function getActiveUnit() {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -718,6 +718,30 @@ export async function bootstrapUnitApp(extensions = {}) {
       window.print();
     });
   });
+
+  if (document.body?.classList.contains('unit-hub-page') && unit?.status === 'live') {
+    void hydrateSignedInTopBar({
+      courseRoot: document.documentElement.dataset.courseRoot || '../',
+      pageType: 'unit',
+      showPeriodicTable: canShowPeriodicTable,
+      onOpenPeriodicTable: canShowPeriodicTable
+        ? () => openModal(extensions.ensurePeriodicTableModal())
+        : null,
+      onExportSummary: () => {
+        const modal = ensureSharedExportModal(unit, activityIdsByLesson);
+        populateSharedExportModal(modal, unit, activityIdsByLesson);
+        openModal(modal);
+      },
+      onOpenAiGuide:
+        typeof extensions.ensureAiGuideModal === 'function'
+          ? () => openModal(extensions.ensureAiGuideModal())
+          : null,
+      onSignedOut: () => {
+        const manageBtn = document.querySelector('[data-manage-class-lessons]');
+        if (manageBtn) manageBtn.hidden = true;
+      },
+    });
+  }
 }
 
 // Auto-boot cleanly when a non-chemistry unit directly loads assets/unit-app.js.

@@ -4,9 +4,11 @@ async function showResource() {
   const params = new URLSearchParams(location.search);
   const classId = params.get('classId');
   const assignmentId = params.get('assignmentId');
+  const requireSignedIn = document.documentElement.dataset.requireSignedIn === 'true';
+  const waitForShell = document.documentElement.dataset.waitForWorkspaceShell === 'true';
 
-  // Bare public URLs (including existing Compass launchers) open directly without a sign-in barrier.
-  if (!classId && !assignmentId) {
+  // Bare public URLs (including existing Compass lesson launchers) open directly without a sign-in barrier.
+  if (!classId && !assignmentId && !requireSignedIn) {
     document.documentElement.classList.remove('checking-class-access');
     return;
   }
@@ -18,6 +20,18 @@ async function showResource() {
     location.replace(root);
     return;
   }
+
+  if (!classId && !assignmentId) {
+    if (waitForShell) {
+      window.setTimeout(() => {
+        document.documentElement.classList.remove('checking-class-access');
+      }, 2500);
+      return;
+    }
+    document.documentElement.classList.remove('checking-class-access');
+    return;
+  }
+
   const { isTeacher } = await getStaffRole(user);
   if (!isTeacher) {
     const result = await loadProtectedAssignmentLesson(classId, assignmentId);
@@ -54,10 +68,15 @@ async function showResource() {
 
 showResource().catch(() => {
   const params = new URLSearchParams(location.search);
+  const requireSignedIn = document.documentElement.dataset.requireSignedIn === 'true';
+  const root = new URL(document.documentElement.dataset.courseRoot || './', location.href);
+  if (requireSignedIn) {
+    location.replace(root);
+    return;
+  }
   if (!params.get('classId') && !params.get('assignmentId')) {
     document.documentElement.classList.remove('checking-class-access');
     return;
   }
-  const root = new URL(document.documentElement.dataset.courseRoot || './', location.href);
   location.replace(new URL('my-classes.html', root));
 });

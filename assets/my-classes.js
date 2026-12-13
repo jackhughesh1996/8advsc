@@ -44,6 +44,11 @@ import {
   renderStreakHeatmapWidget,
   wireStreakHeatmapInteraction,
   wirePortalSidebarDrawer,
+  renderSidebarCurriculumSection,
+  getStoredPerspective,
+  setStoredPerspective,
+  setStoredStudentShellMode,
+  clearStoredPerspective,
 } from './portal-shell.js';
 
 const teacherFormativeCtrl = createTeacherFormativeController();
@@ -123,6 +128,9 @@ function openStudentPreviewSandbox(preferredScope = null) {
   if (!ui.ctx?.isTeacher) return;
   ui.sandboxPreferredScope = preferredScope || null;
   ui.activeTab = 'student';
+  if (ui.ctx?.user?.uid) {
+    setStoredPerspective(ui.ctx.user.uid, 'student');
+  }
   render();
   const el = rootEl?.querySelector('#teacher-student-sandbox-mount');
   if (el && typeof el.scrollIntoView === 'function') {
@@ -174,6 +182,9 @@ async function refreshWorkspaceData() {
         ) {
           ui.selectedStudentClassId = getStudentClassId(ui.studentClasses[0]);
         }
+        const hasRealStudentShell =
+          !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+        setStoredStudentShellMode(ctx.user.uid, hasRealStudentShell ? 'enrolled' : 'sandbox');
       })
       .catch((err) => {
         ui.studentClasses = [];
@@ -444,7 +455,10 @@ function renderUnverifiedView(user) {
     render();
   });
 
-  rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => signOutPilot());
+  rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => {
+    clearStoredPerspective();
+    signOutPilot();
+  });
 }
 
 function renderPendingInvitesSection(ctx) {
@@ -727,6 +741,11 @@ function renderStudentLeftRail(ctx) {
         </button>
       </nav>
 
+      ${renderSidebarCurriculumSection({
+        courseHref: './course.html',
+        unitHubHref: './elements-and-compounds/',
+      })}
+
       <div class="sn-rail-mobile-util">
         ${
           isTeacher
@@ -743,10 +762,6 @@ function renderStudentLeftRail(ctx) {
       <div class="sn-rail-footer">
         <div data-portal-streak-host>
           ${renderStreakHeatmapWidget(heatmap, { title: '21-Day Activity', compact: true })}
-        </div>
-        <div class="sn-rail-footer-links">
-          <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
-          <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
         </div>
       </div>
     </aside>
@@ -1606,7 +1621,7 @@ function renderTeacherLeftRail(ctx) {
         </div>
       </div>
 
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Teacher workspace sections">
+      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Teacher teaching sections">
         <div class="tcd-rail-group-label">Teach</div>
         <button
           type="button"
@@ -1639,7 +1654,25 @@ function renderTeacherLeftRail(ctx) {
           <span class="sn-rail-item-label">${renderTeacherNavIcon('tests')}<span>Formative Tests</span></span>
           <span class="sn-rail-meta tabular-nums ${ftSum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-teacher-rail-tests>${escapeHtml(testsBadge)}</span>
         </button>
+      </nav>
 
+      ${renderSidebarCurriculumSection({
+        courseHref: './course.html',
+        unitHubHref: './elements-and-compounds/',
+        divider: false,
+        extraItemsHtml: `
+          <button
+            type="button"
+            class="sn-rail-item ${ui.teacherTab === 'bank' ? 'is-active' : ''}"
+            aria-pressed="${ui.teacherTab === 'bank' ? 'true' : 'false'}"
+            data-teacher-tab="bank"
+          >
+            <span class="sn-rail-item-label">${renderTeacherNavIcon('bank')}<span>Question Bank &amp; Review</span></span>
+          </button>
+        `,
+      })}
+
+      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Teacher diagnosis and management sections">
         <div class="tcd-rail-group-label">Diagnose</div>
         <button
           type="button"
@@ -1685,18 +1718,6 @@ function renderTeacherLeftRail(ctx) {
           <span class="sn-rail-item-label">${renderTeacherNavIcon('settings')}<span>Bank &amp; Skills Settings</span></span>
           <span class="sn-rail-meta tabular-nums" data-teacher-rail-skills>${escapeHtml(skillsBadge)}</span>
         </button>
-
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Unit-Wide</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'bank' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'bank' ? 'true' : 'false'}"
-          data-teacher-tab="bank"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('bank')}<span>Question Bank &amp; Review</span></span>
-        </button>
       </nav>
 
       <div class="sn-rail-mobile-util">
@@ -1706,11 +1727,6 @@ function renderTeacherLeftRail(ctx) {
           <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
           <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
         </div>
-      </div>
-
-      <div class="sn-rail-footer tcd-rail-footer">
-        <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
-        <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
       </div>
     </aside>
   `;
@@ -2145,7 +2161,11 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
 
   rootEl.querySelectorAll('[data-teacher-tab]').forEach((btn) => {
     const active = btn.dataset.teacherTab === tab;
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    if (btn.getAttribute('role') === 'tab') {
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    } else {
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
     btn.classList.toggle('is-active', active);
   });
 
@@ -2509,6 +2529,11 @@ function renderAdminLeftRail(ctx) {
         </button>
       </nav>
 
+      ${renderSidebarCurriculumSection({
+        courseHref: './course.html',
+        unitHubHref: './elements-and-compounds/',
+      })}
+
       <div class="sn-rail-mobile-util">
         <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="teacher">Teacher View &rarr;</button>
         <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="student">Student View &rarr;</button>
@@ -2516,11 +2541,6 @@ function renderAdminLeftRail(ctx) {
           <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
           <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
         </div>
-      </div>
-
-      <div class="sn-rail-footer tcd-rail-footer">
-        <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
-        <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
       </div>
     </aside>
   `;
@@ -2792,12 +2812,21 @@ function wireWorkspaceEvents(ctx) {
   rootEl.querySelector('#pilot-refresh-classes')?.addEventListener('click', () => loadWorkspace(ctx.user));
   rootEl.querySelector('[data-mobile-refresh]')?.addEventListener('click', () => loadWorkspace(ctx.user));
 
-  rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => signOutPilot());
-  rootEl.querySelector('[data-mobile-signout]')?.addEventListener('click', () => signOutPilot());
+  rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => {
+    clearStoredPerspective();
+    signOutPilot();
+  });
+  rootEl.querySelector('[data-mobile-signout]')?.addEventListener('click', () => {
+    clearStoredPerspective();
+    signOutPilot();
+  });
 
   rootEl.querySelectorAll('[data-pilot-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.activeTab = btn.dataset.pilotTab;
+      if (ui.ctx?.user?.uid && ui.activeTab) {
+        setStoredPerspective(ui.ctx.user.uid, ui.activeTab);
+      }
       render();
     });
   });
@@ -2805,6 +2834,9 @@ function wireWorkspaceEvents(ctx) {
   rootEl.querySelectorAll('[data-mobile-pilot-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.activeTab = btn.dataset.mobilePilotTab;
+      if (ui.ctx?.user?.uid && ui.activeTab) {
+        setStoredPerspective(ui.ctx.user.uid, ui.activeTab);
+      }
       render();
     });
   });
@@ -3347,22 +3379,32 @@ function render() {
     questionBankCtrl.destroy();
     const hasRealStudentShell =
       !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+    setStoredStudentShellMode(ctx.user.uid, hasRealStudentShell ? 'enrolled' : 'sandbox');
     if (ctx.isTeacher) {
       const preferredScope = ui.sandboxPreferredScope;
       ui.sandboxPreferredScope = null;
+      const sandboxSection = ['practice', 'arcade', 'mastery'].includes(ui.studentTab)
+        ? ui.studentTab
+        : null;
       teacherSandboxCtrl.mount({
         mountEl: rootEl.querySelector('#teacher-student-sandbox-mount'),
         uid: ctx.user.uid,
         teacherClasses: ui.teacherClasses,
         preferredScope,
+        section: sandboxSection,
         compact: hasRealStudentShell,
+        onSectionChange: (nextSec) => {
+          ui.studentTab = nextSec;
+        },
         onNavigateTeacher: () => {
           ui.activeTab = 'teacher';
+          if (ctx?.user?.uid) setStoredPerspective(ctx.user.uid, 'teacher');
           render();
         },
         onNavigateAdmin: ctx.isAdmin
           ? () => {
               ui.activeTab = 'admin';
+              if (ctx?.user?.uid) setStoredPerspective(ctx.user.uid, 'admin');
               render();
             }
           : null,
@@ -3417,7 +3459,8 @@ function render() {
 }
 
 async function openWorkspace(user) {
-  if (ui.ctx?.user?.uid !== user?.uid) {
+  const isNewUser = ui.ctx?.user?.uid !== user?.uid;
+  if (isNewUser) {
     ui.ctx = null;
     ui.selectedClassId = null;
     ui.teacherClasses = [];
@@ -3453,10 +3496,67 @@ async function openWorkspace(user) {
   }
   ui.ctx = await resolveUserContext(user);
   if (loginEntry && ui.ctx.verified) {
-    window.location.replace('./my-classes.html');
+    const loginSearch = window.location.search || '';
+    window.location.replace(`./my-classes.html${loginSearch}`);
     return true;
   }
-  ui.activeTab = ui.ctx.isTeacher ? 'teacher' : 'student';
+
+  const params = new URLSearchParams(window.location.search);
+  const requestedView = params.get('view');
+  const requestedTab = params.get('tab');
+  const resolvedView =
+    requestedView === 'admin' && ui.ctx.isAdmin
+      ? 'admin'
+      : requestedView === 'student' && ui.ctx.verified
+        ? 'student'
+        : requestedView === 'teacher' && ui.ctx.isTeacher
+          ? 'teacher'
+          : null;
+
+  if (resolvedView) {
+    ui.activeTab = resolvedView;
+  } else if (
+    isNewUser ||
+    !ui.activeTab ||
+    (ui.activeTab === 'admin' && !ui.ctx.isAdmin) ||
+    (ui.activeTab === 'teacher' && !ui.ctx.isTeacher)
+  ) {
+    const storedView = ui.ctx.verified ? getStoredPerspective(ui.ctx.user?.uid) : null;
+    if (storedView === 'admin' && ui.ctx.isAdmin) {
+      ui.activeTab = 'admin';
+    } else if (storedView === 'teacher' && ui.ctx.isTeacher) {
+      ui.activeTab = 'teacher';
+    } else if (storedView === 'student' && ui.ctx.verified) {
+      ui.activeTab = 'student';
+    } else {
+      ui.activeTab = ui.ctx.isTeacher ? 'teacher' : 'student';
+    }
+  }
+
+  if (ui.ctx.verified && ui.ctx.user?.uid && ui.activeTab) {
+    setStoredPerspective(ui.ctx.user.uid, ui.activeTab);
+  }
+
+  if (requestedTab) {
+    const validTeacherTabs = ['desk', 'lessons', 'tests', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
+    const validStudentTabs = ['overview', 'lessons', 'practice', 'arcade', 'mastery', 'tests'];
+    const validAdminTabs = ['teachers', 'private-lessons'];
+    if (ui.activeTab === 'teacher' && validTeacherTabs.includes(requestedTab)) {
+      ui.teacherTab = requestedTab;
+    } else if (ui.activeTab === 'student' && validStudentTabs.includes(requestedTab)) {
+      ui.studentTab = requestedTab;
+    } else if (ui.activeTab === 'admin' && validAdminTabs.includes(requestedTab)) {
+      ui.adminTab = requestedTab;
+    }
+  }
+
+  if (ui.ctx.verified && (params.has('view') || params.has('tab'))) {
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.delete('view');
+    nextUrl.searchParams.delete('tab');
+    window.history.replaceState(null, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+  }
+
   render();
   await refreshWorkspaceData();
 }

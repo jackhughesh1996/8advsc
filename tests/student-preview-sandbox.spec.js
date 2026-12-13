@@ -82,8 +82,10 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     const sandbox = teacherPage.locator('[data-student-preview-sandbox]');
     await expect(sandbox).toBeVisible();
     await expect(sandbox.locator('#sandboxLeftRail[data-portal-sidebar]')).toBeVisible();
-    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-footer-links a[href="./elements-and-compounds/"]')).toBeVisible();
-    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-footer-links a[href="./course.html"]')).toBeVisible();
+    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-footer-links')).toHaveCount(0);
+    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toBeVisible();
+    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toContainText('8 lessons');
+    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./course.html"]')).toBeVisible();
     await expect(sandbox.locator('[data-sandbox-streak-host]')).toContainText('21-Day Activity');
     await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
     await expect(sandbox.locator('[data-sandbox-pool-readout]')).toContainText('approved items');
@@ -421,7 +423,69 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     await teacherPage.setViewportSize({ width: 1280, height: 800 });
 
-    // 7. Student role isolation: student-only account never sees Sandbox, Draft toggle, or center top-nav tabs, and keeps Course Catalogue in footer
+    // 7. Navigate from Admin/Teacher/Student sidebar Curriculum group to Unit Hub & Course Catalogue with perspective-matched left rail + compact progress strip + ?view=&tab= routing
+    await teacherPage.locator('#adminLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]').click();
+    await expect(teacherPage).toHaveURL(/\/elements-and-compounds\/$/);
+    await expect(teacherPage.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
+    await expect(teacherPage.locator('#topBar .top-nav a[href$="my-classes.html?view=admin"]')).toHaveClass(/is-active/);
+    await expect(teacherPage.locator('#topBar .top-bar-right [data-open-periodic-table]')).toBeVisible();
+    await expect(teacherPage.locator('.hub-back-link')).toBeVisible();
+    await expect(teacherPage.locator('.utility-rail')).toHaveCount(0);
+    await expect(teacherPage.locator('.hub-progress-strip.hub-progress-panel')).toBeVisible();
+    await expect(teacherPage.locator('#curriculumLeftRail[data-portal-sidebar]')).toBeVisible();
+    await expect(teacherPage.locator('#curriculumLeftRail')).toHaveAttribute('data-perspective', 'admin');
+    await expect(teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Unit Hub');
+
+    // Mobile left-rail drawer on signed-in Unit Hub has zero overflow
+    await teacherPage.setViewportSize({ width: 390, height: 844 });
+    await teacherPage.locator('[data-portal-drawer-open]').click();
+    await expect(teacherPage.locator('#curriculumLeftRail[data-portal-sidebar]')).toHaveClass(/is-open/);
+    await teacherPage.locator('[data-portal-drawer-close]').click();
+    await expect(teacherPage.locator('#curriculumLeftRail[data-portal-sidebar]')).not.toHaveClass(/is-open/);
+    expect(await teacherPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    await teacherPage.setViewportSize({ width: 1280, height: 800 });
+
+    // Clicking Private Lessons in Admin sidebar on Unit Hub routes directly to Admin View -> Private Lessons tab
+    await teacherPage.locator('#curriculumLeftRail a', { hasText: 'Private Lessons' }).click();
+    await expect(teacherPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(teacherPage.locator('#adminLeftRail')).toBeVisible();
+    await expect(teacherPage.locator('[data-admin-panel="private-lessons"]')).toBeVisible();
+
+    // Switching to Student View -> Course Catalogue displays the exact 3-item Student Preview Sandbox left rail (no disappearing Overview/Class Lessons/Formative Tests) and deep-links to Science Arcade
+    await teacherPage.locator('[data-pilot-tab="student"]').click();
+    await expect(teacherPage.locator('[data-student-preview-sandbox]')).toBeVisible();
+    await teacherPage.locator('#sandboxLeftRail .sn-rail-curriculum a[href="./course.html"]').click();
+    await expect(teacherPage).toHaveURL(/\/course\.html$/);
+    await expect(teacherPage.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
+    await expect(teacherPage.locator('#curriculumLeftRail')).toHaveAttribute('data-perspective', 'student');
+    await expect(teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Course Catalogue');
+    await expect(teacherPage.locator('#curriculumLeftRail')).toContainText('Spaced Practice');
+    await expect(teacherPage.locator('#curriculumLeftRail')).toContainText('Science Arcade');
+    await expect(teacherPage.locator('#curriculumLeftRail')).toContainText('Mastery & Review');
+    await expect(teacherPage.locator('#curriculumLeftRail')).not.toContainText('Overview');
+    await expect(teacherPage.locator('#curriculumLeftRail')).not.toContainText('Class Lessons');
+    await expect(teacherPage.locator('#curriculumLeftRail')).not.toContainText('Formative Tests');
+
+    // Clicking Science Arcade from Course Catalogue lands directly on Science Arcade in Student Preview Sandbox (not Spaced Practice)
+    await teacherPage.locator('#curriculumLeftRail a', { hasText: 'Science Arcade' }).click();
+    await expect(teacherPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(teacherPage.locator('#sandboxLeftRail [data-sandbox-section="arcade"]')).toHaveClass(/is-active/);
+    await expect(teacherPage.locator('[data-student-preview-sandbox]')).toContainText('Arcade');
+
+    // Switching to Teacher View -> Unit Hub displays Teacher perspective left rail with Teach -> Curriculum -> Diagnose -> Manage and routes Question Bank & Review directly
+    await teacherPage.locator('[data-pilot-tab="teacher"]').click();
+    await expect(teacherPage.locator('#teacherLeftRail')).toBeVisible();
+    await teacherPage.locator('#teacherLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]').click();
+    await expect(teacherPage).toHaveURL(/\/elements-and-compounds\/$/);
+    await expect(teacherPage.locator('#curriculumLeftRail')).toHaveAttribute('data-perspective', 'teacher');
+    await expect(teacherPage.locator('#curriculumLeftRail .tcd-rail-group-label')).toHaveText(['Teach', 'Curriculum', 'Diagnose', 'Manage']);
+    await expect(teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Unit Hub');
+    await teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a', { hasText: 'Question Bank & Review' }).click();
+    await expect(teacherPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(teacherPage.locator('#teacherLeftRail [data-teacher-tab="bank"]')).toHaveClass(/is-active/);
+    await expect(teacherPage.locator('[data-teacher-panel="bank"]')).toBeVisible();
+
+    // 8. Student role isolation: student-only account never sees Sandbox, Draft toggle, or Teacher/Admin views, sees Student sidebar on Curriculum pages, and Sign out redirects to sign-in
     await studentPage.goto('/my-classes.html');
     await studentPage.locator('#pilot-auth-email').fill('student-sandbox@pilot.test');
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
@@ -429,12 +493,32 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(studentPage.locator('[data-claim-class]')).toBeVisible();
     await studentPage.locator('[data-claim-class]').click();
     await expect(studentPage.locator('.top-bar .top-nav')).toHaveCount(0);
-    await expect(studentPage.locator('#studentLeftRail .sn-rail-footer-links a[href="./course.html"]')).toBeVisible();
-    await expect(studentPage.locator('#studentLeftRail .sn-rail-footer-links a[href="./elements-and-compounds/"]')).toBeVisible();
+    await expect(studentPage.locator('#studentLeftRail .sn-rail-footer-links')).toHaveCount(0);
+    await expect(studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./course.html"]')).toBeVisible();
+    await expect(studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toBeVisible();
     await studentPage.locator('[data-student-tab="practice"]').click();
     await expect(studentPage.locator('#student-practice-mount')).toContainText('Spaced Practice');
     await expect(studentPage.locator('[data-student-preview-sandbox]')).toHaveCount(0);
     await expect(studentPage.locator('[data-sandbox-pool="drafts"]')).toHaveCount(0);
+
+    // Signed-in Student visiting Unit Hub gets Student sidebar + Student View unified top bar, deep-links back to Spaced Practice, and Sign out redirects to sign-in screen
+    await studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]').click();
+    await expect(studentPage).toHaveURL(/\/elements-and-compounds\/$/);
+    await expect(studentPage.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
+    await expect(studentPage.locator('#topBar .top-nav a[href$="my-classes.html?view=student"]')).toBeVisible();
+    await expect(studentPage.locator('#topBar .top-nav a[href*="view=teacher"]')).toHaveCount(0);
+    await expect(studentPage.locator('#topBar .top-nav a[href*="view=admin"]')).toHaveCount(0);
+    await expect(studentPage.locator('#curriculumLeftRail')).toHaveAttribute('data-perspective', 'student');
+    await expect(studentPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Unit Hub');
+    await studentPage.locator('#curriculumLeftRail a', { hasText: 'Spaced Practice' }).click();
+    await expect(studentPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(studentPage.locator('#studentLeftRail [data-student-tab="practice"]')).toHaveClass(/is-active/);
+
+    await studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]').click();
+    await expect(studentPage).toHaveURL(/\/elements-and-compounds\/$/);
+    await studentPage.locator('#topBar #pilot-signout').click();
+    await expect(studentPage).toHaveURL(/\/(?:index\.html)?$/);
+    await expect(studentPage.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   } finally {
     await teacherCtx.close();
     await studentCtx.close();

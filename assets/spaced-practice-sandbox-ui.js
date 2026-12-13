@@ -29,6 +29,7 @@ import {
   renderStreakHeatmapWidget,
   wireStreakHeatmapInteraction,
   wirePortalSidebarDrawer,
+  renderSidebarCurriculumSection,
 } from './portal-shell.js';
 
 const STORAGE_PREFIX = 'soc_sp_sandbox_v1:';
@@ -132,6 +133,7 @@ export function createTeacherStudentSandboxController() {
     compact: false,
     onNavigateTeacher: null,
     onNavigateAdmin: null,
+    onSectionChange: null,
     poolSummary: { total: 0, drafts: 0 },
     liveMeta: { dueCount: 0, accuracyPct: null },
   };
@@ -285,6 +287,7 @@ export function createTeacherStudentSandboxController() {
       onNavigateSection: (nextSec, opts = {}) => {
         if (!['practice', 'arcade', 'mastery'].includes(nextSec)) return;
         host.section = nextSec;
+        host.onSectionChange?.(nextSec);
         syncSandboxSectionTabs();
         studentCtrl.setSection(nextSec, {
           resetActive: true,
@@ -591,6 +594,11 @@ export function createTeacherStudentSandboxController() {
             ${renderSandboxNavButtonsHtml(dueLabel, accLabel)}
           </nav>
 
+          ${renderSidebarCurriculumSection({
+            courseHref: './course.html',
+            unitHubHref: './elements-and-compounds/',
+          })}
+
           <div class="sn-rail-mobile-util">
             ${
               host.onNavigateTeacher
@@ -607,10 +615,6 @@ export function createTeacherStudentSandboxController() {
           <div class="sn-rail-footer">
             <div data-sandbox-streak-host>
               ${renderStreakHeatmapWidget(heatmap, { title: '21-Day Activity (Local)', compact: true })}
-            </div>
-            <div class="sn-rail-footer-links">
-              <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
-              <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
             </div>
           </div>
         </aside>
@@ -668,6 +672,7 @@ export function createTeacherStudentSandboxController() {
         const nextSec = btn.dataset.sandboxSection;
         if (!['practice', 'arcade', 'mastery'].includes(nextSec)) return;
         host.section = nextSec;
+        host.onSectionChange?.(nextSec);
         syncSandboxSectionTabs();
         studentCtrl.setSection(nextSec, { resetActive: true });
       });
@@ -747,25 +752,32 @@ export function createTeacherStudentSandboxController() {
     uid,
     teacherClasses = [],
     preferredScope = null,
+    section = null,
     compact = false,
     onNavigateTeacher = null,
     onNavigateAdmin = null,
+    onSectionChange = null,
   }) {
     mountEl = el;
     if (!mountEl || !uid) return;
     const uidChanged = host.uid !== uid;
+    const validSections = ['practice', 'arcade', 'mastery'];
+    const requestedSection = validSections.includes(section) ? section : null;
     host.uid = uid;
     host.teacherClasses = Array.isArray(teacherClasses) ? teacherClasses : [];
     host.compact = Boolean(compact);
     host.onNavigateTeacher = typeof onNavigateTeacher === 'function' ? onNavigateTeacher : null;
     host.onNavigateAdmin = typeof onNavigateAdmin === 'function' ? onNavigateAdmin : null;
+    host.onSectionChange = typeof onSectionChange === 'function' ? onSectionChange : null;
     baseNowMs = Date.now();
 
     if (uidChanged) {
       host.data = loadSandboxStorage(uid);
       host.notice = '';
-      host.section = 'practice';
+      host.section = requestedSection || 'practice';
       host.scopeMenuOpen = false;
+    } else if (requestedSection) {
+      host.section = requestedSection;
     }
     if (preferredScope) {
       setPreferredScope(preferredScope);

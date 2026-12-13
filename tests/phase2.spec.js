@@ -19,7 +19,8 @@ test('course registry links to published lessons and isolates the second unit', 
   const crestBox = await crestSvg.boundingBox();
   expect(crestBox && crestBox.width > 0 && crestBox.height > 0).toBe(true);
   await page.getByRole('link', {name:/^Open unit hub/}).click();
-  await expect(page.getByRole('link', {name:'Year 8 Advanced Science'})).toBeVisible();
+  await expect(page.locator('.hub-back-link')).toHaveAttribute('href', '../course.html');
+  await expect(page.locator('#topBar a.brand-link')).toHaveAttribute('href', '../course.html');
   await page.goto('/fixtures/second-unit/');
   await page.locator('a[href="./balanced-forces.html"]').first().click();
   await expect(page.locator('.slide.is-active')).toContainText('Do Now');

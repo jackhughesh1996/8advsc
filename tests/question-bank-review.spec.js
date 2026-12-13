@@ -598,7 +598,8 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     }
     expect(deniedReviews).toBe(true);
 
-    // 3. Teacher opens "Question Bank & Review" tab inside Unit-Wide sidebar group (Coverage Matrix & Slides start collapsed in toolbar drawers)
+    // 3. Teacher opens "Question Bank & Review" tab inside Curriculum sidebar group (Coverage Matrix & Slides start collapsed in toolbar drawers)
+    await expect(teacherPage.locator('#teacherLeftRail .sn-rail-curriculum [data-teacher-tab="bank"]')).toBeVisible();
     await teacherPage.locator('[data-teacher-tab="bank"]').click();
     await expect(teacherPage.locator('#teacherLeftRail')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-studio]')).toBeVisible();
@@ -805,12 +806,12 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     }
     expect(deniedAuditNotes).toBe(true);
 
-    // 1. Teacher signs in (with 0 classes) and opens Question Bank & Review from the Unit-Wide sidebar group
+    // 1. Teacher signs in (with 0 classes) and opens Question Bank & Review from the Curriculum sidebar group
     await teacherPage.goto('/my-classes.html');
     await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
     await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
     await teacherPage.locator('#pilot-email-submit').click();
-    await expect(teacherPage.locator('[data-teacher-tab="bank"]')).toBeVisible();
+    await expect(teacherPage.locator('#teacherLeftRail .sn-rail-curriculum [data-teacher-tab="bank"]')).toBeVisible();
     await teacherPage.locator('[data-teacher-tab="bank"]').click();
     await expect(teacherPage.locator('#teacherLeftRail')).toBeVisible();
 

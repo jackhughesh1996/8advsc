@@ -4,20 +4,26 @@ import { test, expect } from '@playwright/test';
 import { PILOT_PRIVATE_LESSON_FIXTURE } from '../scripts/pilot-seed-data.mjs';
 import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
 
-test('signed-out visitors start at sign-in while bare Compass links open directly and class-scoped links require sign-in', { tag: '@core' }, async ({ page }) => {
+test('signed-out visitors start at sign-in and cannot open catalogue or unit hub while bare Compass links open directly', { tag: '@core' }, async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
   await page.route(/\/pilot-firebase[^/]*\.js(?:\?.*)?$/, (route) => route.fulfill({
     contentType: 'text/javascript',
-    body: 'export default { auth: { currentUser: null }, testConnection() {}, onAuthStateChanged(_, callback) { callback(null); } };',
+    body: 'export default { auth: { currentUser: null, async authStateReady() {} }, testConnection() {}, onAuthStateChanged(_, callback) { callback(null); } };',
   }));
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   await expect(page.locator('.course-unit-card')).toHaveCount(0);
 
-  // Bare Compass links and course catalogue open without a sign-in barrier
+  // Course Catalogue and Unit Hub require verified sign-in
   await page.goto('/course.html');
-  await expect(page.getByRole('heading', { name: 'Year 8 Advanced Science' })).toBeVisible();
+  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
 
+  await page.goto('/elements-and-compounds/');
+  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+
+  // Bare Compass lesson and worksheet launchers still open directly without a sign-in barrier
   await page.goto('/elements-and-compounds/what-is-an-element.html');
   await expect(page.locator('.slide.is-active')).toContainText('Do Now');
   await expect(page.locator('.proj-course-link')).toHaveAttribute('href', '../course.html');
@@ -68,8 +74,9 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.getByText('Admin', { exact: true }).first()).toBeVisible();
   await page.locator('[data-pilot-tab="admin"]').click();
   await expect(page.locator('#adminLeftRail[data-portal-sidebar]')).toBeVisible();
-  await expect(page.locator('#adminLeftRail .tcd-rail-footer a[href="./course.html"]')).toBeVisible();
-  await expect(page.locator('#adminLeftRail .tcd-rail-footer a[href="./elements-and-compounds/"]')).toBeVisible();
+  await expect(page.locator('#adminLeftRail .tcd-rail-footer')).toHaveCount(0);
+  await expect(page.locator('#adminLeftRail .sn-rail-curriculum a[href="./course.html"]')).toBeVisible();
+  await expect(page.locator('#adminLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toBeVisible();
 
   await page.locator('#admin-teacher-email').fill('teacher1@pilot.test');
   await page.locator('#admin-teacher-name').fill('Ms Patel');
@@ -225,8 +232,11 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.locator('.top-bar [data-pilot-tab="teacher"]')).toBeVisible();
   await expect(page.locator('.top-bar [data-pilot-tab="student"]')).toBeVisible();
   await expect(page.locator('.top-bar [data-pilot-tab="bank"]')).toHaveCount(0);
-  await expect(page.locator('#teacherLeftRail .tcd-rail-footer a[href="./course.html"]')).toBeVisible();
-  await expect(page.locator('#teacherLeftRail .tcd-rail-footer a[href="./elements-and-compounds/"]')).toBeVisible();
+  await expect(page.locator('#teacherLeftRail .tcd-rail-footer')).toHaveCount(0);
+  await expect(page.locator('#teacherLeftRail .sn-rail-curriculum a[href="./course.html"]')).toBeVisible();
+  await expect(page.locator('#teacherLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]')).toBeVisible();
+  await expect(page.locator('#teacherLeftRail .sn-rail-curriculum [data-teacher-tab="bank"]')).toBeVisible();
+  await expect(page.locator('#teacherLeftRail .tcd-rail-group-label')).toHaveText(['Teach', 'Curriculum', 'Diagnose', 'Manage']);
 
   await page.locator('[data-teacher-tab="roster"]').click();
   await page.locator('#invite-student-email').fill('student-a@pilot.test');
@@ -242,6 +252,9 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.locator('[data-teacher-panel="roster"]').getByText('student-a@pilot.test').first()).toBeVisible();
 
   await page.locator('.top-bar a.brand-link').click();
+  await expect(page.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
+  await expect(page.locator('#topBar .top-nav a[href$="my-classes.html?view=teacher"]')).toBeVisible();
+  await expect(page.locator('#topBar .top-nav a[href$="my-classes.html?view=student"]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Manage class lessons' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Manage class lessons' }).click();
   const manager = page.getByRole('dialog', { name: 'Manage class lessons' });
@@ -259,6 +272,9 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await manager.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('link', { name: 'Open unit hub' }).click();
+  await expect(page.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
+  await expect(page.locator('#topBar .top-bar-right [data-open-periodic-table]')).toBeVisible();
+  await expect(page.locator('.hub-back-link')).toHaveAttribute('href', '../course.html');
   await expect(page.locator('.lesson-card button[data-quick-lesson]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Manage class lessons' }).click();
   await expect(lesson2).toBeChecked();
