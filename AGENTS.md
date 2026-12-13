@@ -86,6 +86,7 @@ Keep heavy controllers and views separated into focused modules and prefer dynam
 
 ## 2. Slideshow Page Contract (`elements-and-compounds/topic-slug.html`)
 
+- `<head>` public access gate: On public decks, plans, and worksheets using `class="checking-class-access"` + `../assets/course-access.js` (without `data-require-signed-in="true"`), include the inline unlock script immediately before `<script type="module" src="../assets/course-access.js"></script>` (matching `lesson-template.html`) so bare public URLs render immediately without waiting on module fetches.
 - `<body>` includes `data-lesson-id="lesson-N"`, `data-content-id="..."`, and `class="is-slideshow-mode"`.
 - Topbar `.topbar-actions`: `Periodic Table` (`data-open-periodic-table`), `Lesson Plan` (`href="./lesson-N-plan.html"`), `Worksheet` (if applicable), `Prev`, `Next`.
 - Wrap slides in `<main class="slideshow-workspace" id="slideshow-workspace"><div class="slideshow-stage" id="slideshow-stage">`.

@@ -43,11 +43,11 @@ const app = localPilot
 
 function resolveCloudFirestore(firebaseApp, databaseId) {
   try {
-    // Force XHR long-polling (disabling Fetch streams) to avoid WebChannel stream errors in proxied/iframe environments.
+    // Auto-detect long-polling over XHR (disabling Fetch streams) avoids proxy/iframe stream failures without slowing healthy networks.
     return initializeFirestore(
       firebaseApp,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
         useFetchStreams: false,
       },
       databaseId

@@ -775,3 +775,179 @@ body.worksheet-page[data-worksheet-mode='key'] .ws-key-paragraph {
   }
 }
 
+/* Lesson 3 Consolidation Worksheet */
+.ws-key-svg-layer {
+  display: none;
+}
+
+body.worksheet-page[data-worksheet-mode='key'] .ws-key-svg-layer {
+  display: block;
+}
+
+.ws-l3-table th,
+.ws-l3-table td {
+  padding: 4px 6px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.ws-l3-table tbody tr {
+  height: 26px;
+}
+
+.ws-l3-compact-prompt {
+  padding: 5px 9px;
+}
+
+.ws-l3-compact-prompt .ws-q-stem {
+  font-size: 0.8rem;
+  line-height: 1.34;
+}
+
+.ws-l3-compact-prompt .ws-writing-lines {
+  gap: 17px;
+  padding-top: 12px;
+}
+
+.ws-l3-partb-grid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.28fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.ws-l3-panel {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ws-l3-panel-title {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ws-l3-panel .ws-q-stem {
+  font-size: 0.78rem;
+  line-height: 1.32;
+}
+
+.ws-l3-panel .ws-writing-lines {
+  gap: 16px;
+  padding-top: 11px;
+}
+
+.ws-l3-svg-wrap {
+  width: 100%;
+}
+
+.ws-l3-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ws-l3-stability-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ws-l3-stab-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ws-l3-stab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #0f172a;
+}
+
+.ws-l3-stab-head span {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+}
+
+.ws-l3-stab-cap {
+  margin: 0;
+  font-size: 0.69rem;
+  line-height: 1.28;
+  color: var(--text-body);
+}
+
+.ws-l3-crust-strip {
+  display: grid;
+  gap: 2px;
+  padding: 5px 9px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  color: #0f172a;
+}
+
+@media screen and (max-width: 720px) {
+  .ws-l3-partb-grid,
+  .ws-l3-stability-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .ws-key-svg-layer,
+  .ws-l3-crust-strip,
+  .ws-l3-svg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media print {
+  .worksheet-page:has(.ws-l3-table) .ws-sheet {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    gap: 5px;
+    padding: 0;
+  }
+  .worksheet-page[data-worksheet-mode='key']:has(.ws-l3-table) .ws-sheet {
+    zoom: 0.84;
+  }
+  .ws-l3-svg { max-height: 40mm; }
+  .ws-l3-stab-card .ws-l3-svg { max-height: 22mm; }
+  .lesson-plan-page .lp-table td, .lesson-plan-page .lp-table th {
+    padding: 4px 6px;
+    font-size: 10pt;
+    line-height: 1.2;
+  }
+  .lesson-plan-page .lp-list, .lesson-plan-page .lp-block-copy {
+    font-size: 10pt;
+    line-height: 1.2;
+  }
+  .lesson-plan-page .lp-school-logo { max-height: 12mm; }
+}
+
+@media print {
+  .compact-print-plan .lp-sheet { padding: 0; gap: 6px; }
+  .compact-print-plan .lp-col-letter { width: 25px; }
+  .compact-print-plan .lp-col-phase { width: 90px; }
+  .compact-print-plan .lp-table td { padding: 5px 8px; }
+  .compact-print-plan .lp-col-content { font-size: 10pt; line-height: 1.28; }
+  .compact-print-plan .lp-list { gap: 2px; }
+  .compact-print-plan .lp-school-logo { max-height: 52px; }
+}
+
+

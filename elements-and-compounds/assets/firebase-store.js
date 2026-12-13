@@ -23,7 +23,7 @@ try {
   db = initializeFirestore(
     app,
     {
-      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
       useFetchStreams: false,
     },
     firebaseConfig.firestoreDatabaseId
