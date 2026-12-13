@@ -1,9 +1,7 @@
-import { initClassLessonManager } from './quick-assignments.js';
 import { resolveUnitForDocument } from './course.js';
 import { getCriterionText } from './lesson-criteria.js';
 import { startPresenter } from '../elements-and-compounds/assets/presenter.js';
 import { openModal, closeModal, wireModalClose, escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
-import { ensureCompassExportModal, downloadLessonCompassHtml } from '../elements-and-compounds/assets/compass-export.js';
 import { initSimSlot } from '../elements-and-compounds/assets/sim-slot.js';
 import { wirePortalSidebarDrawer, hydrateSignedInTopBar } from './portal-shell.js';
 
@@ -124,7 +122,14 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
   const grid = document.getElementById('unit-lesson-grid');
   if (!grid) return;
 
-  if (unit.status === 'live') initClassLessonManager(document.querySelector('[data-manage-class-lessons]'), [unit]);
+  if (unit.status === 'live') {
+    const manageBtn = document.querySelector('[data-manage-class-lessons]');
+    if (manageBtn) {
+      import('./quick-assignments.js')
+        .then(({ initClassLessonManager }) => initClassLessonManager(manageBtn, [unit]))
+        .catch(() => {});
+    }
+  }
   const lessons = unit?.lessons || [];
   const publishedLessons = lessons.filter((lesson) => lesson.status === 'published');
   const state = loadProgress(unit);
@@ -201,9 +206,10 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
   });
 
   grid.querySelectorAll('[data-compass-download]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const targetLesson = publishedLessons.find((l) => l.id === btn.dataset.compassDownload);
       if (!targetLesson) return;
+      const { downloadLessonCompassHtml } = await import('../elements-and-compounds/assets/compass-export.js');
       downloadLessonCompassHtml(targetLesson, undefined, unit);
       const prevLabel = btn.textContent;
       btn.textContent = 'Downloaded';
@@ -699,15 +705,16 @@ export async function bootstrapUnitApp(extensions = {}) {
 
   if (typeof extensions.ensureAiGuideModal === 'function') {
     document.querySelectorAll('[data-open-ai-guide]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const modal = extensions.ensureAiGuideModal();
+      btn.addEventListener('click', async () => {
+        const modal = await extensions.ensureAiGuideModal();
         openModal(modal);
       });
     });
   }
 
   document.querySelectorAll('[data-open-compass-export]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
+      const { ensureCompassExportModal } = await import('../elements-and-compounds/assets/compass-export.js');
       const modal = ensureCompassExportModal(unit);
       openModal(modal);
     });
@@ -734,7 +741,7 @@ export async function bootstrapUnitApp(extensions = {}) {
       },
       onOpenAiGuide:
         typeof extensions.ensureAiGuideModal === 'function'
-          ? () => openModal(extensions.ensureAiGuideModal())
+          ? async () => openModal(await extensions.ensureAiGuideModal())
           : null,
       onSignedOut: () => {
         const manageBtn = document.querySelector('[data-manage-class-lessons]');

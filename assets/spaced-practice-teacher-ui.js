@@ -23,6 +23,7 @@ import {
   listClassPracticeProgress,
 } from './spaced-practice-service.js';
 import { loadUnitApprovedBankOverlays } from './question-bank-service.js';
+import { getUnitSlideGroundingIndex } from './question-bank-engine.js';
 
 export function createTeacherSpacedPracticeController() {
   let mountEl = null;
@@ -45,7 +46,7 @@ export function createTeacherSpacedPracticeController() {
     nowMs: Date.now(),
     config: null,
     approvedOverlays: null,
-    bank: createSharedPracticeBank(),
+    bank: createSharedPracticeBank({ slideIndex: getUnitSlideGroundingIndex('elements-and-compounds') }),
     progressRows: [],
     onPreviewAsStudent: null,
     onSummaryChange: null,
@@ -170,7 +171,10 @@ export function createTeacherSpacedPracticeController() {
     const resolvedCohort = cohort || computeCohortAggregates(resolvedEntries);
     const resolvedMisc =
       miscSummary || summarizeClassMisconceptions({ bank: state.bank, studentEntries: resolvedEntries });
-    const shared = createSharedPracticeBank({ approvedOverlays: state.approvedOverlays });
+    const shared = createSharedPracticeBank({
+      approvedOverlays: state.approvedOverlays,
+      slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
+    });
 
     state.onSummaryChange({
       classId: state.classObj.id,
@@ -203,7 +207,10 @@ export function createTeacherSpacedPracticeController() {
       state.nowMs = nowMs;
       state.config = config;
       state.approvedOverlays = approvedOverlays;
-      state.bank = resolveClassPracticeBank(config, { approvedOverlays });
+      state.bank = resolveClassPracticeBank(config, {
+        approvedOverlays,
+        slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
+      });
       state.progressRows = rows;
       state.loading = false;
       render();

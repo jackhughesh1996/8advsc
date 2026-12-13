@@ -65,13 +65,47 @@ export async function initPilotConnection() {
   return store.testConnection();
 }
 
+let cachedSessionUid = null;
+const staffRoleCache = new Map();
+const staffRoleInFlight = new Map();
+const clockSyncCache = new Map();
+const clockSyncInFlight = new Map();
+
+const STAFF_ROLE_TTL_MS = 60_000;
+const CLOCK_SYNC_TTL_MS = 5_000;
+
+export function invalidatePilotCaches(uid = null) {
+  if (uid) {
+    staffRoleCache.delete(uid);
+    staffRoleInFlight.delete(uid);
+    clockSyncCache.delete(uid);
+    clockSyncInFlight.delete(uid);
+    return;
+  }
+  staffRoleCache.clear();
+  staffRoleInFlight.clear();
+  clockSyncCache.clear();
+  clockSyncInFlight.clear();
+}
+
+function syncCachesWithUid(uid) {
+  const nextUid = uid || null;
+  if (nextUid !== cachedSessionUid) {
+    invalidatePilotCaches();
+    cachedSessionUid = nextUid;
+  }
+}
+
 export function onPilotAuthChanged(cb, onError) {
   let active = true;
   let unsub = null;
   getStore()
     .then((store) => {
       if (!active) return;
-      unsub = store.onAuthStateChanged(store.auth, cb);
+      unsub = store.onAuthStateChanged(store.auth, (user) => {
+        syncCachesWithUid(user?.uid || null);
+        cb(user);
+      });
     })
     .catch((err) => {
       console.error('Failed to initialize auth listener', err);
@@ -123,10 +157,13 @@ export async function refreshAuthUser() {
   if (store.reload) await store.reload(user);
   const currentUser = store.auth.currentUser;
   if (currentUser?.emailVerified) await currentUser.getIdToken?.(true);
+  invalidatePilotCaches(currentUser?.uid || null);
   return currentUser;
 }
 
 export async function signOutPilot() {
+  invalidatePilotCaches();
+  cachedSessionUid = null;
   const store = await getStore();
   await store.signOut(store.auth);
 }
@@ -160,14 +197,39 @@ async function readDocServerFirst(store, ref) {
   }
 }
 
-export async function getStaffRole(user) {
+export async function getStaffRole(user, { force = false } = {}) {
+  syncCachesWithUid(user?.uid || null);
   if (!user?.emailVerified) return { isAdmin: false, hasTeacherRecord: false, isTeacher: false };
-  await ensureVerifiedToken(user);
-  const store = await getStore();
-  const isAdmin = normalizeEmail(user.email) === OWNER_ADMIN_EMAIL ||
-    (await readDocServerFirst(store, store.doc(store.db, 'admins', user.uid))).exists();
-  const hasTeacherRecord = (await readDocServerFirst(store, store.doc(store.db, 'teachers', user.uid))).exists();
-  return { isAdmin, hasTeacherRecord, isTeacher: isAdmin || hasTeacherRecord };
+  const uid = user.uid;
+  if (!force) {
+    const cached = staffRoleCache.get(uid);
+    if (cached && Date.now() - cached.fetchedAt < STAFF_ROLE_TTL_MS) {
+      return cached.role;
+    }
+  }
+  if (!force && staffRoleInFlight.has(uid)) {
+    return staffRoleInFlight.get(uid);
+  }
+
+  const task = (async () => {
+    await ensureVerifiedToken(user);
+    const store = await getStore();
+    const isOwner = normalizeEmail(user.email) === OWNER_ADMIN_EMAIL;
+    const [isAdmin, hasTeacherRecord] = await Promise.all([
+      isOwner
+        ? Promise.resolve(true)
+        : readDocServerFirst(store, store.doc(store.db, 'admins', uid)).then((snap) => snap.exists()),
+      readDocServerFirst(store, store.doc(store.db, 'teachers', uid)).then((snap) => snap.exists()),
+    ]);
+    const role = { isAdmin, hasTeacherRecord, isTeacher: isAdmin || hasTeacherRecord };
+    staffRoleCache.set(uid, { role, fetchedAt: Date.now() });
+    return role;
+  })().finally(() => {
+    staffRoleInFlight.delete(uid);
+  });
+
+  staffRoleInFlight.set(uid, task);
+  return task;
 }
 
 /**
@@ -202,38 +264,41 @@ export async function resolveUserContext(user) {
     };
   }
 
+  await ensureVerifiedToken(user);
   const store = await getStore();
-  const { isAdmin, hasTeacherRecord, isTeacher } = await getStaffRole(user);
-  let invitationLoadFailed = false;
-  let pendingTeacherInvites = [];
-  if (!isTeacher) {
-    try {
-      const tq = store.query(
-        store.collection(store.db, 'teacherInvites'),
+  const skipTeacherInviteLookup = emailLower === OWNER_ADMIN_EMAIL;
+  const readDocs = store.getDocsFromServer || store.getDocs;
+
+  const [role, teacherInviteResult, classInviteResult] = await Promise.all([
+    getStaffRole(user),
+    skipTeacherInviteLookup
+      ? Promise.resolve({ invites: [], failed: false })
+      : readDocs(
+          store.query(
+            store.collection(store.db, 'teacherInvites'),
+            store.where('emailLower', '==', emailLower),
+            store.where('status', '==', 'pending'),
+            store.limit(10)
+          )
+        )
+          .then((snap) => ({ invites: snap.docs.map((d) => ({ id: d.id, ...d.data() })), failed: false }))
+          .catch(() => ({ invites: [], failed: true })),
+    readDocs(
+      store.query(
+        store.collection(store.db, 'classInvites'),
         store.where('emailLower', '==', emailLower),
         store.where('status', '==', 'pending'),
-        store.limit(10)
-      );
-      const snap = await (store.getDocsFromServer || store.getDocs)(tq);
-      pendingTeacherInvites = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch {
-      invitationLoadFailed = true;
-    }
-  }
+        store.limit(25)
+      )
+    )
+      .then((snap) => ({ invites: snap.docs.map((d) => ({ id: d.id, ...d.data() })), failed: false }))
+      .catch(() => ({ invites: [], failed: true })),
+  ]);
 
-  let pendingClassInvites = [];
-  try {
-    const cq = store.query(
-      store.collection(store.db, 'classInvites'),
-      store.where('emailLower', '==', emailLower),
-      store.where('status', '==', 'pending'),
-      store.limit(25)
-    );
-    const snap = await (store.getDocsFromServer || store.getDocs)(cq);
-    pendingClassInvites = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch {
-    invitationLoadFailed = true;
-  }
+  const { isAdmin, hasTeacherRecord, isTeacher } = role;
+  const pendingTeacherInvites = isTeacher ? [] : teacherInviteResult.invites;
+  const pendingClassInvites = classInviteResult.invites;
+  const invitationLoadFailed = (!isTeacher && teacherInviteResult.failed) || classInviteResult.failed;
 
   const roleLabel = isAdmin ? 'Admin' : isTeacher ? 'Teacher' : 'Student';
   return {
@@ -262,15 +327,22 @@ function isTransientServerFetchError(err) {
   );
 }
 
-const clockSyncInFlight = new Map();
-
 /**
  * Anchor queries on server request.time via self-owned clockSync document.
  */
-export async function syncServerClock(uid) {
+export async function syncServerClock(uid, { force = false } = {}) {
   if (!uid) throw new Error('User ID is required for clock sync.');
-  if (clockSyncInFlight.has(uid)) {
-    return clockSyncInFlight.get(uid);
+  syncCachesWithUid(uid);
+
+  const nowPerf = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (!force) {
+    const cached = clockSyncCache.get(uid);
+    if (cached && nowPerf >= cached.perfAt && nowPerf - cached.perfAt < CLOCK_SYNC_TTL_MS) {
+      return cached.value;
+    }
+    if (clockSyncInFlight.has(uid)) {
+      return clockSyncInFlight.get(uid);
+    }
   }
 
   const task = (async () => {
@@ -324,13 +396,23 @@ export async function syncServerClock(uid) {
     }
 
     const syncedAt = snap?.data()?.syncedAt;
-    if (syncedAt) return syncedAt;
+    if (syncedAt) {
+      clockSyncCache.set(uid, {
+        value: syncedAt,
+        perfAt: typeof performance !== 'undefined' ? performance.now() : 0,
+      });
+      return syncedAt;
+    }
     throw new Error('Could not verify the server time.');
   })().finally(() => {
-    clockSyncInFlight.delete(uid);
+    if (clockSyncInFlight.get(uid) === task) {
+      clockSyncInFlight.delete(uid);
+    }
   });
 
-  clockSyncInFlight.set(uid, task);
+  if (!force) {
+    clockSyncInFlight.set(uid, task);
+  }
   return task;
 }
 
@@ -477,6 +559,7 @@ export async function claimTeacherInvite(invite) {
 
   try {
     await batch.commit();
+    invalidatePilotCaches(user.uid);
   } catch (err) {
     store.handleFirestoreError(err, store.OperationType.WRITE, `teacherInvites/${invite.inviteId}`);
   }
@@ -1000,55 +1083,59 @@ export async function loadStudentWork(uid) {
 
   if (!memberships.length) return { serverNow: null, classes: [], assignments: [] };
   const serverNow = await syncServerClock(uid);
+  const readDoc = store.getDocFromServer || store.getDoc;
+  const readDocs = store.getDocsFromServer || store.getDocs;
+
+  const perClassResults = await Promise.all(
+    memberships.map(async (membership) => {
+      let classData = {
+        id: membership.classId,
+        name: membership.className,
+        teacherUid: membership.teacherUid,
+        teacherName: '',
+        description: '',
+        displayName: membership.displayName,
+      };
+      const assignCol = store.collection(store.db, 'classes', membership.classId, 'assignments');
+      const [cResult, immSnap, schedSnap] = await Promise.all([
+        readDoc(store.doc(store.db, 'classes', membership.classId)).catch(() => null),
+        readDocs(
+          store.query(
+            assignCol,
+            store.where('status', '==', 'active'),
+            store.where('releaseAt', '==', null),
+            store.limit(50)
+          )
+        ),
+        readDocs(
+          store.query(
+            assignCol,
+            store.where('status', '==', 'active'),
+            store.where('releaseAt', '<=', serverNow),
+            store.limit(50)
+          )
+        ),
+      ]);
+
+      if (cResult?.exists()) {
+        classData = { ...classData, ...cResult.data(), displayName: membership.displayName };
+      }
+      if (classData.archived) return null;
+
+      const merged = new Map();
+      for (const d of [...immSnap.docs, ...schedSnap.docs]) {
+        merged.set(d.id, { id: d.id, ...d.data(), studentDisplayName: membership.displayName });
+      }
+      return { classData, assignments: [...merged.values()] };
+    })
+  );
+
   const classes = [];
   const assignments = [];
-
-  for (const membership of memberships) {
-    let classData = {
-      id: membership.classId,
-      name: membership.className,
-      teacherUid: membership.teacherUid,
-      teacherName: '',
-      description: '',
-      displayName: membership.displayName,
-    };
-    try {
-      const cSnap = await (store.getDocFromServer || store.getDoc)(store.doc(store.db, 'classes', membership.classId));
-      if (cSnap.exists()) {
-        classData = { ...classData, ...cSnap.data(), displayName: membership.displayName };
-      }
-    } catch {
-      // Keep denormalized class metadata if archived/restricted
-    }
-    if (classData.archived) continue;
-    classes.push(classData);
-
-    // Fetch only active + currently released assignments (never prefetch private lesson payloads)
-    const assignCol = store.collection(store.db, 'classes', membership.classId, 'assignments');
-    const [immSnap, schedSnap] = await Promise.all([
-      (store.getDocsFromServer || store.getDocs)(
-        store.query(
-          assignCol,
-          store.where('status', '==', 'active'),
-          store.where('releaseAt', '==', null),
-          store.limit(50)
-        )
-      ),
-      (store.getDocsFromServer || store.getDocs)(
-        store.query(
-          assignCol,
-          store.where('status', '==', 'active'),
-          store.where('releaseAt', '<=', serverNow),
-          store.limit(50)
-        )
-      ),
-    ]);
-
-    const merged = new Map();
-    for (const d of [...immSnap.docs, ...schedSnap.docs]) {
-      merged.set(d.id, { id: d.id, ...d.data(), studentDisplayName: membership.displayName });
-    }
-    assignments.push(...merged.values());
+  for (const entry of perClassResults) {
+    if (!entry) continue;
+    classes.push(entry.classData);
+    assignments.push(...entry.assignments);
   }
 
   return { serverNow, classes, assignments };

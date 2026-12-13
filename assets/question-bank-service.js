@@ -146,46 +146,108 @@ function sanitizeItemPayload(item) {
   return clean;
 }
 
+const UNIT_BANK_CACHE_TTL_MS = 30_000;
+const reviewsCache = new Map();
+const reviewsInFlight = new Map();
+const approvedBankCache = new Map();
+const approvedBankInFlight = new Map();
+
+export function invalidateUnitBankCache(unitId = null) {
+  if (unitId) {
+    reviewsCache.delete(unitId);
+    reviewsInFlight.delete(unitId);
+    approvedBankCache.delete(unitId);
+    approvedBankInFlight.delete(unitId);
+    return;
+  }
+  reviewsCache.clear();
+  reviewsInFlight.clear();
+  approvedBankCache.clear();
+  approvedBankInFlight.clear();
+}
+
 /**
  * Load all teacher review overlays for a unit (Teacher / Admin only).
  */
-export async function loadUnitQuestionReviews(unitId = 'elements-and-compounds') {
+export async function loadUnitQuestionReviews(unitId = 'elements-and-compounds', { force = false } = {}) {
   if (!unitId || !SAFE_ID_RE.test(unitId)) return [];
-  const store = await getPilotStore();
-  const path = `units/${unitId}/questionReviews`;
-  try {
-    const q = store.query(
-      store.collection(store.db, 'units', unitId, 'questionReviews'),
-      store.limit(300)
-    );
-    const snap = await store.getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    store.handleFirestoreError(err, store.OperationType.LIST, path);
-    return [];
+  if (!force) {
+    const cached = reviewsCache.get(unitId);
+    if (cached && Date.now() - cached.fetchedAt < UNIT_BANK_CACHE_TTL_MS) {
+      return cached.rows;
+    }
+    if (reviewsInFlight.has(unitId)) {
+      return reviewsInFlight.get(unitId);
+    }
   }
+
+  const task = (async () => {
+    const store = await getPilotStore();
+    const path = `units/${unitId}/questionReviews`;
+    try {
+      const q = store.query(
+        store.collection(store.db, 'units', unitId, 'questionReviews'),
+        store.limit(300)
+      );
+      const snap = await store.getDocs(q);
+      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      reviewsCache.set(unitId, { rows, fetchedAt: Date.now() });
+      return rows;
+    } catch (err) {
+      store.handleFirestoreError(err, store.OperationType.LIST, path);
+      return [];
+    }
+  })().finally(() => {
+    if (reviewsInFlight.get(unitId) === task) {
+      reviewsInFlight.delete(unitId);
+    }
+  });
+
+  if (!force) reviewsInFlight.set(unitId, task);
+  return task;
 }
 
 /**
  * Load student-safe approved bank overlays for a unit (used by Phase 5 Spaced Practice).
  * Fails softly to [] if no overlays exist yet so canonical approved items still load.
  */
-export async function loadUnitApprovedBankOverlays(unitId = 'elements-and-compounds') {
+export async function loadUnitApprovedBankOverlays(unitId = 'elements-and-compounds', { force = false } = {}) {
   if (!unitId || !SAFE_ID_RE.test(unitId)) return [];
-  const store = await getPilotStore();
-  try {
-    const q = store.query(
-      store.collection(store.db, 'units', unitId, 'approvedBank'),
-      store.limit(300)
-    );
-    const snap = await store.getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (err) {
-    if (err?.code === 'permission-denied') {
-      store.handleFirestoreError(err, store.OperationType.LIST, `units/${unitId}/approvedBank`);
+  if (!force) {
+    const cached = approvedBankCache.get(unitId);
+    if (cached && Date.now() - cached.fetchedAt < UNIT_BANK_CACHE_TTL_MS) {
+      return cached.rows;
     }
-    return [];
+    if (approvedBankInFlight.has(unitId)) {
+      return approvedBankInFlight.get(unitId);
+    }
   }
+
+  const task = (async () => {
+    const store = await getPilotStore();
+    try {
+      const q = store.query(
+        store.collection(store.db, 'units', unitId, 'approvedBank'),
+        store.limit(300)
+      );
+      const snap = await store.getDocs(q);
+      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      approvedBankCache.set(unitId, { rows, fetchedAt: Date.now() });
+      return rows;
+    } catch (err) {
+      if (err?.code === 'permission-denied') {
+        store.handleFirestoreError(err, store.OperationType.LIST, `units/${unitId}/approvedBank`);
+      }
+      return [];
+    }
+  })().finally(() => {
+    if (approvedBankInFlight.get(unitId) === task) {
+      approvedBankInFlight.delete(unitId);
+    }
+  });
+
+  if (!force) approvedBankInFlight.set(unitId, task);
+  return task;
 }
 
 /**
@@ -284,6 +346,7 @@ export async function saveQuestionBankReview({
     batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), reviewDoc);
     batch.set(store.doc(store.db, 'units', unitId, 'approvedBank', itemId), approvedDoc);
     await batch.commit();
+    invalidateUnitBankCache(unitId);
   } catch (err) {
     store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews/${itemId}`);
   }
@@ -380,6 +443,7 @@ export async function resetQuestionBankOverrides({
     batch.set(store.doc(store.db, 'units', unitId, 'questionReviews', itemId), reviewDoc);
     batch.set(store.doc(store.db, 'units', unitId, 'approvedBank', itemId), approvedDoc);
     await batch.commit();
+    invalidateUnitBankCache(unitId);
   } catch (err) {
     store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews/${itemId}`);
   }
@@ -439,6 +503,7 @@ export async function clearFlaggedItemFeedbackBatch({
         });
       }
       await batch.commit();
+      invalidateUnitBankCache(unitId);
     } catch (err) {
       store.handleFirestoreError(err, store.OperationType.WRITE, `units/${unitId}/questionReviews`);
     }
