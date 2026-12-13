@@ -598,8 +598,9 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     }
     expect(deniedReviews).toBe(true);
 
-    // 3. Teacher opens "Question Bank & Review" tab (Coverage Matrix & Slides start collapsed in toolbar drawers)
-    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    // 3. Teacher opens "Question Bank & Review" tab inside Unit-Wide sidebar group (Coverage Matrix & Slides start collapsed in toolbar drawers)
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await expect(teacherPage.locator('#teacherLeftRail')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-studio]')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toHaveCount(0);
     await teacherPage.locator('#qb-toggle-matrix-btn').click();
@@ -649,7 +650,6 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await expect(teacherPage.locator('[data-qb-studio]')).toContainText('Approved "qb_l5_sc3_balance_fission_draft"');
 
     // 4. Teacher opens Formative Test composer and verifies "Add from Approved Bank" shows approved item & hides still-draft items
-    await teacherPage.locator('[data-pilot-tab="teacher"]').click();
     await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await teacherPage.locator('#ft-new-test-btn').click();
     await teacherPage.locator('#ft-toggle-bank-picker-btn').click();
@@ -695,7 +695,7 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await expect(studentPage.locator('[data-sp-session-summary="plain"]')).toContainText('100%');
 
     // 6. Teacher reverts qb_l5_sc3_balance_fission_draft back to Draft -> immediately hidden from Student bank again
-    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
     await teacherPage.locator('[data-qb-status-filter="approved"]').click();
     await teacherPage.locator('[data-qb-select-item="qb_l5_sc3_balance_fission_draft"]').click();
     await teacherPage.locator('#qb-revert-draft-btn').click();
@@ -805,13 +805,14 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
     }
     expect(deniedAuditNotes).toBe(true);
 
-    // 1. Teacher signs in and opens Question Bank & Review
+    // 1. Teacher signs in (with 0 classes) and opens Question Bank & Review from the Unit-Wide sidebar group
     await teacherPage.goto('/my-classes.html');
     await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
     await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
     await teacherPage.locator('#pilot-email-submit').click();
-    await expect(teacherPage.locator('[data-pilot-tab="bank"]')).toBeVisible();
-    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    await expect(teacherPage.locator('[data-teacher-tab="bank"]')).toBeVisible();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await expect(teacherPage.locator('#teacherLeftRail')).toBeVisible();
 
     await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('0 Verified');
     await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('0 Flagged for AI');
@@ -1020,7 +1021,7 @@ test('Question Bank Zero-Scroll Focus Audit Mode, Variant Tabs, Drawers, Firesto
 
     // 8. Pause & Resume: reload page and confirm Firestore state AND decoded particle_box / data_table stimuli persist
     await teacherPage.reload();
-    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
     await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('2 Verified');
     await expect(teacherPage.locator('[data-qb-audit-summary]')).toContainText('2 Flagged for AI');
     await expect(teacherPage.locator('#qb-open-brief-drawer-btn')).toContainText('AI Feedback Queue (3)');

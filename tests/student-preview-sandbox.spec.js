@@ -69,13 +69,21 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
 
     // 2. Jump from Question Bank & Review Studio via "Preview as Student" shortcut
-    await teacherPage.locator('[data-pilot-tab="bank"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
     await expect(teacherPage.locator('#qb-preview-student-btn')).toBeVisible();
     await teacherPage.locator('#qb-preview-student-btn').click();
+
+    // Verify top bar is a pure role switcher (Teacher View, Student View, Admin View)
+    await expect(teacherPage.locator('.top-bar [data-pilot-tab="teacher"]')).toHaveText('Teacher View');
+    await expect(teacherPage.locator('.top-bar [data-pilot-tab="student"]')).toHaveText('Student View');
+    await expect(teacherPage.locator('.top-bar [data-pilot-tab="admin"]')).toHaveText('Admin View');
+    await expect(teacherPage.locator('.top-bar .top-nav a.top-nav-btn')).toHaveCount(0);
 
     const sandbox = teacherPage.locator('[data-student-preview-sandbox]');
     await expect(sandbox).toBeVisible();
     await expect(sandbox.locator('#sandboxLeftRail[data-portal-sidebar]')).toBeVisible();
+    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-footer-links a[href="./elements-and-compounds/"]')).toBeVisible();
+    await expect(sandbox.locator('#sandboxLeftRail .sn-rail-footer-links a[href="./course.html"]')).toBeVisible();
     await expect(sandbox.locator('[data-sandbox-streak-host]')).toContainText('21-Day Activity');
     await expect(sandbox.locator('[data-sandbox-day-readout]')).toContainText('Day +0');
     await expect(sandbox.locator('[data-sandbox-pool-readout]')).toContainText('approved items');
@@ -398,15 +406,31 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(teacherPage.locator('#teacherLeftRail')).not.toHaveClass(/is-open/);
     const teacherMobileOverflow = await teacherPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(teacherMobileOverflow).toBe(false);
+
+    // Verify 390px Admin View left-rail drawer opens, switches tabs, closes drawer, and has zero horizontal overflow
+    await teacherPage.locator('[data-portal-drawer-open]').click();
+    await teacherPage.locator('#teacherLeftRail [data-mobile-pilot-tab="admin"]').click();
+    await expect(teacherPage.locator('#adminLeftRail[data-portal-sidebar]')).toBeVisible();
+    await teacherPage.locator('[data-portal-drawer-open]').click();
+    await expect(teacherPage.locator('#adminLeftRail')).toHaveClass(/is-open/);
+    await teacherPage.locator('#adminLeftRail [data-admin-tab="private-lessons"]').click();
+    await expect(teacherPage.locator('#adminLeftRail')).not.toHaveClass(/is-open/);
+    await expect(teacherPage.locator('[data-admin-panel="private-lessons"]')).toBeVisible();
+    const adminMobileOverflow = await teacherPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(adminMobileOverflow).toBe(false);
+
     await teacherPage.setViewportSize({ width: 1280, height: 800 });
 
-    // 7. Student role isolation: student-only account never sees Sandbox or Draft toggle
+    // 7. Student role isolation: student-only account never sees Sandbox, Draft toggle, or center top-nav tabs, and keeps Course Catalogue in footer
     await studentPage.goto('/my-classes.html');
     await studentPage.locator('#pilot-auth-email').fill('student-sandbox@pilot.test');
     await studentPage.locator('#pilot-auth-password').fill('pilot-pass');
     await studentPage.locator('#pilot-email-submit').click();
     await expect(studentPage.locator('[data-claim-class]')).toBeVisible();
     await studentPage.locator('[data-claim-class]').click();
+    await expect(studentPage.locator('.top-bar .top-nav')).toHaveCount(0);
+    await expect(studentPage.locator('#studentLeftRail .sn-rail-footer-links a[href="./course.html"]')).toBeVisible();
+    await expect(studentPage.locator('#studentLeftRail .sn-rail-footer-links a[href="./elements-and-compounds/"]')).toBeVisible();
     await studentPage.locator('[data-student-tab="practice"]').click();
     await expect(studentPage.locator('#student-practice-mount')).toContainText('Spaced Practice');
     await expect(studentPage.locator('[data-student-preview-sandbox]')).toHaveCount(0);

@@ -57,7 +57,7 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
     await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
     await teacherPage.locator('#pilot-email-submit').click();
-    await teacherPage.getByRole('tab', { name: /Admin Access/ }).click();
+    await teacherPage.locator('[data-pilot-tab="admin"]').click();
 
     for (const [email, name] of [
       ['teacher1@pilot.test', 'Ms Patel'],
@@ -375,7 +375,7 @@ test('Phase 4 natural deadline expiry works with teacher offline, and formative 
     await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
     await teacherPage.locator('#pilot-auth-password').fill('pilot-pass');
     await teacherPage.locator('#pilot-email-submit').click();
-    await teacherPage.getByRole('tab', { name: /Admin Access/ }).click();
+    await teacherPage.locator('[data-pilot-tab="admin"]').click();
     await teacherPage.locator('#admin-direct-uid').fill(`uid-${shaHex('teacher1@pilot.test').slice(0, 12)}`);
     await teacherPage.locator('#admin-direct-email').fill('teacher1@pilot.test');
     await teacherPage.locator('#admin-direct-name').fill('Ms Patel');

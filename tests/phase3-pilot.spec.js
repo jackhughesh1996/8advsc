@@ -66,7 +66,10 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
 
   await expect(page).toHaveURL(/my-classes\.html$/);
   await expect(page.getByText('Admin', { exact: true }).first()).toBeVisible();
-  await page.getByRole('tab', { name: /Admin Access/ }).click();
+  await page.locator('[data-pilot-tab="admin"]').click();
+  await expect(page.locator('#adminLeftRail[data-portal-sidebar]')).toBeVisible();
+  await expect(page.locator('#adminLeftRail .tcd-rail-footer a[href="./course.html"]')).toBeVisible();
+  await expect(page.locator('#adminLeftRail .tcd-rail-footer a[href="./elements-and-compounds/"]')).toBeVisible();
 
   await page.locator('#admin-teacher-email').fill('teacher1@pilot.test');
   await page.locator('#admin-teacher-name').fill('Ms Patel');
@@ -80,9 +83,11 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('#admin-grant-teacher-form button[type="submit"]').click();
   await expect(page.getByRole('status')).toContainText('Granted teacher access');
 
+  await page.locator('[data-admin-tab="private-lessons"]').click();
   await page.locator('#admin-lesson-json').fill(JSON.stringify(PILOT_PRIVATE_LESSON_FIXTURE));
   await page.locator('#admin-import-lesson-form button[type="submit"]').click();
   await expect(page.getByRole('status')).toContainText('Published private master lesson');
+  await expect(page.locator('[data-admin-panel="private-lessons"]')).toContainText('Isotopes, Ions & Mass Number Practice');
 
   // 2. Teacher 1 signs in, claims teacher invite, creates 8A, invites student-a twice idempotently, assigns public & private lessons
   await page.locator('#pilot-signout').click();
@@ -215,9 +220,13 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await page.locator('#pilot-auth-password').fill('pilot-pass');
   await page.locator('#pilot-email-submit').click();
 
-  // Verify streamlined teacher topbar omits redundant Course catalogue nav link and keeps Student View
+  // Verify pure perspective switcher topbar omits Course catalogue / Question Bank and keeps Teacher/Student View
   await expect(page.locator('.top-bar .top-nav a.top-nav-btn')).toHaveCount(0);
+  await expect(page.locator('.top-bar [data-pilot-tab="teacher"]')).toBeVisible();
   await expect(page.locator('.top-bar [data-pilot-tab="student"]')).toBeVisible();
+  await expect(page.locator('.top-bar [data-pilot-tab="bank"]')).toHaveCount(0);
+  await expect(page.locator('#teacherLeftRail .tcd-rail-footer a[href="./course.html"]')).toBeVisible();
+  await expect(page.locator('#teacherLeftRail .tcd-rail-footer a[href="./elements-and-compounds/"]')).toBeVisible();
 
   await page.locator('[data-teacher-tab="roster"]').click();
   await page.locator('#invite-student-email').fill('student-a@pilot.test');
@@ -306,7 +315,7 @@ test('direct links respect access rules after a student changes class from 8A to
     await adminPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
     await adminPage.locator('#pilot-auth-password').fill('pilot-pass');
     await adminPage.locator('#pilot-email-submit').click();
-    await adminPage.getByRole('tab', { name: /Admin Access/ }).click();
+    await adminPage.locator('[data-pilot-tab="admin"]').click();
 
     for (const [email, name] of [
       ['teacher1@pilot.test', 'Ms Patel'],
@@ -320,6 +329,7 @@ test('direct links respect access rules after a student changes class from 8A to
       await expect(adminPage.getByRole('status')).toContainText('Granted teacher access');
     }
 
+    await adminPage.locator('[data-admin-tab="private-lessons"]').click();
     await adminPage.locator('#admin-lesson-json').fill(JSON.stringify(PILOT_PRIVATE_LESSON_FIXTURE));
     await adminPage.locator('#admin-import-lesson-form button[type="submit"]').click();
     await expect(adminPage.getByRole('status')).toContainText('Published private master lesson');

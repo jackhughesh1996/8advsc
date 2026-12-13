@@ -65,6 +65,7 @@ const studentPracticeCtrl = createStudentSpacedPracticeController({
 });
 const teacherSandboxCtrl = createTeacherStudentSandboxController();
 const questionBankCtrl = createQuestionBankReviewController();
+let mountedBankEl = null;
 
 const rootEl = document.getElementById('pilot-app');
 const loginEntry = document.body.hasAttribute('data-login-entry');
@@ -73,14 +74,16 @@ const ui = {
   ctx: null,
   status: null, // { text, tone: 'ok' | 'error' | 'info' }
   authMode: 'signin', // 'signin' | 'register'
-  activeTab: null, // 'student' | 'teacher' | 'bank' | 'admin'
+  activeTab: null, // 'student' | 'teacher' | 'admin'
   // Admin data
+  adminTab: 'teachers', // 'teachers' | 'private-lessons'
   adminTeachers: [],
   adminInvites: [],
   // Teacher data
   teacherClasses: [],
   selectedClassId: null,
-  teacherTab: 'desk', // 'desk' | 'lessons' | 'tests' | 'mastery' | 'misconceptions' | 'roster' | 'settings'
+  teacherTab: 'desk', // 'desk' | 'lessons' | 'tests' | 'mastery' | 'misconceptions' | 'roster' | 'settings' | 'bank'
+  teacherBankDirty: false,
   teacherClassMenuOpen: false,
   teacherCreateFormOpen: false,
   teacherLessonFilter: 'all', // 'all' | 'active' | 'scheduled' | 'withdrawn'
@@ -592,21 +595,16 @@ function renderStudentLeftRail(ctx) {
   });
 
   const displayName = ctx?.user?.displayName || ctx?.emailLower || 'Student';
-  const sidebarAttr = isTeacher ? '' : 'id="studentLeftRail" data-portal-sidebar';
 
   return `
-    <aside class="sn-left-rail" ${sidebarAttr} aria-label="Student workspace navigation">
-      ${
-        !isTeacher
-          ? `<div class="sn-rail-mobile-head">
-              <div>
-                <div class="kicker">Student Workspace</div>
-                <div class="sn-rail-mobile-name">${escapeHtml(displayName)}</div>
-              </div>
-              <button type="button" class="sn-rail-close-btn" data-portal-drawer-close aria-label="Close workspace menu">✕</button>
-            </div>`
-          : ''
-      }
+    <aside class="sn-left-rail" id="studentLeftRail" data-portal-sidebar aria-label="Student workspace navigation">
+      <div class="sn-rail-mobile-head">
+        <div>
+          <div class="kicker">${isTeacher ? 'Student View' : 'Student Workspace'}</div>
+          <div class="sn-rail-mobile-name">${escapeHtml(displayName)}</div>
+        </div>
+        <button type="button" class="sn-rail-close-btn" data-portal-drawer-close aria-label="Close workspace menu">✕</button>
+      </div>
 
       <div class="sn-class-switcher">
         <button
@@ -729,21 +727,26 @@ function renderStudentLeftRail(ctx) {
         </button>
       </nav>
 
-      ${
-        !isTeacher
-          ? `<div class="sn-rail-mobile-util">
-              <a class="sn-rail-util-link" href="./course.html">Course catalogue &rarr;</a>
-              <div class="sn-rail-util-row">
-                <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
-                <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
-              </div>
-            </div>`
-          : ''
-      }
+      <div class="sn-rail-mobile-util">
+        ${
+          isTeacher
+            ? `<button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="teacher">Teacher View &rarr;</button>
+               ${ctx?.isAdmin ? '<button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="admin">Admin View &rarr;</button>' : ''}`
+            : ''
+        }
+        <div class="sn-rail-util-row">
+          <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
+          <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
+        </div>
+      </div>
 
       <div class="sn-rail-footer">
         <div data-portal-streak-host>
           ${renderStreakHeatmapWidget(heatmap, { title: '21-Day Activity', compact: true })}
+        </div>
+        <div class="sn-rail-footer-links">
+          <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+          <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
         </div>
       </div>
     </aside>
@@ -1376,7 +1379,7 @@ function renderStudentWorkspace(ctx) {
 
   return `
     <div class="sn-workspace-shell">
-      ${!isTeacher ? '<div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>' : ''}
+      <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
       ${renderStudentLeftRail(ctx)}
 
       <main class="sn-main-stage">
@@ -1487,6 +1490,8 @@ function renderTeacherNavIcon(name) {
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="5.5" r="2.2" /><path d="M2.5 13c0-2 1.6-3.2 3.5-3.2s3.5 1.2 3.5 3.2" /><circle cx="11.5" cy="6.2" r="1.6" /><path d="M10.5 13c.5-1.2 1.4-2.2 3-2.4" /></svg>`;
     case 'settings':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" /><circle cx="6" cy="4.5" r="1.3" fill="#fff" /><circle cx="10.5" cy="8" r="1.3" fill="#fff" /><circle cx="5.5" cy="11.5" r="1.3" fill="#fff" /></svg>`;
+    case 'bank':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" /><path d="M5 6h6M5 8.8h3.5M10.5 9.8l1.2 1.2 2-2.4" /></svg>`;
     default:
       return '';
   }
@@ -1680,13 +1685,23 @@ function renderTeacherLeftRail(ctx) {
           <span class="sn-rail-item-label">${renderTeacherNavIcon('settings')}<span>Bank &amp; Skills Settings</span></span>
           <span class="sn-rail-meta tabular-nums" data-teacher-rail-skills>${escapeHtml(skillsBadge)}</span>
         </button>
+
+        <div class="tcd-rail-divider" aria-hidden="true"></div>
+        <div class="tcd-rail-group-label">Unit-Wide</div>
+        <button
+          type="button"
+          class="sn-rail-item ${ui.teacherTab === 'bank' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.teacherTab === 'bank' ? 'true' : 'false'}"
+          data-teacher-tab="bank"
+        >
+          <span class="sn-rail-item-label">${renderTeacherNavIcon('bank')}<span>Question Bank &amp; Review</span></span>
+        </button>
       </nav>
 
       <div class="sn-rail-mobile-util">
-        <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="bank">Question Bank &amp; Review &rarr;</button>
         <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="student">Student View &rarr;</button>
-        ${ctx.isAdmin ? '<button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="admin">Admin Access &rarr;</button>' : ''}
-        <a class="sn-rail-util-link" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+        ${ctx.isAdmin ? '<button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="admin">Admin View &rarr;</button>' : ''}
         <div class="sn-rail-util-row">
           <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
           <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
@@ -1695,6 +1710,7 @@ function renderTeacherLeftRail(ctx) {
 
       <div class="sn-rail-footer tcd-rail-footer">
         <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+        <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
       </div>
     </aside>
   `;
@@ -2083,12 +2099,47 @@ function wireTeacherDeskActions() {
   });
 }
 
+function mountTeacherClassControllers() {
+  if (!rootEl || !ui.ctx?.isTeacher || ui.activeTab !== 'teacher') return;
+  const ctx = ui.ctx;
+  const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+  teacherFormativeCtrl.mount({
+    mountEl: rootEl.querySelector('#teacher-formative-mount'),
+    uid: ctx.user.uid,
+    isAdmin: ctx.isAdmin,
+    classObj: activeClass,
+    rosterMemberships: ui.rosterMemberships,
+    onSummaryChange: (sum) => {
+      ui.teacherFormativeSummary = sum;
+      updateTeacherRailBadgesAndDesk();
+    },
+  });
+  const practiceViewMode =
+    ui.teacherTab === 'misconceptions' || ui.teacherTab === 'settings' ? ui.teacherTab : 'mastery';
+  teacherPracticeCtrl.mount({
+    mountEl: rootEl.querySelector('#teacher-practice-mount'),
+    uid: ctx.user.uid,
+    classObj: activeClass,
+    rosterMemberships: ui.rosterMemberships,
+    viewMode: practiceViewMode,
+    onPreviewAsStudent: () => openStudentPreviewSandbox(activeClass?.id || null),
+    onSummaryChange: (sum) => {
+      ui.teacherPracticeSummary = sum;
+      updateTeacherRailBadgesAndDesk();
+    },
+    onOpenSettings: (targetTab, inspectUid) => {
+      ui.teacherTab = targetTab || 'mastery';
+      applyTeacherTabLayout({ userSwitch: true, inspectStudentUid: inspectUid });
+    },
+  });
+}
+
 function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefined } = {}) {
   if (!rootEl) return;
   const stage = rootEl.querySelector('.tcd-teacher-stage');
   if (!stage) return;
 
-  const validTabs = ['desk', 'lessons', 'tests', 'mastery', 'misconceptions', 'roster', 'settings'];
+  const validTabs = ['desk', 'lessons', 'tests', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
   const tab = validTabs.includes(ui.teacherTab) ? ui.teacherTab : 'desk';
   ui.teacherTab = tab;
 
@@ -2098,21 +2149,55 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
     btn.classList.toggle('is-active', active);
   });
 
+  const mainStage = rootEl.querySelector('.sn-main-stage');
+  const stageInner = rootEl.querySelector('.sn-stage-inner');
+  if (mainStage) mainStage.classList.toggle('tcd-main-stage-wide', tab === 'bank');
+  if (stageInner) stageInner.classList.toggle('tcd-stage-wide', tab === 'bank');
+
+  const cohortHead = rootEl.querySelector('.tcd-cohort-head');
+  const emptyCard = rootEl.querySelector('.tcd-empty-class-card');
+  if (cohortHead) cohortHead.hidden = tab === 'bank';
+  if (emptyCard) emptyCard.hidden = tab === 'bank';
+
   const deskPanel = stage.querySelector('[data-teacher-panel="desk"]');
   const lessonsPanel = stage.querySelector('[data-teacher-panel="lessons"]');
   const testsPanel = stage.querySelector('[data-teacher-panel="tests"]');
   const practiceHubPanel = stage.querySelector('[data-teacher-panel="practice-hub"]');
   const rosterPanel = stage.querySelector('[data-teacher-panel="roster"]');
+  const bankPanel = stage.querySelector('[data-teacher-panel="bank"]');
 
   if (deskPanel) deskPanel.hidden = tab !== 'desk';
   if (lessonsPanel) lessonsPanel.hidden = tab !== 'lessons';
   if (testsPanel) testsPanel.hidden = tab !== 'tests';
   if (rosterPanel) rosterPanel.hidden = tab !== 'roster';
+  if (bankPanel) bankPanel.hidden = tab !== 'bank';
 
   const isPracticeHub = tab === 'mastery' || tab === 'misconceptions' || tab === 'settings';
   if (practiceHubPanel) practiceHubPanel.hidden = !isPracticeHub;
   if (isPracticeHub) {
     teacherPracticeCtrl.setView(tab, { inspectStudentUid });
+  }
+
+  if (tab === 'bank') {
+    const bankMountEl = stage.querySelector('#teacher-question-bank-mount');
+    if (bankMountEl && mountedBankEl !== bankMountEl && ui.ctx?.verified) {
+      mountedBankEl = bankMountEl;
+      questionBankCtrl.mount({
+        mountEl: bankMountEl,
+        uid: ui.ctx.user.uid,
+        email: ui.ctx.emailLower,
+        onPreviewAsStudent: () => openStudentPreviewSandbox(null),
+        onBankChanged: () => {
+          ui.teacherBankDirty = true;
+        },
+      });
+    }
+  } else if (ui.teacherBankDirty) {
+    ui.teacherBankDirty = false;
+    mountTeacherClassControllers();
+    if (isPracticeHub) {
+      teacherPracticeCtrl.setView(tab, { inspectStudentUid });
+    }
   }
 
   if (userSwitch && typeof window !== 'undefined') {
@@ -2124,6 +2209,7 @@ function renderTeacherWorkspace(ctx) {
   const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
   const activeMembers = ui.rosterMemberships.filter((m) => m.status === 'active');
   const pendingClassInvites = ui.rosterInvites.filter((i) => i.status === 'pending');
+  const isBankTab = ui.teacherTab === 'bank';
 
   const publicOpts = ui.catalog.publicLessons
     .map(
@@ -2143,15 +2229,15 @@ function renderTeacherWorkspace(ctx) {
       <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
       ${renderTeacherLeftRail(ctx)}
 
-      <main class="sn-main-stage">
-        <div class="sn-stage-inner">
+      <main class="sn-main-stage ${isBankTab ? 'tcd-main-stage-wide' : ''}">
+        <div class="sn-stage-inner ${isBankTab ? 'tcd-stage-wide' : ''}">
           ${renderStatusBanner()}
           ${renderPendingInvitesSection(ctx)}
 
           ${
             !activeClass
               ? `
-                <section class="tcd-empty-class-card" aria-labelledby="tcd-create-first-heading">
+                <section class="tcd-empty-class-card" aria-labelledby="tcd-create-first-heading" ${isBankTab ? 'hidden' : ''}>
                   <div class="kicker">Classroom Setup · Elements &amp; Compounds</div>
                   <h1 class="sn-page-title" id="tcd-create-first-heading">Create your first teaching class</h1>
                   <p class="sn-page-sub" style="margin-top: 6px;">Create a cohort to assign lessons, run live formative tests, and monitor Spaced Practice analytics.</p>
@@ -2167,9 +2253,14 @@ function renderTeacherWorkspace(ctx) {
                     <button type="submit" class="btn btn-primary">Create class</button>
                   </form>
                 </section>
+                <div class="tcd-teacher-stage">
+                  <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
+                    <div id="teacher-question-bank-mount"></div>
+                  </section>
+                </div>
               `
               : `
-                <header class="sn-page-head tcd-cohort-head">
+                <header class="sn-page-head tcd-cohort-head" ${isBankTab ? 'hidden' : ''}>
                   <div class="sn-page-head-copy">
                     <div class="kicker">Classroom Command Desk · Elements &amp; Compounds · Owner: ${escapeHtml(activeClass.teacherEmail)}</div>
                     <h1 class="sn-page-title" id="active-class-heading">${escapeHtml(activeClass.name)}</h1>
@@ -2182,7 +2273,7 @@ function renderTeacherWorkspace(ctx) {
                 </header>
 
                 <div class="tcd-teacher-stage">
-                  <section data-teacher-panel="desk" aria-label="Today's Desk">
+                  <section data-teacher-panel="desk" aria-label="Today's Desk" ${ui.teacherTab === 'desk' ? '' : 'hidden'}>
                     <div id="teacher-desk-slot">${renderTeacherDeskInner()}</div>
                   </section>
 
@@ -2356,6 +2447,10 @@ function renderTeacherWorkspace(ctx) {
                         : ''
                     }
                   </section>
+
+                  <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
+                    <div id="teacher-question-bank-mount"></div>
+                  </section>
                 </div>
               `
           }
@@ -2365,127 +2460,248 @@ function renderTeacherWorkspace(ctx) {
   `;
 }
 
+function renderAdminLeftRail(ctx) {
+  const displayName = ctx?.user?.displayName || ctx?.emailLower || 'Admin';
+  const pendingInvitesCount = ui.adminInvites.filter((i) => i.status === 'pending').length;
+  const teachersBadge = `${ui.adminTeachers.length}${pendingInvitesCount > 0 ? ` · ${pendingInvitesCount}` : ''}`;
+  const privateCount = ui.catalog.privateLessons.length;
+
+  return `
+    <aside class="sn-left-rail tcd-left-rail" id="adminLeftRail" data-portal-sidebar aria-label="Admin workspace navigation">
+      <div class="sn-rail-mobile-head">
+        <div>
+          <div class="kicker">Staff Administration</div>
+          <div class="sn-rail-mobile-name">${escapeHtml(displayName)}</div>
+        </div>
+        <button type="button" class="sn-rail-close-btn" data-portal-drawer-close aria-label="Close workspace menu">✕</button>
+      </div>
+
+      <div class="tcd-admin-identity-card">
+        <span class="sn-class-switcher-kicker">
+          <span>Verified Staff Admin</span>
+        </span>
+        <span class="sn-class-switcher-name">Admin Console</span>
+        <span class="sn-class-switcher-sub">${escapeHtml(ctx.emailLower)}</span>
+      </div>
+
+      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Admin workspace sections">
+        <div class="tcd-rail-group-label">Administration</div>
+        <button
+          type="button"
+          class="sn-rail-item ${ui.adminTab === 'teachers' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.adminTab === 'teachers' ? 'true' : 'false'}"
+          data-admin-tab="teachers"
+        >
+          <span class="sn-rail-item-label">${renderTeacherNavIcon('roster')}<span>Teacher Access</span></span>
+          <span class="sn-rail-meta tabular-nums">${escapeHtml(teachersBadge)}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.adminTab === 'private-lessons' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.adminTab === 'private-lessons' ? 'true' : 'false'}"
+          data-admin-tab="private-lessons"
+        >
+          <span class="sn-rail-item-label">${renderTeacherNavIcon('lessons')}<span>Private Lessons</span></span>
+          <span class="sn-rail-meta tabular-nums">${privateCount}</span>
+        </button>
+      </nav>
+
+      <div class="sn-rail-mobile-util">
+        <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="teacher">Teacher View &rarr;</button>
+        <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="student">Student View &rarr;</button>
+        <div class="sn-rail-util-row">
+          <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
+          <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
+        </div>
+      </div>
+
+      <div class="sn-rail-footer tcd-rail-footer">
+        <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+        <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
+      </div>
+    </aside>
+  `;
+}
+
+function applyAdminTabLayout({ userSwitch = false } = {}) {
+  if (!rootEl) return;
+  const stage = rootEl.querySelector('.tcd-admin-stage');
+  if (!stage) return;
+
+  const validTabs = ['teachers', 'private-lessons'];
+  const tab = validTabs.includes(ui.adminTab) ? ui.adminTab : 'teachers';
+  ui.adminTab = tab;
+
+  rootEl.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    const active = btn.dataset.adminTab === tab;
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    btn.classList.toggle('is-active', active);
+  });
+
+  const teachersPanel = stage.querySelector('[data-admin-panel="teachers"]');
+  const privatePanel = stage.querySelector('[data-admin-panel="private-lessons"]');
+  if (teachersPanel) teachersPanel.hidden = tab !== 'teachers';
+  if (privatePanel) privatePanel.hidden = tab !== 'private-lessons';
+
+  if (userSwitch && typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
 function renderAdminWorkspace(ctx) {
   return `
-    <div class="broadsheet broadsheet-single">
-      <main class="main-stage">
-        <div class="masthead">
-          <div class="kicker">Staff Administration · Verified Admin Only</div>
-          <div class="masthead-row">
-            <h1 class="display-title">Admin Access &amp; Private Lessons</h1>
+    <div class="sn-workspace-shell tcd-workspace-shell">
+      <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
+      ${renderAdminLeftRail(ctx)}
+
+      <main class="sn-main-stage">
+        <div class="sn-stage-inner">
+          ${renderStatusBanner()}
+          ${renderPendingInvitesSection(ctx)}
+
+          <header class="sn-page-head">
+            <div class="sn-page-head-copy">
+              <div class="kicker">Staff Administration · Verified Admin Only</div>
+              <h1 class="sn-page-title">Admin View</h1>
+              <p class="sn-page-sub">Manage verified teacher access and protected private master lessons.</p>
+            </div>
             <div class="meta-line mono">${escapeHtml(ctx.emailLower)}</div>
+          </header>
+
+          <div class="tcd-admin-stage">
+            <section class="stage-section" data-admin-panel="teachers" aria-labelledby="admin-teachers-heading" ${ui.adminTab === 'teachers' ? '' : 'hidden'}>
+              <div class="stage-section-header">
+                <h2 class="section-title" id="admin-teachers-heading">Provision &amp; Revoke Teacher Access</h2>
+                <span class="meta-line">Global slide overrides and media publishing remain restricted to Admins.</span>
+              </div>
+
+              <div class="pilot-two-col">
+                <div class="pilot-subpanel">
+                  <div class="kicker" style="margin-bottom: 8px;">Email Invitation</div>
+                  <h3>Invite teacher by verified email</h3>
+                  <form class="pilot-form" id="admin-invite-teacher-form" style="margin-top: 12px;">
+                    <div class="pilot-field">
+                      <label for="admin-teacher-email">Teacher email</label>
+                      <input class="input-field" id="admin-teacher-email" name="email" type="email" required maxlength="254" />
+                    </div>
+                    <div class="pilot-field">
+                      <label for="admin-teacher-name">Display name</label>
+                      <input class="input-field" id="admin-teacher-name" name="displayName" type="text" required maxlength="120" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Send teacher invitation</button>
+                  </form>
+                </div>
+
+                <div class="pilot-subpanel">
+                  <div class="kicker" style="margin-bottom: 8px;">Direct Provisioning</div>
+                  <h3>Grant teacher directly by UID</h3>
+                  <form class="pilot-form" id="admin-grant-teacher-form" style="margin-top: 12px;">
+                    <div class="pilot-field">
+                      <label for="admin-direct-uid">Firebase UID</label>
+                      <input class="input-field" id="admin-direct-uid" name="uid" type="text" required maxlength="64" />
+                    </div>
+                    <div class="pilot-field">
+                      <label for="admin-direct-email">Verified email</label>
+                      <input class="input-field" id="admin-direct-email" name="email" type="email" required maxlength="254" />
+                    </div>
+                    <div class="pilot-field">
+                      <label for="admin-direct-name">Display name</label>
+                      <input class="input-field" id="admin-direct-name" name="displayName" type="text" required maxlength="120" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Grant teacher access</button>
+                  </form>
+                </div>
+              </div>
+
+              <h3 class="section-title" style="margin-top: 28px; margin-bottom: 10px;">Active teachers</h3>
+              <div class="list-table">
+                ${
+                  ui.adminTeachers.length > 0
+                    ? ui.adminTeachers
+                        .map(
+                          (t, idx) => `
+                      <div class="list-row">
+                        <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
+                        <div>
+                          <div class="list-row-title">${escapeHtml(t.displayName)} (${escapeHtml(t.emailLower)})</div>
+                          <div class="list-row-meta mono">UID: ${escapeHtml(t.uid)}</div>
+                        </div>
+                        <button type="button" class="text-action text-action-danger" data-revoke-teacher-uid="${escapeHtml(t.uid)}" data-revoke-invite-id="${escapeHtml(t.claimedInviteId || '')}">Revoke access</button>
+                      </div>`
+                        )
+                        .join('')
+                    : '<p class="meta-line" style="padding: 12px 0;">No provisioned teachers yet.</p>'
+                }
+              </div>
+
+              <h3 class="section-title" style="margin-top: 28px; margin-bottom: 10px;">Teacher invitations</h3>
+              <div class="list-table">
+                ${
+                  ui.adminInvites.length > 0
+                    ? ui.adminInvites
+                        .map(
+                          (inv, idx) => `
+                      <div class="list-row">
+                        <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
+                        <div>
+                          <div class="list-row-title">${escapeHtml(inv.displayName)} (${escapeHtml(inv.emailLower)})</div>
+                          <div class="list-row-meta">Status: ${escapeHtml(inv.status)}</div>
+                        </div>
+                        ${
+                          inv.status === 'pending'
+                            ? `<button type="button" class="text-action text-action-danger" data-revoke-teacher-invite="${escapeHtml(inv.inviteId)}">Revoke invite</button>`
+                            : `<span class="meta-line mono">${escapeHtml(inv.status)}</span>`
+                        }
+                      </div>`
+                        )
+                        .join('')
+                    : '<p class="meta-line" style="padding: 12px 0;">No teacher invitations sent.</p>'
+                }
+              </div>
+            </section>
+
+            <section class="stage-section" data-admin-panel="private-lessons" aria-labelledby="admin-private-seed-heading" ${ui.adminTab === 'private-lessons' ? '' : 'hidden'}>
+              <div class="stage-section-header">
+                <h2 class="section-title" id="admin-private-seed-heading">Import Private Class Lesson JSON</h2>
+                <span class="meta-line mono tabular-nums">${ui.catalog.privateLessons.length} published</span>
+              </div>
+              <p class="meta-line" style="margin-bottom: 12px;">Publish validated private lesson definitions directly to protected Firestore storage so they never enter public builds or course registries.</p>
+              <form class="pilot-form" id="admin-import-lesson-form">
+                <div class="pilot-field">
+                  <label for="admin-lesson-json">Private lesson JSON definition</label>
+                  <textarea id="admin-lesson-json" name="lessonJson" required placeholder='{"resourceId":"...","unitId":"...","lessonNumber":"P1","canonicalTitle":"...","slides":[...]}'></textarea>
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-primary btn-sm">Publish private lesson to Firestore</button>
+                </div>
+              </form>
+
+              <h3 class="section-title" style="margin-top: 28px; margin-bottom: 10px;">Published Private Master Lessons</h3>
+              <div class="list-table">
+                ${
+                  ui.catalog.privateLessons.length > 0
+                    ? ui.catalog.privateLessons
+                        .map(
+                          (res, idx) => `
+                      <div class="list-row">
+                        <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
+                        <div>
+                          <div class="list-row-title">${escapeHtml(res.canonicalTitle)}</div>
+                          <div class="list-row-meta mono">Lesson ${escapeHtml(res.lessonNumber)} · Unit: ${escapeHtml(res.unitId)} · ID: ${escapeHtml(res.resourceId)}</div>
+                        </div>
+                        <span class="meta-line mono">Private</span>
+                      </div>`
+                        )
+                        .join('')
+                    : '<p class="meta-line" style="padding: 12px 0;">No private master lessons published yet.</p>'
+                }
+              </div>
+            </section>
           </div>
         </div>
-
-        ${renderStatusBanner()}
-        ${renderPendingInvitesSection(ctx)}
-
-        <section class="stage-section" aria-labelledby="admin-teachers-heading">
-          <div class="stage-section-header">
-            <h2 class="section-title" id="admin-teachers-heading">Provision &amp; Revoke Teacher Access</h2>
-            <span class="meta-line">Global slide overrides and media publishing remain restricted to Admins.</span>
-          </div>
-
-          <div class="pilot-two-col">
-            <div class="pilot-subpanel">
-              <div class="kicker" style="margin-bottom: 8px;">Email Invitation</div>
-              <h3>Invite teacher by verified email</h3>
-              <form class="pilot-form" id="admin-invite-teacher-form" style="margin-top: 12px;">
-                <div class="pilot-field">
-                  <label for="admin-teacher-email">Teacher email</label>
-                  <input class="input-field" id="admin-teacher-email" name="email" type="email" required maxlength="254" />
-                </div>
-                <div class="pilot-field">
-                  <label for="admin-teacher-name">Display name</label>
-                  <input class="input-field" id="admin-teacher-name" name="displayName" type="text" required maxlength="120" />
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm">Send teacher invitation</button>
-              </form>
-            </div>
-
-            <div class="pilot-subpanel">
-              <div class="kicker" style="margin-bottom: 8px;">Direct Provisioning</div>
-              <h3>Grant teacher directly by UID</h3>
-              <form class="pilot-form" id="admin-grant-teacher-form" style="margin-top: 12px;">
-                <div class="pilot-field">
-                  <label for="admin-direct-uid">Firebase UID</label>
-                  <input class="input-field" id="admin-direct-uid" name="uid" type="text" required maxlength="64" />
-                </div>
-                <div class="pilot-field">
-                  <label for="admin-direct-email">Verified email</label>
-                  <input class="input-field" id="admin-direct-email" name="email" type="email" required maxlength="254" />
-                </div>
-                <div class="pilot-field">
-                  <label for="admin-direct-name">Display name</label>
-                  <input class="input-field" id="admin-direct-name" name="displayName" type="text" required maxlength="120" />
-                </div>
-                <button type="submit" class="btn btn-primary btn-sm">Grant teacher access</button>
-              </form>
-            </div>
-          </div>
-
-          <h3 class="section-title" style="margin-top: 28px; margin-bottom: 10px;">Active teachers</h3>
-          <div class="list-table">
-            ${
-              ui.adminTeachers.length > 0
-                ? ui.adminTeachers
-                    .map(
-                      (t, idx) => `
-                  <div class="list-row">
-                    <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
-                    <div>
-                      <div class="list-row-title">${escapeHtml(t.displayName)} (${escapeHtml(t.emailLower)})</div>
-                      <div class="list-row-meta mono">UID: ${escapeHtml(t.uid)}</div>
-                    </div>
-                    <button type="button" class="text-action text-action-danger" data-revoke-teacher-uid="${escapeHtml(t.uid)}" data-revoke-invite-id="${escapeHtml(t.claimedInviteId || '')}">Revoke access</button>
-                  </div>`
-                    )
-                    .join('')
-                : '<p class="meta-line" style="padding: 12px 0;">No provisioned teachers yet.</p>'
-            }
-          </div>
-
-          <h3 class="section-title" style="margin-top: 28px; margin-bottom: 10px;">Teacher invitations</h3>
-          <div class="list-table">
-            ${
-              ui.adminInvites.length > 0
-                ? ui.adminInvites
-                    .map(
-                      (inv, idx) => `
-                  <div class="list-row">
-                    <div class="list-row-index">${String(idx + 1).padStart(2, '0')}</div>
-                    <div>
-                      <div class="list-row-title">${escapeHtml(inv.displayName)} (${escapeHtml(inv.emailLower)})</div>
-                      <div class="list-row-meta">Status: ${escapeHtml(inv.status)}</div>
-                    </div>
-                    ${
-                      inv.status === 'pending'
-                        ? `<button type="button" class="text-action text-action-danger" data-revoke-teacher-invite="${escapeHtml(inv.inviteId)}">Revoke invite</button>`
-                        : `<span class="meta-line mono">${escapeHtml(inv.status)}</span>`
-                    }
-                  </div>`
-                    )
-                    .join('')
-                : '<p class="meta-line" style="padding: 12px 0;">No teacher invitations sent.</p>'
-            }
-          </div>
-        </section>
-
-        <section class="stage-section" aria-labelledby="admin-private-seed-heading">
-          <div class="stage-section-header">
-            <h2 class="section-title" id="admin-private-seed-heading">Import Private Class Lesson JSON</h2>
-          </div>
-          <p class="meta-line" style="margin-bottom: 12px;">Publish validated private lesson definitions directly to protected Firestore storage so they never enter public builds or course registries.</p>
-          <form class="pilot-form" id="admin-import-lesson-form">
-            <div class="pilot-field">
-              <label for="admin-lesson-json">Private lesson JSON definition</label>
-              <textarea id="admin-lesson-json" name="lessonJson" required placeholder='{"resourceId":"...","unitId":"...","lessonNumber":"P1","canonicalTitle":"...","slides":[...]}'></textarea>
-            </div>
-            <div>
-              <button type="submit" class="btn btn-primary btn-sm">Publish private lesson to Firestore</button>
-            </div>
-          </form>
-        </section>
       </main>
     </div>
   `;
@@ -2603,6 +2819,13 @@ function wireWorkspaceEvents(ctx) {
     btn.addEventListener('click', () => {
       ui.teacherTab = btn.dataset.teacherTab || 'desk';
       applyTeacherTabLayout({ userSwitch: true });
+    });
+  });
+
+  rootEl.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.adminTab = btn.dataset.adminTab || 'teachers';
+      applyAdminTabLayout({ userSwitch: true });
     });
   });
 
@@ -2779,6 +3002,9 @@ function wireWorkspaceEvents(ctx) {
       ui.selectedClassId = btn.dataset.selectClass;
       ui.teacherClassMenuOpen = false;
       ui.teacherCreateFormOpen = false;
+      if (ui.teacherTab === 'bank') {
+        ui.teacherTab = 'desk';
+      }
       ui.teacherFormativeSummary = null;
       ui.teacherPracticeSummary = null;
       ui.editingMemberId = null;
@@ -2997,20 +3223,15 @@ function renderWorkspaceTopBar(ctx) {
 
   if (ctx.isTeacher) {
     navHtml = `
-      <button type="button" class="top-nav-btn ${ui.activeTab === 'teacher' ? 'is-active' : ''}" role="tab" aria-selected="${ui.activeTab === 'teacher'}" data-pilot-tab="teacher">My Teaching Classes</button>
-      <button type="button" class="top-nav-btn ${ui.activeTab === 'bank' ? 'is-active' : ''}" role="tab" aria-selected="${ui.activeTab === 'bank'}" data-pilot-tab="bank">Question Bank &amp; Review</button>
-      ${ctx.isAdmin ? `<button type="button" class="top-nav-btn ${ui.activeTab === 'admin' ? 'is-active' : ''}" role="tab" aria-selected="${ui.activeTab === 'admin'}" data-pilot-tab="admin">Admin Access &amp; Private Lessons</button>` : ''}
+      <button type="button" class="top-nav-btn ${ui.activeTab === 'teacher' ? 'is-active' : ''}" role="tab" aria-selected="${ui.activeTab === 'teacher'}" data-pilot-tab="teacher">Teacher View</button>
       <button type="button" class="top-nav-btn ${ui.activeTab === 'student' ? 'is-active' : ''}" role="tab" aria-selected="${ui.activeTab === 'student'}" data-pilot-tab="student">Student View</button>
+      ${ctx.isAdmin ? `<button type="button" class="top-nav-btn ${ui.activeTab === 'admin' ? 'is-active' : ''}" role="tab" aria-selected="${ui.activeTab === 'admin'}" data-pilot-tab="admin">Admin View</button>` : ''}
     `;
     mobileLinksHtml = `
-      <button type="button" class="mobile-drawer-btn ${ui.activeTab === 'teacher' ? 'is-active' : ''}" data-mobile-pilot-tab="teacher">My Teaching Classes</button>
-      <button type="button" class="mobile-drawer-btn ${ui.activeTab === 'bank' ? 'is-active' : ''}" data-mobile-pilot-tab="bank">Question Bank &amp; Review</button>
-      ${ctx.isAdmin ? `<button type="button" class="mobile-drawer-btn ${ui.activeTab === 'admin' ? 'is-active' : ''}" data-mobile-pilot-tab="admin">Admin Access &amp; Private Lessons</button>` : ''}
+      <button type="button" class="mobile-drawer-btn ${ui.activeTab === 'teacher' ? 'is-active' : ''}" data-mobile-pilot-tab="teacher">Teacher View</button>
       <button type="button" class="mobile-drawer-btn ${ui.activeTab === 'student' ? 'is-active' : ''}" data-mobile-pilot-tab="student">Student View</button>
-      <a class="mobile-drawer-btn" href="./course.html">Course catalogue</a>
+      ${ctx.isAdmin ? `<button type="button" class="mobile-drawer-btn ${ui.activeTab === 'admin' ? 'is-active' : ''}" data-mobile-pilot-tab="admin">Admin View</button>` : ''}
     `;
-  } else {
-    navHtml = `<a class="top-nav-btn" href="./course.html">Course catalogue</a>`;
   }
 
   const rightHtml = `
@@ -3028,18 +3249,15 @@ function renderWorkspaceTopBar(ctx) {
     </div>
   `;
 
-  let includeMobileDrawer = false;
+  const includeMobileDrawer = false;
   let drawerControlsId = 'studentLeftRail';
   if (ctx.isTeacher) {
-    if (ui.activeTab === 'teacher') {
-      includeMobileDrawer = false;
-      drawerControlsId = 'teacherLeftRail';
+    if (ui.activeTab === 'admin' && ctx.isAdmin) {
+      drawerControlsId = 'adminLeftRail';
     } else if (ui.activeTab === 'student') {
-      includeMobileDrawer = false;
       drawerControlsId = hasRealStudentShell ? 'studentLeftRail' : 'sandboxLeftRail';
     } else {
-      includeMobileDrawer = true;
-      drawerControlsId = 'mobileDrawer';
+      drawerControlsId = 'teacherLeftRail';
     }
   }
 
@@ -3083,25 +3301,15 @@ function render() {
     return;
   }
 
+  mountedBankEl = null;
+
   let bodyHtml = '';
-  let isLabNotebookView = false;
+  const isLabNotebookView = true;
   if (ui.activeTab === 'admin' && ctx.isAdmin) {
     bodyHtml = renderAdminWorkspace(ctx);
-  } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
-    bodyHtml = `
-      <div class="broadsheet broadsheet-single">
-        <main class="main-stage">
-          ${renderStatusBanner()}
-          ${renderPendingInvitesSection(ctx)}
-          <div id="teacher-question-bank-mount"></div>
-        </main>
-      </div>
-    `;
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
-    isLabNotebookView = true;
     bodyHtml = renderTeacherWorkspace(ctx);
   } else {
-    isLabNotebookView = true;
     bodyHtml = renderStudentWorkspace(ctx);
   }
 
@@ -3123,53 +3331,14 @@ function render() {
     studentPracticeCtrl.destroy();
     teacherSandboxCtrl.destroy();
     questionBankCtrl.destroy();
-  } else if (ui.activeTab === 'bank' && ctx.isTeacher) {
-    teacherFormativeCtrl.destroy();
-    studentFormativeCtrl.destroy();
-    teacherPracticeCtrl.destroy();
-    studentPracticeCtrl.destroy();
-    teacherSandboxCtrl.destroy();
-    questionBankCtrl.mount({
-      mountEl: rootEl.querySelector('#teacher-question-bank-mount'),
-      uid: ctx.user.uid,
-      email: ctx.emailLower,
-      onPreviewAsStudent: () => openStudentPreviewSandbox(null),
-    });
+    applyAdminTabLayout({ userSwitch: false });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl.destroy();
     studentPracticeCtrl.destroy();
     teacherSandboxCtrl.destroy();
     questionBankCtrl.destroy();
-    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
-    teacherFormativeCtrl.mount({
-      mountEl: rootEl.querySelector('#teacher-formative-mount'),
-      uid: ctx.user.uid,
-      isAdmin: ctx.isAdmin,
-      classObj: activeClass,
-      rosterMemberships: ui.rosterMemberships,
-      onSummaryChange: (sum) => {
-        ui.teacherFormativeSummary = sum;
-        updateTeacherRailBadgesAndDesk();
-      },
-    });
-    const practiceViewMode =
-      ui.teacherTab === 'misconceptions' || ui.teacherTab === 'settings' ? ui.teacherTab : 'mastery';
-    teacherPracticeCtrl.mount({
-      mountEl: rootEl.querySelector('#teacher-practice-mount'),
-      uid: ctx.user.uid,
-      classObj: activeClass,
-      rosterMemberships: ui.rosterMemberships,
-      viewMode: practiceViewMode,
-      onPreviewAsStudent: () => openStudentPreviewSandbox(activeClass?.id || null),
-      onSummaryChange: (sum) => {
-        ui.teacherPracticeSummary = sum;
-        updateTeacherRailBadgesAndDesk();
-      },
-      onOpenSettings: (targetTab, inspectUid) => {
-        ui.teacherTab = targetTab || 'mastery';
-        applyTeacherTabLayout({ userSwitch: true, inspectStudentUid: inspectUid });
-      },
-    });
+    ui.teacherBankDirty = false;
+    mountTeacherClassControllers();
     applyTeacherTabLayout({ userSwitch: false });
     updateTeacherRailBadgesAndDesk();
   } else {
@@ -3191,6 +3360,12 @@ function render() {
           ui.activeTab = 'teacher';
           render();
         },
+        onNavigateAdmin: ctx.isAdmin
+          ? () => {
+              ui.activeTab = 'admin';
+              render();
+            }
+          : null,
       });
     } else {
       teacherSandboxCtrl.destroy();
@@ -3247,6 +3422,7 @@ async function openWorkspace(user) {
     ui.selectedClassId = null;
     ui.teacherClasses = [];
     ui.teacherTab = 'desk';
+    ui.teacherBankDirty = false;
     ui.teacherClassMenuOpen = false;
     ui.teacherCreateFormOpen = false;
     ui.teacherLessonFilter = 'all';
@@ -3256,6 +3432,7 @@ async function openWorkspace(user) {
     ui.rosterMemberships = [];
     ui.rosterInvites = [];
     ui.classAssignments = [];
+    ui.adminTab = 'teachers';
     ui.adminTeachers = [];
     ui.adminInvites = [];
     ui.catalog = { publicLessons: [], privateLessons: [] };

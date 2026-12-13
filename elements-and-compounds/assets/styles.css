@@ -18852,11 +18852,58 @@ body.portal-shell-page .tcd-rail-group-label:first-child {
   padding-top: 2px;
 }
 
-body.portal-shell-page .tcd-rail-footer {
+body.portal-shell-page .tcd-rail-divider {
+  height: 1px;
+  background: var(--rule-hairline, #d8dce2);
+  margin: 8px 10px 2px;
+}
+
+body.portal-shell-page .tcd-admin-identity-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-top: 2px solid var(--ink-obsidian, #141618);
+  border-radius: var(--radius-sm, 2px);
+  padding: 10px 12px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-admin-identity-card .sn-class-switcher-sub {
+  overflow-wrap: anywhere;
+}
+
+body.portal-shell-page .tcd-rail-footer,
+body.portal-shell-page .sn-rail-footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+body.portal-shell-page .sn-rail-footer-links {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule-hairline, #d8dce2);
+}
+
+body.portal-shell-page .tcd-main-stage-wide {
+  padding: 24px 28px 64px;
+}
+
+body.portal-shell-page .sn-stage-inner.tcd-stage-wide {
+  max-width: 1320px;
+}
+
+body.portal-shell-page .tcd-admin-stage {
+  min-width: 0;
+}
+
+body.portal-shell-page .tcd-teacher-stage > section[hidden],
+body.portal-shell-page .tcd-admin-stage > section[hidden] {
+  display: none;
 }
 
 body.portal-shell-page .tcd-drawer-create-wrap {
@@ -19174,6 +19221,16 @@ body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-stage {
   min-width: 0;
 }
 
+@media (max-width: 1120px) {
+  body.portal-shell-page.my-classes-page .qb-studio-card .qb-inspector-split {
+    grid-template-columns: 1fr;
+  }
+
+  body.portal-shell-page.my-classes-page .qb-inspector-dock {
+    position: static;
+  }
+}
+
 @media (max-width: 1100px) {
   body.portal-shell-page .tcd-command-strip {
     grid-template-columns: minmax(0, 1fr);
@@ -19181,6 +19238,12 @@ body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-stage {
 
   body.portal-shell-page .tcd-split-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  body.portal-shell-page .sn-main-stage.tcd-main-stage-wide {
+    padding: 24px 18px 48px;
   }
 }
 
@@ -19203,8 +19266,3 @@ body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-stage {
     align-items: flex-start;
   }
 }
-
-
-
-
-

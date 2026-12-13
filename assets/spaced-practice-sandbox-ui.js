@@ -131,6 +131,7 @@ export function createTeacherStudentSandboxController() {
     scopeMenuOpen: false,
     compact: false,
     onNavigateTeacher: null,
+    onNavigateAdmin: null,
     poolSummary: { total: 0, drafts: 0 },
     liveMeta: { dueCount: 0, accuracyPct: null },
   };
@@ -593,15 +594,23 @@ export function createTeacherStudentSandboxController() {
           <div class="sn-rail-mobile-util">
             ${
               host.onNavigateTeacher
-                ? '<button type="button" class="sn-rail-util-btn" data-sandbox-back-teacher>My Teaching Classes &rarr;</button>'
+                ? '<button type="button" class="sn-rail-util-btn" data-sandbox-back-teacher>Teacher View &rarr;</button>'
                 : ''
             }
-            <a class="sn-rail-util-link" href="./course.html">Course catalogue &rarr;</a>
+            ${
+              host.onNavigateAdmin
+                ? '<button type="button" class="sn-rail-util-btn" data-sandbox-goto-admin>Admin View &rarr;</button>'
+                : ''
+            }
           </div>
 
           <div class="sn-rail-footer">
             <div data-sandbox-streak-host>
               ${renderStreakHeatmapWidget(heatmap, { title: '21-Day Activity (Local)', compact: true })}
+            </div>
+            <div class="sn-rail-footer-links">
+              <a class="text-action" href="./elements-and-compounds/">Open Unit Hub &rarr;</a>
+              <a class="text-action" href="./course.html">Course Catalogue &rarr;</a>
             </div>
           </div>
         </aside>
@@ -647,6 +656,10 @@ export function createTeacherStudentSandboxController() {
 
       mountEl.querySelector('[data-sandbox-back-teacher]')?.addEventListener('click', () => {
         host.onNavigateTeacher?.();
+      });
+
+      mountEl.querySelector('[data-sandbox-goto-admin]')?.addEventListener('click', () => {
+        host.onNavigateAdmin?.();
       });
     }
 
@@ -736,6 +749,7 @@ export function createTeacherStudentSandboxController() {
     preferredScope = null,
     compact = false,
     onNavigateTeacher = null,
+    onNavigateAdmin = null,
   }) {
     mountEl = el;
     if (!mountEl || !uid) return;
@@ -744,6 +758,7 @@ export function createTeacherStudentSandboxController() {
     host.teacherClasses = Array.isArray(teacherClasses) ? teacherClasses : [];
     host.compact = Boolean(compact);
     host.onNavigateTeacher = typeof onNavigateTeacher === 'function' ? onNavigateTeacher : null;
+    host.onNavigateAdmin = typeof onNavigateAdmin === 'function' ? onNavigateAdmin : null;
     baseNowMs = Date.now();
 
     if (uidChanged) {
