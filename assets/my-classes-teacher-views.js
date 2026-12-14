@@ -1,11 +1,10 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import { formatMelbourneDateTime, toMelbourneInputValue, toDateValue } from './pilot-time.js';
 import { publicLessonHref } from './pilot-service.js';
-import { renderSidebarCurriculumSection } from './portal-shell.js';
+import { renderWorkspaceNavGroups } from './portal-shell.js';
 import {
   renderStatusBanner,
   renderPendingInvitesSection,
-  renderTeacherNavIcon,
 } from './my-classes-auth-views.js';
 
 export function makeCatalogKey(res) {
@@ -122,115 +121,40 @@ export function renderTeacherLeftRail({ ui, ctx }) {
         </div>
       </div>
 
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Teacher teaching sections">
-        <div class="tcd-rail-group-label">Teach</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'desk' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'desk' ? 'true' : 'false'}"
-          data-teacher-tab="desk"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('desk')}<span>Today&rsquo;s Desk</span></span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'timeline' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'timeline' ? 'true' : 'false'}"
-          data-teacher-tab="timeline"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('timeline')}<span>Yearly Timeline</span></span>
-          <span class="sn-rail-meta tabular-nums" data-teacher-rail-lessons>${activeAssignments.length > 0 ? `${activeAssignments.length} rel` : '4 Terms'}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'tests' ? 'is-active' : ''} ${ftSum.hasLiveOrWaiting ? 'is-live-tab' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'tests' ? 'true' : 'false'}"
-          data-teacher-tab="tests"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('tests')}<span>Formative Tests</span></span>
-          <span class="sn-rail-meta tabular-nums ${ftSum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-teacher-rail-tests>${escapeHtml(testsBadge)}</span>
-        </button>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref: './course.html',
-        unitHubHref: './elements-and-compounds/',
-        divider: false,
-        extraItemsHtml: `
-          <button
-            type="button"
-            class="sn-rail-item ${ui.teacherTab === 'bank' ? 'is-active' : ''}"
-            aria-pressed="${ui.teacherTab === 'bank' ? 'true' : 'false'}"
-            data-teacher-tab="bank"
-          >
-            <span class="sn-rail-item-label">${renderTeacherNavIcon('bank')}<span>Question Bank &amp; Review</span></span>
-          </button>
-        `,
+      ${renderWorkspaceNavGroups({
+        mode: 'buttons',
+        perspective: 'teacher',
+        activeTab: ui.teacherTab,
+        badges: {
+          timeline: {
+            text: activeAssignments.length > 0 ? `${activeAssignments.length} rel` : '4 Terms',
+            attr: 'data-teacher-rail-lessons',
+          },
+          tests: {
+            text: testsBadge,
+            attr: 'data-teacher-rail-tests',
+            className: ftSum.hasLiveOrWaiting ? 'is-ochre' : '',
+            itemClassName: ftSum.hasLiveOrWaiting ? 'is-live-tab' : '',
+          },
+          bank: {
+            text: skillsBadge,
+            attr: 'data-teacher-rail-skills',
+          },
+          'practice-insights': {
+            text: miscBadge > 0 && accBadge === '—' ? `${miscBadge} flag${miscBadge === 1 ? '' : 's'}` : accBadge,
+            attr: 'data-teacher-rail-acc',
+            className: miscBadge > 0 ? 'is-maroon' : '',
+          },
+          reports: {
+            text: `${logsCount} ${logsCount === 1 ? 'log' : 'logs'}`,
+            attr: 'data-teacher-rail-reports',
+          },
+          roster: {
+            text: rosterBadge,
+            attr: 'data-teacher-rail-roster',
+          },
+        },
       })}
-
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Teacher diagnosis and management sections">
-        <div class="tcd-rail-group-label">Diagnose</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'mastery' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'mastery' ? 'true' : 'false'}"
-          data-teacher-tab="mastery"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('mastery')}<span>Spaced Practice &amp; Mastery</span></span>
-          <span class="sn-rail-meta tabular-nums" data-teacher-rail-acc>${escapeHtml(accBadge)}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'misconceptions' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'misconceptions' ? 'true' : 'false'}"
-          data-teacher-tab="misconceptions"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('misconceptions')}<span>Class Misconceptions</span></span>
-          <span class="sn-rail-meta tabular-nums ${miscBadge > 0 ? 'is-maroon' : ''}" data-teacher-rail-misc>${miscBadge}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'reports' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'reports' ? 'true' : 'false'}"
-          data-teacher-tab="reports"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('reports')}<span>Mid-Semester Reports</span></span>
-          <span class="sn-rail-meta tabular-nums" data-teacher-rail-reports>${logsCount} ${logsCount === 1 ? 'log' : 'logs'}</span>
-        </button>
-
-        <div class="tcd-rail-group-label">Manage</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'roster' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'roster' ? 'true' : 'false'}"
-          data-teacher-tab="roster"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('roster')}<span>Roster &amp; Invites</span></span>
-          <span class="sn-rail-meta tabular-nums" data-teacher-rail-roster>${escapeHtml(rosterBadge)}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'settings' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'settings' ? 'true' : 'false'}"
-          data-teacher-tab="settings"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('settings')}<span>Bank &amp; Skills Settings</span></span>
-          <span class="sn-rail-meta tabular-nums" data-teacher-rail-skills>${escapeHtml(skillsBadge)}</span>
-        </button>
-      </nav>
 
       <div class="sn-rail-mobile-util">
         <button type="button" class="sn-rail-util-btn" data-mobile-pilot-tab="student">Student View &rarr;</button>
@@ -345,7 +269,7 @@ export function renderTeacherDeskInner(ui) {
               ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(topMisc.reteachHref)}">Reteach Slide &rarr;</a>`
               : ''
           }
-          <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="misconceptions">
+          <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="practice-insights" data-goto-teacher-sub="misconceptions">
             Misconceptions (${spSum.misconceptionCount || 0})
           </button>
         </div>
@@ -359,7 +283,7 @@ export function renderTeacherDeskInner(ui) {
             <div class="kicker">Retrieval Diagnostics · Plain vs. Arcade Separated</div>
             <h2 class="section-title">Class Retrieval Snapshot</h2>
           </div>
-          <button type="button" class="text-action tcd-panel-action" data-goto-teacher-tab="mastery">Full Analytics &rarr;</button>
+          <button type="button" class="text-action tcd-panel-action" data-goto-teacher-tab="practice-insights" data-goto-teacher-sub="student">Full Analytics &rarr;</button>
         </div>
 
         <div class="sn-kpi-strip tcd-desk-kpi-strip">
@@ -385,7 +309,7 @@ export function renderTeacherDeskInner(ui) {
 
         <div class="tcd-watchlist-head">
           <div class="kicker">Priority Support Watchlist</div>
-          <button type="button" class="text-action text-action-muted" data-goto-teacher-tab="mastery">By Student / By Question &rarr;</button>
+          <button type="button" class="text-action text-action-muted" data-goto-teacher-tab="practice-insights" data-goto-teacher-sub="student">By Student / By Question &rarr;</button>
         </div>
         ${
           watchlist.length === 0
@@ -444,7 +368,7 @@ export function renderTeacherDeskInner(ui) {
             <span class="kv-key">Practice Bank Skills</span>
             <span class="kv-val tcd-ledger-val">
               <span class="mono tabular-nums">${spSum.totalSkillCount ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount} active` : 'Loading…'}</span>
-              <button type="button" class="text-action" data-goto-teacher-tab="settings">Skills</button>
+              <button type="button" class="text-action" data-goto-teacher-tab="bank" data-goto-teacher-sub="class-settings">Skills</button>
             </span>
           </div>
           <div class="kv-row">
@@ -612,15 +536,46 @@ export function renderTeacherWorkspace({ ui, ctx }) {
   const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
   const activeMembers = ui.rosterMemberships.filter((m) => m.status === 'active');
   const pendingClassInvites = ui.rosterInvites.filter((i) => i.status === 'pending');
+  const spSum = ui.teacherPracticeSummary || {};
+  const skillsBadge =
+    spSum.totalSkillCount > 0 ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount}` : '—';
   const isBankTab = ui.teacherTab === 'bank';
+  const isClassSettingsSub = isBankTab && ui.bankSubTab === 'class-settings';
+  const isBankStudio = isBankTab && !isClassSettingsSub;
+
+  const bankSubNavHtml = `
+    <div class="tcd-bank-subnav" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;">
+      <div class="qb-segmented" role="tablist" aria-label="Question bank and class practice settings">
+        <button
+          type="button"
+          class="qb-seg-btn ${!isClassSettingsSub ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${!isClassSettingsSub ? 'true' : 'false'}"
+          data-bank-subtab="studio"
+        >Question Bank &amp; Review</button>
+        <button
+          type="button"
+          class="qb-seg-btn ${isClassSettingsSub ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${isClassSettingsSub ? 'true' : 'false'}"
+          data-bank-subtab="class-settings"
+        >Class Practice Settings${activeClass ? ` · ${escapeHtml(activeClass.name)}` : ''}</button>
+      </div>
+      ${
+        activeClass
+          ? `<span class="meta-line mono tabular-nums" data-bank-subnav-skills>${escapeHtml(skillsBadge)} skills enabled</span>`
+          : ''
+      }
+    </div>
+  `;
 
   return `
     <div class="sn-workspace-shell tcd-workspace-shell">
       <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
       ${renderTeacherLeftRail({ ui, ctx })}
 
-      <main class="sn-main-stage ${isBankTab ? 'tcd-main-stage-wide' : ''}">
-        <div class="sn-stage-inner ${isBankTab ? 'tcd-stage-wide' : ''}">
+      <main class="sn-main-stage ${isBankStudio ? 'tcd-main-stage-wide' : ''}">
+        <div class="sn-stage-inner ${isBankStudio ? 'tcd-stage-wide' : ''}">
           ${renderStatusBanner(ui.status)}
           ${renderPendingInvitesSection(ctx)}
 
@@ -645,12 +600,19 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                 </section>
                 <div class="tcd-teacher-stage">
                   <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
-                    <div id="teacher-question-bank-mount"></div>
+                    ${bankSubNavHtml}
+                    <div data-bank-subpanel="studio" ${isClassSettingsSub ? 'hidden' : ''}>
+                      <div id="teacher-question-bank-mount"></div>
+                    </div>
+                    <div data-bank-subpanel="class-settings-empty" class="pilot-subpanel" ${isClassSettingsSub ? '' : 'hidden'}>
+                      <h3>No teaching class selected</h3>
+                      <p class="pilot-muted">Create a teaching class first to configure class-level spaced practice sub-skills and custom questions.</p>
+                    </div>
                   </section>
                 </div>
               `
               : `
-                <header class="sn-page-head tcd-cohort-head" ${isBankTab ? 'hidden' : ''}>
+                <header class="sn-page-head tcd-cohort-head" ${isBankStudio ? 'hidden' : ''}>
                   <div class="sn-page-head-copy">
                     <div class="kicker">Classroom Command Desk · Elements &amp; Compounds · Owner: ${escapeHtml(activeClass.teacherEmail)}</div>
                     <h1 class="sn-page-title" id="active-class-heading">${escapeHtml(activeClass.name)}</h1>
@@ -675,7 +637,14 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                     <div id="teacher-timeline-mount"></div>
                   </section>
 
-                  <section data-teacher-panel="practice-hub" aria-label="Spaced Practice, Misconceptions and Settings" hidden>
+                  <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
+                    ${bankSubNavHtml}
+                    <div data-bank-subpanel="studio" ${isClassSettingsSub ? 'hidden' : ''}>
+                      <div id="teacher-question-bank-mount"></div>
+                    </div>
+                  </section>
+
+                  <section data-teacher-panel="practice-hub" aria-label="Practice Insights and Class Practice Settings" hidden>
                     <div id="teacher-practice-mount"></div>
                   </section>
 
@@ -709,10 +678,6 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                     <div id="teacher-roster-lists">
                       ${renderTeacherRosterListsInner(ui)}
                     </div>
-                  </section>
-
-                  <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
-                    <div id="teacher-question-bank-mount"></div>
                   </section>
                 </div>
               `

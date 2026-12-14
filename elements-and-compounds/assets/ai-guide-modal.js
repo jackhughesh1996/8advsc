@@ -92,7 +92,7 @@ export function ensureAiGuideModal() {
       </div>
       <div class="modal-footer">
         <a class="btn btn-secondary" href="./lesson-template.html">Open Simulation Slot Template</a>
-        <a class="btn btn-secondary" href="./lesson-1-plan.html">View Lesson 1 Plan Example</a>
+        <a class="btn btn-secondary" href="./what-is-an-element-plan.html">View Lesson 1 Plan Example</a>
         <button type="button" class="btn btn-primary" id="ai-copy-prompt-btn">Copy Prompt</button>
       </div>
     </div>

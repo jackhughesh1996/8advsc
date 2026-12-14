@@ -26,8 +26,18 @@ export function renderSignedOutTopBar() {
   });
 }
 
-export function renderSignedOutMarkup({ authMode, status }) {
+export function renderSignedOutMarkup({ authMode, status, emailPrefill = '' }) {
   const isReg = authMode === 'register';
+  const isReset = authMode === 'reset';
+  const headingText = isReset
+    ? 'Reset your password'
+    : isReg
+      ? 'Create your account'
+      : 'Sign in to continue';
+  const leadText = isReset
+    ? 'Enter the email address for your account and we\u2019ll send a password reset link.'
+    : 'Use your school Google account or verified email.';
+
   return `
     ${renderSignedOutTopBar()}
     <div class="signin-grid">
@@ -71,45 +81,61 @@ export function renderSignedOutMarkup({ authMode, status }) {
       <div class="signin-form-col">
         <div class="signin-form-wrap">
           <div class="kicker">Portal Access</div>
-          <h2 class="signin-form-heading">${isReg ? 'Create your account' : 'Sign in to continue'}</h2>
-          <p class="meta-line" style="margin-top: 6px;">Use your school Google account or verified email.</p>
+          <h2 class="signin-form-heading">${headingText}</h2>
+          <p class="meta-line" style="margin-top: 6px;">${leadText}</p>
 
           ${renderStatusBanner(status)}
 
-          <button type="button" class="google-btn" id="pilot-google-signin">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-              <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.73-2.46 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.03 21.14 7.19 24 12 24Z"/>
-              <path fill="#FBBC05" d="M5.03 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.02A11.98 11.98 0 0 0 0 11.7c0 1.93.46 3.76 1.02 5.45l4.01-3.14Z"/>
-              <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.03 2.86 1.02 6.85l4.01 3.14c.98-2.95 3.73-5.24 6.97-5.24Z"/>
-            </svg>
-            <span>Sign in with Google</span>
-          </button>
+          ${
+            isReset
+              ? `<form class="pilot-form" id="pilot-reset-form" style="margin-top: 18px;">
+                  <div class="field-group">
+                    <div class="field-label-row"><label class="field-label" for="pilot-reset-email">Email address</label></div>
+                    <input class="input-field" id="pilot-reset-email" name="email" type="email" required maxlength="254" autocomplete="email" value="${escapeHtml(emailPrefill)}" placeholder="student@school.edu.au" />
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;" id="pilot-reset-submit">Send reset link</button>
+                  <div style="margin-top: 12px; text-align: center;">
+                    <button type="button" class="text-action" id="pilot-auth-back-signin">Back to sign in</button>
+                  </div>
+                </form>`
+              : `<button type="button" class="google-btn" id="pilot-google-signin">
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                    <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.73-2.46 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.14H1.02v3.14C3.03 21.14 7.19 24 12 24Z"/>
+                    <path fill="#FBBC05" d="M5.03 14.01c-.25-.73-.39-1.51-.39-2.31s.14-1.58.39-2.31V6.25H1.02A11.98 11.98 0 0 0 0 11.7c0 1.93.46 3.76 1.02 5.45l4.01-3.14Z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.19 0 3.03 2.86 1.02 6.85l4.01 3.14c.98-2.95 3.73-5.24 6.97-5.24Z"/>
+                  </svg>
+                  <span>Sign in with Google</span>
+                </button>
 
-          <div class="form-divider">Or continue with email</div>
+                <div class="form-divider">Or continue with email</div>
 
-          <form class="pilot-form" id="pilot-email-form">
-            ${
-              isReg
-                ? `<div class="field-group">
-                <div class="field-label-row"><label class="field-label" for="pilot-auth-name">Full name</label></div>
-                <input class="input-field" id="pilot-auth-name" name="displayName" type="text" required maxlength="120" autocomplete="name" placeholder="Jordan Taylor" />
-              </div>`
-                : ''
-            }
-            <div class="field-group">
-              <div class="field-label-row"><label class="field-label" for="pilot-auth-email">Email address</label></div>
-              <input class="input-field" id="pilot-auth-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="student@school.edu.au" />
-            </div>
-            <div class="field-group">
-              <div class="field-label-row"><label class="field-label" for="pilot-auth-password">Password</label></div>
-              <input class="input-field" id="pilot-auth-password" name="password" type="password" required minlength="6" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="••••••••" />
-            </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;" id="pilot-email-submit">${isReg ? 'Create account' : 'Sign in'}</button>
-            <div style="margin-top: 10px; text-align: center;">
-              <button type="button" class="text-action" id="pilot-auth-mode-toggle">${isReg ? 'Already have an account? Back to sign in' : 'Create account'}</button>
-            </div>
-          </form>
+                <form class="pilot-form" id="pilot-email-form">
+                  ${
+                    isReg
+                      ? `<div class="field-group">
+                      <div class="field-label-row"><label class="field-label" for="pilot-auth-name">Full name</label></div>
+                      <input class="input-field" id="pilot-auth-name" name="displayName" type="text" required maxlength="120" autocomplete="name" placeholder="Jordan Taylor" />
+                    </div>`
+                      : ''
+                  }
+                  <div class="field-group">
+                    <div class="field-label-row"><label class="field-label" for="pilot-auth-email">Email address</label></div>
+                    <input class="input-field" id="pilot-auth-email" name="email" type="email" required maxlength="254" autocomplete="email" value="${escapeHtml(emailPrefill)}" placeholder="student@school.edu.au" />
+                  </div>
+                  <div class="field-group">
+                    <div class="field-label-row">
+                      <label class="field-label" for="pilot-auth-password">Password</label>
+                      ${!isReg ? '<button type="button" class="text-action text-action-muted" id="pilot-forgot-password-btn">Forgot password?</button>' : ''}
+                    </div>
+                    <input class="input-field" id="pilot-auth-password" name="password" type="password" required minlength="6" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="••••••••" />
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 4px;" id="pilot-email-submit">${isReg ? 'Create account' : 'Sign in'}</button>
+                  <div style="margin-top: 10px; text-align: center;">
+                    <button type="button" class="text-action" id="pilot-auth-mode-toggle">${isReg ? 'Already have an account? Back to sign in' : 'Create account'}</button>
+                  </div>
+                </form>`
+          }
         </div>
       </div>
     </div>

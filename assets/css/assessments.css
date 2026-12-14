@@ -3123,6 +3123,29 @@ body.portal-shell-page.my-classes-page .qb-studio-card {
   padding: 12px 0 18px;
 }
 
+body.portal-shell-page.my-classes-page .qb-unit-select {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--ink-obsidian);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+body.portal-shell-page.my-classes-page .qb-blueprint-goals {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-body);
+}
+
 body.portal-shell-page.my-classes-page .qb-studio-card .qb-audit-strip {
   margin-top: 10px;
   padding: 9px 12px;

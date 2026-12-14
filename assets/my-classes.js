@@ -5,6 +5,7 @@ import {
   signInWithGoogle,
   signInWithEmail,
   registerWithEmail,
+  requestPasswordReset,
   resendVerification,
   refreshAuthUser,
   signOutPilot,
@@ -25,6 +26,7 @@ import {
   listTeacherResourceCatalog,
   listClassAssignments,
   assignResourceToClass,
+  saveCourseLessonVisibility,
   updateAssignmentSettings,
   withdrawAssignment,
   claimStudentInvite,
@@ -41,6 +43,7 @@ import {
   setStoredPerspective,
   setStoredStudentShellMode,
   clearStoredPerspective,
+  resolveSafeReturnTo,
 } from './portal-shell.js';
 import {
   renderStatusBannerHtml,
@@ -235,7 +238,8 @@ const loginEntry = document.body.hasAttribute('data-login-entry');
 const ui = {
   ctx: null,
   status: null, // { text, tone: 'ok' | 'error' | 'info' }
-  authMode: 'signin', // 'signin' | 'register'
+  authMode: 'signin', // 'signin' | 'register' | 'reset'
+  authEmailDraft: '',
   activeTab: null, // 'student' | 'teacher' | 'admin'
   // Admin data
   adminTab: 'teachers', // 'teachers' | 'private-lessons'
@@ -244,7 +248,13 @@ const ui = {
   // Teacher data
   teacherClasses: [],
   selectedClassId: null,
-  teacherTab: 'desk', // 'desk' | 'tests' | 'timeline' | 'mastery' | 'misconceptions' | 'reports' | 'roster' | 'settings' | 'bank'
+  teacherTab: 'desk', // 'desk' | 'timeline' | 'tests' | 'bank' | 'practice-insights' | 'reports' | 'roster'
+  teacherSubTab: 'student', // 'student' | 'question' | 'misconceptions'
+  bankSubTab: 'studio', // 'studio' | 'class-settings'
+  pendingTimelineReleasesDrawer: false,
+  pendingTimelineReleasesMode: 'individual',
+  timelineDrawerOpen: false,
+  timelineDrawerMode: 'individual',
   teacherBankDirty: false,
   teacherClassMenuOpen: false,
   teacherCreateFormOpen: false,
@@ -263,7 +273,7 @@ const ui = {
   studentClassMenuOpen: false,
   studentLessonFilter: 'all', // 'all' | 'due' | 'mastered'
   studentLessonSearch: '',
-  studentTab: 'overview', // 'overview' | 'lessons' | 'practice' | 'arcade' | 'mastery' | 'tests'
+  studentTab: 'overview', // 'overview' | 'lessons' | 'timeline' | 'practice' | 'arcade' | 'mastery' | 'tests'
   formativeSummary: {
     totalTests: 0,
     hasLiveOrWaiting: false,
@@ -275,6 +285,89 @@ const ui = {
   sandboxPreferredScope: null,
 };
 
+const VALID_TEACHER_TABS = ['desk', 'timeline', 'tests', 'bank', 'practice-insights', 'reports', 'roster'];
+const VALID_INSIGHT_SUBS = ['student', 'question', 'misconceptions'];
+const VALID_BANK_SUBS = ['studio', 'class-settings'];
+const VALID_STUDENT_TABS = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
+const VALID_ADMIN_TABS = ['teachers', 'private-lessons'];
+
+function normalizeTeacherRoute(rawTab, rawSub = '') {
+  const cleanTab = String(rawTab || '').trim();
+  const cleanSub = String(rawSub || '').trim();
+  if (cleanTab === 'lessons') {
+    return { tab: 'timeline', sub: null };
+  }
+  if (cleanTab === 'mastery') {
+    return { tab: 'practice-insights', sub: VALID_INSIGHT_SUBS.includes(cleanSub) ? cleanSub : 'student' };
+  }
+  if (cleanTab === 'misconceptions') {
+    return { tab: 'practice-insights', sub: 'misconceptions' };
+  }
+  if (cleanTab === 'settings') {
+    return { tab: 'bank', sub: 'class-settings' };
+  }
+  if (cleanTab === 'practice-insights') {
+    return { tab: 'practice-insights', sub: VALID_INSIGHT_SUBS.includes(cleanSub) ? cleanSub : 'student' };
+  }
+  if (cleanTab === 'bank') {
+    return { tab: 'bank', sub: VALID_BANK_SUBS.includes(cleanSub) ? cleanSub : 'studio' };
+  }
+  if (VALID_TEACHER_TABS.includes(cleanTab)) {
+    return { tab: cleanTab, sub: null };
+  }
+  return null;
+}
+
+function syncWorkspaceUrl({ replace = false } = {}) {
+  if (loginEntry || !ui.ctx?.verified || typeof window === 'undefined' || !window.history) return;
+  const view =
+    ui.activeTab === 'admin' && ui.ctx.isAdmin
+      ? 'admin'
+      : ui.activeTab === 'teacher' && ui.ctx.isTeacher
+        ? 'teacher'
+        : 'student';
+
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete('returnTo');
+  nextUrl.searchParams.delete('view');
+  nextUrl.searchParams.delete('tab');
+  nextUrl.searchParams.delete('sub');
+  nextUrl.searchParams.delete('drawer');
+
+  nextUrl.searchParams.set('view', view);
+  if (view === 'teacher') {
+    const tab = VALID_TEACHER_TABS.includes(ui.teacherTab) ? ui.teacherTab : 'desk';
+    nextUrl.searchParams.set('tab', tab);
+    if (tab === 'practice-insights' && ui.teacherSubTab && ui.teacherSubTab !== 'student') {
+      nextUrl.searchParams.set('sub', ui.teacherSubTab);
+    } else if (tab === 'bank' && ui.bankSubTab === 'class-settings') {
+      nextUrl.searchParams.set('sub', 'class-settings');
+    } else if (tab === 'timeline' && (ui.timelineDrawerOpen || ui.pendingTimelineReleasesDrawer)) {
+      nextUrl.searchParams.set('drawer', 'releases');
+      const mode = ui.pendingTimelineReleasesDrawer ? ui.pendingTimelineReleasesMode : ui.timelineDrawerMode;
+      if (mode === 'bulk') {
+        nextUrl.searchParams.set('sub', 'bulk');
+      }
+    }
+  } else if (view === 'student') {
+    const tab = VALID_STUDENT_TABS.includes(ui.studentTab) ? ui.studentTab : 'overview';
+    nextUrl.searchParams.set('tab', tab);
+  } else if (view === 'admin') {
+    const tab = VALID_ADMIN_TABS.includes(ui.adminTab) ? ui.adminTab : 'teachers';
+    nextUrl.searchParams.set('tab', tab);
+  }
+
+  const nextHref = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
+  const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (nextHref === currentHref) return;
+
+  if (replace) {
+    window.history.replaceState({ view, tab: nextUrl.searchParams.get('tab') }, '', nextHref);
+  } else {
+    window.history.pushState({ view, tab: nextUrl.searchParams.get('tab') }, '', nextHref);
+  }
+}
+
 async function openStudentPreviewSandbox(preferredScope = null) {
   if (!ui.ctx?.isTeacher) return;
   ui.sandboxPreferredScope = preferredScope || null;
@@ -284,6 +377,7 @@ async function openStudentPreviewSandbox(preferredScope = null) {
   }
   await ensureActiveViewControllers('student');
   render();
+  syncWorkspaceUrl({ replace: false });
   const el = rootEl?.querySelector('#teacher-student-sandbox-mount');
   if (el && typeof el.scrollIntoView === 'function') {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -409,7 +503,12 @@ async function refreshWorkspaceData() {
 
 function renderSignedOutView() {
   const isReg = ui.authMode === 'register';
-  rootEl.innerHTML = renderSignedOutMarkup({ authMode: ui.authMode, status: ui.status });
+  const isReset = ui.authMode === 'reset';
+  rootEl.innerHTML = renderSignedOutMarkup({
+    authMode: ui.authMode,
+    status: ui.status,
+    emailPrefill: ui.authEmailDraft,
+  });
 
   wirePortalSidebarDrawer(rootEl);
 
@@ -426,15 +525,74 @@ function renderSignedOutView() {
   });
 
   rootEl.querySelector('#pilot-auth-mode-toggle')?.addEventListener('click', () => {
+    const emailInput = rootEl.querySelector('#pilot-auth-email');
+    if (emailInput) ui.authEmailDraft = emailInput.value.trim();
     ui.authMode = isReg ? 'signin' : 'register';
     setStatus('');
     render();
   });
 
+  rootEl.querySelector('#pilot-forgot-password-btn')?.addEventListener('click', () => {
+    const emailInput = rootEl.querySelector('#pilot-auth-email');
+    if (emailInput) ui.authEmailDraft = emailInput.value.trim();
+    ui.authMode = 'reset';
+    setStatus('');
+    render();
+    const resetEmailEl = rootEl.querySelector('#pilot-reset-email');
+    if (resetEmailEl) resetEmailEl.focus();
+  });
+
+  rootEl.querySelector('#pilot-auth-back-signin')?.addEventListener('click', () => {
+    const resetEmailInput = rootEl.querySelector('#pilot-reset-email');
+    if (resetEmailInput) ui.authEmailDraft = resetEmailInput.value.trim();
+    ui.authMode = 'signin';
+    setStatus('');
+    render();
+  });
+
+  if (isReset) {
+    rootEl.querySelector('#pilot-reset-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const email = String(form.email?.value || '').trim();
+      ui.authEmailDraft = email;
+      if (!email) {
+        setStatus('Enter your account email address first.', 'error');
+        updateStatusBannerInPlace();
+        return;
+      }
+      if (submitBtn) submitBtn.disabled = true;
+      setStatus('Sending password reset link…', 'info');
+      updateStatusBannerInPlace();
+      const neutralConfirmation =
+        'If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.';
+      try {
+        await requestPasswordReset(email);
+        setStatus(neutralConfirmation, 'ok');
+      } catch (err) {
+        if (err?.code === 'auth/user-not-found') {
+          setStatus(neutralConfirmation, 'ok');
+        } else if (err?.code === 'auth/invalid-email') {
+          setStatus('Enter a valid email address.', 'error');
+        } else if (err?.code === 'auth/too-many-requests') {
+          setStatus('Too many reset requests. Wait a moment and try again.', 'error');
+        } else {
+          setStatus(err?.message || 'Could not send reset email. Please try again.', 'error');
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        updateStatusBannerInPlace();
+      }
+    });
+    return;
+  }
+
   rootEl.querySelector('#pilot-email-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const email = form.email.value.trim();
+    ui.authEmailDraft = email;
     const password = form.password.value;
     const displayName = form.displayName?.value?.trim() || '';
     try {
@@ -479,9 +637,21 @@ function renderUnverifiedView(user) {
   });
 
   rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => {
-    clearStoredPerspective();
-    signOutPilot();
+    handleWorkspaceSignOut();
   });
+}
+
+function handleWorkspaceSignOut() {
+  clearStoredPerspective();
+  if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('view');
+    url.searchParams.delete('tab');
+    url.searchParams.delete('sub');
+    url.searchParams.delete('drawer');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+  signOutPilot();
 }
 
 function wireFocusCardActions(scopeEl = rootEl) {
@@ -635,14 +805,16 @@ function updatePracticeSidebarAndFocus() {
   }
 }
 
-function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
+function applyStudentTabLayout({ userSwitch = false, masteryTab = null, skipUrlSync = false } = {}) {
   if (!rootEl) return;
   const stage = rootEl.querySelector('.pilot-student-stage');
   if (!stage) return;
 
-  const validTabs = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
-  const tab = validTabs.includes(ui.studentTab) ? ui.studentTab : 'overview';
+  const tab = VALID_STUDENT_TABS.includes(ui.studentTab) ? ui.studentTab : 'overview';
   ui.studentTab = tab;
+  if (!skipUrlSync) {
+    syncWorkspaceUrl({ replace: !userSwitch });
+  }
   const sum = ui.formativeSummary || {};
   const pinnedTop = Boolean(sum.shouldPinTop);
 
@@ -768,18 +940,19 @@ function updateTeacherRailBadgesAndDesk() {
 
   const accBadge = rootEl.querySelector('[data-teacher-rail-acc]');
   if (accBadge) {
-    accBadge.textContent =
+    const miscCount = Number(spSum.misconceptionCount || 0);
+    const accText =
       spSum.classSciPct === null || spSum.classSciPct === undefined ? '—' : `${spSum.classSciPct}%`;
-  }
-  const miscBadge = rootEl.querySelector('[data-teacher-rail-misc]');
-  if (miscBadge) {
-    const count = Number(spSum.misconceptionCount || 0);
-    miscBadge.textContent = String(count);
-    miscBadge.classList.toggle('is-maroon', count > 0);
+    accBadge.textContent = miscCount > 0 && accText === '—' ? `${miscCount} flag${miscCount === 1 ? '' : 's'}` : accText;
+    accBadge.classList.toggle('is-maroon', miscCount > 0);
   }
   const skillsBadge = rootEl.querySelector('[data-teacher-rail-skills]');
   if (skillsBadge && spSum.totalSkillCount > 0) {
     skillsBadge.textContent = `${spSum.enabledSkillCount}/${spSum.totalSkillCount}`;
+  }
+  const bankSubnavSkills = rootEl.querySelector('[data-bank-subnav-skills]');
+  if (bankSubnavSkills && spSum.totalSkillCount > 0) {
+    bankSubnavSkills.textContent = `${spSum.enabledSkillCount}/${spSum.totalSkillCount} skills enabled`;
   }
   const activeAssignments = ui.classAssignments.filter((a) => getTeacherAssignmentState(a) === 'active');
   const tlBadge = rootEl.querySelector('[data-teacher-rail-lessons]');
@@ -803,9 +976,11 @@ function updateTeacherRailBadgesAndDesk() {
   }
 }
 
-function openTimelineReleasesDrawer() {
+function openTimelineReleasesDrawer(mode = 'individual') {
   ui.teacherTab = 'timeline';
-  applyTeacherTabLayout({ userSwitch: true, openReleases: true });
+  ui.timelineDrawerOpen = true;
+  ui.timelineDrawerMode = mode === 'bulk' ? 'bulk' : 'individual';
+  applyTeacherTabLayout({ userSwitch: true, openReleases: true, releasesMode: ui.timelineDrawerMode });
 }
 
 function wireTeacherDeskActions() {
@@ -813,14 +988,22 @@ function wireTeacherDeskActions() {
   rootEl.querySelectorAll('[data-goto-teacher-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.gotoTeacherTab;
+      const sub = btn.dataset.gotoTeacherSub || '';
       if (!target) return;
-      ui.teacherTab = target;
+      const normalized = normalizeTeacherRoute(target, sub);
+      if (!normalized) return;
+      ui.teacherTab = normalized.tab;
+      if (normalized.tab === 'practice-insights' && normalized.sub) {
+        ui.teacherSubTab = normalized.sub;
+      } else if (normalized.tab === 'bank' && normalized.sub) {
+        ui.bankSubTab = normalized.sub;
+      }
       applyTeacherTabLayout({ userSwitch: true });
     });
   });
 
   rootEl.querySelectorAll('[data-desk-open-releases]').forEach((btn) => {
-    btn.addEventListener('click', openTimelineReleasesDrawer);
+    btn.addEventListener('click', () => openTimelineReleasesDrawer('individual'));
   });
 
   rootEl.querySelector('[data-desk-ft-new]')?.addEventListener('click', () => {
@@ -848,9 +1031,9 @@ function wireTeacherDeskActions() {
   rootEl.querySelectorAll('[data-desk-inspect-student]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const uid = btn.dataset.deskInspectStudent;
-      ui.teacherTab = 'mastery';
-      applyTeacherTabLayout({ userSwitch: true });
-      teacherPracticeCtrl?.setView('mastery', { inspectStudentUid: uid });
+      ui.teacherTab = 'practice-insights';
+      ui.teacherSubTab = 'student';
+      applyTeacherTabLayout({ userSwitch: true, inspectStudentUid: uid });
     });
   });
 }
@@ -871,20 +1054,34 @@ function mountTeacherClassControllers() {
     },
   });
   const practiceViewMode =
-    ui.teacherTab === 'misconceptions' || ui.teacherTab === 'settings' ? ui.teacherTab : 'mastery';
+    ui.teacherTab === 'bank' && ui.bankSubTab === 'class-settings' ? 'settings' : 'practice-insights';
   teacherPracticeCtrl?.mount({
     mountEl: rootEl.querySelector('#teacher-practice-mount'),
     uid: ctx.user.uid,
     classObj: activeClass,
     rosterMemberships: ui.rosterMemberships,
     viewMode: practiceViewMode,
+    analyticsTab: ui.teacherSubTab,
     onPreviewAsStudent: () => openStudentPreviewSandbox(activeClass?.id || null),
     onSummaryChange: (sum) => {
       ui.teacherPracticeSummary = sum;
       updateTeacherRailBadgesAndDesk();
     },
-    onOpenSettings: (targetTab, inspectUid) => {
-      ui.teacherTab = targetTab || 'mastery';
+    onSubViewChange: (nextSub) => {
+      if (VALID_INSIGHT_SUBS.includes(nextSub) && ui.teacherSubTab !== nextSub) {
+        ui.teacherSubTab = nextSub;
+        syncWorkspaceUrl({ replace: false });
+      }
+    },
+    onOpenSettings: (targetTab, inspectUid, subTab) => {
+      const normalized = normalizeTeacherRoute(targetTab || 'bank', subTab || 'class-settings');
+      if (!normalized) return;
+      ui.teacherTab = normalized.tab;
+      if (normalized.tab === 'bank' && normalized.sub) {
+        ui.bankSubTab = normalized.sub;
+      } else if (normalized.tab === 'practice-insights' && normalized.sub) {
+        ui.teacherSubTab = normalized.sub;
+      }
       applyTeacherTabLayout({ userSwitch: true, inspectStudentUid: inspectUid });
     },
   });
@@ -912,6 +1109,12 @@ function buildTeacherTimelineMountOpts() {
       await refreshTeacherAssignmentsOnly();
       updateTeacherRailBadgesAndDesk();
     },
+    onBulkSaveVisibility: async (changes) => {
+      if (!activeClass || !Array.isArray(changes) || changes.length === 0) return;
+      await saveCourseLessonVisibility(activeClass, changes);
+      await refreshTeacherAssignmentsOnly();
+      updateTeacherRailBadgesAndDesk();
+    },
     onUpdateAssignment: async ({ assignmentId, classTitle, releaseAtDate, status }) => {
       if (!activeClass) return;
       await updateAssignmentSettings(activeClass.id, assignmentId, {
@@ -933,17 +1136,55 @@ function buildTeacherTimelineMountOpts() {
       teacherReportsCtrl?.setLessonLogs(ui.lessonLogs);
       updateTeacherRailBadgesAndDesk();
     },
+    onDrawerChange: (drawerName, drawerMode = 'individual') => {
+      const isReleases = drawerName === 'releases';
+      const nextMode = drawerMode === 'bulk' ? 'bulk' : 'individual';
+      if (ui.timelineDrawerOpen !== isReleases || (isReleases && ui.timelineDrawerMode !== nextMode)) {
+        ui.timelineDrawerOpen = isReleases;
+        if (isReleases) ui.timelineDrawerMode = nextMode;
+        syncWorkspaceUrl({ replace: false });
+      }
+    },
   };
 }
 
-function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefined, openReleases = false } = {}) {
+function applyTeacherTabLayout({
+  userSwitch = false,
+  inspectStudentUid = undefined,
+  openReleases = false,
+  releasesMode = undefined,
+  skipUrlSync = false,
+} = {}) {
   if (!rootEl) return;
   const stage = rootEl.querySelector('.tcd-teacher-stage');
   if (!stage) return;
 
-  const validTabs = ['desk', 'tests', 'timeline', 'mastery', 'misconceptions', 'reports', 'roster', 'settings', 'bank'];
-  const tab = validTabs.includes(ui.teacherTab) ? ui.teacherTab : 'desk';
+  const normalized = normalizeTeacherRoute(
+    ui.teacherTab,
+    ui.teacherTab === 'bank' ? ui.bankSubTab : ui.teacherSubTab
+  );
+  const tab = normalized?.tab || 'desk';
   ui.teacherTab = tab;
+  if (tab !== 'timeline') {
+    ui.timelineDrawerOpen = false;
+  }
+
+  const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+  const isBankClassSettings = tab === 'bank' && ui.bankSubTab === 'class-settings';
+  const isBankStudio = tab === 'bank' && !isBankClassSettings;
+
+  const shouldOpenReleases = tab === 'timeline' && (openReleases || ui.pendingTimelineReleasesDrawer);
+  const effectiveReleasesMode =
+    releasesMode || (ui.pendingTimelineReleasesDrawer ? ui.pendingTimelineReleasesMode : ui.timelineDrawerMode) || 'individual';
+  if (shouldOpenReleases) {
+    ui.pendingTimelineReleasesDrawer = false;
+    ui.timelineDrawerOpen = true;
+    ui.timelineDrawerMode = effectiveReleasesMode;
+  }
+
+  if (!skipUrlSync) {
+    syncWorkspaceUrl({ replace: !userSwitch });
+  }
 
   rootEl.querySelectorAll('[data-teacher-tab]').forEach((btn) => {
     const active = btn.dataset.teacherTab === tab;
@@ -957,12 +1198,12 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
 
   const mainStage = rootEl.querySelector('.sn-main-stage');
   const stageInner = rootEl.querySelector('.sn-stage-inner');
-  if (mainStage) mainStage.classList.toggle('tcd-main-stage-wide', tab === 'bank');
-  if (stageInner) stageInner.classList.toggle('tcd-stage-wide', tab === 'bank');
+  if (mainStage) mainStage.classList.toggle('tcd-main-stage-wide', isBankStudio);
+  if (stageInner) stageInner.classList.toggle('tcd-stage-wide', isBankStudio);
 
   const cohortHead = rootEl.querySelector('.tcd-cohort-head');
   const emptyCard = rootEl.querySelector('.tcd-empty-class-card');
-  if (cohortHead) cohortHead.hidden = tab === 'bank';
+  if (cohortHead) cohortHead.hidden = isBankStudio;
   if (emptyCard) emptyCard.hidden = tab === 'bank';
 
   const deskPanel = stage.querySelector('[data-teacher-panel="desk"]');
@@ -980,20 +1221,37 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   if (rosterPanel) rosterPanel.hidden = tab !== 'roster';
   if (bankPanel) bankPanel.hidden = tab !== 'bank';
 
+  if (bankPanel) {
+    bankPanel.querySelectorAll('[data-bank-subtab]').forEach((btn) => {
+      const sub = btn.dataset.bankSubtab;
+      const isAct = (sub === 'class-settings') === isBankClassSettings;
+      btn.classList.toggle('is-active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    const studioWrap = bankPanel.querySelector('[data-bank-subpanel="studio"]');
+    const emptyWrap = bankPanel.querySelector('[data-bank-subpanel="class-settings-empty"]');
+    if (studioWrap) studioWrap.hidden = isBankClassSettings;
+    if (emptyWrap) emptyWrap.hidden = !isBankClassSettings;
+  }
+
   if (tab === 'timeline' && timelinePanel) {
     const timelineMountEl = timelinePanel.querySelector('#teacher-timeline-mount');
     if (timelineMountEl && ui.ctx?.verified) {
       const mountOpts = buildTeacherTimelineMountOpts();
       if (teacherTimelineCtrl) {
         teacherTimelineCtrl.mount(timelineMountEl, mountOpts);
-        if (openReleases) teacherTimelineCtrl.openReleasesDrawer();
+        if (shouldOpenReleases) {
+          teacherTimelineCtrl.openReleasesDrawer({ mode: effectiveReleasesMode });
+        }
       } else {
         timelineMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading yearly timetable &amp; class timeline…</p></div>`;
         ensureTeacherTimelineCtrl()
           .then((ctrl) => {
             if (ui.teacherTab !== 'timeline' || !rootEl?.contains(timelineMountEl)) return;
             ctrl.mount(timelineMountEl, mountOpts);
-            if (openReleases) ctrl.openReleasesDrawer();
+            if (shouldOpenReleases) {
+              ctrl.openReleasesDrawer({ mode: effectiveReleasesMode });
+            }
           })
           .catch((err) => {
             timelineMountEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load yearly timeline.')}</div>`;
@@ -1004,7 +1262,6 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
 
   if (tab === 'reports' && reportsPanel) {
     const reportsMountEl = reportsPanel.querySelector('#teacher-reports-mount');
-    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
     if (reportsMountEl && ui.ctx?.verified) {
       const mountOpts = {
         classId: activeClass?.id || null,
@@ -1033,13 +1290,20 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
     }
   }
 
-  const isPracticeHub = tab === 'mastery' || tab === 'misconceptions' || tab === 'settings';
-  if (practiceHubPanel) practiceHubPanel.hidden = !isPracticeHub;
-  if (isPracticeHub) {
-    teacherPracticeCtrl?.setView(tab, { inspectStudentUid });
+  const showPracticeInsights = tab === 'practice-insights' && Boolean(activeClass);
+  const showClassSettings = isBankClassSettings && Boolean(activeClass);
+  const showPracticeHub = showPracticeInsights || showClassSettings;
+  if (practiceHubPanel) practiceHubPanel.hidden = !showPracticeHub;
+  if (showClassSettings) {
+    teacherPracticeCtrl?.setView('settings');
+  } else if (showPracticeInsights) {
+    teacherPracticeCtrl?.setView('practice-insights', {
+      subTab: ui.teacherSubTab,
+      inspectStudentUid,
+    });
   }
 
-  if (tab === 'bank') {
+  if (isBankStudio) {
     const bankMountEl = stage.querySelector('#teacher-question-bank-mount');
     if (bankMountEl && mountedBankEl !== bankMountEl && ui.ctx?.verified) {
       mountedBankEl = bankMountEl;
@@ -1071,8 +1335,13 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   } else if (ui.teacherBankDirty) {
     ui.teacherBankDirty = false;
     mountTeacherClassControllers();
-    if (isPracticeHub) {
-      teacherPracticeCtrl?.setView(tab, { inspectStudentUid });
+    if (showClassSettings) {
+      teacherPracticeCtrl?.setView('settings');
+    } else if (showPracticeInsights) {
+      teacherPracticeCtrl?.setView('practice-insights', {
+        subTab: ui.teacherSubTab,
+        inspectStudentUid,
+      });
     }
   }
 
@@ -1081,14 +1350,16 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   }
 }
 
-function applyAdminTabLayout({ userSwitch = false } = {}) {
+function applyAdminTabLayout({ userSwitch = false, skipUrlSync = false } = {}) {
   if (!rootEl) return;
   const stage = rootEl.querySelector('.tcd-admin-stage');
   if (!stage) return;
 
-  const validTabs = ['teachers', 'private-lessons'];
-  const tab = validTabs.includes(ui.adminTab) ? ui.adminTab : 'teachers';
+  const tab = VALID_ADMIN_TABS.includes(ui.adminTab) ? ui.adminTab : 'teachers';
   ui.adminTab = tab;
+  if (!skipUrlSync) {
+    syncWorkspaceUrl({ replace: !userSwitch });
+  }
 
   rootEl.querySelectorAll('[data-admin-tab]').forEach((btn) => {
     const active = btn.dataset.adminTab === tab;
@@ -1220,12 +1491,10 @@ function wireWorkspaceEvents(ctx) {
   rootEl.querySelector('[data-mobile-refresh]')?.addEventListener('click', () => loadWorkspace(ctx.user));
 
   rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => {
-    clearStoredPerspective();
-    signOutPilot();
+    handleWorkspaceSignOut();
   });
   rootEl.querySelector('[data-mobile-signout]')?.addEventListener('click', () => {
-    clearStoredPerspective();
-    signOutPilot();
+    handleWorkspaceSignOut();
   });
 
   async function switchTopPerspective(nextTab) {
@@ -1241,7 +1510,7 @@ function wireWorkspaceEvents(ctx) {
       await ui._adminDirectoryPromise;
     }
     await controllerPromise;
-    render();
+    render({ pushUrl: true });
   }
 
   rootEl.querySelectorAll('[data-pilot-tab]').forEach((btn) => {
@@ -1264,8 +1533,27 @@ function wireWorkspaceEvents(ctx) {
 
   rootEl.querySelectorAll('[data-teacher-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      ui.teacherTab = btn.dataset.teacherTab || 'desk';
+      const nextTab = btn.dataset.teacherTab || 'desk';
+      if (nextTab === 'bank') {
+        ui.bankSubTab = 'studio';
+      }
+      if (nextTab === 'timeline' && ui.timelineDrawerOpen) {
+        ui.timelineDrawerOpen = false;
+        teacherTimelineCtrl?.closeReleasesDrawer?.();
+      }
+      ui.teacherTab = nextTab;
       applyTeacherTabLayout({ userSwitch: true });
+    });
+  });
+
+  rootEl.querySelectorAll('[data-bank-subtab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextSub = btn.dataset.bankSubtab === 'class-settings' ? 'class-settings' : 'studio';
+      if (ui.bankSubTab !== nextSub || ui.teacherTab !== 'bank') {
+        ui.teacherTab = 'bank';
+        ui.bankSubTab = nextSub;
+        applyTeacherTabLayout({ userSwitch: true });
+      }
     });
   });
 
@@ -1540,7 +1828,7 @@ function wireWorkspaceEvents(ctx) {
   });
 }
 
-function render() {
+function render({ pushUrl = false, skipUrlSync = false } = {}) {
   if (!rootEl) return;
   const ctx = ui.ctx;
   if (!ctx || !ctx.user) {
@@ -1605,7 +1893,7 @@ function render() {
     teacherTimelineCtrl?.unmount();
     teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
-    applyAdminTabLayout({ userSwitch: false });
+    applyAdminTabLayout({ userSwitch: false, skipUrlSync: true });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl?.destroy();
     studentPracticeCtrl?.destroy();
@@ -1614,7 +1902,7 @@ function render() {
     studentTimelineCtrl?.unmount();
     ui.teacherBankDirty = false;
     mountTeacherClassControllers();
-    applyTeacherTabLayout({ userSwitch: false });
+    applyTeacherTabLayout({ userSwitch: false, skipUrlSync: true });
     updateTeacherRailBadgesAndDesk();
   } else {
     teacherFormativeCtrl?.destroy();
@@ -1642,18 +1930,19 @@ function render() {
         compact: hasRealStudentShell,
         onSectionChange: (nextSec) => {
           ui.studentTab = nextSec;
+          syncWorkspaceUrl({ replace: false });
         },
         onNavigateTeacher: async () => {
           ui.activeTab = 'teacher';
           if (ctx?.user?.uid) setStoredPerspective(ctx.user.uid, 'teacher');
           await ensureActiveViewControllers('teacher');
-          render();
+          render({ pushUrl: true });
         },
         onNavigateAdmin: ctx.isAdmin
           ? () => {
               ui.activeTab = 'admin';
               if (ctx?.user?.uid) setStoredPerspective(ctx.user.uid, 'admin');
-              render();
+              render({ pushUrl: true });
             }
           : null,
       });
@@ -1710,66 +1999,20 @@ function render() {
     } else {
       studentPracticeCtrl?.destroy();
     }
-    applyStudentTabLayout({ userSwitch: false });
+    applyStudentTabLayout({ userSwitch: false, skipUrlSync: true });
     updatePracticeSidebarAndFocus();
+  }
+
+  if (!skipUrlSync) {
+    syncWorkspaceUrl({ replace: !pushUrl });
   }
 }
 
-async function openWorkspace(user) {
-  const emailLower = normalizeEmail(user?.email);
-  if (loginEntry && user?.emailVerified && emailLower) {
-    const loginSearch = window.location.search || '';
-    window.location.replace(`./my-classes.html${loginSearch}`);
-    return true;
-  }
-
-  const isNewUser = ui.ctx?.user?.uid !== user?.uid;
-  if (isNewUser) {
-    invalidateUnitBankCache();
-    ui.ctx = null;
-    ui._studentWorkPromise = null;
-    ui._adminDirectoryPromise = null;
-    ui.selectedClassId = null;
-    ui.teacherClasses = [];
-    ui.teacherTab = 'desk';
-    ui.teacherBankDirty = false;
-    ui.teacherClassMenuOpen = false;
-    ui.teacherCreateFormOpen = false;
-    ui.teacherFormativeSummary = null;
-    ui.teacherPracticeSummary = null;
-    ui.rosterMemberships = [];
-    ui.rosterInvites = [];
-    ui.classAssignments = [];
-    ui.lessonLogs = [];
-    ui.adminTab = 'teachers';
-    ui.adminTeachers = [];
-    ui.adminInvites = [];
-    ui.catalog = { publicLessons: [], privateLessons: [] };
-    ui.studentClasses = [];
-    ui.studentAssignments = [];
-    ui.selectedStudentClassId = null;
-    ui.studentClassMenuOpen = false;
-    ui.studentLessonFilter = 'all';
-    ui.studentLessonSearch = '';
-    ui.studentTab = 'overview';
-    ui.practiceSnapshot = null;
-    ui.formativeSummary = {
-      totalTests: 0,
-      hasLiveOrWaiting: false,
-      hasError: false,
-      shouldPinTop: false,
-    };
-  }
-  ui.ctx = await resolveUserContext(user);
-  if (loginEntry && ui.ctx.verified) {
-    const loginSearch = window.location.search || '';
-    window.location.replace(`./my-classes.html${loginSearch}`);
-    return true;
-  }
-
-  const params = new URLSearchParams(window.location.search);
+function applyRouteParamsToState(params, { isNewUser = false } = {}) {
   const requestedView = params.get('view');
   const requestedTab = params.get('tab');
+  const requestedSub = params.get('sub') || '';
+  const requestedDrawer = params.get('drawer') || '';
   const resolvedView =
     requestedView === 'admin' && ui.ctx.isAdmin
       ? 'admin'
@@ -1803,28 +2046,154 @@ async function openWorkspace(user) {
     setStoredPerspective(ui.ctx.user.uid, ui.activeTab);
   }
 
+  ui.pendingTimelineReleasesDrawer = false;
+  ui.pendingTimelineReleasesMode = 'individual';
+  ui.timelineDrawerOpen = false;
+
   if (requestedTab) {
-    const normalizedTab = requestedTab === 'lessons' ? 'timeline' : requestedTab;
-    const validTeacherTabs = ['desk', 'tests', 'timeline', 'mastery', 'misconceptions', 'reports', 'roster', 'settings', 'bank'];
-    const validStudentTabs = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
-    const validAdminTabs = ['teachers', 'private-lessons'];
-    if (ui.activeTab === 'teacher' && validTeacherTabs.includes(normalizedTab)) {
-      ui.teacherTab = normalizedTab;
-    } else if (ui.activeTab === 'student' && validStudentTabs.includes(requestedTab)) {
+    if (ui.activeTab === 'teacher') {
+      const normalized = normalizeTeacherRoute(requestedTab, requestedSub);
+      if (normalized) {
+        ui.teacherTab = normalized.tab;
+        if (normalized.tab === 'practice-insights' && normalized.sub) {
+          ui.teacherSubTab = normalized.sub;
+        } else if (normalized.tab === 'bank' && normalized.sub) {
+          ui.bankSubTab = normalized.sub;
+        }
+      }
+    } else if (ui.activeTab === 'student' && VALID_STUDENT_TABS.includes(requestedTab)) {
       ui.studentTab = requestedTab;
-    } else if (ui.activeTab === 'admin' && validAdminTabs.includes(requestedTab)) {
+    } else if (ui.activeTab === 'admin' && VALID_ADMIN_TABS.includes(requestedTab)) {
       ui.adminTab = requestedTab;
     }
   }
 
-  if (ui.ctx.verified && (params.has('view') || params.has('tab'))) {
-    const nextUrl = new URL(window.location.href);
-    nextUrl.searchParams.delete('view');
-    nextUrl.searchParams.delete('tab');
-    window.history.replaceState(null, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+  if (ui.activeTab === 'teacher' && ui.teacherTab === 'timeline' && requestedDrawer === 'releases') {
+    ui.pendingTimelineReleasesDrawer = true;
+    ui.pendingTimelineReleasesMode = requestedSub === 'bulk' ? 'bulk' : 'individual';
+    ui.timelineDrawerOpen = true;
+    ui.timelineDrawerMode = ui.pendingTimelineReleasesMode;
+  }
+}
+
+async function openWorkspace(user) {
+  const params = new URLSearchParams(window.location.search);
+  const safeReturnTo = resolveSafeReturnTo(params.get('returnTo'));
+  const emailLower = normalizeEmail(user?.email);
+
+  if (user?.emailVerified && emailLower && safeReturnTo) {
+    window.location.replace(safeReturnTo);
+    return true;
   }
 
+  if (loginEntry && user?.emailVerified && emailLower) {
+    const forwardParams = new URLSearchParams(window.location.search);
+    forwardParams.delete('returnTo');
+    const qs = forwardParams.toString();
+    window.location.replace(`./my-classes.html${qs ? `?${qs}` : ''}`);
+    return true;
+  }
+
+  const isNewUser = ui.ctx?.user?.uid !== user?.uid;
+  if (isNewUser) {
+    invalidateUnitBankCache();
+    ui.ctx = null;
+    ui._studentWorkPromise = null;
+    ui._adminDirectoryPromise = null;
+    ui.selectedClassId = null;
+    ui.teacherClasses = [];
+    ui.teacherTab = 'desk';
+    ui.teacherSubTab = 'student';
+    ui.bankSubTab = 'studio';
+    ui.pendingTimelineReleasesDrawer = false;
+    ui.pendingTimelineReleasesMode = 'individual';
+    ui.timelineDrawerOpen = false;
+    ui.timelineDrawerMode = 'individual';
+    ui.teacherBankDirty = false;
+    ui.teacherClassMenuOpen = false;
+    ui.teacherCreateFormOpen = false;
+    ui.teacherFormativeSummary = null;
+    ui.teacherPracticeSummary = null;
+    ui.rosterMemberships = [];
+    ui.rosterInvites = [];
+    ui.classAssignments = [];
+    ui.lessonLogs = [];
+    ui.adminTab = 'teachers';
+    ui.adminTeachers = [];
+    ui.adminInvites = [];
+    ui.catalog = { publicLessons: [], privateLessons: [] };
+    ui.studentClasses = [];
+    ui.studentAssignments = [];
+    ui.selectedStudentClassId = null;
+    ui.studentClassMenuOpen = false;
+    ui.studentLessonFilter = 'all';
+    ui.studentLessonSearch = '';
+    ui.studentTab = 'overview';
+    ui.practiceSnapshot = null;
+    ui.formativeSummary = {
+      totalTests: 0,
+      hasLiveOrWaiting: false,
+      hasError: false,
+      shouldPinTop: false,
+    };
+  }
+  ui.ctx = await resolveUserContext(user);
+  if (ui.ctx.verified && safeReturnTo) {
+    window.location.replace(safeReturnTo);
+    return true;
+  }
+  if (loginEntry && ui.ctx.verified) {
+    const forwardParams = new URLSearchParams(window.location.search);
+    forwardParams.delete('returnTo');
+    const qs = forwardParams.toString();
+    window.location.replace(`./my-classes.html${qs ? `?${qs}` : ''}`);
+    return true;
+  }
+
+  applyRouteParamsToState(params, { isNewUser });
+
   await Promise.all([refreshWorkspaceData(), ensureActiveViewControllers()]);
+}
+
+async function handlePopStateRoute() {
+  if (loginEntry || !ui.ctx?.verified) return;
+  const prevPerspective = ui.activeTab;
+  const params = new URLSearchParams(window.location.search);
+  applyRouteParamsToState(params, { isNewUser: false });
+
+  if (ui.activeTab !== prevPerspective) {
+    await ensureActiveViewControllers(ui.activeTab);
+    render({ skipUrlSync: true });
+    return;
+  }
+
+  if (ui.activeTab === 'teacher' && ui.ctx.isTeacher) {
+    if (ui.teacherTab === 'timeline' && !ui.timelineDrawerOpen) {
+      teacherTimelineCtrl?.closeReleasesDrawer?.();
+    }
+    applyTeacherTabLayout({
+      userSwitch: false,
+      skipUrlSync: true,
+      openReleases: ui.pendingTimelineReleasesDrawer,
+      releasesMode: ui.pendingTimelineReleasesMode,
+    });
+  } else if (ui.activeTab === 'admin' && ui.ctx.isAdmin) {
+    applyAdminTabLayout({ userSwitch: false, skipUrlSync: true });
+  } else {
+    const hasRealStudentShell =
+      !ui.ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+    if (ui.ctx.isTeacher && !hasRealStudentShell) {
+      render({ skipUrlSync: true });
+    } else {
+      applyStudentTabLayout({ userSwitch: false, skipUrlSync: true });
+    }
+  }
+}
+
+if (typeof window !== 'undefined' && !loginEntry) {
+  window.addEventListener('popstate', () => {
+    void handlePopStateRoute();
+  });
 }
 
 async function loadWorkspace(user) {

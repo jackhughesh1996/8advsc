@@ -24,10 +24,29 @@
 
 /**
  * @typedef {{
+ *   targetId: string,
+ *   theme?: string,
+ *   prompt: string,
+ *   expectedAnswer: string,
+ *   cognitiveLevel?: "recall" | "apply" | "explain" | "evaluate",
+ *   suggestedFormat?: string,
+ *   visualIdea?: string,
+ *   misconceptions?: string[],
+ *   mapping?: {
+ *     lessonId?: string,
+ *     scId?: string,
+ *     skillId?: string,
+ *     rubricLevel?: number,
+ *   },
+ * }} BlueprintTarget
+ */
+
+/**
+ * @typedef {{
  *   id: string,
  *   number: number,
  *   status: "draft" | "published",
- *   href: string,
+ *   href?: string,
  *   title: string,
  *   summary: string,
  *   successCriteria: (string | SuccessCriterion)[],
@@ -48,6 +67,8 @@
  *   minAccuracyPct: number,
  *   minAvgTier: number,
  *   requireAllSkillsMet: boolean,
+ *   anchorItems?: any[],
+ *   mappedTargets?: BlueprintTarget[],
  * }} RubricBand
  */
 
@@ -236,12 +257,43 @@ export function getLessonCriteria(lesson) {
 }
 
 /**
+ * @param {string} lessonId
+ * @param {string} scId
+ * @param {number} lvl
+ * @param {SubCriterion[]} subs
+ * @param {{ items?: any[], blueprintTargets?: BlueprintTarget[] } | null} [options]
+ * @returns {{ anchorItems: any[], mappedTargets: BlueprintTarget[] }}
+ */
+function resolveBandExemplars(lessonId, scId, lvl, subs, options) {
+  const items = Array.isArray(options?.items) ? options.items : [];
+  const targets = Array.isArray(options?.blueprintTargets) ? options.blueprintTargets : [];
+  const subIds = new Set((subs || []).map((s) => s.id));
+
+  const anchorItems = items.filter((it) => {
+    if (!it || it.reviewStatus === 'archived' || !it.isAnchor) return false;
+    if (it.lessonId !== lessonId || it.scId !== scId) return false;
+    if (subIds.size === 0) return lvl === 1;
+    return subIds.has(it.skillId);
+  });
+
+  const mappedTargets = targets.filter((t) => {
+    if (!t?.mapping || t.mapping.lessonId !== lessonId || t.mapping.scId !== scId) return false;
+    if (t.mapping.skillId && subIds.size > 0) return subIds.has(t.mapping.skillId);
+    if (t.mapping.rubricLevel != null) return Number(t.mapping.rubricLevel) === lvl;
+    return lvl === 1;
+  });
+
+  return { anchorItems, mappedTargets };
+}
+
+/**
  * Derive a variable-depth mastery rubric (1..K bands) directly from an SC's subCriteria[].
  * @param {string | SuccessCriterion | { id?: string, label?: string, text?: string, subCriteria?: SubCriterion[] }} criterion
  * @param {{ lessonId?: string, id?: string } | null} [lesson]
+ * @param {{ items?: any[], blueprintTargets?: BlueprintTarget[] } | null} [options]
  * @returns {ScRubric}
  */
-export function deriveScRubric(criterion, lesson = null) {
+export function deriveScRubric(criterion, lesson = null, options = null) {
   const lessonId = String(lesson?.lessonId || lesson?.id || '');
   const scId = typeof criterion === 'string' ? 'sc-1' : String(criterion?.id || 'sc-1');
   const scLabel = typeof criterion === 'string' ? criterion : String(criterion?.label || scId.toUpperCase());
@@ -250,6 +302,7 @@ export function deriveScRubric(criterion, lesson = null) {
 
   if (subCriteria.length === 0) {
     const thresholds = getBandThresholds(1, 1);
+    const { anchorItems, mappedTargets } = resolveBandExemplars(lessonId, scId, 1, [], options);
     return {
       lessonId,
       scId,
@@ -264,6 +317,8 @@ export function deriveScRubric(criterion, lesson = null) {
           label: getDefaultLevelLabel(1, 1),
           description: stripHtmlTags(scText),
           subCriteria: [],
+          anchorItems,
+          mappedTargets,
           ...thresholds,
         },
       ],
@@ -286,12 +341,15 @@ export function deriveScRubric(criterion, lesson = null) {
     const explicitLabel = subs.find((s) => s.levelLabel)?.levelLabel || getDefaultLevelLabel(lvl, maxLevel);
     const thresholds = getBandThresholds(lvl, maxLevel);
     const desc = joinCanDoStatements(subs.map((s) => s.canDo || s.label));
+    const { anchorItems, mappedTargets } = resolveBandExemplars(lessonId, scId, lvl, subs, options);
     bands.push({
       id: `${scId}-level-${lvl}`,
       level: lvl,
       label: explicitLabel,
       description: desc || stripHtmlTags(scText),
       subCriteria: subs,
+      anchorItems,
+      mappedTargets,
       ...thresholds,
     });
   }
@@ -310,16 +368,17 @@ export function deriveScRubric(criterion, lesson = null) {
 /**
  * Derive all SC rubrics for a single lesson.
  * @param {Lesson | { lessonId?: string, id?: string, successCriteria?: (string | SuccessCriterion)[] } | undefined} lesson
+ * @param {{ items?: any[], blueprintTargets?: BlueprintTarget[] } | null} [options]
  * @returns {ScRubric[]}
  */
-export function deriveLessonRubrics(lesson) {
+export function deriveLessonRubrics(lesson, options = null) {
   if (!lesson?.successCriteria) return [];
   return lesson.successCriteria.map((criterion, idx) => {
     const normalized =
       typeof criterion === 'string'
         ? { id: `sc-${idx + 1}`, label: criterion, text: criterion }
         : criterion;
-    return deriveScRubric(normalized, lesson);
+    return deriveScRubric(normalized, lesson, options);
   });
 }
 
@@ -458,17 +517,99 @@ export function computeScLevelAttainment(subSkills = [], scRubric = null) {
 }
 
 /**
+ * Derive lifecycle traceability status for a Stage 1 blueprint target question.
+ * @param {BlueprintTarget} target
+ * @param {any[]} [items]
+ * @param {Record<string, any>} [slideIndex]
+ * @returns {{
+ *   status: 'unmapped' | 'mapped_needs_items' | 'needs_slides' | 'complete',
+ *   statusLabel: string,
+ *   linkedItems: any[],
+ *   groundedItems: any[],
+ *   validSlides: any[],
+ * }}
+ */
+export function deriveBlueprintTargetStatus(target, items = [], slideIndex = {}) {
+  const targetId = String(target?.targetId || '').trim();
+  const activeItems = (Array.isArray(items) ? items : []).filter((it) => it && it.reviewStatus !== 'archived');
+  const linkedItems = targetId ? activeItems.filter((it) => it.blueprintTargetId === targetId) : [];
+
+  /** @type {any[]} */
+  const validSlides = [];
+  const seenSlideKeys = new Set();
+  const groundedItems = linkedItems.filter((it) => {
+    const lessonInfo = slideIndex?.[it.lessonId];
+    const slidesById = new Map((lessonInfo?.slides || []).map((/** @type {any} */ s) => [s.slideId, s]));
+    const cited = Array.isArray(it.grounding?.sourceSlideIds) ? it.grounding.sourceSlideIds : [];
+    const matched = cited.map((/** @type {string} */ sid) => slidesById.get(sid)).filter(Boolean);
+    for (const s of matched) {
+      const k = `${it.lessonId}::${s.slideId}`;
+      if (!seenSlideKeys.has(k)) {
+        seenSlideKeys.add(k);
+        validSlides.push({ lessonId: it.lessonId, lessonNumber: lessonInfo?.lessonNumber, ...s });
+      }
+    }
+    return matched.length > 0;
+  });
+
+  if (!target?.mapping?.lessonId || !target?.mapping?.scId) {
+    return {
+      status: 'unmapped',
+      statusLabel: 'Unassigned',
+      linkedItems,
+      groundedItems,
+      validSlides,
+    };
+  }
+
+  if (linkedItems.length === 0) {
+    return {
+      status: 'mapped_needs_items',
+      statusLabel: 'Needs Questions',
+      linkedItems,
+      groundedItems,
+      validSlides,
+    };
+  }
+
+  if (groundedItems.length === 0 || groundedItems.length < linkedItems.length) {
+    return {
+      status: 'needs_slides',
+      statusLabel: 'Needs Slides',
+      linkedItems,
+      groundedItems,
+      validSlides,
+    };
+  }
+
+  return {
+    status: 'complete',
+    statusLabel: 'Grounded',
+    linkedItems,
+    groundedItems,
+    validSlides,
+  };
+}
+
+/**
  * Render clean copyable Markdown tables for all Lesson -> SC variable-depth rubrics.
- * @param {{ unitTitle?: string, lessons?: Array<{ lessonNumber?: number, lessonId?: string, title?: string, successCriteria?: any[] }> }} params
+ * @param {{
+ *   unitTitle?: string,
+ *   lessons?: Array<{ lessonNumber?: number, lessonId?: string, id?: string, title?: string, status?: string, successCriteria?: any[] }>,
+ *   items?: any[],
+ *   blueprintTargets?: BlueprintTarget[],
+ * }} params
  * @returns {string}
  */
-export function renderRubricsMarkdown({ unitTitle = 'Unit', lessons = [] } = {}) {
+export function renderRubricsMarkdown({ unitTitle = 'Unit', lessons = [], items = [], blueprintTargets = [] } = {}) {
   const lines = [`# ${unitTitle} — Success Criteria & Variable-Depth Mastery Rubrics`, ''];
   const sorted = [...lessons].sort((a, b) => Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0));
+  const includeExemplars = (Array.isArray(items) && items.some((it) => it?.isAnchor)) || (Array.isArray(blueprintTargets) && blueprintTargets.length > 0);
 
   for (const lesson of sorted) {
-    lines.push(`## Lesson ${lesson.lessonNumber ?? ''}: ${lesson.title || lesson.lessonId || ''}`.trim());
-    const rubrics = deriveLessonRubrics(lesson);
+    const draftTag = lesson.status && lesson.status !== 'published' ? ' (Draft)' : '';
+    lines.push(`## Lesson ${lesson.lessonNumber ?? ''}: ${lesson.title || lesson.lessonId || ''}${draftTag}`.trim());
+    const rubrics = deriveLessonRubrics(lesson, { items, blueprintTargets });
     for (const rubric of rubrics) {
       lines.push('');
       lines.push(
@@ -476,11 +617,25 @@ export function renderRubricsMarkdown({ unitTitle = 'Unit', lessons = [] } = {})
       );
       lines.push(`_${stripHtmlTags(rubric.scText)}_`);
       lines.push('');
-      lines.push('| Level | Mastery Label | Sub-SC Can-Do Expectations |');
-      lines.push('| --- | --- | --- |');
+      if (includeExemplars) {
+        lines.push('| Level | Mastery Label | Sub-SC Can-Do Expectations | Exemplar Anchors & Blueprint Targets |');
+        lines.push('| --- | --- | --- | --- |');
+      } else {
+        lines.push('| Level | Mastery Label | Sub-SC Can-Do Expectations |');
+        lines.push('| --- | --- | --- |');
+      }
       for (const band of rubric.bands) {
         const safeDesc = String(band.description || '').replace(/\|/g, '\\|');
-        lines.push(`| Level ${band.level} of ${rubric.maxLevel} | **${band.label}** | ${safeDesc} |`);
+        if (includeExemplars) {
+          const exemplarParts = [
+            ...(band.anchorItems || []).map((it) => `Anchor \`${it.itemId}\`: ${stripHtmlTags(it.prompt || it.templateKey || '')}`),
+            ...(band.mappedTargets || []).map((t) => `Target \`${t.targetId}\`: ${stripHtmlTags(t.prompt || '')}`),
+          ];
+          const safeExemplars = (exemplarParts.length > 0 ? exemplarParts.join('; ') : '—').replace(/\|/g, '\\|');
+          lines.push(`| Level ${band.level} of ${rubric.maxLevel} | **${band.label}** | ${safeDesc} | ${safeExemplars} |`);
+        } else {
+          lines.push(`| Level ${band.level} of ${rubric.maxLevel} | **${band.label}** | ${safeDesc} |`);
+        }
       }
     }
     lines.push('');

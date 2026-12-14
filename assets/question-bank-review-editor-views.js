@@ -1,5 +1,8 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
-import { getParametricTemplates } from './question-bank-engine.js';
+import {
+  getParametricTemplates,
+  listRegisteredQuestionBankUnits,
+} from './question-bank-engine.js';
 import {
   renderStimulusHtml,
   validateStimulus,
@@ -39,7 +42,6 @@ export function renderInspectorView({ state, item, orderedItems, lint }) {
 
 export function renderInspectorEditor({ state, draft }) {
   const lessons = Object.values(state.bank?.slideIndex || {})
-    .filter((l) => l.status === 'published')
     .sort((a, b) => a.lessonNumber - b.lessonNumber);
   const currentLesson = state.bank?.slideIndex?.[draft.lessonId] || lessons[0];
   const criteria = currentLesson?.successCriteria || [];
@@ -47,6 +49,7 @@ export function renderInspectorEditor({ state, draft }) {
   const selectedSlides = new Set(draft.grounding?.sourceSlideIds || []);
   const templates = getParametricTemplates();
   const miscEntries = Object.entries(state.bank?.misconceptions || {});
+  const blueprintTargets = state.unitBlueprint?.targetQuestions || [];
 
   let formatFields = '';
   if (draft.kind === 'static_mcq') {
@@ -336,7 +339,7 @@ export function renderInspectorEditor({ state, draft }) {
               ${lessons
                 .map(
                   (l) =>
-                    `<option value="${escapeHtml(l.lessonId)}" ${draft.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}</option>`
+                    `<option value="${escapeHtml(l.lessonId)}" ${draft.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}${l.status !== 'published' ? ' (Draft)' : ''}</option>`
                 )
                 .join('')}
             </select>
@@ -395,6 +398,29 @@ export function renderInspectorEditor({ state, draft }) {
           }
         </div>
 
+        <div class="pilot-two-col">
+          ${
+            blueprintTargets.length > 0
+              ? `<div class="pilot-field">
+                  <label for="qb-ed-blueprint-target">Step 1 Blueprint target (optional)</label>
+                  <select id="qb-ed-blueprint-target" name="blueprintTargetId">
+                    <option value="">None (standalone item)</option>
+                    ${blueprintTargets
+                      .map((t) => {
+                        const shortPrompt = String(t.prompt || '').slice(0, 64);
+                        return `<option value="${escapeHtml(t.targetId)}" ${draft.blueprintTargetId === t.targetId ? 'selected' : ''}>${escapeHtml(t.targetId)} · ${escapeHtml(shortPrompt)}${t.prompt?.length > 64 ? '…' : ''}</option>`;
+                      })
+                      .join('')}
+                  </select>
+                </div>`
+              : '<div></div>'
+          }
+          <label class="sp-checkbox-row" style="align-self: end; padding-bottom: 8px;">
+            <input type="checkbox" name="isAnchor" ${draft.isAnchor ? 'checked' : ''} />
+            <span>Mark as rubric anchor exemplar for this Sub-SC</span>
+          </label>
+        </div>
+
         ${stimulusSection}
 
         ${formatFields}
@@ -409,23 +435,27 @@ export function renderInspectorEditor({ state, draft }) {
         }
 
         <fieldset class="sp-skill-fieldset">
-          <legend>Source Slides in Lesson ${currentLesson?.lessonNumber || ''} (select at least 1)</legend>
-          <div class="sp-skill-check-grid">
-            ${slides
-              .map(
-                (s) => `
-              <label class="sp-checkbox-row">
-                <input type="checkbox" name="sourceSlideId" value="${escapeHtml(s.slideId)}" ${selectedSlides.has(s.slideId) ? 'checked' : ''} />
-                <span><strong class="ft-tabular">S${String(s.slideNumber).padStart(2, '0')}</strong> · ${escapeHtml(s.title)}</span>
-              </label>`
-              )
-              .join('')}
-          </div>
+          <legend>Source Slides in Lesson ${currentLesson?.lessonNumber || ''} (${slides.length === 0 ? 'no slides generated yet' : 'select at least 1 before approving'})</legend>
+          ${
+            slides.length === 0
+              ? '<p class="pilot-muted" style="font-size: 0.84rem; margin: 4px 0 0;">Slides have not been authored for this draft lesson yet. You can <strong>Save as Draft</strong> now, then author Stage 3 slides and link them before approving.</p>'
+              : `<div class="sp-skill-check-grid">
+                  ${slides
+                    .map(
+                      (s) => `
+                    <label class="sp-checkbox-row">
+                      <input type="checkbox" name="sourceSlideId" value="${escapeHtml(s.slideId)}" ${selectedSlides.has(s.slideId) ? 'checked' : ''} />
+                      <span><strong class="ft-tabular">S${String(s.slideNumber).padStart(2, '0')}</strong> · ${escapeHtml(s.title)}</span>
+                    </label>`
+                    )
+                    .join('')}
+                </div>`
+          }
         </fieldset>
 
         <div class="pilot-field">
-          <label for="qb-ed-grounding-note">Slide grounding note (required — explain how the slide supports the answer)</label>
-          <input id="qb-ed-grounding-note" name="groundingNote" type="text" required minlength="10" maxlength="800" value="${escapeHtml(draft.grounding?.groundingNote || '')}" placeholder="e.g. Slide 08 balances U-235 fission conserving mass number A." />
+          <label for="qb-ed-grounding-note">Slide grounding note (required to approve — explain how the slide supports the answer)</label>
+          <input id="qb-ed-grounding-note" name="groundingNote" type="text" maxlength="800" value="${escapeHtml(draft.grounding?.groundingNote || '')}" placeholder="e.g. Slide 08 balances U-235 fission conserving mass number A." />
         </div>
 
         <div class="pilot-btn-row" style="margin-top: 12px;">
@@ -449,6 +479,7 @@ export function renderFilterBar({ state, counts, lessons }) {
     state.filters.skillId !== 'all'
       ? (state.bank?.microSkills || []).find((sk) => sk.skillId === state.filters.skillId)
       : null;
+  const draftLessonCount = Object.values(state.bank?.slideIndex || {}).filter((l) => l.status !== 'published').length;
 
   return `
       <div class="qb-filter-bar">
@@ -481,6 +512,14 @@ export function renderFilterBar({ state, counts, lessons }) {
               )
               .join('')}
           </div>
+
+          ${
+            draftLessonCount > 0
+              ? `<button type="button" class="pilot-btn pilot-btn-sm ${state.includeDraftLessons ? 'is-drawer-active' : ''}" data-qb-toggle-draft-lessons>
+                  ${state.includeDraftLessons ? `Showing Drafts (${draftLessonCount})` : `Show Draft Lessons (${draftLessonCount})`}
+                </button>`
+              : ''
+          }
         </div>
 
         <div class="qb-filter-selects">
@@ -489,7 +528,7 @@ export function renderFilterBar({ state, counts, lessons }) {
             ${lessons
               .map(
                 (l) =>
-                  `<option value="${escapeHtml(l.lessonId)}" ${state.filters.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}</option>`
+                  `<option value="${escapeHtml(l.lessonId)}" ${state.filters.lessonId === l.lessonId ? 'selected' : ''}>Lesson ${l.lessonNumber}: ${escapeHtml(l.title)}${l.status !== 'published' ? ' (Draft)' : ''}</option>`
               )
               .join('')}
           </select>
@@ -525,7 +564,7 @@ export function renderGroupedQueue({ state, groups }) {
       <div class="qb-queue-group" data-qb-queue-group="${escapeHtml(grp.key)}">
         <div class="qb-queue-group-head">
           <div class="qb-queue-group-title ft-tabular">
-            <strong>L${grp.lessonNumber} · ${escapeHtml(grp.scId.toUpperCase())}</strong>
+            <strong>L${grp.lessonNumber}${grp.lessonStatus === 'draft' ? ' (Draft)' : ''} · ${escapeHtml(grp.scId.toUpperCase())}</strong>
             <span>${escapeHtml(grp.scLabel)}</span>
           </div>
           <span class="qb-queue-group-count ft-tabular">${grp.verifiedCount + grp.flaggedCount}/${grp.items.length}</span>
@@ -542,6 +581,7 @@ export function renderGroupedQueue({ state, groups }) {
               it.auditState === 'needs_ai_revision' && it.aiFeedbackTags?.length
                 ? it.aiFeedbackTags.map((t) => TAG_LABEL_MAP.get(t) || t).join(' · ')
                 : '';
+            const isUngrounded = Boolean(it.groundingMeta && !it.groundingMeta.isSlideGrounded);
             return `
               <button type="button" class="qb-queue-item ${isActive ? 'is-active' : ''} ${it.auditState === 'needs_ai_revision' ? 'is-flagged' : ''}" data-qb-select-item="${escapeHtml(it.itemId)}">
                 <div class="qb-queue-meta ft-tabular">
@@ -549,6 +589,7 @@ export function renderGroupedQueue({ state, groups }) {
                   <span>·</span>
                   <span class="qb-state-${st.code}">${st.glyph} ${st.text}</span>
                   <span>· ${escapeHtml(KIND_LABELS[it.kind] || it.kind)}${it.stimulus ? ' · Visual' : ''}</span>
+                  ${isUngrounded ? '<span class="qb-txt-warn">· Ungrounded</span>' : ''}
                 </div>
                 <div class="qb-queue-title">${escapeHtml(previewTitle)}</div>
                 ${tagSummary ? `<div class="qb-queue-flag-line">${escapeHtml(tagSummary)}</div>` : ''}
@@ -669,6 +710,7 @@ export function renderFocusWorkspace({ state, all, activeItem, orderedItems, lin
 }
 
 export function renderStandardWorkspace({ state, all, counts, groups, orderedItems, activeItem, lessons, lint }) {
+  const registeredUnits = listRegisteredQuestionBankUnits();
   return `
       <section class="pilot-card qb-studio-card" data-qb-studio>
         <div class="pilot-header-row qb-studio-head">
@@ -688,6 +730,18 @@ export function renderStandardWorkspace({ state, all, counts, groups, orderedIte
             </p>
           </div>
           <div class="pilot-btn-row">
+            ${
+              registeredUnits.length > 1
+                ? `<select id="qb-unit-select" class="qb-unit-select" aria-label="Select curriculum unit">
+                    ${registeredUnits
+                      .map(
+                        (u) =>
+                          `<option value="${escapeHtml(u.unitId)}" ${u.unitId === state.unitId ? 'selected' : ''}>${escapeHtml(u.unitTitle || u.unitId)}</option>`
+                      )
+                      .join('')}
+                  </select>`
+                : ''
+            }
             ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-preview-student-btn">Preview as Student</button>' : ''}
             <button type="button" class="pilot-btn pilot-btn-sm" id="qb-new-item-btn">+ Add grounded question</button>
             <button type="button" class="pilot-btn pilot-btn-sm" id="qb-refresh-btn">Refresh</button>

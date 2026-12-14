@@ -12,8 +12,8 @@ test('Lesson 8 is published with 13 slides as a teacher-led deck and aligned cla
   const card = page.locator('.lesson-card').filter({ hasText: 'Chemical Bonding & Basic Formulas' });
   await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
   await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
-  await expect(card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-8-plan.html');
-  await expect(card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-8-worksheet.html');
+  await expect(card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './chemical-bonding-plan.html');
+  await expect(card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './chemical-bonding-worksheet.html');
 
   const download = page.waitForEvent('download');
   await card.getByRole('button', { name: 'Compass HTML' }).click();

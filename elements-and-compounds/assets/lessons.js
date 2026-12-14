@@ -13,7 +13,7 @@ export const LESSONS = [
     number: 1,
     title: 'What is an Element?',
     href: './what-is-an-element.html',
-    planHref: './lesson-1-plan.html',
+    planHref: './what-is-an-element-plan.html',
     summary:
       'Define elements, compounds, and mixtures, interpret chemical subscripts and particle diagrams (single atoms, molecules, lattices), and explore the first 20 elements.',
     successCriteria: [
@@ -126,8 +126,8 @@ export const LESSONS = [
     number: 2,
     title: 'Inside the Atom & Fundamental Forces',
     href: './inside-the-atom.html',
-    planHref: './lesson-2-plan.html',
-    worksheetHref: './lesson-2-worksheet.html',
+    planHref: './inside-the-atom-plan.html',
+    worksheetHref: './inside-the-atom-worksheet.html',
     summary:
       'Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), how forces hold atoms together, and how mixing, chemical reactions, and nuclear changes differ.',
     successCriteria: [
@@ -248,8 +248,8 @@ export const LESSONS = [
     number: 3,
     title: 'Where Elements Come From & Why Abundances Vary',
     href: './origins-of-elements.html',
-    planHref: './lesson-3-plan.html',
-    worksheetHref: './lesson-3-worksheet.html',
+    planHref: './origins-of-elements-plan.html',
+    worksheetHref: './origins-of-elements-worksheet.html',
     summary:
       'Trace elements from the Big Bang and gravity-formed stars to supernovae, then explain cosmic and Earth-crust abundances using fusion barriers, the alpha ladder, and nuclear stability.',
     successCriteria: [
@@ -331,8 +331,8 @@ export const LESSONS = [
     number: 4,
     title: 'Radiation: Alpha, Beta & Gamma Decay',
     href: './decay-radiation-health.html',
-    planHref: './lesson-4-plan.html',
-    worksheetHref: './lesson-4-worksheet.html',
+    planHref: './decay-radiation-health-plan.html',
+    worksheetHref: './decay-radiation-health-worksheet.html',
     summary:
       'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.',
     successCriteria: [
@@ -461,8 +461,8 @@ export const LESSONS = [
     number: 5,
     title: 'Nuclear Fission, Fusion & the Curve of Binding Energy',
     href: './fission-fusion-binding.html',
-    planHref: './lesson-5-plan.html',
-    worksheetHref: './lesson-5-worksheet.html',
+    planHref: './fission-fusion-binding-plan.html',
+    worksheetHref: './fission-fusion-binding-worksheet.html',
     summary:
       'Explain mass defect and E = mc<sup>2</sup>, read the Curve of Binding Energy peaking at Iron-56, balance fission and fusion equations, and compare reactor physics.',
     successCriteria: [
@@ -583,8 +583,8 @@ export const LESSONS = [
     number: 6,
     title: 'Half-life and random decay',
     href: './half-life-random-decay.html',
-    planHref: './lesson-6-plan.html',
-    worksheetHref: './lesson-6-worksheet.html',
+    planHref: './half-life-random-decay-plan.html',
+    worksheetHref: './half-life-random-decay-worksheet.html',
     summary:
       'Model how random individual decays produce a predictable half-life curve, derive and apply N = N<sub>0</sub>(½)<sup>n</sup> for exact and non-exact half-lives (fractional powers and logarithms) across proportions, age, and half-life, and connect isotope scales to dating, tracers, and waste.',
     successCriteria: [
@@ -763,8 +763,8 @@ export const LESSONS = [
     number: 8,
     title: 'Chemical Bonding & Basic Formulas',
     href: './chemical-bonding.html',
-    planHref: './lesson-8-plan.html',
-    worksheetHref: './lesson-8-worksheet.html',
+    planHref: './chemical-bonding-plan.html',
+    worksheetHref: './chemical-bonding-worksheet.html',
     summary:
       'Use Periodic Table position and electronegativity to predict ionic, covalent, and metallic bonding, model how valence electrons behave, and read, balance, and fix chemical formulas.',
     successCriteria: [

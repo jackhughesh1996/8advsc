@@ -565,7 +565,8 @@ test('Question Bank Review Studio E2E: Draft-to-Approved gate, side-by-side slid
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Filter class Spaced Practice bank to ONLY l5-fission-fusion (1 approved item + 1 draft item)
-    await teacherPage.locator('[data-teacher-tab="settings"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
     await expect(teacherPage.locator('[data-sp-config-panel]')).toBeVisible();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const count = await skillBoxes.count();

@@ -469,7 +469,63 @@ export function resolveEffectivePerspective(uid = '', { isAdmin = false, isTeach
   return isTeacher ? 'teacher' : 'student';
 }
 
-function renderWorkspaceNavIcon(name) {
+/**
+ * Build a sign-in redirect URL carrying a validated relative `returnTo` path
+ * so visitors resume their requested page immediately after verified sign-in.
+ */
+export function buildSignInRedirectUrl(rootHref, currentHref = typeof window !== 'undefined' ? window.location.href : '') {
+  const rootUrl = new URL(rootHref, currentHref || 'https://example.invalid/');
+  const signInUrl = new URL(rootUrl.href);
+  if (!currentHref) return signInUrl.href;
+  try {
+    const current = new URL(currentHref);
+    if (current.origin === rootUrl.origin && current.pathname.startsWith(rootUrl.pathname)) {
+      const relPath = current.pathname.slice(rootUrl.pathname.length).replace(/^\/+/, '');
+      const isRootPage = !relPath || relPath === 'index.html';
+      if (!isRootPage) {
+        signInUrl.searchParams.set('returnTo', `${relPath}${current.search}${current.hash}`);
+      }
+    }
+  } catch {
+    // Fall back to clean sign-in root
+  }
+  return signInUrl.href;
+}
+
+/**
+ * Strictly validate a `returnTo` query value to prevent open redirects or loops.
+ * Allows only relative same-origin destinations within the app root.
+ */
+export function resolveSafeReturnTo(rawReturnTo, currentHref = typeof window !== 'undefined' ? window.location.href : '') {
+  if (typeof rawReturnTo !== 'string') return null;
+  const trimmed = rawReturnTo.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  // Block protocol-relative URLs, backslashes, control chars, or explicit schemes (http:, javascript:, data:, etc.)
+  if (
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/') ||
+    trimmed.includes('\\') ||
+    /[\u0000-\u001f\u007f]/.test(trimmed) ||
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+  ) {
+    return null;
+  }
+  try {
+    const base = new URL('./', currentHref);
+    const resolved = new URL(trimmed, base);
+    if (resolved.origin !== base.origin) return null;
+    if (!resolved.pathname.startsWith(base.pathname)) return null;
+    const relPath = resolved.pathname.slice(base.pathname.length).replace(/^\/+/, '');
+    // Prevent sign-in redirect loops back to index or bare root
+    if (!relPath || relPath === 'index.html') return null;
+    if (relPath === 'my-classes.html' && !resolved.search && !resolved.hash) return null;
+    return resolved.href;
+  } catch {
+    return null;
+  }
+}
+
+export function renderWorkspaceNavIcon(name) {
   switch (name) {
     case 'overview':
     case 'desk':
@@ -481,6 +537,7 @@ function renderWorkspaceNavIcon(name) {
     case 'arcade':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4.5" width="12" height="7.5" rx="1.5" /><path d="M5.5 7v2.5M4.25 8.25h2.5" /><circle cx="10.75" cy="7.5" r="0.7" fill="currentColor" /><circle cx="12" cy="9" r="0.7" fill="currentColor" /></svg>`;
     case 'mastery':
+    case 'practice-insights':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 12.5h11" /><path d="M4 10l2.8-3 2.4 1.8L12.5 4.5" /></svg>`;
     case 'tests':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /></svg>`;
@@ -492,9 +549,169 @@ function renderWorkspaceNavIcon(name) {
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" /><circle cx="6" cy="4.5" r="1.3" fill="#fff" /><circle cx="10.5" cy="8" r="1.3" fill="#fff" /><circle cx="5.5" cy="11.5" r="1.3" fill="#fff" /></svg>`;
     case 'bank':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" /><path d="M5 6h6M5 8.8h3.5M10.5 9.8l1.2 1.2 2-2.4" /></svg>`;
+    case 'timeline':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="10.5" rx="1" /><path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" /><path d="M5 9.2h2M9 9.2h2M5 11.4h4" /></svg>`;
+    case 'reports':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 2.5h10v11H3z" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /><path d="M10.5 10.5l1 1 2-2" /></svg>`;
     default:
       return '';
   }
+}
+
+/**
+ * Single-source navigation specification consumed by both the Workspace Portal
+ * (buttons) and Curriculum pages (deep links) so sidebars never drift.
+ */
+export function getWorkspaceNavGroups({
+  perspective = 'student',
+  isTeacher = false,
+  studentShellMode = '',
+} = {}) {
+  const isSandboxStudent = perspective === 'student' && isTeacher && studentShellMode !== 'enrolled';
+
+  if (perspective === 'teacher') {
+    return [
+      {
+        id: 'teach',
+        label: 'Teach',
+        ariaLabel: 'Teacher teaching sections',
+        divider: false,
+        items: [
+          { id: 'desk', label: 'Today’s Desk', icon: 'desk', tabAttr: 'data-teacher-tab' },
+          { id: 'timeline', label: 'Yearly Timeline', icon: 'timeline', tabAttr: 'data-teacher-tab' },
+          { id: 'tests', label: 'Formative Tests', icon: 'tests', tabAttr: 'data-teacher-tab' },
+        ],
+      },
+      {
+        id: 'curriculum',
+        kind: 'curriculum',
+        label: 'Curriculum',
+        ariaLabel: 'Curriculum',
+        divider: false,
+        extraItems: [
+          { id: 'bank', label: 'Question Bank & Review', icon: 'bank', tabAttr: 'data-teacher-tab', role: 'button' },
+        ],
+      },
+      {
+        id: 'diagnose',
+        label: 'Diagnose',
+        ariaLabel: 'Teacher diagnosis sections',
+        divider: false,
+        items: [
+          { id: 'practice-insights', label: 'Practice Insights', icon: 'practice-insights', tabAttr: 'data-teacher-tab' },
+          { id: 'reports', label: 'Mid-Semester Reports', icon: 'reports', tabAttr: 'data-teacher-tab' },
+        ],
+      },
+      {
+        id: 'manage',
+        label: 'Manage',
+        ariaLabel: 'Teacher management sections',
+        divider: false,
+        items: [
+          { id: 'roster', label: 'Roster & Invites', icon: 'roster', tabAttr: 'data-teacher-tab' },
+        ],
+      },
+    ];
+  }
+
+  if (perspective === 'admin') {
+    return [
+      {
+        id: 'administration',
+        label: 'Administration',
+        ariaLabel: 'Admin workspace sections',
+        divider: false,
+        items: [
+          { id: 'teachers', label: 'Teacher Access', icon: 'roster', tabAttr: 'data-admin-tab' },
+          { id: 'private-lessons', label: 'Private Lessons', icon: 'lessons', tabAttr: 'data-admin-tab' },
+        ],
+      },
+      {
+        id: 'curriculum',
+        kind: 'curriculum',
+        label: 'Curriculum',
+        ariaLabel: 'Curriculum',
+        divider: true,
+        extraItems: [],
+      },
+    ];
+  }
+
+  if (isSandboxStudent) {
+    return [
+      {
+        id: 'desk',
+        label: '',
+        ariaLabel: 'Sandbox student desk',
+        divider: false,
+        items: [
+          { id: 'overview', label: 'Today’s Desk', icon: 'overview', tabAttr: 'data-sandbox-section' },
+          { id: 'timeline', label: 'Yearly Timeline', icon: 'timeline', tabAttr: 'data-sandbox-section', defaultMeta: '4 Terms' },
+        ],
+      },
+      {
+        id: 'practice',
+        label: 'Practice',
+        ariaLabel: 'Sandbox student practice sections',
+        divider: true,
+        items: [
+          { id: 'practice', label: 'Spaced Practice', icon: 'practice', tabAttr: 'data-sandbox-section' },
+          { id: 'arcade', label: 'Science Arcade', icon: 'arcade', tabAttr: 'data-sandbox-section', defaultMeta: '9 games' },
+          { id: 'mastery', label: 'Mastery & Review', icon: 'mastery', tabAttr: 'data-sandbox-section' },
+        ],
+      },
+      {
+        id: 'curriculum',
+        kind: 'curriculum',
+        label: 'Curriculum',
+        ariaLabel: 'Curriculum',
+        divider: true,
+        extraItems: [],
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'desk',
+      label: '',
+      ariaLabel: 'Student desk',
+      divider: false,
+      items: [
+        { id: 'overview', label: 'Today’s Desk', icon: 'overview', tabAttr: 'data-student-tab' },
+      ],
+    },
+    {
+      id: 'classroom',
+      label: 'Classroom',
+      ariaLabel: 'Student classroom sections',
+      divider: true,
+      items: [
+        { id: 'lessons', label: 'Class Lessons', icon: 'lessons', tabAttr: 'data-student-tab' },
+        { id: 'tests', label: 'Formative Tests', icon: 'tests', tabAttr: 'data-student-tab' },
+        { id: 'timeline', label: 'Yearly Timeline', icon: 'timeline', tabAttr: 'data-student-tab', defaultMeta: '4 Terms' },
+      ],
+    },
+    {
+      id: 'practice',
+      label: 'Practice',
+      ariaLabel: 'Student practice sections',
+      divider: true,
+      items: [
+        { id: 'practice', label: 'Spaced Practice', icon: 'practice', tabAttr: 'data-student-tab' },
+        { id: 'arcade', label: 'Science Arcade', icon: 'arcade', tabAttr: 'data-student-tab', defaultMeta: '9 games' },
+        { id: 'mastery', label: 'Mastery & Review', icon: 'mastery', tabAttr: 'data-student-tab' },
+      ],
+    },
+    {
+      id: 'curriculum',
+      kind: 'curriculum',
+      label: 'Curriculum',
+      ariaLabel: 'Curriculum',
+      divider: true,
+      extraItems: [],
+    },
+  ];
 }
 
 /**
@@ -545,6 +762,90 @@ export function renderSidebarCurriculumSection({
 }
 
 /**
+ * Render workspace left-rail navigation groups consistently as either interactive
+ * tab buttons (inside my-classes.html) or deep-link anchors (on curriculum pages).
+ */
+export function renderWorkspaceNavGroups({
+  mode = 'links',
+  perspective = 'student',
+  isTeacher = false,
+  studentShellMode = '',
+  activeTab = '',
+  activePage = '',
+  courseRoot = './',
+  badges = {},
+} = {}) {
+  const rootPrefix = String(courseRoot || './').endsWith('/')
+    ? String(courseRoot || './')
+    : `${courseRoot}/`;
+  const courseHref = `${rootPrefix}course.html`;
+  const unitHubHref = `${rootPrefix}elements-and-compounds/`;
+  const classesHref = `${rootPrefix}my-classes.html`;
+  const tabHref = (view, tab) =>
+    `${classesHref}?view=${encodeURIComponent(view)}&tab=${encodeURIComponent(tab)}`;
+
+  const groups = getWorkspaceNavGroups({ perspective, isTeacher, studentShellMode });
+
+  function renderNavItem(item) {
+    const badge = badges?.[item.id] || null;
+    const badgeText = badge?.text !== undefined && badge?.text !== null ? String(badge.text) : (item.defaultMeta || '');
+    const badgeAttr = badge?.attr ? ` ${badge.attr}` : '';
+    const badgeClass = badge?.className ? ` ${badge.className}` : '';
+    const extraBtnClass = badge?.itemClassName ? ` ${badge.itemClassName}` : '';
+    const metaHtml = badgeText
+      ? `<span class="sn-rail-meta tabular-nums${badgeClass}"${badgeAttr}>${escapeHtml(badgeText)}</span>`
+      : '';
+
+    if (mode === 'buttons') {
+      const isActive = activeTab === item.id;
+      const isNonTabRole = item.role === 'button';
+      return `
+        <button
+          type="button"
+          class="sn-rail-item ${isActive ? 'is-active' : ''}${extraBtnClass}"
+          ${isNonTabRole ? `aria-pressed="${isActive ? 'true' : 'false'}"` : `role="tab" aria-selected="${isActive ? 'true' : 'false'}"`}
+          ${item.tabAttr}="${escapeHtml(item.id)}"
+        >
+          <span class="sn-rail-item-label">${renderWorkspaceNavIcon(item.icon)}<span>${escapeHtml(item.label)}</span></span>
+          ${metaHtml}
+        </button>
+      `;
+    }
+
+    return `
+      <a class="sn-rail-item" href="${escapeHtml(tabHref(perspective, item.id))}" data-set-perspective="${escapeHtml(perspective)}">
+        <span class="sn-rail-item-label">${renderWorkspaceNavIcon(item.icon)}<span>${escapeHtml(item.label)}</span></span>
+        ${metaHtml}
+      </a>
+    `;
+  }
+
+  return groups
+    .map((group) => {
+      if (group.kind === 'curriculum') {
+        const extraItemsHtml = (group.extraItems || []).map(renderNavItem).join('');
+        return renderSidebarCurriculumSection({
+          courseHref,
+          unitHubHref,
+          activePage,
+          divider: Boolean(group.divider),
+          extraItemsHtml,
+        });
+      }
+
+      const roleAttr = mode === 'buttons' ? ' role="tablist"' : '';
+      return `
+        <nav class="sn-rail-nav tcd-rail-nav"${roleAttr} aria-label="${escapeHtml(group.ariaLabel)}">
+          ${group.divider ? '<div class="tcd-rail-divider" aria-hidden="true"></div>' : ''}
+          ${group.label ? `<div class="tcd-rail-group-label">${escapeHtml(group.label)}</div>` : ''}
+          ${(group.items || []).map(renderNavItem).join('')}
+        </nav>
+      `;
+    })
+    .join('');
+}
+
+/**
  * Render the perspective-matched Lab Notebook left-rail sidebar for Course Catalogue
  * and Unit Hub, mirroring the user's active Teacher, Student, or Admin perspective.
  */
@@ -562,11 +863,7 @@ export function renderCurriculumLeftRail({
   const rootPrefix = String(courseRoot || './').endsWith('/')
     ? String(courseRoot || './')
     : `${courseRoot}/`;
-  const courseHref = `${rootPrefix}course.html`;
-  const unitHubHref = `${rootPrefix}elements-and-compounds/`;
   const classesHref = `${rootPrefix}my-classes.html`;
-  const tabHref = (view, tab) =>
-    `${classesHref}?view=${encodeURIComponent(view)}&tab=${encodeURIComponent(tab)}`;
   const isSandboxStudentRail = perspective === 'student' && isTeacher && studentShellMode !== 'enrolled';
 
   const railLabel =
@@ -590,7 +887,6 @@ export function renderCurriculumLeftRail({
             : 'Student Workspace';
 
   let headerCardHtml = '';
-  let sectionsHtml = '';
   let mobilePerspectiveLinksHtml = '';
 
   if (perspective === 'teacher') {
@@ -604,55 +900,6 @@ export function renderCurriculumLeftRail({
         <span class="sn-class-switcher-sub">Return to My Classes</span>
       </a>
     `;
-
-    sectionsHtml = `
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Teacher teaching sections">
-        <div class="tcd-rail-group-label">Teach</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'desk'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('desk')}<span>Today&rsquo;s Desk</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'timeline'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('timeline')}<span>Yearly Timeline</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'tests'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('tests')}<span>Formative Tests</span></span>
-        </a>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref,
-        unitHubHref,
-        activePage,
-        divider: false,
-        extraItemsHtml: `
-          <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'bank'))}" data-set-perspective="teacher">
-            <span class="sn-rail-item-label">${renderWorkspaceNavIcon('bank')}<span>Question Bank &amp; Review</span></span>
-          </a>
-        `,
-      })}
-
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Teacher diagnosis and management sections">
-        <div class="tcd-rail-group-label">Diagnose</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'mastery'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('mastery')}<span>Spaced Practice &amp; Mastery</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'misconceptions'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('misconceptions')}<span>Class Misconceptions</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'reports'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('reports')}<span>Mid-Semester Reports</span></span>
-        </a>
-
-        <div class="tcd-rail-group-label">Manage</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'roster'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('roster')}<span>Roster &amp; Invites</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'settings'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('settings')}<span>Bank &amp; Skills Settings</span></span>
-        </a>
-      </nav>
-    `;
-
     mobilePerspectiveLinksHtml = `
       <a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=student`)}" data-set-perspective="student">Student View &rarr;</a>
       ${isAdmin ? `<a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=admin`)}" data-set-perspective="admin">Admin View &rarr;</a>` : ''}
@@ -668,26 +915,6 @@ export function renderCurriculumLeftRail({
         <span class="sn-class-switcher-sub">${escapeHtml(emailLower || 'Return to Admin Console')}</span>
       </a>
     `;
-
-    sectionsHtml = `
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Admin workspace sections">
-        <div class="tcd-rail-group-label">Administration</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('admin', 'teachers'))}" data-set-perspective="admin">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('roster')}<span>Teacher Access</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('admin', 'private-lessons'))}" data-set-perspective="admin">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('lessons')}<span>Private Lessons</span></span>
-        </a>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref,
-        unitHubHref,
-        activePage,
-        divider: true,
-      })}
-    `;
-
     mobilePerspectiveLinksHtml = `
       <a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=teacher`)}" data-set-perspective="teacher">Teacher View &rarr;</a>
       <a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=student`)}" data-set-perspective="student">Student View &rarr;</a>
@@ -703,37 +930,6 @@ export function renderCurriculumLeftRail({
         <span class="sn-class-switcher-sub">Return to Student View</span>
       </a>
     `;
-
-    sectionsHtml = `
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Sandbox student desk">
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'overview'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
-        </a>
-      </nav>
-
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Sandbox student practice sections">
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Practice</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'practice'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('practice')}<span>Spaced Practice</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'arcade'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('arcade')}<span>Science Arcade</span></span>
-          <span class="sn-rail-meta tabular-nums">9 games</span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'mastery'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
-        </a>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref,
-        unitHubHref,
-        activePage,
-        divider: true,
-      })}
-    `;
-
     mobilePerspectiveLinksHtml = `
       <a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=teacher`)}" data-set-perspective="teacher">Teacher View &rarr;</a>
       ${isAdmin ? `<a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=admin`)}" data-set-perspective="admin">Admin View &rarr;</a>` : ''}
@@ -749,48 +945,6 @@ export function renderCurriculumLeftRail({
         <span class="sn-class-switcher-sub">Elements &amp; Compounds · Year 8 Science</span>
       </a>
     `;
-
-    sectionsHtml = `
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Student desk">
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'overview'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
-        </a>
-      </nav>
-
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Student classroom sections">
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Classroom</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'lessons'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('lessons')}<span>Class Lessons</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'tests'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('tests')}<span>Formative Tests</span></span>
-        </a>
-      </nav>
-
-      <nav class="sn-rail-nav tcd-rail-nav" aria-label="Student practice sections">
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Practice</div>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'practice'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('practice')}<span>Spaced Practice</span></span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'arcade'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('arcade')}<span>Science Arcade</span></span>
-          <span class="sn-rail-meta tabular-nums">9 games</span>
-        </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('student', 'mastery'))}" data-set-perspective="student">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
-        </a>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref,
-        unitHubHref,
-        activePage,
-        divider: true,
-      })}
-    `;
-
     mobilePerspectiveLinksHtml = isTeacher
       ? `
         <a class="sn-rail-util-link" href="${escapeHtml(`${classesHref}?view=teacher`)}" data-set-perspective="teacher">Teacher View &rarr;</a>
@@ -798,6 +952,15 @@ export function renderCurriculumLeftRail({
       `
       : '';
   }
+
+  const sectionsHtml = renderWorkspaceNavGroups({
+    mode: 'links',
+    perspective,
+    isTeacher,
+    studentShellMode,
+    activePage,
+    courseRoot: rootPrefix,
+  });
 
   return `
     <aside
@@ -879,7 +1042,7 @@ export async function hydrateSignedInTopBar({
     const user = await pilot.getPilotUser();
     if (!user?.emailVerified) {
       if (document.documentElement.dataset.requireSignedIn === 'true') {
-        window.location.replace(signInUrl);
+        window.location.replace(buildSignInRedirectUrl(signInUrl));
       } else {
         document.documentElement.classList.remove('checking-class-access');
       }
@@ -1017,7 +1180,7 @@ export async function hydrateSignedInTopBar({
     return { user, isAdmin, isTeacher, perspective };
   } catch {
     if (document.documentElement.dataset.requireSignedIn === 'true') {
-      window.location.replace(signInUrl);
+      window.location.replace(buildSignInRedirectUrl(signInUrl));
     } else {
       document.documentElement.classList.remove('checking-class-access');
     }

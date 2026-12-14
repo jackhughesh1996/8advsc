@@ -11,6 +11,7 @@ export {
   deriveLessonRubrics,
   deriveTestRubric,
   computeScLevelAttainment,
+  deriveBlueprintTargetStatus,
   renderRubricsMarkdown,
   resolveSlideSection,
 } from './lesson-criteria.js';
@@ -60,7 +61,7 @@ export const UNITS = [
     dir: 'elements-and-compounds',
     hubPage: 'elements-and-compounds/index.html',
     simsDir: 'elements-and-compounds/sims',
-    legacyDeckPattern: '^lesson-\\d+b?\\.html$',
+    legacyDeckPattern: '^lesson-\\d+(?:b|-(?:plan|worksheet))?\\.html$',
     extraPages: [
       'elements-and-compounds/lesson-template.html',
       'elements-and-compounds/lesson-template-plan.html',

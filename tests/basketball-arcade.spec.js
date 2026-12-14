@@ -267,7 +267,8 @@ test('Neon Hoops E2E: Midnight Street Court launch, Fire Mode & Halftime SRS, Pa
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
-    await teacherPage.locator('[data-teacher-tab="settings"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const skillCount = await skillBoxes.count();
     for (let i = 0; i < skillCount; i += 1) {

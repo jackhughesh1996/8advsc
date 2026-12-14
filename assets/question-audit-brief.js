@@ -8,6 +8,7 @@
 
 import { AI_FEEDBACK_TAGS } from './question-bank-service.js';
 import { materializeUnifiedItemTurn } from './question-bank-engine.js';
+import { deriveScRubric, deriveBlueprintTargetStatus } from './lesson-criteria.js';
 
 const TAG_LABEL_MAP = new Map(AI_FEEDBACK_TAGS.map((t) => [t.id, t.label]));
 
@@ -251,3 +252,173 @@ export function buildAiRevisionBrief({
 
   return lines.join('\n');
 }
+
+/**
+ * Compile a Stage 3 Slide Authoring Brief for a draft or in-progress lesson from its SCs,
+ * variable-depth sub-SC rubrics, mapped Step 1 unit-blueprint targets, and Step 2 formalised bank items.
+ */
+export function buildAiSlideBrief({
+  unitId = 'elements-and-compounds',
+  unitTitle = 'Elements and Compounds',
+  unitDir = 'elements-and-compounds',
+  lesson = null,
+  items = [],
+  unitBlueprint = null,
+  globalNote = '',
+  generatedAtIso = new Date().toISOString().slice(0, 10),
+}) {
+  if (!lesson) {
+    return '# Stage 3 Slide Authoring Brief\n\n_Select a lesson to compile its slide authoring specification._';
+  }
+
+  const lessonId = lesson.lessonId || lesson.id || '';
+  const lessonNum = lesson.lessonNumber ?? lesson.number ?? '?';
+  const lessonTitle = lesson.title || lessonId;
+  const lessonStatus = lesson.status || 'draft';
+  const targetDeckHref = lesson.href ? `${unitDir}/${lesson.href.replace(/^\.\//, '')}` : `${unitDir}/${lessonId}.html`;
+
+  const lessonItems = items
+    .filter((it) => it.lessonId === lessonId && it.reviewStatus !== 'archived')
+    .sort((a, b) => {
+      const scCmp = String(a.scId || '').localeCompare(String(b.scId || ''));
+      if (scCmp !== 0) return scCmp;
+      return String(a.itemId || '').localeCompare(String(b.itemId || ''));
+    });
+
+  const allBlueprintTargets = Array.isArray(unitBlueprint?.targetQuestions) ? unitBlueprint.targetQuestions : [];
+  const lessonTargets = allBlueprintTargets.filter((t) => t.mapping?.lessonId === lessonId);
+  const ungroundedCount = lessonItems.filter((it) => {
+    const slides = Array.isArray(it.grounding?.sourceSlideIds) ? it.grounding.sourceSlideIds : [];
+    return slides.length === 0 || (it.groundingMeta && !it.groundingMeta.isSlideGrounded);
+  }).length;
+
+  const lines = [
+    `# Stage 3 Slide Authoring Brief — Lesson ${lessonNum}: ${lessonTitle}`,
+    '',
+    'Please author or update the interactive slideshow deck, LEARN lesson plan, and worksheet (if required) so every rubric level, mapped blueprint target, and formalised question below is explicitly taught on verified slides, then ground each question back to its teaching slide(s).',
+    '',
+    `- **Unit**: ${unitTitle} (\`${unitId}\`)`,
+    `- **Lesson**: \`${lessonId}\` (Lesson ${lessonNum}) · Current Status: \`${lessonStatus}\``,
+    `- **Target Deck Path**: \`${targetDeckHref}\``,
+    `- **Generated**: ${generatedAtIso}`,
+    `- **Readiness Snapshot**: ${(lesson.successCriteria || []).length} SC(s) · ${lessonTargets.length} mapped blueprint target(s) · ${lessonItems.length} bank item(s) (${ungroundedCount} currently ungrounded)`,
+  ];
+
+  if (lesson.summary) {
+    lines.push(`- **Lesson Summary**: ${lesson.summary}`);
+  }
+  const unitGoals = Array.isArray(unitBlueprint?.unitGoals) ? unitBlueprint.unitGoals : [];
+  for (const goal of unitGoals) {
+    lines.push(`- **Unit Blueprint Goal**: ${goal}`);
+  }
+
+  const cleanGlobal = String(globalNote || '').trim();
+  if (cleanGlobal) {
+    lines.push('', '## Global Teacher Instructions', '', cleanGlobal);
+  }
+
+  lines.push('', '## 1. Success Criteria & Variable-Depth Mastery Rubrics');
+  const criteria = Array.isArray(lesson.successCriteria) ? lesson.successCriteria : [];
+  if (criteria.length === 0) {
+    lines.push('', '_No Success Criteria defined yet in lessons.js._');
+  } else {
+    for (const sc of criteria) {
+      const rubric = deriveScRubric(sc, lesson, {
+        items: lessonItems,
+        blueprintTargets: lessonTargets,
+      });
+      lines.push(
+        '',
+        `### ${String(sc.id || '').toUpperCase()} — ${sc.label || sc.id}`,
+        `- **Success Criterion**: ${sc.text || '—'}`,
+        `- **Rubric Depth**: \`${rubric.maxLevel}\` level${rubric.maxLevel === 1 ? '' : 's'}`,
+        '',
+        '| Level | Stage | Sub-SCs & Can-Do | Recommended Formats | Anchor / Blueprint Targets |',
+        '|---|---|---|---|---|'
+      );
+      for (const band of rubric.bands || []) {
+        const subLabels = (band.subCriteria || []).map((s) => s.label).filter(Boolean);
+        const recFormats = [
+          ...new Set((band.subCriteria || []).flatMap((s) => s.recommendedFormats || [])),
+        ];
+        const fmt = recFormats.length ? recFormats.map((f) => `\`${f}\``).join(', ') : '—';
+        const refs = [
+          ...((band.anchorItems || []).map((a) => `★ \`${a.itemId}\``)),
+          ...((band.mappedTargets || []).map((t) => `🎯 \`${t.targetId}\``)),
+        ];
+        const canDoSummary = subLabels.length
+          ? `${subLabels.join(', ')}: ${band.description || '—'}`
+          : band.description || '—';
+        lines.push(
+          `| Level ${band.level} | ${band.label} | ${String(canDoSummary).replace(/\|/g, '\\|')} | ${fmt} | ${refs.length ? refs.join(', ') : '—'} |`
+        );
+      }
+    }
+  }
+
+  lines.push('', '## 2. Mapped End-of-Unit Blueprint Targets');
+  if (lessonTargets.length === 0) {
+    lines.push('', '_No `unit-blueprint.json` target questions are currently mapped to this lesson._');
+  } else {
+    for (const target of lessonTargets) {
+      const trace = deriveBlueprintTargetStatus(target, lessonItems, { [lessonId]: lesson });
+      lines.push(
+        '',
+        `### 🎯 \`${target.targetId}\`${target.theme ? ` — ${target.theme}` : ''}`,
+        `- **Status**: ${trace.statusLabel} · **Cognitive Level**: \`${target.cognitiveLevel || 'apply'}\` · **Suggested Format**: \`${target.suggestedFormat || 'short_auto'}\``,
+        `- **Mapping**: ${target.mapping?.scId ? target.mapping.scId.toUpperCase() : 'SC TBD'}${target.mapping?.skillId ? ` · Sub-SC \`${target.mapping.skillId}\`` : ''}${target.mapping?.rubricLevel ? ` (L${target.mapping.rubricLevel})` : ''}`,
+        `- **Target Question**: ${target.prompt}`,
+        `- **Expected Answer**: ${target.expectedAnswer}`,
+      );
+      if (target.visualIdea) {
+        lines.push(`- **Visual / Simulation Idea**: ${target.visualIdea}`);
+      }
+      if (Array.isArray(target.misconceptions) && target.misconceptions.length > 0) {
+        lines.push(`- **Watch Out / Misconceptions**: ${target.misconceptions.join(' | ')}`);
+      }
+    }
+  }
+
+  lines.push('', '## 3. Formalised Question Bank Items to Teach & Ground');
+  if (lessonItems.length === 0) {
+    lines.push('', '_No formalised question items exist for this lesson in `question-bank.json` yet._');
+  } else {
+    for (const item of lessonItems) {
+      const cited = Array.isArray(item.grounding?.sourceSlideIds) ? item.grounding.sourceSlideIds : [];
+      const linkedSlides = (item.groundingMeta?.linkedSlides || []).map(
+        (s) => `Slide ${String(s.slideNumber).padStart(2, '0')} (\`${s.slideId}\`: ${s.title})`
+      );
+      const groundingStatus =
+        linkedSlides.length > 0
+          ? `Grounded: ${linkedSlides.join('; ')}`
+          : cited.length > 0
+            ? `Cited (unverified slide IDs): ${cited.join(', ')}`
+            : '**UNGROUNDED** — cite teaching `sourceSlideIds[]` after creating slides';
+
+      lines.push(
+        '',
+        `### \`${item.itemId}\` — ${String(item.scId || '').toUpperCase()} · \`${item.skillId}\`${item.isAnchor ? ' · ★ Anchor Item' : ''}`,
+        `- **Format & Tier**: \`${item.kind}\` · Tier ${item.tier} · Spaced Practice: ${item.eligibility?.spacedPractice !== false ? 'Yes' : 'No'} · Formative: ${item.eligibility?.formative !== false ? 'Yes' : 'No'}`,
+        ...(item.blueprintTargetId ? [`- **Blueprint Target**: \`${item.blueprintTargetId}\``] : []),
+        `- **Slide Grounding**: ${groundingStatus}`,
+        ...summarizeItemSnapshot(item)
+      );
+    }
+  }
+
+  lines.push(
+    '',
+    '## 4. Stage 3 Slide Authoring & Grounding Contract',
+    '',
+    `- **Slide 01 (\`data-slide-id="do-now"\`)**: Retrieval Do Now only (1–3 short prerequisite questions with \`[data-reveal-step]\`). No lesson title, LI, SC, or \`data-sc-ids\`.`,
+    '- **Slide 02**: Lesson Title, Hook/Overview, and Learning Intention / Success Criteria (`[data-reveal-step]`), outside numbered SC sections.',
+    `- **Slides 03+**: Tag every teaching slide with \`data-sc-ids="sc-..."\` matching the SC it teaches; tag recap/check slides with \`data-sc-mode="review"\`.`,
+    '- **Notation & Editor IDs**: Keep `data-edit-id` on leaf text elements only; render fractions with `.frac` horizontal vinculums (no `/` or `÷`), nuclides with `.nuclide`, and heavy interactive sims via external `data-activity="sim-slot"` HTML files.',
+    `- **Coordinated Lesson Files**: Deliver \`${targetDeckHref}\`, South Oakleigh College A4 LEARN plan \`${unitDir}/${lessonId}-plan.html\`, printable worksheet if needed, and update \`${unitDir}/assets/lessons.js\`.`,
+    `- **Back-Link Question Bank**: Populate \`grounding.sourceSlideIds[]\` and a concise >= 12-char \`grounding.groundingNote\` on every item in \`${unitDir}/assets/question-bank.json\`, keeping \`defaultReviewStatus: "draft"\`.`,
+    '- **Verify**: Run `bun run check` (`verify:question-bank`, `lint`, `build`) and `bun run test` before publishing (`status: "published"`).',
+  );
+
+  return lines.join('\n');
+}
+

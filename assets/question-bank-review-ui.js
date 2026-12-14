@@ -14,6 +14,7 @@
 import {
   listRegisteredQuestionBankUnits,
   resolveUnifiedQuestionBank,
+  getUnitBlueprint,
   groupItemsByLessonAndSc,
   materializeUnifiedItemTurn,
   getParametricTemplates,
@@ -32,11 +33,12 @@ import {
   wireStimulusFallbacks,
 } from './question-stimulus-renderer.js';
 import { lintQuestionItem } from './question-quality-linter.js';
-import { buildAiRevisionBrief } from './question-audit-brief.js';
+import { buildAiRevisionBrief, buildAiSlideBrief } from './question-audit-brief.js';
 import { renderRubricsMarkdown } from './lesson-criteria.js';
 import {
   STIMULUS_PRESETS,
   makeBlankCustomItem,
+  makeCustomItemFromBlueprintTarget,
 } from './question-bank-review-coverage-views.js';
 import {
   renderActiveDrawerOverlay,
@@ -60,9 +62,15 @@ export function createQuestionBankReviewController() {
     reviews: [],
     auditNotes: [],
     bank: null,
+    unitBlueprint: null,
     focusMode: false,
     activeDrawer: null, // null | 'grounding' | 'matrix' | 'queue' | 'brief'
-    matrixTab: 'coverage', // 'coverage' | 'rubrics'
+    matrixTab: 'coverage', // 'coverage' | 'rubrics' | 'blueprint'
+    includeDraftLessons: false,
+    includeDraftInitialized: false,
+    blueprintFilter: 'all',
+    briefMode: 'revision', // 'revision' | 'slide'
+    briefSlideLessonId: '',
     expandedScKeys: new Set(),
     confirmClearFlags: false,
     filters: {
@@ -191,6 +199,24 @@ export function createQuestionBankReviewController() {
       reviewOverlays: state.reviews,
       includeUnapproved: true,
     });
+    state.unitBlueprint = getUnitBlueprint(state.unitId);
+    const slideIndex = state.bank?.slideIndex || {};
+    if (!state.includeDraftInitialized) {
+      const hasDraftContent =
+        (state.bank?.allBankItems || []).some(
+          (it) => slideIndex[it.lessonId] && slideIndex[it.lessonId].status !== 'published'
+        ) ||
+        (state.unitBlueprint?.targetQuestions || []).some(
+          (t) => t.mapping?.lessonId && slideIndex[t.mapping.lessonId]?.status !== 'published'
+        );
+      state.includeDraftLessons = hasDraftContent;
+      state.includeDraftInitialized = true;
+    }
+    const allLessons = Object.values(slideIndex).sort((a, b) => a.lessonNumber - b.lessonNumber);
+    if (!state.briefSlideLessonId || !slideIndex[state.briefSlideLessonId]) {
+      const preferred = allLessons.find((l) => l.status !== 'published') || allLessons[0];
+      state.briefSlideLessonId = preferred?.lessonId || '';
+    }
   }
 
   function syncDraftsFromSelectedItem() {
@@ -298,6 +324,7 @@ export function createQuestionBankReviewController() {
     const groups = groupItemsByLessonAndSc({
       items: raw,
       slideIndex: state.bank?.slideIndex || {},
+      includeDrafts: state.includeDraftLessons,
     });
     const orderedItems = groups.flatMap((g) => g.items);
     return { groups, orderedItems };
@@ -374,6 +401,7 @@ export function createQuestionBankReviewController() {
     const allGroups = groupItemsByLessonAndSc({
       items: state.bank?.allBankItems || [],
       slideIndex: state.bank?.slideIndex || {},
+      includeDrafts: state.includeDraftLessons,
     });
     const allOrdered = allGroups.flatMap((g) => g.items);
     const globalUnrev = allOrdered.find(isUnrev);
@@ -493,6 +521,9 @@ export function createQuestionBankReviewController() {
       const freshReviews = await loadUnitQuestionReviews(state.unitId);
       state.reviews = freshReviews;
       rebuildBank();
+      if (state.bank?.slideIndex?.[item.lessonId]?.status !== 'published') {
+        state.includeDraftLessons = true;
+      }
       state.editingDraft = null;
       state.isCreatingNew = false;
 
@@ -593,7 +624,7 @@ export function createQuestionBankReviewController() {
     const activeItem = state.editingDraft || getSelectedItem();
     const activeLint = activeItem && !state.editingDraft ? lintItemForStudio(activeItem) : { errors: [], warnings: [] };
     const lessons = Object.values(state.bank.slideIndex || {})
-      .filter((l) => l.status === 'published')
+      .filter((l) => (state.includeDraftLessons ? true : l.status === 'published'))
       .sort((a, b) => a.lessonNumber - b.lessonNumber);
 
     const mainHtml = state.focusMode
@@ -618,6 +649,9 @@ export function createQuestionBankReviewController() {
     const sourceSlideIds = Array.from(form.querySelectorAll('input[name="sourceSlideId"]:checked')).map((el) => el.value);
     const groundingNote = form.groundingNote.value.trim();
 
+    const blueprintTargetId = form.blueprintTargetId ? form.blueprintTargetId.value : baseDraft.blueprintTargetId || '';
+    const isAnchor = Boolean(form.querySelector('input[name="isAnchor"]')?.checked);
+
     const next = {
       ...baseDraft,
       lessonId,
@@ -625,6 +659,8 @@ export function createQuestionBankReviewController() {
       kind,
       skillId,
       tier,
+      blueprintTargetId,
+      isAnchor,
       eligibility: {
         formative: true,
         spacedPractice: kind === 'written_synthesis' ? false : Boolean(form.querySelector('input[name="spacedPractice"]')?.checked),
@@ -761,6 +797,31 @@ export function createQuestionBankReviewController() {
   function wireEvents() {
     if (!mountEl) return;
 
+    mountEl.querySelector('#qb-unit-select')?.addEventListener('change', (e) => {
+      const nextUnit = e.target.value;
+      if (!nextUnit || nextUnit === state.unitId) return;
+      state.unitId = nextUnit;
+      state.selectedItemId = null;
+      state.editingDraft = null;
+      state.isCreatingNew = false;
+      state.includeDraftInitialized = false;
+      state.briefSlideLessonId = '';
+      state.activeDrawer = null;
+      state.filters = { status: 'all', audit: 'all', lessonId: 'all', scId: 'all', skillId: 'all', kind: 'all', search: '' };
+      refresh();
+    });
+
+    mountEl.querySelectorAll('[data-qb-toggle-draft-lessons]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.includeDraftLessons = !state.includeDraftLessons;
+        if (!state.includeDraftLessons && state.filters.lessonId !== 'all') {
+          const l = state.bank?.slideIndex?.[state.filters.lessonId];
+          if (l && l.status !== 'published') state.filters.lessonId = 'all';
+        }
+        render();
+      });
+    });
+
     mountEl.querySelector('#qb-preview-student-btn')?.addEventListener('click', () => {
       state.onPreviewAsStudent?.();
     });
@@ -815,7 +876,41 @@ export function createQuestionBankReviewController() {
 
     mountEl.querySelectorAll('[data-qb-matrix-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.matrixTab = btn.dataset.qbMatrixTab === 'rubrics' ? 'rubrics' : 'coverage';
+        const nextTab = btn.dataset.qbMatrixTab;
+        state.matrixTab = nextTab === 'rubrics' || nextTab === 'blueprint' ? nextTab : 'coverage';
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-blueprint-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.blueprintFilter = btn.dataset.qbBlueprintFilter || 'all';
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-draft-from-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.qbDraftFromTarget;
+        const target = (state.unitBlueprint?.targetQuestions || []).find((t) => t.targetId === targetId);
+        if (!target || !state.bank) return;
+        if (target.mapping?.lessonId && state.bank.slideIndex?.[target.mapping.lessonId]?.status !== 'published') {
+          state.includeDraftLessons = true;
+        }
+        state.isCreatingNew = true;
+        state.activeDrawer = null;
+        state.editingDraft = makeCustomItemFromBlueprintTarget(state.bank, target);
+        state.reviewNoteDraft = '';
+        state.statusMsg = '';
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-qb-open-slide-brief]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.briefMode = 'slide';
+        state.briefSlideLessonId = btn.dataset.qbOpenSlideBrief || '';
+        state.activeDrawer = 'brief';
         render();
       });
     });
@@ -831,8 +926,15 @@ export function createQuestionBankReviewController() {
 
     mountEl.querySelector('#qb-copy-rubrics-btn')?.addEventListener('click', async () => {
       if (!state.bank) return;
-      const lessons = Object.values(state.bank.slideIndex || {}).filter((l) => l.status === 'published');
-      const md = renderRubricsMarkdown({ unitTitle: state.bank.unitTitle, lessons });
+      const lessons = Object.values(state.bank.slideIndex || {}).filter((l) =>
+        state.includeDraftLessons ? true : l.status === 'published'
+      );
+      const md = renderRubricsMarkdown({
+        unitTitle: state.bank.unitTitle,
+        lessons,
+        items: state.bank.allBankItems || [],
+        blueprintTargets: state.unitBlueprint?.targetQuestions || [],
+      });
       try {
         if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(md);
@@ -894,7 +996,7 @@ export function createQuestionBankReviewController() {
 
     mountEl.querySelector('#qb-brief-add-gap-btn')?.addEventListener('click', () => {
       const lessons = Object.values(state.bank?.slideIndex || {})
-        .filter((l) => l.status === 'published')
+        .filter((l) => (state.includeDraftLessons ? true : l.status === 'published'))
         .sort((a, b) => a.lessonNumber - b.lessonNumber);
       const firstLesson = lessons[0];
       state.gapComposer = {
@@ -976,19 +1078,49 @@ export function createQuestionBankReviewController() {
     });
 
     // Brief drawer controls
+    mountEl.querySelectorAll('[data-qb-brief-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.briefMode = btn.dataset.qbBriefMode === 'slide' ? 'slide' : 'revision';
+        render();
+      });
+    });
+
+    mountEl.querySelector('#qb-brief-slide-lesson')?.addEventListener('change', (e) => {
+      state.briefSlideLessonId = e.target.value;
+      render();
+    });
+
     mountEl.querySelector('#qb-brief-global-note')?.addEventListener('input', (e) => {
       state.briefGlobalNote = e.target.value;
       const previewEl = mountEl.querySelector('#qb-brief-preview');
       if (previewEl && state.bank) {
-        previewEl.value = buildAiRevisionBrief({
-          unitId: state.bank.unitId,
-          unitTitle: state.bank.unitTitle,
-          unitDir: state.bank.unitDir,
-          items: state.bank.allBankItems || [],
-          auditNotes: state.auditNotes,
-          slideIndex: state.bank.slideIndex || {},
-          globalNote: state.briefGlobalNote,
-        });
+        if (state.briefMode === 'slide') {
+          const allLessons = Object.values(state.bank.slideIndex || {}).sort((a, b) => a.lessonNumber - b.lessonNumber);
+          const selectedLesson =
+            state.bank.slideIndex?.[state.briefSlideLessonId] ||
+            allLessons.find((l) => l.status !== 'published') ||
+            allLessons[0] ||
+            null;
+          previewEl.value = buildAiSlideBrief({
+            unitId: state.bank.unitId,
+            unitTitle: state.bank.unitTitle,
+            unitDir: state.bank.unitDir,
+            lesson: selectedLesson,
+            items: state.bank.allBankItems || [],
+            unitBlueprint: state.unitBlueprint,
+            globalNote: state.briefGlobalNote,
+          });
+        } else {
+          previewEl.value = buildAiRevisionBrief({
+            unitId: state.bank.unitId,
+            unitTitle: state.bank.unitTitle,
+            unitDir: state.bank.unitDir,
+            items: state.bank.allBankItems || [],
+            auditNotes: state.auditNotes,
+            slideIndex: state.bank.slideIndex || {},
+            globalNote: state.briefGlobalNote,
+          });
+        }
       }
     });
 
@@ -1003,8 +1135,12 @@ export function createQuestionBankReviewController() {
           previewEl.select();
           document.execCommand('copy');
         }
-        const flaggedCount = (state.bank?.allBankItems || []).filter((it) => it.auditState === 'needs_ai_revision').length;
-        state.statusMsg = `Copied AI Revision Brief (${flaggedCount} question(s), ${state.auditNotes.length} SC gap note(s)) to clipboard.`;
+        if (state.briefMode === 'slide') {
+          state.statusMsg = `Copied Stage 3 Slide Authoring Brief (${state.briefSlideLessonId || state.unitId}) to clipboard.`;
+        } else {
+          const flaggedCount = (state.bank?.allBankItems || []).filter((it) => it.auditState === 'needs_ai_revision').length;
+          state.statusMsg = `Copied AI Revision Brief (${flaggedCount} question(s), ${state.auditNotes.length} SC gap note(s)) to clipboard.`;
+        }
         state.statusTone = 'ok';
         render();
       } catch {
@@ -1018,16 +1154,20 @@ export function createQuestionBankReviewController() {
     mountEl.querySelector('#qb-download-brief-btn')?.addEventListener('click', () => {
       const text = mountEl.querySelector('#qb-brief-preview')?.value || '';
       if (!text) return;
+      const filename =
+        state.briefMode === 'slide'
+          ? `slide-authoring-brief-${state.briefSlideLessonId || state.unitId}.md`
+          : `question-audit-brief-${state.unitId}.md`;
       const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `question-audit-brief-${state.unitId}.md`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      state.statusMsg = `Downloaded question-audit-brief-${state.unitId}.md.`;
+      state.statusMsg = `Downloaded ${filename}.`;
       state.statusTone = 'ok';
       render();
     });
@@ -1314,7 +1454,8 @@ export function createQuestionBankReviewController() {
           scId: lesson?.successCriteria?.[0]?.id || 'sc-1',
           grounding: {
             ...(state.editingDraft.grounding || {}),
-            sourceSlideIds: lesson?.slides?.[2] ? [lesson.slides[2].slideId] : [],
+            sourceSlideIds:
+              lesson?.status === 'published' && lesson?.slides?.[2] ? [lesson.slides[2].slideId] : [],
           },
         };
         render();
@@ -1510,12 +1651,21 @@ export function createQuestionBankReviewController() {
             return;
           }
         }
-        if (!nextItem.grounding?.sourceSlideIds?.length) {
-          state.statusMsg = 'Select at least one source slide in this lesson before saving.';
-          state.statusTone = 'error';
-          state.editingDraft = nextItem;
-          render();
-          return;
+        if (saveMode === 'approved') {
+          if (!nextItem.grounding?.sourceSlideIds?.length) {
+            state.statusMsg = 'Select at least one source slide in this lesson before approving.';
+            state.statusTone = 'error';
+            state.editingDraft = nextItem;
+            render();
+            return;
+          }
+          if ((nextItem.grounding?.groundingNote || '').trim().length < 10) {
+            state.statusMsg = 'Add a short slide grounding note (at least 10 characters) before approving.';
+            state.statusTone = 'error';
+            state.editingDraft = nextItem;
+            render();
+            return;
+          }
         }
         if (nextItem.kind === 'static_mcq' && (!nextItem.options || nextItem.options.length < 2)) {
           state.statusMsg = 'Enter at least 2 answer options for a Static MCQ.';

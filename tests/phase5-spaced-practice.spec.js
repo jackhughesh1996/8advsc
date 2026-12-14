@@ -534,7 +534,8 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Configure class bank to focus on Lesson 5 so recurrence is deterministic and fast to verify
-    await teacherPage.locator('[data-teacher-tab="settings"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const count = await skillBoxes.count();
     for (let i = 0; i < count; i += 1) {
@@ -716,7 +717,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
 
     // 4. Teacher refreshes dashboard and sees Science Performance clearly separated from Game Performance
     await teacherPage.getByRole('button', { name: 'Refresh classes' }).click();
-    await teacherPage.locator('[data-teacher-tab="mastery"]').click();
+    await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
     await teacherPage.locator('#sp-teacher-refresh-btn').click();
 
     const studentRow = teacherPage.locator('[data-sp-teacher-student]').filter({ hasText: 'Maya L.' });
@@ -743,7 +744,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(teacherPage.locator('[data-sp-question-row]').first()).toContainText('splits a heavy Uranium-235');
 
     // Verify Class Misconceptions & Today's Desk views render live cohort data cleanly
-    await teacherPage.locator('[data-teacher-tab="misconceptions"]').click();
+    await teacherPage.locator('[data-sp-teacher-tab="misconceptions"]').click();
     await expect(teacherPage.locator('[data-teacher-misconceptions]')).toBeVisible();
     await teacherPage.locator('[data-teacher-tab="desk"]').click();
     await expect(teacherPage.locator('#teacher-desk-slot')).toContainText('75%');

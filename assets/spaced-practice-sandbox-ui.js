@@ -29,11 +29,10 @@ import {
   renderStreakHeatmapWidget,
   wireStreakHeatmapInteraction,
   wirePortalSidebarDrawer,
-  renderSidebarCurriculumSection,
+  renderWorkspaceNavGroups,
 } from './portal-shell.js';
 import {
   renderStudentDeskInner,
-  renderStudentNavIcon,
 } from './my-classes-student-views.js';
 
 const STORAGE_PREFIX = 'soc_sp_sandbox_v1:';
@@ -586,64 +585,24 @@ export function createTeacherStudentSandboxController() {
   }
 
   function renderSandboxNavSectionsHtml(dueLabel, accLabel) {
-    return `
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Sandbox student desk">
-        <button
-          type="button"
-          class="sn-rail-item ${host.section === 'overview' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${host.section === 'overview' ? 'true' : 'false'}"
-          data-sandbox-section="overview"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
-        </button>
-        <button
-          type="button"
-          class="sn-rail-item ${host.section === 'timeline' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${host.section === 'timeline' ? 'true' : 'false'}"
-          data-sandbox-section="timeline"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('timeline')}<span>Yearly Timeline</span></span>
-          <span class="sn-rail-meta tabular-nums">4 Terms</span>
-        </button>
-      </nav>
-
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Sandbox student practice sections">
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Practice</div>
-        <button
-          type="button"
-          class="sn-rail-item ${host.section === 'practice' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${host.section === 'practice' ? 'true' : 'false'}"
-          data-sandbox-section="practice"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('practice')}<span>Spaced Practice</span></span>
-          <span class="sn-rail-meta tabular-nums ${host.liveMeta.dueCount > 0 ? 'is-green' : ''}" data-sandbox-tab-due>${escapeHtml(dueLabel)}</span>
-        </button>
-        <button
-          type="button"
-          class="sn-rail-item ${host.section === 'arcade' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${host.section === 'arcade' ? 'true' : 'false'}"
-          data-sandbox-section="arcade"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('arcade')}<span>Science Arcade</span></span>
-          <span class="sn-rail-meta tabular-nums">9 games</span>
-        </button>
-        <button
-          type="button"
-          class="sn-rail-item ${host.section === 'mastery' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${host.section === 'mastery' ? 'true' : 'false'}"
-          data-sandbox-section="mastery"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
-          <span class="sn-rail-meta tabular-nums" data-sandbox-tab-acc>${escapeHtml(accLabel)}</span>
-        </button>
-      </nav>
-    `;
+    return renderWorkspaceNavGroups({
+      mode: 'buttons',
+      perspective: 'student',
+      isTeacher: true,
+      studentShellMode: 'sandbox',
+      activeTab: host.section,
+      badges: {
+        practice: {
+          text: dueLabel,
+          attr: 'data-sandbox-tab-due',
+          className: host.liveMeta.dueCount > 0 ? 'is-green' : '',
+        },
+        mastery: {
+          text: accLabel,
+          attr: 'data-sandbox-tab-acc',
+        },
+      },
+    });
   }
 
   function renderHostChrome() {
@@ -790,11 +749,6 @@ export function createTeacherStudentSandboxController() {
           </div>
 
           ${renderSandboxNavSectionsHtml(dueLabel, accLabel)}
-
-          ${renderSidebarCurriculumSection({
-            courseHref: './course.html',
-            unitHubHref: './elements-and-compounds/',
-          })}
 
           <div class="sn-rail-mobile-util">
             ${

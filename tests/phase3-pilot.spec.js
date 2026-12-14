@@ -14,13 +14,13 @@ test('signed-out visitors start at sign-in and cannot open catalogue or unit hub
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   await expect(page.locator('.course-unit-card')).toHaveCount(0);
 
-  // Course Catalogue and Unit Hub require verified sign-in
+  // Course Catalogue and Unit Hub require verified sign-in and preserve returnTo
   await page.goto('/course.html');
-  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+  await expect(page).toHaveURL(/\/(?:index\.html)?\?returnTo=course\.html$/);
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
 
   await page.goto('/elements-and-compounds/');
-  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+  await expect(page).toHaveURL(/\/(?:index\.html)?\?returnTo=elements-and-compounds%2F$/);
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
 
   // Bare Compass lesson and worksheet launchers still open directly without a sign-in barrier
@@ -33,7 +33,7 @@ test('signed-out visitors start at sign-in and cannot open catalogue or unit hub
 
   // Class-scoped URLs and private class lessons still require verified sign-in
   await page.goto('/elements-and-compounds/what-is-an-element.html?classId=class-8a&assignmentId=elements-and-compounds__lesson-1');
-  await expect(page).toHaveURL(/\/(?:index\.html)?$/);
+  await expect(page).toHaveURL(/\/(?:index\.html)?\?returnTo=/);
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
 });
 
@@ -257,39 +257,46 @@ test('full Phase 3 pilot lifecycle: admin provisioning, 2 teachers, 2 classes, r
   await expect(page.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
   await expect(page.locator('#topBar .top-nav a[href$="my-classes.html?view=teacher"]')).toBeVisible();
   await expect(page.locator('#topBar .top-nav a[href$="my-classes.html?view=student"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Manage class lessons' })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Manage class lessons' }).click();
-  const manager = page.getByRole('dialog', { name: 'Manage class lessons' });
-  await expect(manager.getByLabel('Class', { exact: true })).toHaveText('8A Advanced Science');
-  const lesson1 = manager.getByRole('checkbox', { name: /^1\./ });
-  const lesson2 = manager.getByRole('checkbox', { name: /^2\./ });
-  const lesson3 = manager.getByRole('checkbox', { name: /^3\./ });
+  await expect(page.getByRole('link', { name: 'Manage class lessons' })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Manage class lessons' })).toHaveAttribute(
+    'href',
+    './my-classes.html?view=teacher&tab=timeline&drawer=releases&sub=bulk',
+  );
+  await page.getByRole('link', { name: 'Manage class lessons' }).click();
+  await expect(page).toHaveURL(/my-classes\.html\?view=teacher&tab=timeline&sub=bulk&drawer=releases|my-classes\.html\?view=teacher&tab=timeline&drawer=releases&sub=bulk/);
+  const bulkPanel = page.locator('[data-tl-bulk-panel]');
+  await expect(bulkPanel).toBeVisible();
+  const lesson1 = bulkPanel.getByRole('checkbox', { name: /^1\./ });
+  const lesson2 = bulkPanel.getByRole('checkbox', { name: /^2\./ });
+  const lesson3 = bulkPanel.getByRole('checkbox', { name: /^3\./ });
   await expect(lesson1).toBeChecked();
   await expect(lesson2).not.toBeChecked();
   await lesson2.check();
   await lesson3.check();
-  await expect(manager.getByRole('status')).toHaveText('2 unsaved changes');
-  await manager.getByRole('button', { name: 'Save changes' }).click();
-  await expect(manager.getByRole('status')).toHaveText('Saved 2 changes.');
-  await manager.getByRole('button', { name: 'Close' }).click();
+  await expect(bulkPanel.locator('[data-tl-bulk-status]')).toHaveText('2 unsaved changes');
+  await bulkPanel.locator('[data-tl-bulk-save]').click();
+  await expect(page.locator('.tl-banner-ok')).toContainText('Saved 2 lesson visibility changes');
 
-  await page.getByRole('link', { name: 'Open unit hub' }).click();
+  await page.goto('/elements-and-compounds/index.html');
   await expect(page.locator('#topBar[data-signed-in-bar="true"]')).toBeVisible();
   await expect(page.locator('#topBar .top-bar-right [data-open-periodic-table]')).toBeVisible();
   await expect(page.locator('.hub-back-link')).toHaveAttribute('href', '../course.html');
   await expect(page.locator('.lesson-card button[data-quick-lesson]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Manage class lessons' }).click();
+  await expect(page.getByRole('link', { name: 'Manage class lessons' })).toHaveAttribute(
+    'href',
+    '../my-classes.html?view=teacher&tab=timeline&drawer=releases&sub=bulk',
+  );
+  await page.getByRole('link', { name: 'Manage class lessons' }).click();
+  await expect(bulkPanel).toBeVisible();
   await expect(lesson2).toBeChecked();
   await expect(lesson3).toBeChecked();
-  await manager.getByRole('button', { name: 'Uncheck all', exact: true }).click();
-  await manager.getByRole('button', { name: 'Save changes' }).click();
-  await expect(manager.getByRole('status')).toHaveText('Saved 3 changes.');
+  await bulkPanel.locator('[data-tl-bulk-none]').click();
+  await bulkPanel.locator('[data-tl-bulk-save]').click();
+  await expect(page.locator('.tl-banner-ok')).toContainText('Saved 3 lesson visibility changes');
   await lesson1.check();
-  await manager.getByRole('button', { name: 'Save changes' }).click();
-  await expect(manager.getByRole('status')).toHaveText('Saved 1 change.');
-  await page.goto('/my-classes.html');
-  await page.locator('[data-teacher-tab="timeline"]').click();
-  await page.locator('[data-tl-open-drawer="releases"]').click();
+  await bulkPanel.locator('[data-tl-bulk-save]').click();
+  await expect(page.locator('.tl-banner-ok')).toContainText('Saved 1 lesson visibility change');
+  await page.locator('[data-releases-mode="individual"]').click();
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toContainText('Class 8A: Elements Kickoff');
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toContainText('Withdrawn');
   await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-3"]')).toContainText('Withdrawn');

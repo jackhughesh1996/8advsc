@@ -150,6 +150,18 @@ export async function resendVerification() {
   await store.sendEmailVerification(user);
 }
 
+export async function requestPasswordReset(email) {
+  const cleanEmail = normalizeEmail(email);
+  if (!cleanEmail || !cleanEmail.includes('@') || cleanEmail.length > 254) {
+    throw new Error('Enter a valid email address.');
+  }
+  const store = await getStore();
+  if (!store.sendPasswordResetEmail) {
+    throw new Error('Password reset is unavailable right now.');
+  }
+  await store.sendPasswordResetEmail(store.auth, cleanEmail);
+}
+
 export async function refreshAuthUser() {
   const store = await getStore();
   const user = store.auth.currentUser;

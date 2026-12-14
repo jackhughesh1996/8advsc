@@ -121,16 +121,17 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
   const grid = document.getElementById('unit-lesson-grid');
   if (!grid) return;
 
-  if (unit.status === 'live') {
-    const manageBtn = document.querySelector('[data-manage-class-lessons]');
-    if (manageBtn) {
-      import('./quick-assignments.js')
-        .then(({ initClassLessonManager }) => initClassLessonManager(manageBtn, [unit]))
-        .catch(() => {});
-    }
-  }
   const lessons = unit?.lessons || [];
   const publishedLessons = lessons.filter((lesson) => lesson.status === 'published');
+  const draftLessonsCount = lessons.length - publishedLessons.length;
+  const hubUnitCountEl = document.getElementById('hub-unit-count');
+  if (hubUnitCountEl) {
+    const pubLabel = `${publishedLessons.length} Published`;
+    hubUnitCountEl.textContent =
+      draftLessonsCount > 0
+        ? `${pubLabel} · ${draftLessonsCount} ${draftLessonsCount === 1 ? 'Draft' : 'Drafts'}`
+        : `${publishedLessons.length} ${publishedLessons.length === 1 ? 'Lesson' : 'Lessons'}`;
+  }
   const state = loadProgress(unit);
   let completedLessons = 0;
   let totalCompletedActivities = 0;
@@ -196,7 +197,11 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
           ${!isDraft && lesson.planHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.planHref}">Lesson Plan</a>` : ''}
           ${!isDraft && lesson.worksheetHref ? `<a class="btn btn-secondary btn-sm" href="${lesson.worksheetHref}">Worksheet</a>` : ''}
           ${isDraft ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-compass-download="${lesson.id}" title="Download student-facing Compass HTML launcher">Compass HTML</button>`}
-          <a class="btn btn-primary btn-sm" href="${lesson.href}">${isDraft ? 'Preview' : 'Open'} Lesson ${lesson.number}</a>
+          ${
+            lesson.href
+              ? `<a class="btn btn-primary btn-sm" href="${lesson.href}">${isDraft ? 'Preview' : 'Open'} Lesson ${lesson.number}</a>`
+              : '<span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">Slides in design</span>'
+          }
         </div>
       </div>
     `;
@@ -733,6 +738,7 @@ export async function bootstrapUnitApp(extensions = {}) {
           wirePortalSidebarDrawer(document);
         }
         if (needsHubShell) {
+          const manageBtn = document.querySelector('[data-manage-class-lessons]');
           void hydrateSignedInTopBar({
             courseRoot: document.documentElement.dataset.courseRoot || '../',
             pageType: 'unit',
@@ -750,9 +756,12 @@ export async function bootstrapUnitApp(extensions = {}) {
                 ? async () => openModal(await extensions.ensureAiGuideModal())
                 : null,
             onSignedOut: () => {
-              const manageBtn = document.querySelector('[data-manage-class-lessons]');
               if (manageBtn) manageBtn.hidden = true;
             },
+          }).then((res) => {
+            if (manageBtn) {
+              manageBtn.hidden = !Boolean(res?.isTeacher);
+            }
           });
         }
       })

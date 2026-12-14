@@ -1,4 +1,3 @@
-import { initClassLessonManager } from './quick-assignments.js';
 import { LIVE_UNITS, groupUnitsByTerm } from './course.js';
 import { escapeHtml, formatChemHtml } from '../elements-and-compounds/assets/modal.js';
 import { wirePortalSidebarDrawer, hydrateSignedInTopBar } from './portal-shell.js';
@@ -87,16 +86,19 @@ function initCourseHomepage() {
   const container = document.getElementById('course-units-container');
   if (container) {
     renderCourseHub(container, LIVE_UNITS);
-    initClassLessonManager(document.querySelector('[data-manage-class-lessons]'), LIVE_UNITS);
   }
+  const manageBtn = document.querySelector('[data-manage-class-lessons]');
   void hydrateSignedInTopBar({
     courseRoot: document.documentElement.dataset.courseRoot || './',
     pageType: 'course',
     showPeriodicTable: false,
     onSignedOut: () => {
-      const manageBtn = document.querySelector('[data-manage-class-lessons]');
       if (manageBtn) manageBtn.hidden = true;
     },
+  }).then((res) => {
+    if (manageBtn) {
+      manageBtn.hidden = !Boolean(res?.isTeacher);
+    }
   });
 }
 

@@ -9,14 +9,18 @@ const rootDir = fileURLToPath(new URL('../', import.meta.url));
 const unitDir = fileURLToPath(new URL('../elements-and-compounds/', import.meta.url));
 const simsDir = path.join(unitDir, 'sims');
 const output = path.join(unitDir, 'assets/lesson-activity-ids.js');
-const deckPaths = new Map(LESSONS.map((lesson) => [
-  lesson.id, path.resolve(unitDir, lesson.href),
-]));
-
-const publishedIds = new Set(LESSONS.filter((lesson) => lesson.status === 'published').map((lesson) => lesson.id));
+const publishedLessons = LESSONS.filter((lesson) => lesson.status === 'published');
+const publishedIds = new Set(publishedLessons.map((lesson) => lesson.id));
 
 function publishedActivityIds() {
-  return Object.fromEntries(Array.from(deckPaths, ([lessonId, source]) => {
+  return Object.fromEntries(publishedLessons.map((lesson) => {
+    if (!lesson.href) {
+      throw new Error(`Published lesson "${lesson.id}" must declare an href to its slideshow HTML file.`);
+    }
+    const source = path.resolve(unitDir, lesson.href);
+    if (!fs.existsSync(source)) {
+      throw new Error(`Published lesson "${lesson.id}" is missing slideshow HTML file: ${lesson.href}`);
+    }
     const doc = parse(fs.readFileSync(source, 'utf8'));
     const ids = new Set();
 
@@ -30,7 +34,7 @@ function publishedActivityIds() {
         if (attrs['data-activity'] === 'sim-slot') {
           const src = attrs['data-sim-src'];
           const simPath = src && path.resolve(path.dirname(source), src);
-          const requiresFile = Boolean(src) || publishedIds.has(lessonId);
+          const requiresFile = Boolean(src) || publishedIds.has(lesson.id);
           if (requiresFile && (!simPath || path.dirname(simPath) !== simsDir || !simPath.endsWith('.html') || !fs.existsSync(simPath))) {
             throw new Error(`${path.basename(source)}: simulation ${id} must link to a built HTML file in sims/`);
           }
@@ -41,8 +45,8 @@ function publishedActivityIds() {
     }
 
     visit(doc);
-    return [lessonId, [...ids]];
-  }).filter(([lessonId]) => publishedIds.has(lessonId)));
+    return [lesson.id, [...ids]];
+  }));
 }
 
 const ALL_LESSON_DECKS = UNITS.flatMap((unit) => {

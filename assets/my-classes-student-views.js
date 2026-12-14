@@ -4,7 +4,8 @@ import { publicLessonHref } from './pilot-service.js';
 import { computePracticeActivityHeatmap } from './practice-heatmap.js';
 import {
   renderStreakHeatmapWidget,
-  renderSidebarCurriculumSection,
+  renderWorkspaceNavGroups,
+  renderWorkspaceNavIcon,
 } from './portal-shell.js';
 import {
   renderStatusBanner,
@@ -60,24 +61,7 @@ function matchAssignmentToScLesson(assignment, scLessons) {
 }
 
 export function renderStudentNavIcon(name) {
-  switch (name) {
-    case 'overview':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5" height="5" /><rect x="9" y="2" width="5" height="5" /><rect x="2" y="9" width="5" height="5" /><rect x="9" y="9" width="5" height="5" /></svg>`;
-    case 'lessons':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1.5 1.5v8.5H2.5V3.5Z" /><path d="M13.5 3.5H9A1.5 1.5 0 0 0 7.5 5v8.5h6V3.5Z" /></svg>`;
-    case 'practice':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54" /><path d="M13 3v3h-3" /></svg>`;
-    case 'arcade':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4.5" width="12" height="7.5" rx="1.5" /><path d="M5.5 7v2.5M4.25 8.25h2.5" /><circle cx="10.75" cy="7.5" r="0.7" fill="currentColor" /><circle cx="12" cy="9" r="0.7" fill="currentColor" /></svg>`;
-    case 'mastery':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 12.5h11" /><path d="M4 10l2.8-3 2.4 1.8L12.5 4.5" /></svg>`;
-    case 'tests':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /></svg>`;
-    case 'timeline':
-      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="10.5" rx="1" /><path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" /><path d="M5 9.2h2M9 9.2h2M5 11.4h4" /></svg>`;
-    default:
-      return '';
-  }
+  return renderWorkspaceNavIcon(name);
 }
 
 export function renderStudentLeftRail({ ui, ctx }) {
@@ -176,95 +160,33 @@ export function renderStudentLeftRail({ ui, ctx }) {
         </div>
       </div>
 
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Student desk">
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'overview' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'overview' ? 'true' : 'false'}"
-          data-student-tab="overview"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
-        </button>
-      </nav>
-
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Student classroom sections">
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Classroom</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'lessons' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'lessons' ? 'true' : 'false'}"
-          data-student-tab="lessons"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('lessons')}<span>Class Lessons</span></span>
-          <span class="sn-rail-meta tabular-nums" data-rail-lessons-badge>${visibleAssignments.length}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'tests' ? 'is-active' : ''} ${sum.hasLiveOrWaiting ? 'is-live-tab' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'tests' ? 'true' : 'false'}"
-          data-student-tab="tests"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('tests')}<span>Formative Tests</span></span>
-          <span class="sn-rail-meta tabular-nums ${sum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-rail-tests-badge>${escapeHtml(testBadgeText)}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'timeline' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'timeline' ? 'true' : 'false'}"
-          data-student-tab="timeline"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('timeline')}<span>Yearly Timeline</span></span>
-          <span class="sn-rail-meta tabular-nums">4 Terms</span>
-        </button>
-      </nav>
-
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Student practice sections">
-        <div class="tcd-rail-divider" aria-hidden="true"></div>
-        <div class="tcd-rail-group-label">Practice</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'practice' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'practice' ? 'true' : 'false'}"
-          data-student-tab="practice"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('practice')}<span>Spaced Practice</span></span>
-          <span class="sn-rail-meta tabular-nums ${snap?.dueCount > 0 ? 'is-green' : ''}" data-rail-due-badge>${escapeHtml(dueText)}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'arcade' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'arcade' ? 'true' : 'false'}"
-          data-student-tab="arcade"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('arcade')}<span>Science Arcade</span></span>
-          <span class="sn-rail-meta tabular-nums">9 games</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.studentTab === 'mastery' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.studentTab === 'mastery' ? 'true' : 'false'}"
-          data-student-tab="mastery"
-        >
-          <span class="sn-rail-item-label">${renderStudentNavIcon('mastery')}<span>Mastery &amp; Review</span></span>
-          <span class="sn-rail-meta tabular-nums" data-rail-acc-badge>${escapeHtml(accText)}</span>
-        </button>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref: './course.html',
-        unitHubHref: './elements-and-compounds/',
+      ${renderWorkspaceNavGroups({
+        mode: 'buttons',
+        perspective: 'student',
+        isTeacher,
+        studentShellMode: 'enrolled',
+        activeTab: ui.studentTab,
+        badges: {
+          lessons: {
+            text: visibleAssignments.length,
+            attr: 'data-rail-lessons-badge',
+          },
+          tests: {
+            text: testBadgeText,
+            attr: 'data-rail-tests-badge',
+            className: sum.hasLiveOrWaiting ? 'is-ochre' : '',
+            itemClassName: sum.hasLiveOrWaiting ? 'is-live-tab' : '',
+          },
+          practice: {
+            text: dueText,
+            attr: 'data-rail-due-badge',
+            className: snap?.dueCount > 0 ? 'is-green' : '',
+          },
+          mastery: {
+            text: accText,
+            attr: 'data-rail-acc-badge',
+          },
+        },
       })}
 
       <div class="sn-rail-mobile-util">

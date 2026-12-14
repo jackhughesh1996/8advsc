@@ -448,7 +448,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     // Clicking Private Lessons in Admin sidebar on Unit Hub routes directly to Admin View -> Private Lessons tab
     await teacherPage.locator('#curriculumLeftRail a', { hasText: 'Private Lessons' }).click();
-    await expect(teacherPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(teacherPage).toHaveURL(/\/my-classes\.html\?view=admin&tab=private-lessons$/);
     await expect(teacherPage.locator('#adminLeftRail')).toBeVisible();
     await expect(teacherPage.locator('[data-admin-panel="private-lessons"]')).toBeVisible();
 
@@ -470,7 +470,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     // Clicking Science Arcade from Course Catalogue lands directly on Science Arcade in Student Preview Sandbox (not Spaced Practice)
     await teacherPage.locator('#curriculumLeftRail a', { hasText: 'Science Arcade' }).click();
-    await expect(teacherPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(teacherPage).toHaveURL(/\/my-classes\.html\?view=student&tab=arcade$/);
     await expect(teacherPage.locator('#sandboxLeftRail [data-sandbox-section="arcade"]')).toHaveClass(/is-active/);
     await expect(teacherPage.locator('[data-student-preview-sandbox]')).toContainText('Arcade');
 
@@ -483,7 +483,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(teacherPage.locator('#curriculumLeftRail .tcd-rail-group-label')).toHaveText(['Teach', 'Curriculum', 'Diagnose', 'Manage']);
     await expect(teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Unit Hub');
     await teacherPage.locator('#curriculumLeftRail .sn-rail-curriculum a', { hasText: 'Question Bank & Review' }).click();
-    await expect(teacherPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(teacherPage).toHaveURL(/\/my-classes\.html\?view=teacher&tab=bank$/);
     await expect(teacherPage.locator('#teacherLeftRail [data-teacher-tab="bank"]')).toHaveClass(/is-active/);
     await expect(teacherPage.locator('[data-teacher-panel="bank"]')).toBeVisible();
 
@@ -515,7 +515,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await expect(studentPage.locator('#curriculumLeftRail .tcd-rail-group-label')).toHaveText(['Classroom', 'Practice', 'Curriculum']);
     await expect(studentPage.locator('#curriculumLeftRail .sn-rail-curriculum a[aria-current="page"]')).toContainText('Unit Hub');
     await studentPage.locator('#curriculumLeftRail a', { hasText: 'Spaced Practice' }).click();
-    await expect(studentPage).toHaveURL(/\/my-classes\.html$/);
+    await expect(studentPage).toHaveURL(/\/my-classes\.html\?view=student&tab=practice$/);
     await expect(studentPage.locator('#studentLeftRail [data-student-tab="practice"]')).toHaveClass(/is-active/);
 
     await studentPage.locator('#studentLeftRail .sn-rail-curriculum a[href="./elements-and-compounds/"]').click();

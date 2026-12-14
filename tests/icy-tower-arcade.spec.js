@@ -278,7 +278,8 @@ test('Icy Tower Arcade E2E: widescreen layout, minimal HUD, climb to Level 1 Gat
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Focus class bank on Lesson 5 + add a deterministic custom MCQ
-    await teacherPage.locator('[data-teacher-tab="settings"]').click();
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const skillCount = await skillBoxes.count();
     for (let i = 0; i < skillCount; i += 1) {

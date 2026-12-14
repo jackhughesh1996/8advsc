@@ -38,7 +38,9 @@ import {
   makeCatalogKey,
   renderTeacherAssignmentsListInner,
 } from './my-classes-teacher-views.js';
-import { parseMelbourneInputValue, toDateValue } from './pilot-time.js';
+import { LIVE_UNITS } from './course.js';
+import { makeAssignmentId } from './pilot-service.js';
+import { formatMelbourneDateTime, parseMelbourneInputValue, toDateValue } from './pilot-time.js';
 
 const SAMPLE_PASTE_OUTLINE = `Unit 1: Elements & Compounds (Term 1)
 - L1: What is an Element? (1p)
@@ -100,9 +102,11 @@ export function createTeacherTimelineController() {
   let catalog = { publicLessons: [], privateLessons: [] };
   let lessonLogs = [];
   let onAssignResource = null;
+  let onBulkSaveVisibility = null;
   let onUpdateAssignment = null;
   let onWithdrawAssignment = null;
   let onLessonLogsChanged = null;
+  let onDrawerChange = null;
   let planExists = false;
   let plan = null;
   let notesByItemId = {};
@@ -125,6 +129,8 @@ export function createTeacherTimelineController() {
   let csvKeyDatesDraft = '';
 
   // Releases drawer state
+  let releasesMode = 'individual'; // 'individual' | 'bulk'
+  let bulkDraftChecked = null; // Map<string, boolean> keyed by `${unitId}:${lessonId}`
   let assignDraft = { resourceKey: '', classTitle: '', scheduleMode: 'immediate', releaseAt: '' };
   let editingAssignmentId = null;
   let lessonFilter = 'all';
@@ -248,12 +254,125 @@ export function createTeacherTimelineController() {
     };
   }
 
+  function getBulkChecklistRows() {
+    const byId = new Map(
+      assignments.map((entry) => [entry.assignmentId || entry.id, entry]),
+    );
+    const liveUnits = Array.isArray(LIVE_UNITS) ? LIVE_UNITS.filter((u) => u && u.status !== 'fixture') : [];
+    const groups = [];
+    const flatRows = [];
+    for (const unit of liveUnits) {
+      const lessons = (unit.lessons || []).filter((lesson) => lesson.status === 'published');
+      if (!lessons.length) continue;
+      const unitRows = [];
+      for (const lesson of lessons) {
+        const assignment = byId.get(makeAssignmentId(unit.id, lesson.id)) || null;
+        const key = `${unit.id}:${lesson.id}`;
+        const initial = assignment?.status === 'active';
+        const checked = bulkDraftChecked instanceof Map && bulkDraftChecked.has(key)
+          ? Boolean(bulkDraftChecked.get(key))
+          : initial;
+        const releaseDate = toDateValue(assignment?.releaseAt);
+        const scheduledNote =
+          releaseDate && releaseDate.getTime() > Date.now()
+            ? `Scheduled for ${formatMelbourneDateTime(releaseDate)}`
+            : '';
+        const row = {
+          key,
+          lesson,
+          initial,
+          checked,
+          existing: Boolean(assignment),
+          scheduledNote,
+          resource: {
+            visibility: 'public',
+            unitId: unit.id,
+            resourceId: lesson.id,
+            canonicalTitle: lesson.title,
+          },
+        };
+        unitRows.push(row);
+        flatRows.push(row);
+      }
+      groups.push({ unit, rows: unitRows });
+    }
+    return { groups, flatRows };
+  }
+
+  function getBulkPendingChanges(flatRows) {
+    return flatRows.filter((row) => row.checked !== row.initial);
+  }
+
+  function renderBulkReleasesBody() {
+    const { groups, flatRows } = getBulkChecklistRows();
+    const pending = getBulkPendingChanges(flatRows);
+    const statusText = pending.length === 0
+      ? 'Tick lessons to show them to this class, or untick to hide them. Existing scheduled release times are preserved.'
+      : `${pending.length} unsaved ${pending.length === 1 ? 'change' : 'changes'}`;
+
+    return `
+      <div class="tl-bulk-releases" data-tl-bulk-panel>
+        <div class="sn-filter-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <p class="tl-muted-hint" role="status" data-tl-bulk-status style="margin: 0;">${escapeHtml(statusText)}</p>
+          <div class="tl-drawer-actions" style="margin: 0;">
+            <button type="button" class="btn btn-secondary btn-sm" data-tl-bulk-all ${saving || flatRows.length === 0 ? 'disabled' : ''}>Check all</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-tl-bulk-none ${saving || flatRows.length === 0 ? 'disabled' : ''}>Uncheck all</button>
+          </div>
+        </div>
+        ${
+          groups.length === 0
+            ? '<p class="tl-muted-hint">There are no published course lessons available yet.</p>'
+            : `
+              <div class="class-lesson-checklist" style="padding: 0; max-height: 360px;">
+                ${groups
+                  .map(
+                    ({ unit, rows }) => `
+                      <fieldset>
+                        <legend>${escapeHtml(unit.title)}</legend>
+                        ${rows
+                          .map(
+                            (row) => `
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  data-tl-bulk-check="${escapeHtml(row.key)}"
+                                  ${row.checked ? 'checked' : ''}
+                                  ${saving ? 'disabled' : ''}
+                                />
+                                <span>
+                                  ${escapeHtml(`${row.lesson.number}. ${row.lesson.title}`)}
+                                  ${row.scheduledNote ? `<small>${escapeHtml(row.scheduledNote)}</small>` : ''}
+                                </span>
+                              </label>
+                            `,
+                          )
+                          .join('')}
+                      </fieldset>
+                    `,
+                  )
+                  .join('')}
+              </div>
+            `
+        }
+        <div class="tl-drawer-actions" style="margin-top: 12px; justify-content: flex-end;">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            data-tl-bulk-save
+            ${saving || pending.length === 0 ? 'disabled' : ''}
+          >Save changes${pending.length > 0 ? ` (${pending.length})` : ''}</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderReleasesDrawer() {
     if (activeDrawer !== 'releases') return '';
     syncAssignDraftDefault();
     const publicLessons = Array.isArray(catalog?.publicLessons) ? catalog.publicLessons : [];
     const privateLessons = Array.isArray(catalog?.privateLessons) ? catalog.privateLessons : [];
     const isSched = assignDraft.scheduleMode === 'scheduled';
+    const isBulk = releasesMode === 'bulk';
     const counts = {
       all: assignments.length,
       active: assignments.filter((a) => getTeacherAssignmentState(a) === 'active').length,
@@ -266,7 +385,7 @@ export function createTeacherTimelineController() {
         <div class="tl-drawer-head">
           <div>
             <h3>Manage Class Releases</h3>
-            <p>Assign public or private lesson slideshows to this class, schedule Australia/Melbourne release times, or withdraw access.</p>
+            <p>Assign public or private lesson slideshows to this class, schedule Australia/Melbourne release times, or toggle visibility in bulk.</p>
           </div>
           <div class="tl-drawer-actions">
             <span class="meta-line mono tabular-nums" data-teacher-assign-count>${assignments.length} assigned</span>
@@ -274,96 +393,119 @@ export function createTeacherTimelineController() {
           </div>
         </div>
         <div class="tl-drawer-body">
-          <div class="pilot-subpanel">
-            <form class="pilot-form" id="assign-resource-form">
-              <div class="pilot-form-inline" style="width: 100%;">
-                <div class="pilot-field" style="flex: 1 1 240px;">
-                  <label for="catalog-resource-select">Master resource</label>
-                  <select class="select-field" id="catalog-resource-select" name="resourceKey" required>
-                    ${
-                      publicLessons.length > 0
-                        ? `<optgroup label="Public Course Lessons">
-                            ${publicLessons
-                              .map((r) => {
-                                const k = makeCatalogKey(r);
-                                return `<option value="${escapeHtml(k)}" ${assignDraft.resourceKey === k ? 'selected' : ''}>[Public] L${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`;
-                              })
-                              .join('')}
-                          </optgroup>`
-                        : ''
-                    }
-                    ${
-                      privateLessons.length > 0
-                        ? `<optgroup label="Private Class Resources">
-                            ${privateLessons
-                              .map((r) => {
-                                const k = makeCatalogKey(r);
-                                return `<option value="${escapeHtml(k)}" ${assignDraft.resourceKey === k ? 'selected' : ''}>[Private] ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`;
-                              })
-                              .join('')}
-                          </optgroup>`
-                        : ''
-                    }
-                  </select>
-                </div>
-                <div class="pilot-field" style="flex: 1 1 220px;">
-                  <label for="assign-class-title">Class-facing title</label>
-                  <input class="input-field" id="assign-class-title" name="classTitle" type="text" required maxlength="160" value="${escapeHtml(assignDraft.classTitle)}" />
-                </div>
-              </div>
-              <div class="pilot-form-inline" style="width: 100%; margin-top: 10px;">
-                <div class="pilot-field" style="flex: 0 1 210px;">
-                  <label for="assign-schedule-mode">Release timing</label>
-                  <select class="select-field" id="assign-schedule-mode" name="scheduleMode">
-                    <option value="immediate" ${!isSched ? 'selected' : ''}>Available immediately</option>
-                    <option value="scheduled" ${isSched ? 'selected' : ''}>Scheduled (Australia/Melbourne)</option>
-                  </select>
-                </div>
-                <div class="pilot-field" id="assign-release-dt-field" style="flex: 1 1 230px;" ${isSched ? '' : 'hidden'}>
-                  <label for="assign-release-dt">Release date &amp; time (Melbourne)</label>
-                  <input class="input-field" id="assign-release-dt" name="releaseAt" type="datetime-local" value="${escapeHtml(assignDraft.releaseAt)}" ${isSched ? 'required' : ''} />
-                </div>
-                <div style="margin-left: auto;">
-                  <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save Assignment</button>
-                </div>
-              </div>
-            </form>
+          <div class="tl-term-tabs" role="tablist" aria-label="Release management mode" style="margin-bottom: 12px;">
+            <button
+              type="button"
+              role="tab"
+              class="tl-term-tab ${!isBulk ? 'is-active' : ''}"
+              data-releases-mode="individual"
+              aria-selected="${!isBulk ? 'true' : 'false'}"
+            >Assign &amp; Schedule</button>
+            <button
+              type="button"
+              role="tab"
+              class="tl-term-tab ${isBulk ? 'is-active' : ''}"
+              data-releases-mode="bulk"
+              aria-selected="${isBulk ? 'true' : 'false'}"
+            >Quick Bulk Toggle</button>
           </div>
 
-          <div class="sn-filter-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
-            <div class="sn-filter-pills" role="group" aria-label="Filter released assignments">
-              ${[
-                ['all', `All (${counts.all})`],
-                ['active', `Active (${counts.active})`],
-                ['scheduled', `Scheduled (${counts.scheduled})`],
-                ['withdrawn', `Withdrawn (${counts.withdrawn})`],
-              ]
-                .map(
-                  ([key, label]) => `
-                    <button
-                      type="button"
-                      class="sn-filter-pill ${lessonFilter === key ? 'is-active' : ''}"
-                      data-teacher-lesson-filter="${key}"
-                      aria-pressed="${lessonFilter === key ? 'true' : 'false'}"
-                    >${label}</button>
-                  `,
-                )
-                .join('')}
-            </div>
-            <input
-              type="search"
-              id="teacher-lesson-search"
-              class="input-field input-field-sm"
-              style="max-width: 260px;"
-              value="${escapeHtml(lessonSearch)}"
-              placeholder="Search released lessons…"
-              aria-label="Search released lessons"
-            />
-          </div>
+          ${
+            isBulk
+              ? renderBulkReleasesBody()
+              : `
+                <div class="pilot-subpanel">
+                  <form class="pilot-form" id="assign-resource-form">
+                    <div class="pilot-form-inline" style="width: 100%;">
+                      <div class="pilot-field" style="flex: 1 1 240px;">
+                        <label for="catalog-resource-select">Master resource</label>
+                        <select class="select-field" id="catalog-resource-select" name="resourceKey" required>
+                          ${
+                            publicLessons.length > 0
+                              ? `<optgroup label="Public Course Lessons">
+                                  ${publicLessons
+                                    .map((r) => {
+                                      const k = makeCatalogKey(r);
+                                      return `<option value="${escapeHtml(k)}" ${assignDraft.resourceKey === k ? 'selected' : ''}>[Public] L${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`;
+                                    })
+                                    .join('')}
+                                </optgroup>`
+                              : ''
+                          }
+                          ${
+                            privateLessons.length > 0
+                              ? `<optgroup label="Private Class Resources">
+                                  ${privateLessons
+                                    .map((r) => {
+                                      const k = makeCatalogKey(r);
+                                      return `<option value="${escapeHtml(k)}" ${assignDraft.resourceKey === k ? 'selected' : ''}>[Private] ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`;
+                                    })
+                                    .join('')}
+                                </optgroup>`
+                              : ''
+                          }
+                        </select>
+                      </div>
+                      <div class="pilot-field" style="flex: 1 1 220px;">
+                        <label for="assign-class-title">Class-facing title</label>
+                        <input class="input-field" id="assign-class-title" name="classTitle" type="text" required maxlength="160" value="${escapeHtml(assignDraft.classTitle)}" />
+                      </div>
+                    </div>
+                    <div class="pilot-form-inline" style="width: 100%; margin-top: 10px;">
+                      <div class="pilot-field" style="flex: 0 1 210px;">
+                        <label for="assign-schedule-mode">Release timing</label>
+                        <select class="select-field" id="assign-schedule-mode" name="scheduleMode">
+                          <option value="immediate" ${!isSched ? 'selected' : ''}>Available immediately</option>
+                          <option value="scheduled" ${isSched ? 'selected' : ''}>Scheduled (Australia/Melbourne)</option>
+                        </select>
+                      </div>
+                      <div class="pilot-field" id="assign-release-dt-field" style="flex: 1 1 230px;" ${isSched ? '' : 'hidden'}>
+                        <label for="assign-release-dt">Release date &amp; time (Melbourne)</label>
+                        <input class="input-field" id="assign-release-dt" name="releaseAt" type="datetime-local" value="${escapeHtml(assignDraft.releaseAt)}" ${isSched ? 'required' : ''} />
+                      </div>
+                      <div style="margin-left: auto;">
+                        <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save Assignment</button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
 
-          <div id="teacher-assignments-list">
-            ${renderTeacherAssignmentsListInner(getReleasesUiSlice())}
-          </div>
+                <div class="sn-filter-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+                  <div class="sn-filter-pills" role="group" aria-label="Filter released assignments">
+                    ${[
+                      ['all', `All (${counts.all})`],
+                      ['active', `Active (${counts.active})`],
+                      ['scheduled', `Scheduled (${counts.scheduled})`],
+                      ['withdrawn', `Withdrawn (${counts.withdrawn})`],
+                    ]
+                      .map(
+                        ([key, label]) => `
+                          <button
+                            type="button"
+                            class="sn-filter-pill ${lessonFilter === key ? 'is-active' : ''}"
+                            data-teacher-lesson-filter="${key}"
+                            aria-pressed="${lessonFilter === key ? 'true' : 'false'}"
+                          >${label}</button>
+                        `,
+                      )
+                      .join('')}
+                  </div>
+                  <input
+                    type="search"
+                    id="teacher-lesson-search"
+                    class="input-field input-field-sm"
+                    style="max-width: 260px;"
+                    value="${escapeHtml(lessonSearch)}"
+                    placeholder="Search released lessons…"
+                    aria-label="Search released lessons"
+                  />
+                </div>
+
+                <div id="teacher-assignments-list">
+                  ${renderTeacherAssignmentsListInner(getReleasesUiSlice())}
+                </div>
+              `
+          }
         </div>
       </section>
     `;
@@ -1692,12 +1834,81 @@ export function createTeacherTimelineController() {
       });
     });
 
+    // Releases drawer mode switcher & bulk toggle events
+    rootEl.querySelectorAll('[data-releases-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.getAttribute('data-releases-mode') === 'bulk' ? 'bulk' : 'individual';
+        if (releasesMode === nextMode) return;
+        releasesMode = nextMode;
+        if (nextMode === 'bulk') {
+          bulkDraftChecked = null;
+        }
+        clearFeedback();
+        render();
+        onDrawerChange?.('releases', releasesMode);
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-bulk-check]').forEach((input) => {
+      input.addEventListener('change', (e) => {
+        const key = input.getAttribute('data-tl-bulk-check');
+        if (!key) return;
+        if (!(bulkDraftChecked instanceof Map)) {
+          bulkDraftChecked = new Map();
+        }
+        bulkDraftChecked.set(key, Boolean(/** @type {HTMLInputElement} */ (e.target).checked));
+        render();
+      });
+    });
+
+    rootEl.querySelector('[data-tl-bulk-all]')?.addEventListener('click', () => {
+      const { flatRows } = getBulkChecklistRows();
+      bulkDraftChecked = new Map(flatRows.map((row) => [row.key, true]));
+      render();
+    });
+
+    rootEl.querySelector('[data-tl-bulk-none]')?.addEventListener('click', () => {
+      const { flatRows } = getBulkChecklistRows();
+      bulkDraftChecked = new Map(flatRows.map((row) => [row.key, false]));
+      render();
+    });
+
+    rootEl.querySelector('[data-tl-bulk-save]')?.addEventListener('click', async () => {
+      if (!onBulkSaveVisibility || saving) return;
+      const { flatRows } = getBulkChecklistRows();
+      const pending = getBulkPendingChanges(flatRows);
+      if (pending.length === 0) return;
+      saving = true;
+      clearFeedback();
+      render();
+      try {
+        await onBulkSaveVisibility(
+          pending.map((row) => ({
+            resource: row.resource,
+            existing: row.existing,
+            visible: row.checked,
+          })),
+        );
+        bulkDraftChecked = null;
+        statusMessage = pending.length === 1
+          ? `Saved 1 lesson visibility change for ${className || 'class'}.`
+          : `Saved ${pending.length} lesson visibility changes for ${className || 'class'}.`;
+      } catch (err) {
+        errorMessage = err?.message || 'Could not save lesson visibility changes.';
+      } finally {
+        saving = false;
+        render();
+      }
+    });
+
     rootEl.querySelectorAll('[data-tl-edit-release]').forEach((btn) => {
       btn.addEventListener('click', () => {
         editingAssignmentId = btn.getAttribute('data-tl-edit-release') || null;
         activeDrawer = 'releases';
+        releasesMode = 'individual';
         clearFeedback();
         render();
+        onDrawerChange?.('releases', releasesMode);
       });
     });
 
@@ -1899,8 +2110,13 @@ export function createTeacherTimelineController() {
           addItemPrefill = { unitId: null, kind: 'lesson', periodsNeeded: 1, slotDate: '' };
         }
         activeDrawer = activeDrawer === target ? null : target;
+        if (activeDrawer === 'releases') {
+          releasesMode = 'individual';
+          bulkDraftChecked = null;
+        }
         clearFeedback();
         render();
+        onDrawerChange?.(activeDrawer, releasesMode);
       });
     });
 
@@ -1915,6 +2131,7 @@ export function createTeacherTimelineController() {
         activeDrawer = 'add-item';
         clearFeedback();
         render();
+        onDrawerChange?.(activeDrawer, releasesMode);
         const titleInput = /** @type {HTMLInputElement | null} */ (rootEl?.querySelector('#tl-add-item-form input[name="title"]'));
         if (titleInput) {
           titleInput.focus();
@@ -1928,7 +2145,9 @@ export function createTeacherTimelineController() {
     rootEl.querySelectorAll('[data-tl-close-drawer]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeDrawer = null;
+        bulkDraftChecked = null;
         render();
+        onDrawerChange?.(null, releasesMode);
       });
     });
 
@@ -2362,11 +2581,15 @@ export function createTeacherTimelineController() {
         lessonLogs = opts.lessonLogs;
       }
       onAssignResource = typeof opts.onAssignResource === 'function' ? opts.onAssignResource : null;
+      onBulkSaveVisibility = typeof opts.onBulkSaveVisibility === 'function' ? opts.onBulkSaveVisibility : null;
       onUpdateAssignment = typeof opts.onUpdateAssignment === 'function' ? opts.onUpdateAssignment : null;
       onWithdrawAssignment = typeof opts.onWithdrawAssignment === 'function' ? opts.onWithdrawAssignment : null;
       onLessonLogsChanged = typeof opts.onLessonLogsChanged === 'function' ? opts.onLessonLogsChanged : null;
+      onDrawerChange = typeof opts.onDrawerChange === 'function' ? opts.onDrawerChange : null;
       if (classChanged || !plan) {
         activeDrawer = null;
+        releasesMode = 'individual';
+        bulkDraftChecked = null;
         pendingMissedSlot = null;
         editingNoteItemId = null;
         editingItemId = null;
@@ -2379,13 +2602,23 @@ export function createTeacherTimelineController() {
         render();
       }
     },
-    openReleasesDrawer() {
+    openReleasesDrawer(opts = {}) {
       activeDrawer = 'releases';
+      releasesMode = opts?.mode === 'bulk' ? 'bulk' : 'individual';
+      bulkDraftChecked = null;
       clearFeedback();
       render();
     },
+    closeReleasesDrawer() {
+      if (activeDrawer === 'releases') {
+        activeDrawer = null;
+        bulkDraftChecked = null;
+        render();
+      }
+    },
     setAssignments(nextAssignments) {
       assignments = Array.isArray(nextAssignments) ? nextAssignments : [];
+      bulkDraftChecked = null;
       render();
     },
     setLessonLogs(nextLogs) {

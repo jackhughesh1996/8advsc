@@ -24,21 +24,33 @@ for (const relPath of ['elements-and-compounds/assets/firebase-store.js', 'eleme
   }
 }
 
-function collectUnitInputs(unit) {
-  const unitDir = path.resolve(__dirname, unit.dir);
+export function collectUnitInputs(unit, baseDir = __dirname) {
+  const unitDir = path.resolve(baseDir, unit.dir);
   const entries = [];
 
   if (unit.hubPage) {
-    const hubPath = path.resolve(__dirname, unit.hubPage);
+    const hubPath = path.resolve(baseDir, unit.hubPage);
     if (fs.existsSync(hubPath)) {
       entries.push([`${unit.id}__hub`, hubPath]);
     }
   }
 
   for (const lesson of unit.lessons || []) {
+    const isPublished = lesson.status === 'published';
+    if (isPublished && !lesson.href) {
+      throw new Error(`Published lesson "${lesson.id}" in unit "${unit.id}" must declare href.`);
+    }
     for (const key of ['href', 'planHref', 'worksheetHref']) {
       if (!lesson[key]) continue;
-      entries.push([`${unit.id}__${lesson.id}-${key}`, path.resolve(unitDir, lesson[key])]);
+      const targetPath = path.resolve(unitDir, lesson[key]);
+      if (!fs.existsSync(targetPath)) {
+        if (!isPublished) continue;
+        if (key === 'href') {
+          throw new Error(`Published lesson "${lesson.id}" in unit "${unit.id}" is missing deck file: ${lesson[key]}`);
+        }
+        continue;
+      }
+      entries.push([`${unit.id}__${lesson.id}-${key}`, targetPath]);
     }
   }
 
@@ -52,14 +64,14 @@ function collectUnitInputs(unit) {
   }
 
   for (const extraRel of unit.extraPages || []) {
-    const extraPath = path.resolve(__dirname, extraRel);
+    const extraPath = path.resolve(baseDir, extraRel);
     if (fs.existsSync(extraPath)) {
       entries.push([`${unit.id}__extra-${path.basename(extraRel, '.html')}`, extraPath]);
     }
   }
 
   if (unit.simsDir) {
-    const simsDir = path.resolve(__dirname, unit.simsDir);
+    const simsDir = path.resolve(baseDir, unit.simsDir);
     if (fs.existsSync(simsDir)) {
       for (const file of fs.readdirSync(simsDir)) {
         if (file.endsWith('.html')) {
@@ -91,6 +103,7 @@ export default defineConfig({
         course: path.resolve(__dirname, 'course.html'),
         myClasses: path.resolve(__dirname, 'my-classes.html'),
         classLesson: path.resolve(__dirname, 'class-lesson.html'),
+        notFound: path.resolve(__dirname, '404.html'),
         ...unitInputs,
       },
     },

@@ -37,8 +37,8 @@ export function createTeacherSpacedPracticeController() {
     savingConfig: false,
     statusMsg: '',
     statusTone: 'neutral',
-    viewMode: 'mastery', // 'mastery' | 'misconceptions' | 'settings'
-    analyticsTab: 'student', // 'student' | 'question'
+    viewMode: 'practice-insights', // 'practice-insights' | 'settings'
+    analyticsTab: 'student', // 'student' | 'question' | 'misconceptions'
     questionFilter: 'all', // 'all' | 'reteach' | 'attempted' | 'custom'
     questionSearch: '',
     showConfig: false,
@@ -51,6 +51,7 @@ export function createTeacherSpacedPracticeController() {
     onPreviewAsStudent: null,
     onSummaryChange: null,
     onOpenSettings: null,
+    onSubViewChange: null,
   };
 
   function destroy() {
@@ -59,6 +60,7 @@ export function createTeacherSpacedPracticeController() {
     state.onSummaryChange = null;
     state.onOpenSettings = null;
     state.onPreviewAsStudent = null;
+    state.onSubViewChange = null;
   }
 
   function buildStudentSummaries() {
@@ -223,19 +225,42 @@ export function createTeacherSpacedPracticeController() {
     }
   }
 
+  function applyViewSelection(nextView, { subTab = undefined, inspectStudentUid = undefined } = {}) {
+    if (nextView === 'settings') {
+      state.viewMode = 'settings';
+    } else if (nextView === 'misconceptions') {
+      state.viewMode = 'practice-insights';
+      state.analyticsTab = 'misconceptions';
+    } else if (nextView === 'mastery' || nextView === 'practice-insights') {
+      state.viewMode = 'practice-insights';
+      if (subTab && ['student', 'question', 'misconceptions'].includes(subTab)) {
+        state.analyticsTab = subTab;
+      }
+    } else if (subTab && ['student', 'question', 'misconceptions'].includes(subTab)) {
+      state.analyticsTab = subTab;
+    }
+    if (inspectStudentUid !== undefined) {
+      state.selectedStudentUid = inspectStudentUid;
+      if (inspectStudentUid) state.analyticsTab = 'student';
+    }
+  }
+
   function mount({
     mountEl: el,
     uid,
     classObj,
     rosterMemberships,
     viewMode,
+    analyticsTab,
     onPreviewAsStudent,
     onSummaryChange,
     onOpenSettings,
+    onSubViewChange,
   }) {
     if (typeof onPreviewAsStudent === 'function') state.onPreviewAsStudent = onPreviewAsStudent;
     if (typeof onSummaryChange === 'function') state.onSummaryChange = onSummaryChange;
     if (typeof onOpenSettings === 'function') state.onOpenSettings = onOpenSettings;
+    if (typeof onSubViewChange === 'function') state.onSubViewChange = onSubViewChange;
     mountEl = el;
     if (!mountEl) return;
 
@@ -243,9 +268,7 @@ export function createTeacherSpacedPracticeController() {
     state.uid = uid;
     state.classObj = classObj || null;
     state.rosterMemberships = Array.isArray(rosterMemberships) ? rosterMemberships : [];
-    if (viewMode && ['mastery', 'misconceptions', 'settings'].includes(viewMode)) {
-      state.viewMode = viewMode;
-    }
+    applyViewSelection(viewMode, { subTab: analyticsTab });
 
     if (classChanged) {
       state.selectedStudentUid = null;
@@ -258,14 +281,8 @@ export function createTeacherSpacedPracticeController() {
     }
   }
 
-  function setView(nextView, { inspectStudentUid = undefined } = {}) {
-    if (nextView && ['mastery', 'misconceptions', 'settings'].includes(nextView)) {
-      state.viewMode = nextView;
-    }
-    if (inspectStudentUid !== undefined) {
-      state.selectedStudentUid = inspectStudentUid;
-      if (inspectStudentUid) state.analyticsTab = 'student';
-    }
+  function setView(nextView, { subTab = undefined, inspectStudentUid = undefined } = {}) {
+    applyViewSelection(nextView, { subTab, inspectStudentUid });
     render();
   }
 
@@ -548,33 +565,10 @@ export function createTeacherSpacedPracticeController() {
     `;
   }
 
-  function renderMisconceptionsView(entries, cohort, miscSummary) {
+  function renderMisconceptionsPanel(entries, miscSummary) {
     return `
-      <div data-teacher-spaced-practice data-teacher-misconceptions>
-        <div class="pilot-header-row">
-          <div>
-            <p class="course-eyebrow">Diagnostic Misconception Ledger</p>
-            <h3>Class Misconceptions (${escapeHtml(state.classObj.name)})</h3>
-            <p class="pilot-muted">Recurring errors captured across Spaced Practice &amp; Science Arcade cards, mapped directly to affected students and the grounded lesson slide for reteaching.</p>
-          </div>
-          <div class="pilot-btn-row">
-            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-teacher-refresh-btn">Refresh</button>
-          </div>
-        </div>
-
-        <div class="sp-kpi-grid" style="margin-top: 14px;">
-          <div class="sp-kpi-card">
-            <span class="sp-kpi-label">Active Misconceptions</span>
-            <strong class="sp-kpi-val ft-tabular">${miscSummary.totalMisconceptions}</strong>
-            <span class="pilot-muted">${miscSummary.totalSlips} recorded diagnostic slip${miscSummary.totalSlips === 1 ? '' : 's'}</span>
-          </div>
-          <div class="sp-kpi-card">
-            <span class="sp-kpi-label">Class Science Accuracy</span>
-            <strong class="sp-kpi-val ft-tabular">${cohort.classSciPct === null ? '—' : `${cohort.classSciPct}%`}</strong>
-            <span class="pilot-muted">${cohort.classSciCorrect}/${cohort.classSciTotal} answers across ${entries.length} student${entries.length === 1 ? '' : 's'}</span>
-          </div>
-        </div>
-
+      <div data-teacher-misconceptions style="margin-top: 14px;">
+        <p class="pilot-muted" style="margin-bottom: 12px;">Recurring diagnostic errors captured across Spaced Practice &amp; Science Arcade cards, mapped directly to affected students and the grounded lesson slide for reteaching.</p>
         ${
           state.loading && entries.length === 0
             ? '<p class="pilot-muted" style="margin-top: 14px;">Analysing class misconception records…</p>'
@@ -586,7 +580,7 @@ export function createTeacherSpacedPracticeController() {
                 </div>
               `
               : `
-                <div class="tcd-misc-list" style="margin-top: 16px;">
+                <div class="tcd-misc-list" style="margin-top: 14px;">
                   ${miscSummary.rows
                     .map(
                       (m) => `
@@ -662,30 +656,17 @@ export function createTeacherSpacedPracticeController() {
       return;
     }
 
-    if (state.viewMode === 'misconceptions') {
-      mountEl.innerHTML = `
-        ${
-          state.statusMsg
-            ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.statusTone)}" style="margin-bottom: 12px;">${escapeHtml(state.statusMsg)}</p>`
-            : ''
-        }
-        ${renderMisconceptionsView(entries, cohort, miscSummary)}
-      `;
-      wireEvents();
-      return;
-    }
-
     mountEl.innerHTML = `
       <div data-teacher-spaced-practice>
         <div class="pilot-header-row">
           <div>
-            <p class="course-eyebrow">Retrieval Analytics · Science vs. Arcade</p>
-            <h3>Spaced Practice &amp; Mastery (${escapeHtml(state.classObj.name)})</h3>
+            <p class="course-eyebrow">Retrieval Analytics &amp; Diagnostics · Science vs. Arcade</p>
+            <h3>Practice Insights (${escapeHtml(state.classObj.name)})</h3>
             <p class="pilot-muted">Science understanding (accuracy, retention, misconceptions) is reported separately from game metrics (score, streak, speed).</p>
           </div>
           <div class="pilot-btn-row">
             ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="sp-preview-student-btn">Preview as Student</button>' : ''}
-            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-toggle-config-btn">${state.showConfig ? 'Hide bank settings' : 'Configure bank & skills'}</button>
+            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-open-bank-settings-btn">Class Practice Settings</button>
             <button type="button" class="pilot-btn pilot-btn-sm" id="sp-teacher-refresh-btn">Refresh</button>
           </div>
         </div>
@@ -696,13 +677,16 @@ export function createTeacherSpacedPracticeController() {
             : ''
         }
 
-        ${state.showConfig ? renderConfigPanel() : ''}
-
         <div class="sp-kpi-grid" style="margin-top: 14px;">
           <div class="sp-kpi-card">
             <span class="sp-kpi-label">Class Science Accuracy</span>
             <strong class="sp-kpi-val ft-tabular">${cohort.classSciPct === null ? '—' : `${cohort.classSciPct}%`}</strong>
             <span class="pilot-muted">${cohort.classSciCorrect}/${cohort.classSciTotal} answers · ${cohort.classDueTotal} items due across class</span>
+          </div>
+          <div class="sp-kpi-card">
+            <span class="sp-kpi-label">Active Misconceptions</span>
+            <strong class="sp-kpi-val ft-tabular">${miscSummary.totalMisconceptions}</strong>
+            <span class="pilot-muted">${miscSummary.totalSlips} diagnostic slip${miscSummary.totalSlips === 1 ? '' : 's'} flagged</span>
           </div>
           <div class="sp-kpi-card sp-kpi-game">
             <span class="sp-kpi-label">Game Activity (separate)</span>
@@ -712,15 +696,18 @@ export function createTeacherSpacedPracticeController() {
         </div>
 
         <div class="ft-marking-view-bar" style="margin-top: 14px;">
-          <div class="qb-segmented" role="tablist" aria-label="Spaced practice analytics view">
+          <div class="qb-segmented" role="tablist" aria-label="Practice insights view">
             <button type="button" class="qb-seg-btn ${state.analyticsTab === 'student' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'student'}" data-sp-teacher-tab="student">By Student (${entries.length})</button>
             <button type="button" class="qb-seg-btn ${state.analyticsTab === 'question' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'question'}" data-sp-teacher-tab="question">By Question (${state.bank.items.length})</button>
+            <button type="button" class="qb-seg-btn ${state.analyticsTab === 'misconceptions' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'misconceptions'}" data-sp-teacher-tab="misconceptions">Class Misconceptions (${miscSummary.totalMisconceptions})</button>
           </div>
         </div>
 
         ${
-          state.analyticsTab === 'question'
-            ? renderByQuestionPanel(entries)
+          state.analyticsTab === 'misconceptions'
+            ? renderMisconceptionsPanel(entries, miscSummary)
+            : state.analyticsTab === 'question'
+              ? renderByQuestionPanel(entries)
             : state.loading && entries.length === 0
               ? '<p class="pilot-muted" style="margin-top: 12px;">Loading class practice records…</p>'
               : entries.length === 0
@@ -790,9 +777,13 @@ export function createTeacherSpacedPracticeController() {
   function wireEvents() {
     if (!mountEl) return;
 
-    mountEl.querySelector('#sp-toggle-config-btn')?.addEventListener('click', () => {
-      state.showConfig = !state.showConfig;
-      render();
+    mountEl.querySelector('#sp-open-bank-settings-btn')?.addEventListener('click', () => {
+      if (typeof state.onOpenSettings === 'function') {
+        state.onOpenSettings('bank', undefined, 'class-settings');
+      } else {
+        state.viewMode = 'settings';
+        render();
+      }
     });
 
     mountEl.querySelector('#sp-preview-student-btn')?.addEventListener('click', () => {
@@ -805,9 +796,11 @@ export function createTeacherSpacedPracticeController() {
 
     mountEl.querySelectorAll('[data-sp-teacher-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextTab = btn.dataset.spTeacherTab === 'question' ? 'question' : 'student';
+        const raw = btn.dataset.spTeacherTab;
+        const nextTab = raw === 'question' || raw === 'misconceptions' ? raw : 'student';
         if (state.analyticsTab !== nextTab) {
           state.analyticsTab = nextTab;
+          state.onSubViewChange?.(nextTab);
           render();
         }
       });
@@ -838,14 +831,11 @@ export function createTeacherSpacedPracticeController() {
     mountEl.querySelectorAll('[data-sp-inspect-from-misc]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const uid = btn.dataset.spInspectFromMisc;
-        if (typeof state.onOpenSettings === 'function') {
-          state.onOpenSettings('mastery', uid);
-        } else {
-          state.viewMode = 'mastery';
-          state.analyticsTab = 'student';
-          state.selectedStudentUid = uid;
-          render();
-        }
+        state.viewMode = 'practice-insights';
+        state.analyticsTab = 'student';
+        state.selectedStudentUid = uid;
+        state.onSubViewChange?.('student');
+        render();
       });
     });
 

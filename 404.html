@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page Not Found — Year 8 Advanced Science</title>
+    <meta
+      name="description"
+      content="The requested Year 8 Advanced Science page could not be found. Return to the South Oakleigh College portal, course catalogue, or unit hub."
+    />
+    <style>
+      :root {
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --border-hairline: #e2e8f0;
+        --text-heading: #0f172a;
+        --text-body: #374151;
+        --text-muted: #64748b;
+        --obsidian: #111827;
+        --accent: #0f6644;
+        --accent-hover: #0a4f34;
+        --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-canvas);
+        color: var(--text-body);
+        font-family: var(--font-body);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .notfound-topbar {
+        height: 56px;
+        background: var(--obsidian);
+        color: #ffffff;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+      }
+
+      .notfound-topbar-inner {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        color: #ffffff;
+        text-decoration: none;
+      }
+
+      .brand-crest-tile {
+        width: 34px;
+        height: 34px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-text-stack {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.15;
+      }
+
+      .brand-school {
+        font-family: var(--font-display);
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-program {
+        font-size: 0.76rem;
+        color: #cbd5e1;
+      }
+
+      .notfound-main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px 64px;
+      }
+
+      .notfound-card {
+        width: 100%;
+        max-width: 620px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 10px;
+        padding: 40px 36px;
+      }
+
+      .notfound-kicker {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        letter-spacing: 0.04em;
+        margin: 0 0 12px;
+      }
+
+      .notfound-title {
+        font-family: var(--font-display);
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
+        font-weight: 700;
+        color: var(--text-heading);
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+        text-wrap: balance;
+      }
+
+      .notfound-desc {
+        margin: 0 0 24px;
+        color: var(--text-body);
+        font-size: 1rem;
+      }
+
+      .notfound-path {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        background: #f1f5f9;
+        border: 1px solid var(--border-hairline);
+        border-radius: 6px;
+        padding: 6px 10px;
+        margin-bottom: 24px;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+
+      .notfound-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 0 18px;
+        border-radius: 7px;
+        font-family: var(--font-display);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+      }
+
+      .btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .btn-primary {
+        background: var(--obsidian);
+        color: #ffffff;
+        border: 1px solid var(--obsidian);
+      }
+
+      .btn-primary:hover {
+        background: #1f2937;
+      }
+
+      .btn-outline {
+        background: var(--bg-surface);
+        color: var(--text-heading);
+        border: 1px solid #cbd5e1;
+      }
+
+      .btn-outline:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+      }
+
+      @media (max-width: 600px) {
+        .notfound-card {
+          padding: 28px 22px;
+        }
+        .btn {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="notfound-topbar">
+      <div class="notfound-topbar-inner">
+        <a class="brand-link" href="./" data-root-link="">
+          <span class="brand-crest-tile" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <clipPath id="socDiamondClip404">
+                  <polygon points="24,5 45,26 24,47 3,26" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#socDiamondClip404)">
+                <rect x="2" y="4" width="44" height="44" fill="#852923" />
+                <path d="M24 47 C21 31 25 18 34 12 L46 26 L24 47 Z" fill="#0F6644" />
+                <path d="M23 47 C13 33 12 20 17 9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M24 47 C18 32 20 19 29 9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M25 46 C22 33 26 22 36 14" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" />
+                <path d="M19 32 C22 25 26 19 33 13" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
+              </g>
+              <path d="M20 58 L20 51.5 L60 13.5 L25 53 Z" fill="#C29B27" />
+            </svg>
+          </span>
+          <span class="brand-text-stack">
+            <span class="brand-school">South Oakleigh College</span>
+            <span class="brand-program">Year 8 Science</span>
+          </span>
+        </a>
+      </div>
+    </header>
+
+    <main class="notfound-main">
+      <section class="notfound-card" aria-labelledby="notfound-heading">
+        <p class="notfound-kicker">Error 404 · Page not found</p>
+        <h1 class="notfound-title" id="notfound-heading">We couldn&rsquo;t find that page.</h1>
+        <p class="notfound-desc">
+          The lesson link may have been mistyped or moved. Use one of the destinations below to return to Year 8 Advanced Science.
+        </p>
+        <div class="notfound-path" id="notfound-requested-path" hidden></div>
+        <div class="notfound-actions">
+          <a class="btn btn-primary" href="./" data-root-link="">Portal Sign In</a>
+          <a class="btn btn-outline" href="./course.html" data-root-link="course.html">Course Catalogue</a>
+          <a class="btn btn-outline" href="./elements-and-compounds/" data-root-link="elements-and-compounds/">Elements &amp; Compounds Hub</a>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const path = window.location.pathname || '/';
+        const pathEl = document.getElementById('notfound-requested-path');
+        if (pathEl && path && path !== '/404.html' && !path.endsWith('/404.html')) {
+          pathEl.textContent = path;
+          pathEl.hidden = false;
+        }
+        const rootBase = path === '/8advsc' || path.startsWith('/8advsc/') ? '/8advsc/' : '/';
+        document.querySelectorAll('[data-root-link]').forEach((link) => {
+          const target = link.getAttribute('data-root-link') || '';
+          link.setAttribute('href', rootBase + target);
+        });
+      })();
+    </script>
+  </body>
+</html>

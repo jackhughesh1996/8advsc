@@ -6,6 +6,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "What is an Element?",
     "status": "published",
     "href": "./what-is-an-element.html",
+    "summary": "Define elements, compounds, and mixtures, interpret chemical subscripts and particle diagrams (single atoms, molecules, lattices), and explore the first 20 elements.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -312,6 +314,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Inside the Atom & Fundamental Forces",
     "status": "published",
     "href": "./inside-the-atom.html",
+    "summary": "Explore protons, neutrons, electrons, the 2, 8, 8, 18, 18, 32, 32 shell filling sequence (2, 8, 8, 2 for the first 20), how forces hold atoms together, and how mixing, chemical reactions, and nuclear changes differ.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -645,6 +649,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Where Elements Come From & Why Abundances Vary",
     "status": "published",
     "href": "./origins-of-elements.html",
+    "summary": "Trace elements from the Big Bang and gravity-formed stars to supernovae, then explain cosmic and Earth-crust abundances using fusion barriers, the alpha ladder, and nuclear stability.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -929,6 +935,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Radiation: Alpha, Beta & Gamma Decay",
     "status": "published",
     "href": "./decay-radiation-health.html",
+    "summary": "Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -1340,6 +1348,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Nuclear Fission, Fusion & the Curve of Binding Energy",
     "status": "published",
     "href": "./fission-fusion-binding.html",
+    "summary": "Explain mass defect and E = mc<sup>2</sup>, read the Curve of Binding Energy peaking at Iron-56, balance fission and fusion equations, and compare reactor physics.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -1681,6 +1691,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Half-life and random decay",
     "status": "published",
     "href": "./half-life-random-decay.html",
+    "summary": "Model how random individual decays produce a predictable half-life curve, derive and apply N = N<sub>0</sub>(½)<sup>n</sup> for exact and non-exact half-lives (fractional powers and logarithms) across proportions, age, and half-life, and connect isotope scales to dating, tracers, and waste.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -2056,6 +2068,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Trends in the Periodic Table",
     "status": "published",
     "href": "./periodic-trends.html",
+    "summary": "Link Groups and Periods to valence electrons and shells, and explain periodic trends in mass, radius, electronegativity, and electron gain or loss.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -2314,6 +2328,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Chemical Bonding & Basic Formulas",
     "status": "published",
     "href": "./chemical-bonding.html",
+    "summary": "Use Periodic Table position and electronegativity to predict ionic, covalent, and metallic bonding, model how valence electrons behave, and read, balance, and fix chemical formulas.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -2612,6 +2628,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Macro-Scale Properties of Metals & Non-Metals",
     "status": "draft",
     "href": "./metal-properties.html",
+    "summary": "Explain conductivity, lustre, malleability, brittleness, and melting points using atomic structure, trends, and bonding models.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
@@ -2670,6 +2688,8 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Elements, Compounds, Mixtures & Chemical Reactions",
     "status": "draft",
     "href": "./chemical-reactions.html",
+    "summary": "Classify particle diagrams as elements, compounds, or mixtures, investigate Copper Sulfate reactions, and run Hydrogen and Oxygen gas tests.",
+    "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",

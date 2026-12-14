@@ -1,3 +1,21 @@
+function buildSignInRedirectUrl(rootUrl) {
+  const signInUrl = new URL(rootUrl.href);
+  try {
+    const current = new URL(location.href);
+    if (current.origin === rootUrl.origin && current.pathname.startsWith(rootUrl.pathname)) {
+      const relPath = current.pathname.slice(rootUrl.pathname.length);
+      const cleanRel = relPath.replace(/^\/+/, '');
+      const isRootPage = !cleanRel || cleanRel === 'index.html';
+      if (!isRootPage) {
+        signInUrl.searchParams.set('returnTo', `${cleanRel}${current.search}${current.hash}`);
+      }
+    }
+  } catch {
+    // Fall back to clean root URL
+  }
+  return signInUrl;
+}
+
 async function showResource() {
   const params = new URLSearchParams(location.search);
   const classId = params.get('classId');
@@ -18,7 +36,7 @@ async function showResource() {
   const classes = new URL('my-classes.html', root);
   const user = await getPilotUser();
   if (!user?.emailVerified) {
-    location.replace(root);
+    location.replace(buildSignInRedirectUrl(root));
     return;
   }
 
@@ -72,7 +90,7 @@ showResource().catch(() => {
   const requireSignedIn = document.documentElement.dataset.requireSignedIn === 'true';
   const root = new URL(document.documentElement.dataset.courseRoot || './', location.href);
   if (requireSignedIn) {
-    location.replace(root);
+    location.replace(buildSignInRedirectUrl(root));
     return;
   }
   if (!params.get('classId') && !params.get('assignmentId')) {

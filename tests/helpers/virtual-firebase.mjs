@@ -716,6 +716,10 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       else forceFailQueryForUid.delete(uid);
       notifyAllPages(0);
     },
+    recordPasswordReset(email) {
+      if (!Array.isArray(cols.passwordResets)) cols.passwordResets = [];
+      cols.passwordResets.push(String(email || '').trim().toLowerCase());
+    },
     getState() {
       return {
         classes: [...cols.classes.entries()].map(([id, data]) => ({ id, ...data })),
@@ -723,6 +727,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         invites: [...cols.classInvites.values()],
         teachers: [...cols.teachers.values()],
         subDocs: new Map(subDocs),
+        passwordResets: Array.isArray(cols.passwordResets) ? [...cols.passwordResets] : [],
       };
     },
     getDocSync,
@@ -764,6 +769,9 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
   });
   await page.exposeFunction('__vf_signOut', () => {
     pageUser = null;
+  });
+  await page.exposeFunction('__vf_sendPasswordReset', (email) => {
+    harness.recordPasswordReset(email);
   });
   await page.exposeFunction('__vf_getDoc', (pathStr) => harness.getDocSync(pageUser, pathStr));
   await page.exposeFunction('__vf_listDocs', (colPath, filters) => harness.listSync(pageUser, colPath, filters));
@@ -954,6 +962,9 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       signInWithPopup: async () => { throw new Error('Use email sign-in in test harness'); },
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword: signInWithEmailAndPassword,
+      sendPasswordResetEmail: async (_auth, email) => {
+        await window.__vf_sendPasswordReset(email);
+      },
       sendEmailVerification: async () => {},
       updateProfile: async () => {},
       reload: async () => {},

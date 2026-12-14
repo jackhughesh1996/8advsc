@@ -39,8 +39,8 @@ test('draft previews stay out of the Compass export and published navigation', {
   }
   await expect(page.locator('[data-compass-download]')).toHaveCount(PUBLISHED_LESSONS.length);
   const lesson6Card = page.locator('.lesson-card', { hasText: 'Lesson 06' });
-  await expect(lesson6Card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './lesson-6-plan.html');
-  await expect(lesson6Card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './lesson-6-worksheet.html');
+  await expect(lesson6Card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './half-life-random-decay-plan.html');
+  await expect(lesson6Card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './half-life-random-decay-worksheet.html');
   await expect(lesson6Card.getByRole('button', { name: 'Compass HTML' })).toBeVisible();
   await expect(lesson6Card.getByRole('link', { name: 'Open Lesson 6' })).toHaveAttribute('href', './half-life-random-decay.html');
 

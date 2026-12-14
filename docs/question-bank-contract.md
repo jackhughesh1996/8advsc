@@ -19,10 +19,11 @@ Whenever you create or edit a published lesson, add or update corresponding item
 - **Published vs. Draft Enforcement**:
   - Violations (missing `subCriteria[]`, non-contiguous levels, `subCriteria` ↔ `microSkills` parity mismatches, or `0` SRS/Formative items for a required mode) **fail `verify:question-bank` and `vite build` on `published` lessons**, and emit **non-blocking warnings on `draft` lessons**.
 - Variable-depth SC rubrics (`1..K` bands via `assets/lesson-criteria.js`) and Adaptive Formative Test rubrics (`deriveTestRubric`) are derived directly from `subCriteria[]` levels without forcing every SC into 4 fixed bands.
-- **Mandatory Slide Grounding**:
+- **Mandatory Slide Grounding (Two-Tier: Draft vs. Published)**:
   - Every item MUST cite `lessonId`, `scId` (matching `LESSONS[].successCriteria[].id`), `skillId` (matching its `(lessonId, scId)`), `tier` (`1` | `2` | `3`), and `grounding: { sourceSlideIds: [...], groundingNote: "..." }`.
-  - Every `sourceSlideIds` entry MUST match a real `data-slide-id` in the lesson's HTML file, and at least one linked slide must cover the item's `scId` (when the slide declares `data-sc-ids`).
-  - Every published lesson's Success Criterion MUST have at least one valid grounded item (100% SC coverage across all published lessons).
+  - **Published lessons (`status: 'published'`)**: `sourceSlideIds` MUST be non-empty, every entry MUST match a real `data-slide-id` in the lesson's HTML file, at least one linked slide must cover the item's `scId` (when the slide declares `data-sc-ids`), and every Success Criterion must have at least one valid grounded item (100% SC coverage).
+  - **Draft lessons (`status: 'draft'`)**: May omit `href` before slides are authored (`slides: []`), and draft items targeting those lessons may keep `grounding.sourceSlideIds: []` (emitting non-blocking Studio/CLI warnings until Stage 3 slides are authored and linked).
+  - Items may optionally set `blueprintTargetId` (linking to `<unit>/assets/unit-blueprint.json`) and `isAnchor: true` (marking exemplar items shown in SC Rubrics).
 
 ---
 
@@ -80,7 +81,30 @@ Whenever you create or edit a published lesson, add or update corresponding item
 ## 5. Draft → Approved Review Gate & Slide Drift Detection
 
 - New AI-authored questions MUST set `defaultReviewStatus: "draft"` so students never see them until a teacher inspects the side-by-side slide excerpt and quality check in **Question Bank & Review** and approves them.
-- `bun run verify:question-bank` generates two artifacts from `<unit>/assets/question-bank.json`:
+- `bun run verify:question-bank` generates unit data modules and multi-unit registries:
   - `<unit>/assets/question-bank-data.js` (runtime bank payload + SHA-256 slide `textHash` fingerprints)
   - `<unit>/assets/slide-grounding-index.js` (lazy-loaded slide grounding excerpts for the teacher Review Studio)
+  - `<unit>/assets/unit-blueprint-data.js` (when `<unit>/assets/unit-blueprint.json` is present)
+  - `assets/unit-bank-registry.js` and `assets/unit-teacher-registry.js` (auto-discovered multi-unit registries loaded by `question-bank-core.js` and `question-bank-engine.js`)
 - Whenever a lesson slide's text is edited later, any previously approved item citing that slide is automatically flagged **Needs Recheck** in the Teacher Review Studio.
+
+---
+
+## 6. Backward Design Authoring Pipeline (`unit-blueprint.json` → Rubrics & Draft Bank → Slides)
+
+Units and new lessons may be developed in three sequenced stages before flipping any lesson to `status: "published"`:
+
+1. **Step 1 — Unit Question Blueprint (`<unit>/assets/unit-blueprint.json`, optional per unit)**:
+   - Schema: `{ unitId, unitGoals: string[], targetQuestions: [...] }`.
+   - Each target entry includes `targetId`, `theme`, `prompt`, `expectedAnswer`, `cognitiveLevel` (`"recall" | "apply" | "explain" | "evaluate"`), `suggestedFormat` (one of the 5 unified formats), optional `visualIdea`, `misconceptions[]`, and optional `mapping: { lessonId, scId, skillId, rubricLevel }`.
+   - When `mapping` is omitted, the target stays cleanly tracked as **Unmapped** in Studio's **Unit Blueprint** tab.
+2. **Step 2 — Rubrics, SCs & Draft Bank**:
+   - Group mapped targets into draft lessons (`status: "draft"`, `href` optional until slides exist), `successCriteria[]`, and `subCriteria[]` levels (`1..K`) in `<unit>/assets/lessons.js`.
+   - Formalise target items in `<unit>/assets/question-bank.json` (citing `blueprintTargetId`, setting `defaultReviewStatus: "draft"`, optionally flagging `isAnchor: true`, and leaving `grounding.sourceSlideIds: []` until slides exist).
+   - Inspect completeness in Studio (**Coverage Matrix** with `Show Draft Lessons`, **SC Rubrics**, and **Unit Blueprint** traceability tabs).
+3. **Step 3 — AI Slide Authoring & Grounding Verification**:
+   - Export a **Stage 3 Slide Authoring Brief** Markdown prompt from Studio's AI Brief drawer (`Slide Authoring Brief` mode).
+   - Author the deck, LEARN plan, and worksheet; link each item's `grounding.sourceSlideIds[]` and `groundingNote` back to the authored slides.
+   - Run `bun run verify:question-bank` and check Studio before publishing: `status: "published"` requires `href`, `deckExists`, zero ungrounded items, and zero ungrounded items for any assigned blueprint targets.
+   - Keep traceability unidirectional: do NOT add `anchorItemIds[]` to `lessons.js` or custom `data-target-items` attributes to slide HTML.
+

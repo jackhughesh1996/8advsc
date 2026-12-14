@@ -1,9 +1,8 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
-import { renderSidebarCurriculumSection } from './portal-shell.js';
+import { renderWorkspaceNavGroups } from './portal-shell.js';
 import {
   renderStatusBanner,
   renderPendingInvitesSection,
-  renderTeacherNavIcon,
 } from './my-classes-auth-views.js';
 
 export function renderAdminLeftRail({ ui, ctx }) {
@@ -30,34 +29,14 @@ export function renderAdminLeftRail({ ui, ctx }) {
         <span class="sn-class-switcher-sub">${escapeHtml(ctx.emailLower)}</span>
       </div>
 
-      <nav class="sn-rail-nav tcd-rail-nav" role="tablist" aria-label="Admin workspace sections">
-        <div class="tcd-rail-group-label">Administration</div>
-        <button
-          type="button"
-          class="sn-rail-item ${ui.adminTab === 'teachers' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.adminTab === 'teachers' ? 'true' : 'false'}"
-          data-admin-tab="teachers"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('roster')}<span>Teacher Access</span></span>
-          <span class="sn-rail-meta tabular-nums">${escapeHtml(teachersBadge)}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.adminTab === 'private-lessons' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.adminTab === 'private-lessons' ? 'true' : 'false'}"
-          data-admin-tab="private-lessons"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('lessons')}<span>Private Lessons</span></span>
-          <span class="sn-rail-meta tabular-nums">${privateCount}</span>
-        </button>
-      </nav>
-
-      ${renderSidebarCurriculumSection({
-        courseHref: './course.html',
-        unitHubHref: './elements-and-compounds/',
+      ${renderWorkspaceNavGroups({
+        mode: 'buttons',
+        perspective: 'admin',
+        activeTab: ui.adminTab,
+        badges: {
+          teachers: { text: teachersBadge },
+          'private-lessons': { text: privateCount },
+        },
       })}
 
       <div class="sn-rail-mobile-util">

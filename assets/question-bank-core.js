@@ -7,8 +7,7 @@
  * ./question-bank-engine.js (which re-exports everything from here).
  */
 
-import { QUESTION_BANK as EC_QUESTION_BANK } from '../elements-and-compounds/assets/question-bank-data.js';
-import { LESSONS as EC_LESSONS } from '../elements-and-compounds/assets/lessons.js';
+import { UNIT_BANK_REGISTRY } from './unit-bank-registry.js';
 import {
   PARAMETRIC_TEMPLATE_CATALOG,
   materializeAdaptiveTurn,
@@ -24,7 +23,8 @@ function buildLessonMetaIndex(lessons) {
       lessonId: lesson.id,
       lessonNumber: lesson.number,
       title: lesson.title,
-      href: lesson.href,
+      href: lesson.href || '',
+      summary: lesson.summary || '',
       status: lesson.status || 'draft',
       successCriteria: Array.isArray(lesson.successCriteria) ? lesson.successCriteria : [],
       slides: [],
@@ -33,17 +33,33 @@ function buildLessonMetaIndex(lessons) {
   return index;
 }
 
-const EC_LESSON_INDEX = buildLessonMetaIndex(EC_LESSONS);
+const UNIT_CORE_BANKS = {};
+for (const [unitId, entry] of Object.entries(UNIT_BANK_REGISTRY || {})) {
+  UNIT_CORE_BANKS[unitId] = {
+    unitId: entry.unitId || unitId,
+    unitTitle: entry.unitTitle || unitId,
+    unitDir: entry.unitDir || unitId,
+    bank: entry.bank,
+    lessonIndex: buildLessonMetaIndex(entry.lessons),
+  };
+}
 
-const UNIT_CORE_BANKS = {
-  'elements-and-compounds': {
-    unitId: 'elements-and-compounds',
-    unitTitle: 'Elements & Compounds',
-    unitDir: 'elements-and-compounds',
-    bank: EC_QUESTION_BANK,
-    lessonIndex: EC_LESSON_INDEX,
-  },
-};
+function getDefaultCoreUnitEntry() {
+  return UNIT_CORE_BANKS['elements-and-compounds'] || Object.values(UNIT_CORE_BANKS)[0] || null;
+}
+
+export function registerQuestionBankUnit(entry) {
+  if (!entry?.unitId) return null;
+  const record = {
+    unitId: entry.unitId,
+    unitTitle: entry.unitTitle || entry.unitId,
+    unitDir: entry.unitDir || entry.unitId,
+    bank: entry.bank || { unitId: entry.unitId, microSkills: [], misconceptions: {}, items: [] },
+    lessonIndex: entry.lessonIndex || buildLessonMetaIndex(entry.lessons || []),
+  };
+  UNIT_CORE_BANKS[entry.unitId] = record;
+  return record;
+}
 
 export function listRegisteredQuestionBankUnits() {
   return Object.values(UNIT_CORE_BANKS).map((u) => ({
@@ -54,11 +70,11 @@ export function listRegisteredQuestionBankUnits() {
 }
 
 export function getUnitCanonicalQuestionBank(unitId = 'elements-and-compounds') {
-  return UNIT_CORE_BANKS[unitId]?.bank || EC_QUESTION_BANK;
+  return (UNIT_CORE_BANKS[unitId] || getDefaultCoreUnitEntry())?.bank;
 }
 
 export function getUnitLessonMetaIndex(unitId = 'elements-and-compounds') {
-  return UNIT_CORE_BANKS[unitId]?.lessonIndex || EC_LESSON_INDEX;
+  return (UNIT_CORE_BANKS[unitId] || getDefaultCoreUnitEntry())?.lessonIndex || {};
 }
 
 export function getParametricTemplates() {
@@ -135,6 +151,7 @@ export function resolveItemSlideGrounding({ item, unitDir = 'elements-and-compou
     linkedSlides,
     changedSlideIds,
     missingSlideIds,
+    isSlideGrounded: linkedSlides.length > 0 && missingSlideIds.length === 0,
     hasSlideDrift: changedSlideIds.length > 0 || missingSlideIds.length > 0,
   };
 }
@@ -191,6 +208,8 @@ function stableCompareSnapshot(item) {
         }))
       : undefined,
     stimulus: item.stimulus || null,
+    blueprintTargetId: item.blueprintTargetId ? String(item.blueprintTargetId).trim() : undefined,
+    isAnchor: Boolean(item.isAnchor),
     eligibility: {
       formative: item.eligibility?.formative !== false,
       spacedPractice: item.kind === 'written_synthesis' ? false : item.eligibility?.spacedPractice !== false,
@@ -279,6 +298,14 @@ function applyOverridesToItem(baseItem, overrides) {
   if (Array.isArray(overrides.fields) && overrides.fields.length > 0) {
     next.fields = overrides.fields;
   }
+  if ('blueprintTargetId' in overrides) {
+    const cleanBp = typeof overrides.blueprintTargetId === 'string' ? overrides.blueprintTargetId.trim() : '';
+    if (cleanBp) next.blueprintTargetId = cleanBp;
+    else delete next.blueprintTargetId;
+  }
+  if ('isAnchor' in overrides) {
+    next.isAnchor = Boolean(overrides.isAnchor);
+  }
   return next;
 }
 
@@ -292,7 +319,7 @@ export function resolveUnifiedQuestionBank({
   includeUnapproved = false,
   slideIndex = null,
 } = {}) {
-  const unitEntry = UNIT_CORE_BANKS[unitId] || UNIT_CORE_BANKS['elements-and-compounds'];
+  const unitEntry = UNIT_CORE_BANKS[unitId] || getDefaultCoreUnitEntry();
   const canonical = unitEntry.bank;
   const effectiveIndex = slideIndex || unitEntry.lessonIndex;
 
@@ -397,6 +424,8 @@ export function resolveUnifiedQuestionBank({
         spacedPractice: payload.kind === 'written_synthesis' ? false : payload.eligibility?.spacedPractice !== false,
       },
       grounding: payload.grounding || { sourceSlideIds: [], groundingNote: '' },
+      ...(payload.blueprintTargetId ? { blueprintTargetId: String(payload.blueprintTargetId).trim() } : {}),
+      ...(payload.isAnchor != null ? { isAnchor: Boolean(payload.isAnchor) } : {}),
       defaultReviewStatus: 'draft',
     };
     if (item.kind === 'written_synthesis' && item.parts.length > 0) {
