@@ -364,6 +364,8 @@ test('Backward Design: two-tier blueprint, rubric anchors, draft/published groun
     expect(slideBrief).toContain('Confusing boiling water with forming a new gas.');
     expect(slideBrief).toContain('`qb_u2_chemical_draft`');
     expect(slideBrief).toContain('Include a real reaction video prompt note.');
+    expect(slideBrief).toContain('unit-demo/<topic-slug>-plan.html');
+    expect(slideBrief).not.toContain('lesson-2-plan.html');
     expect(slideBrief).toContain('grounding.sourceSlideIds[]');
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -408,6 +410,8 @@ test('Backward Design Studio UI: Draft lessons, Unit Blueprint tab, Stage 3 Slid
     await expect(teacherPage.locator('[data-qb-slide-brief-readiness]')).toContainText('Status: draft');
     const slideBrief = await teacherPage.locator('#qb-brief-preview').inputValue();
     expect(slideBrief).toContain('Stage 3 Slide Authoring Brief — Lesson 9');
+    expect(slideBrief).toContain('elements-and-compounds/metal-properties-plan.html');
+    expect(slideBrief).not.toContain('lesson-9-plan.html');
     await teacherPage.keyboard.press('Escape');
 
     // 4. Create an ungrounded Draft item targeting draft lesson-9 without slides; Save & Approve blocks, Save as Draft succeeds

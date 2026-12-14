@@ -275,7 +275,18 @@ export function buildAiSlideBrief({
   const lessonNum = lesson.lessonNumber ?? lesson.number ?? '?';
   const lessonTitle = lesson.title || lessonId;
   const lessonStatus = lesson.status || 'draft';
-  const targetDeckHref = lesson.href ? `${unitDir}/${lesson.href.replace(/^\.\//, '')}` : `${unitDir}/${lessonId}.html`;
+  const deckRel = lesson.href ? lesson.href.replace(/^\.\//, '') : '';
+  const targetDeckHref = deckRel ? `${unitDir}/${deckRel}` : `${unitDir}/<topic-slug>.html`;
+  const targetPlanHref = lesson.planHref
+    ? `${unitDir}/${lesson.planHref.replace(/^\.\//, '')}`
+    : deckRel
+      ? `${unitDir}/${deckRel.replace(/\.html$/i, '-plan.html')}`
+      : `${unitDir}/<topic-slug>-plan.html`;
+  const targetWorksheetHref = lesson.worksheetHref
+    ? `${unitDir}/${lesson.worksheetHref.replace(/^\.\//, '')}`
+    : deckRel
+      ? `${unitDir}/${deckRel.replace(/\.html$/i, '-worksheet.html')}`
+      : `${unitDir}/<topic-slug>-worksheet.html`;
 
   const lessonItems = items
     .filter((it) => it.lessonId === lessonId && it.reviewStatus !== 'archived')
@@ -414,7 +425,7 @@ export function buildAiSlideBrief({
     '- **Slide 02**: Lesson Title, Hook/Overview, and Learning Intention / Success Criteria (`[data-reveal-step]`), outside numbered SC sections.',
     `- **Slides 03+**: Tag every teaching slide with \`data-sc-ids="sc-..."\` matching the SC it teaches; tag recap/check slides with \`data-sc-mode="review"\`.`,
     '- **Notation & Editor IDs**: Keep `data-edit-id` on leaf text elements only; render fractions with `.frac` horizontal vinculums (no `/` or `÷`), nuclides with `.nuclide`, and heavy interactive sims via external `data-activity="sim-slot"` HTML files.',
-    `- **Coordinated Lesson Files**: Deliver \`${targetDeckHref}\`, South Oakleigh College A4 LEARN plan \`${unitDir}/${lessonId}-plan.html\`, printable worksheet if needed, and update \`${unitDir}/assets/lessons.js\`.`,
+    `- **Coordinated Lesson Files**: Deliver \`${targetDeckHref}\`, South Oakleigh College A4 LEARN plan \`${targetPlanHref}\`, printable worksheet \`${targetWorksheetHref}\` (if needed), and update \`${unitDir}/assets/lessons.js\`.`,
     `- **Back-Link Question Bank**: Populate \`grounding.sourceSlideIds[]\` and a concise >= 12-char \`grounding.groundingNote\` on every item in \`${unitDir}/assets/question-bank.json\`, keeping \`defaultReviewStatus: "draft"\`.`,
     '- **Verify**: Run `bun run check` (`verify:question-bank`, `lint`, `build`) and `bun run test` before publishing (`status: "published"`).',
   );

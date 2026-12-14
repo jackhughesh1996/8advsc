@@ -13,13 +13,27 @@ test('404 page renders branded error state and recovery navigation', { tag: '@co
 test('legacy numbered plan and worksheet redirects preserve query strings and hashes', { tag: '@core' }, async ({ page }) => {
   await page.route('https://**', (route) => route.abort());
 
-  await page.goto('/elements-and-compounds/lesson-6-plan.html?ref=bookmark#top');
-  await expect(page).toHaveURL(/\/elements-and-compounds\/half-life-random-decay-plan\.html\?ref=bookmark#top$/);
-  await expect(page.locator('.lp-sheet')).toBeVisible();
+  const expectedRedirects = [
+    ['lesson-1-plan.html', 'what-is-an-element-plan.html', '.lp-sheet'],
+    ['lesson-2-plan.html', 'inside-the-atom-plan.html', '.lp-sheet'],
+    ['lesson-2-worksheet.html', 'inside-the-atom-worksheet.html', '.worksheet-page'],
+    ['lesson-3-plan.html', 'origins-of-elements-plan.html', '.lp-sheet'],
+    ['lesson-3-worksheet.html', 'origins-of-elements-worksheet.html', '.worksheet-page'],
+    ['lesson-4-plan.html', 'decay-radiation-health-plan.html', '.lp-sheet'],
+    ['lesson-4-worksheet.html', 'decay-radiation-health-worksheet.html', '.worksheet-page'],
+    ['lesson-5-plan.html', 'fission-fusion-binding-plan.html', '.lp-sheet'],
+    ['lesson-5-worksheet.html', 'fission-fusion-binding-worksheet.html', '.worksheet-page'],
+    ['lesson-6-plan.html', 'half-life-random-decay-plan.html', '.lp-sheet'],
+    ['lesson-6-worksheet.html', 'half-life-random-decay-worksheet.html', '.worksheet-page'],
+    ['lesson-8-plan.html', 'chemical-bonding-plan.html', '.lp-sheet'],
+    ['lesson-8-worksheet.html', 'chemical-bonding-worksheet.html', '.worksheet-page'],
+  ];
 
-  await page.goto('/elements-and-compounds/lesson-2-worksheet.html?ref=ws#front');
-  await expect(page).toHaveURL(/\/elements-and-compounds\/inside-the-atom-worksheet\.html\?ref=ws#front$/);
-  await expect(page.locator('.worksheet-page')).toBeVisible();
+  for (const [legacyFile, slugFile, markerSelector] of expectedRedirects) {
+    await page.goto(`/elements-and-compounds/${legacyFile}?ref=bookmark#top`);
+    await expect(page).toHaveURL(new RegExp(`/elements-and-compounds/${slugFile.replace('.', '\\.')}\\?ref=bookmark#top$`));
+    await expect(page.locator(markerSelector)).toBeVisible();
+  }
 });
 
 test('unit hub accurately reports published and draft lesson counts without stale 10-lesson copy', { tag: '@core' }, async ({ page }) => {

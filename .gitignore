@@ -12,3 +12,7 @@ test-results/
 
 .wrangler/
 .dev.vars*
+
+# Local archived design prototypes (kept locally, not tracked in Git)
+design-refs/
+

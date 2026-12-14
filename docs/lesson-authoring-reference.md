@@ -90,7 +90,7 @@ Use `fixtures/second-unit` as a working example:
 3. Give every deck a permanent `data-content-id` and each slide a permanent `data-slide-id` (lowercase letters, digits, hyphens; up to 64 characters).
 4. Set `data-unit-id` on pages and load `../assets/unit-app.js` for a standard unit (chemistry-specific tools such as the Periodic Table modal are opt-in).
 5. The course homepage and `vite.config.js` discover units from `assets/course.js` automatically (unbuilt draft lessons in `lessons.js` without `href` are skipped cleanly by Vite until Stage 3 slides are authored).
-6. For units using Backward Design and/or adaptive Question Banks, add `<unit>/assets/unit-blueprint.json` and `<unit>/assets/question-bank.json`, then run `bun run verify:question-bank` so `assets/unit-bank-registry.js` and `assets/unit-teacher-registry.js` register the unit automatically without editing `question-bank-core.js` or `question-bank-engine.js`.
+6. For units using Backward Design and/or adaptive Question Banks, add `<unit>/assets/question-bank.json` (and optional `<unit>/assets/unit-blueprint.json` if mapping Stage 1 target questions), then run `bun run verify:question-bank` so `assets/unit-bank-registry.js` and `assets/unit-teacher-registry.js` register the unit automatically without editing `question-bank-core.js` or `question-bank-engine.js`.
 
 ---
 
