@@ -33,6 +33,7 @@ let authMode = 'signin'; // 'signin' | 'register' | 'reset'
 let authStatus = null;
 let authEmailPrefill = '';
 let mountSeq = 0;
+let mountedSessionKey = '';
 
 function readArenaParams() {
   const params = new URLSearchParams(window.location.search);
@@ -44,21 +45,42 @@ function readArenaParams() {
 }
 
 function destroyActiveCtrl() {
+  mountedSessionKey = '';
   if (activeCtrl) {
     activeCtrl.destroy?.();
     activeCtrl = null;
   }
 }
 
-function renderLoadingCard(title = 'Loading Live Arena…', subtitle = 'Connecting to classroom session.') {
+function renderLoadingCard(title = 'Opening Live Arena…', subtitle = 'Connecting to classroom session.') {
   if (!appEl) return;
+  const existingShell = appEl.querySelector('[data-lg-loading-shell]');
+  if (existingShell) {
+    const titleEl = existingShell.querySelector('[data-lg-loading-title]');
+    const subEl = existingShell.querySelector('[data-lg-loading-sub]');
+    const errEl = existingShell.querySelector('[data-lg-loading-error]');
+    const actionsEl = existingShell.querySelector('[data-lg-loading-actions]');
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = subtitle;
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.hidden = true;
+    }
+    if (actionsEl) actionsEl.hidden = true;
+    return;
+  }
+
   appEl.innerHTML = `
-    <div class="lg-d-shell">
+    <div class="lg-d-shell" data-lg-loading-shell>
       <div class="lg-auth-center">
-        <div class="lg-auth-card" style="text-align:center;justify-items:center;">
+        <div class="lg-auth-card lg-loading-card">
           <div class="brand-icon">${renderBrandAtomSvg(32)}</div>
-          <h2>${escapeHtml(title)}</h2>
-          <p style="margin:0;color:var(--ink-soft);font-weight:800;">${escapeHtml(subtitle)}</p>
+          <h2 data-lg-loading-title>${escapeHtml(title)}</h2>
+          <p class="lg-loading-sub" data-lg-loading-sub>${escapeHtml(subtitle)}</p>
+          <div class="lg-alert-banner" role="alert" data-lg-loading-error hidden></div>
+          <div class="lg-loading-actions" data-lg-loading-actions hidden>
+            <a class="lg-d-btn btn-indigo" href="./my-classes.html?view=teacher&tab=live-games" data-lg-loading-back>Back to My Classes</a>
+          </div>
         </div>
       </div>
     </div>
@@ -308,6 +330,15 @@ function renderUnverifiedArena(user) {
 }
 
 async function handleAuthState(user) {
+  const { role, classId, gameId, code } = readArenaParams();
+  const nextSessionKey = user
+    ? `${user.uid}:${Boolean(user.emailVerified)}:${role}:${classId}:${gameId}:${code}`
+    : 'signed-out';
+
+  if (activeCtrl && user && mountedSessionKey === nextSessionKey) {
+    return;
+  }
+
   const seq = ++mountSeq;
   destroyActiveCtrl();
 
@@ -325,8 +356,6 @@ async function handleAuthState(user) {
       renderUnverifiedArena(user);
       return;
     }
-
-    const { role, classId, gameId, code } = readArenaParams();
 
     if (role === 'host') {
       if (!ctx.isTeacher) {
@@ -358,6 +387,7 @@ async function handleAuthState(user) {
       }
       const ctrl = createTeacherLiveGameController();
       activeCtrl = ctrl;
+      mountedSessionKey = `${ctx.user.uid}:${Boolean(ctx.verified)}:${role}:${classId}:${gameId}:${code}`;
       ctrl.mount({
         mountEl: appEl,
         uid: ctx.user.uid,
@@ -375,6 +405,7 @@ async function handleAuthState(user) {
     const displayName = ctx.user.displayName || ctx.emailLower?.split('@')[0] || 'Student';
     const ctrl = createStudentLiveGameController();
     activeCtrl = ctrl;
+    mountedSessionKey = `${ctx.user.uid}:${Boolean(ctx.verified)}:${role}:${classId}:${gameId}:${code}`;
     ctrl.mount({
       mountEl: appEl,
       uid: ctx.user.uid,
@@ -386,6 +417,7 @@ async function handleAuthState(user) {
     });
   } catch (err) {
     if (seq !== mountSeq) return;
+    mountedSessionKey = '';
     renderErrorCard('Could Not Open Live Arena', err?.message || 'Connection failed.', './my-classes.html');
   }
 }

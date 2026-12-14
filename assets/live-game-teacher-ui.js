@@ -100,8 +100,53 @@ export function createTeacherLiveGameController() {
 
   let unsubRoom = null;
   let clockTimer = null;
+  let loadingSlowTimer = null;
+  let loadingSlow = false;
   let visibilityHandler = null;
   let autoEnding = false;
+
+  function clearLoadingSlowTimer() {
+    if (loadingSlowTimer) {
+      window.clearTimeout(loadingSlowTimer);
+      loadingSlowTimer = null;
+    }
+    loadingSlow = false;
+  }
+
+  function seedCalmPlaceholderWindow(roomWin, gameMode) {
+    if (!roomWin || roomWin.closed) return;
+    const titleText =
+      gameMode === 'arcade-blitz' ? 'Preparing Arcade Blitz…' : 'Preparing Gold Quest…';
+    try {
+      const doc = roomWin.document;
+      if (!doc || !doc.head || !doc.body) return;
+      doc.title = 'Live Arena · Gold Quest & Arcade Blitz';
+      const style = doc.createElement('style');
+      style.textContent = [
+        '* { box-sizing: border-box; }',
+        "html, body { margin: 0; min-height: 100dvh; background: #FFF8EB; color: #1B1F3B; font-family: 'Nunito', system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }",
+        '.lg-pre-card { width: min(500px, 100%); min-height: 224px; background: #FFFFFF; border: 3.5px solid #1B1F3B; border-radius: 28px; box-shadow: 0 9px 0 #1B1F3B; padding: 26px 28px; display: grid; gap: 16px; align-content: center; justify-items: center; text-align: center; }',
+        '.lg-pre-badge { width: 48px; height: 48px; border-radius: 15px; background: #FFC700; border: 3px solid #1B1F3B; box-shadow: 0 4px 0 #1B1F3B; display: grid; place-items: center; }',
+        "h2 { margin: 0; font-family: 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif; font-size: 1.7rem; color: #1B1F3B; }",
+        'p { margin: 0; color: #3B426B; font-weight: 800; }',
+      ].join('\n');
+      doc.head.replaceChildren(style);
+
+      const card = doc.createElement('div');
+      card.className = 'lg-pre-card';
+      const badge = doc.createElement('div');
+      badge.className = 'lg-pre-badge';
+      badge.innerHTML = renderBrandAtomSvg(32);
+      const heading = doc.createElement('h2');
+      heading.textContent = titleText;
+      const sub = doc.createElement('p');
+      sub.textContent = 'Creating your classroom lobby.';
+      card.append(badge, heading, sub);
+      doc.body.replaceChildren(card);
+    } catch {
+      // Ignore popup document access restrictions
+    }
+  }
 
   function detachVisibilityRefresh() {
     if (visibilityHandler && typeof document !== 'undefined') {
@@ -173,6 +218,7 @@ export function createTeacherLiveGameController() {
       unsubRoom = null;
     }
     stopClockTimer();
+    clearLoadingSlowTimer();
     renderedRoomKey = '';
     lobbyChipNodes.clear();
     raceRowNodes.clear();
@@ -256,12 +302,19 @@ export function createTeacherLiveGameController() {
     view = 'room';
     podiumCelebrated = false;
     prevPlayerScores.clear();
+    loadingSlowTimer = window.setTimeout(() => {
+      loadingSlowTimer = null;
+      if (destroyed || activeGame) return;
+      loadingSlow = true;
+      if (standalone && view === 'room') renderStandaloneLoadingState();
+    }, 6000);
     syncLiveServerClockOffset(teacherUid).catch(() => {});
     unsubRoom = subscribeTeacherLiveGame({
       classId: classObj.id,
       gameId,
       onState: ({ game, players, leaderboard, feed }) => {
         if (destroyed) return;
+        clearLoadingSlowTimer();
         const prevStatus = activeGame?.status || '';
         const prevCount = activePlayers.filter((p) => !p.kicked).length;
         activeGame = game;
@@ -300,6 +353,7 @@ export function createTeacherLiveGameController() {
         }
       },
       onError: (err) => {
+        clearLoadingSlowTimer();
         statusTone = 'error';
         statusBanner = err?.message || 'Live connection interrupted.';
         render();
@@ -698,12 +752,17 @@ export function createTeacherLiveGameController() {
       return;
     }
 
-    // Open blank tab synchronously on user gesture to satisfy browser popup blockers
+    // Open blank tab synchronously on user gesture and paint matching calm Daylight card
     const roomWin = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    seedCalmPlaceholderWindow(roomWin, mode);
 
     busy = true;
     statusBanner = '';
-    render();
+    const launchBtn = mountEl?.querySelector('[data-lg-launch-lobby]');
+    if (launchBtn) {
+      launchBtn.disabled = true;
+      launchBtn.textContent = 'Opening New Tab…';
+    }
     try {
       const defaultTitle =
         mode === 'arcade-blitz'
@@ -737,6 +796,7 @@ export function createTeacherLiveGameController() {
           roomWin && !roomWin.closed
             ? `Lobby ${created.code} opened in a new tab.`
             : `Lobby ${created.code} created! Allow popups or click "Open Live Room" below.`;
+        busy = false;
         notifySummary();
         render();
         loadHistory();
@@ -753,10 +813,12 @@ export function createTeacherLiveGameController() {
       }
       statusTone = 'error';
       statusBanner = err?.message || 'Could not create live game room.';
+      busy = false;
       render();
     } finally {
+      const wasBusy = busy;
       busy = false;
-      if (view === 'setup') render();
+      if (wasBusy && !destroyed && view === 'setup') render();
     }
   }
 
@@ -1664,6 +1726,47 @@ export function createTeacherLiveGameController() {
     });
   }
 
+  function renderStandaloneLoadingState() {
+    if (!mountEl) return;
+    const titleText = statusBanner ? 'Could Not Open Live Room' : 'Opening Live Arena…';
+    const subText = loadingSlow
+      ? 'Taking longer than expected. You can wait or return to My Classes.'
+      : 'Loading classroom lobby and join code.';
+    const showActions = Boolean(statusBanner || loadingSlow);
+
+    const existingShell = mountEl.querySelector('[data-lg-loading-shell]');
+    if (existingShell) {
+      const titleEl = existingShell.querySelector('[data-lg-loading-title]');
+      const subEl = existingShell.querySelector('[data-lg-loading-sub]');
+      const errEl = existingShell.querySelector('[data-lg-loading-error]');
+      const actionsEl = existingShell.querySelector('[data-lg-loading-actions]');
+      if (titleEl) titleEl.textContent = titleText;
+      if (subEl) subEl.textContent = subText;
+      if (errEl) {
+        errEl.textContent = statusBanner || '';
+        errEl.hidden = !statusBanner;
+      }
+      if (actionsEl) actionsEl.hidden = !showActions;
+      return;
+    }
+
+    mountEl.innerHTML = `
+      <div class="lg-d-shell" data-lg-loading-shell>
+        <div class="lg-auth-center">
+          <div class="lg-auth-card lg-loading-card">
+            <div class="brand-icon">${renderBrandAtomSvg(32)}</div>
+            <h2 data-lg-loading-title>${escapeHtml(titleText)}</h2>
+            <p class="lg-loading-sub" data-lg-loading-sub>${escapeHtml(subText)}</p>
+            <div class="lg-alert-banner" role="alert" data-lg-loading-error ${statusBanner ? '' : 'hidden'}>${escapeHtml(statusBanner || '')}</div>
+            <div class="lg-loading-actions" data-lg-loading-actions ${showActions ? '' : 'hidden'}>
+              <a class="lg-d-btn btn-indigo" href="./my-classes.html?view=teacher&tab=live-games" data-lg-loading-back>Back to My Classes</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     if (!mountEl || destroyed) return;
     if (!classObj?.id) {
@@ -1685,18 +1788,7 @@ export function createTeacherLiveGameController() {
       return;
     }
     if (standalone) {
-      mountEl.innerHTML = `
-        <div class="lg-d-shell">
-          <div class="lg-auth-center">
-            <div class="lg-auth-card" style="text-align:center;">
-              <div class="brand-icon" style="margin:0 auto;">${renderBrandAtomSvg(32)}</div>
-              <h2>Opening Live Room…</h2>
-              ${statusBanner ? `<div class="lg-alert-banner">${escapeHtml(statusBanner)}</div>` : ''}
-              <a class="lg-d-btn btn-indigo" href="./my-classes.html?view=teacher&tab=live-games">Back to My Classes</a>
-            </div>
-          </div>
-        </div>
-      `;
+      renderStandaloneLoadingState();
       return;
     }
     renderSetupView();

@@ -139,7 +139,6 @@ body.live-game-page .lg-d-shell {
   flex-direction: column;
   padding: 16px 24px 24px;
   gap: 16px;
-  animation: lgViewFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.live-game-page .lg-d-shell:fullscreen {
@@ -436,6 +435,31 @@ body.live-game-page .lg-auth-card {
   gap: 16px;
 }
 
+body.live-game-page .lg-loading-card {
+  min-height: 224px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+body.live-game-page .lg-loading-sub {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 800;
+}
+
+body.live-game-page .lg-loading-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.live-game-page .lg-loading-actions[hidden],
+body.live-game-page .lg-alert-banner[hidden] {
+  display: none;
+}
+
 body.live-game-page .lg-auth-card h1,
 body.live-game-page .lg-auth-card h2 {
   margin: 0;
@@ -481,6 +505,7 @@ body.live-game-page .lobby-topbar {
   gap: 16px;
   flex-wrap: wrap;
   flex-shrink: 0;
+  min-height: 48px;
 }
 
 body.live-game-page .lobby-top-actions {
@@ -588,7 +613,8 @@ body.live-game-page .join-code-digits {
   font-size: clamp(2.5rem, 4.2vw, 3.9rem);
   font-weight: 700;
   letter-spacing: 0.14em;
-  line-height: 1;
+  line-height: 1.05;
+  min-height: 1.05em;
   color: var(--ink);
   padding-left: 0.14em;
   text-shadow: 0 3px 0 rgba(255, 255, 255, 0.55);

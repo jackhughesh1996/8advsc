@@ -509,6 +509,9 @@ export function subscribeTeacherLiveGame({ classId, gameId, onState, onError } =
         (snap) => {
           if (!active) return;
           currentGame = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+          if (!lastLeaderboardJson && Array.isArray(currentGame?.leaderboard)) {
+            lastLeaderboardJson = JSON.stringify(currentGame.leaderboard);
+          }
           if (Array.isArray(currentGame?.feed)) recentFeed = currentGame.feed;
           emit();
         },

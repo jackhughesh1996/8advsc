@@ -307,6 +307,31 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     }
     await teacherPage.locator('[data-lg-title-input]').fill('Period 2 Gold Quest');
 
+    await teacherCtx.addInitScript(() => {
+      if (!location.pathname.endsWith('/live-game.html')) return;
+      window.__lgLaunchAudit = {
+        loadingShellsSeen: [],
+        prematureActionsVisible: false,
+      };
+      const inspect = () => {
+        const shell = document.querySelector('[data-lg-loading-shell]');
+        if (shell && !window.__lgLaunchAudit.loadingShellsSeen.includes(shell)) {
+          window.__lgLaunchAudit.loadingShellsSeen.push(shell);
+        }
+        const actions = document.querySelector('[data-lg-loading-actions]');
+        if (actions && !actions.hidden) {
+          window.__lgLaunchAudit.prematureActionsVisible = true;
+        }
+      };
+      document.addEventListener('DOMContentLoaded', () => {
+        inspect();
+        const app = document.getElementById('live-game-app');
+        if (!app) return;
+        const obs = new MutationObserver(() => inspect());
+        obs.observe(app, { childList: true, subtree: true, attributes: true });
+      });
+    });
+
     const teacherPopupPromise = teacherCtx.waitForEvent('page');
     await teacherPage.locator('[data-lg-launch-lobby]').click();
     const teacherRoomPage = await teacherPopupPromise;
@@ -315,6 +340,19 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
 
     const heroCodeEl = teacherRoomPage.locator('[data-lg-hero-code]');
     await expect(heroCodeEl).toBeVisible();
+    const launchAudit = await teacherRoomPage.evaluate(() => {
+      const stage = document.querySelector('[data-lg-projector-stage]');
+      const anim = stage ? window.getComputedStyle(stage).animationName : '';
+      return {
+        loadingShellCount: window.__lgLaunchAudit?.loadingShellsSeen?.length ?? 0,
+        prematureActionsVisible: Boolean(window.__lgLaunchAudit?.prematureActionsVisible),
+        stageAnimationName: anim,
+      };
+    });
+    expect(launchAudit.loadingShellCount).toBeLessThanOrEqual(1);
+    expect(launchAudit.prematureActionsVisible).toBe(false);
+    expect(launchAudit.stageAnimationName).toBe('none');
+
     const joinCode = (await heroCodeEl.innerText()).trim();
     expect(joinCode).toHaveLength(6);
     await expect(teacherRoomPage.locator('[data-lg-qr-box] svg')).toBeVisible();
