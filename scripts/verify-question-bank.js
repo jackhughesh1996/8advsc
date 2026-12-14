@@ -375,6 +375,25 @@ export function validateQuestionBank({ unit, bank, slideIndex, blueprint = null 
     warnings.push(`Draft question bank for "${unit.id}" currently has 0 items[].`);
   }
 
+  const activeItemIds = new Set((bank.items || []).map((it) => it?.itemId).filter(Boolean));
+  const retiredItemIds = [];
+  if (bank.retiredItemIds !== undefined) {
+    if (!Array.isArray(bank.retiredItemIds)) {
+      errors.push('Bank retiredItemIds must be an array of itemId strings when specified.');
+    } else {
+      for (const rid of bank.retiredItemIds) {
+        const cleanRid = String(rid || '').trim();
+        if (!cleanRid || !/^[a-zA-Z0-9_-]{1,64}$/.test(cleanRid)) {
+          errors.push(`Invalid retiredItemIds entry "${rid}".`);
+        } else if (activeItemIds.has(cleanRid)) {
+          errors.push(`Item "${cleanRid}" cannot appear in both items[] and retiredItemIds[].`);
+        } else if (!retiredItemIds.includes(cleanRid)) {
+          retiredItemIds.push(cleanRid);
+        }
+      }
+    }
+  }
+
   const subCriteriaByKey = new Map(); // `${lessonId}::${scId}` -> SubCriterion[]
   const subCriteriaById = new Map(); // subId -> { lessonId, scId, sub, maxLevel, lessonStatus }
   const seenSubIds = new Set();
@@ -857,6 +876,7 @@ export function validateQuestionBank({ unit, bank, slideIndex, blueprint = null 
     errors.length === 0
       ? {
           ...bank,
+          retiredItemIds,
           microSkills: (bank.microSkills || []).map((sk) => {
             const matched = subCriteriaById.get(sk.skillId);
             if (matched && matched.lessonId === sk.lessonId && matched.scId === sk.scId) {

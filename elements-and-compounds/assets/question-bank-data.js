@@ -4,6 +4,9 @@ export const QUESTION_BANK = {
   "bankId": "elements-and-compounds-canonical-v2",
   "unitId": "elements-and-compounds",
   "title": "Elements & Compounds — Slide-Grounded Question Bank",
+  "retiredItemIds": [
+    "qb_l3_sc1_origins_written"
+  ],
   "microSkills": [
     {
       "skillId": "l1-sc1-element-def",
@@ -2753,7 +2756,7 @@ export const QUESTION_BANK = {
         {
           "key": "proton",
           "label": "Proton charge",
-          "placeholder": "Signed integer",
+          "placeholder": "Charge (+, 0, or −)",
           "acceptedAnswers": [
             "+1",
             "1",
@@ -2763,7 +2766,7 @@ export const QUESTION_BANK = {
         {
           "key": "neutron",
           "label": "Neutron charge",
-          "placeholder": "Integer",
+          "placeholder": "Charge (+, 0, or −)",
           "acceptedAnswers": [
             "0",
             "neutral"
@@ -2774,7 +2777,7 @@ export const QUESTION_BANK = {
         {
           "key": "electron",
           "label": "Electron charge",
-          "placeholder": "Signed integer",
+          "placeholder": "Charge (+, 0, or −)",
           "acceptedAnswers": [
             "-1",
             "−1",

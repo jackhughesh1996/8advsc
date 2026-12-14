@@ -335,6 +335,7 @@ export function resolveUnifiedQuestionBank({
   }
 
   const canonicalIds = new Set();
+  const retiredIds = new Set(Array.isArray(canonical.retiredItemIds) ? canonical.retiredItemIds : []);
   const mergedItems = [];
 
   for (const rawItem of canonical.items || []) {
@@ -388,7 +389,7 @@ export function resolveUnifiedQuestionBank({
   }
 
   for (const [id, overlay] of overlayMap.entries()) {
-    if (canonicalIds.has(id)) continue;
+    if (canonicalIds.has(id) || retiredIds.has(id)) continue;
     const payload = overlay?.overrides || overlay?.itemPayload;
     if (!payload || !payload.kind) continue;
     const item = {

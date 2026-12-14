@@ -95,6 +95,30 @@ test('Build validator enforces slide grounding, 100% SC coverage, written eligib
   expect(driftedItem.needsRecheck).toBe(true);
   expect(driftedItem.groundingMeta.changedSlideIds).toContain(citedSlideId);
 
+  // 6b. Retired canonical items (e.g. qb_l3_sc1_origins_written) stay excluded even if stale Firestore overlays remain
+  const withRetiredOverlay = resolveUnifiedQuestionBank({
+    unitId: 'elements-and-compounds',
+    reviewOverlays: [
+      {
+        itemId: 'qb_l3_sc1_origins_written',
+        status: 'draft',
+        auditState: 'needs_ai_revision',
+        overrides: {
+          lessonId: 'lesson-3',
+          scId: 'sc-1',
+          skillId: 'l3-sc1-hotter-cores-synthesis',
+          kind: 'written_synthesis',
+          prompt: 'Legacy retired SAQ.',
+          maxMarks: 4,
+        },
+      },
+    ],
+    includeUnapproved: true,
+  });
+  expect(withRetiredOverlay.allBankItems.some((i) => i.itemId === 'qb_l3_sc1_origins_written')).toBe(false);
+  expect(withRetiredOverlay.allBankItems.some((i) => i.itemId === 'qb_l3_sc1_hotter_cores_mcq')).toBe(true);
+  expect(withRetiredOverlay.allBankItems.some((i) => i.itemId === 'qb_l3_sc1_stages_clozes')).toBe(true);
+
   // 7. short_auto / parametric_structured materialization & evaluation normalizes subscripts, case, and numeric tolerance
   const shortItem = canonicalBank.items.find((i) => i.itemId === 'qb_l5_sc3_balance_fission_draft');
   const turn = materializeUnifiedItemTurn({ item: shortItem, studentUid: 'stu-1', reviewNumber: 1 });
