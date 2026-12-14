@@ -22,6 +22,10 @@ service cloud.firestore {
       return isValidLessonId(id) || (id is string && id.matches('^[a-z0-9-]{1,64}_[a-z0-9-]{1,64}$'));
     }
 
+    function isValidLiveCodeId(code) {
+      return code is string && code.size() >= 4 && code.size() <= 12 && code.matches('^[A-Z0-9]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -700,6 +704,186 @@ service cloud.firestore {
         && data.updatedByUid == request.auth.uid
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
+    }
+
+    function isValidLiveGameCode(data, code) {
+      return data.keys().hasAll(['code', 'classId', 'gameId', 'teacherUid', 'mode', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'classId', 'gameId', 'teacherUid', 'mode', 'status', 'createdAt', 'updatedAt'])
+        && isValidLiveCodeId(data.code)
+        && data.code == code
+        && isValidId(data.classId)
+        && isValidId(data.gameId)
+        && isValidId(data.teacherUid)
+        && data.mode in ['gold-quest', 'arcade-blitz']
+        && data.status in ['lobby', 'live', 'paused', 'ended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveGame(data, classId, gameId) {
+      return data.keys().hasAll([
+          'gameId', 'classId', 'code', 'teacherUid', 'title', 'mode', 'arcadeGameId',
+          'unitId', 'lessonIds', 'tiers', 'kinds', 'questionCount', 'durationSec',
+          'goldGoal', 'srsSyncEnabled', 'status', 'startedAt', 'endedAt', 'pausedAt',
+          'pausedAccumMs', 'leaderboard', 'feed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'gameId', 'classId', 'code', 'teacherUid', 'title', 'mode', 'arcadeGameId',
+          'unitId', 'lessonIds', 'tiers', 'kinds', 'questionCount', 'durationSec',
+          'goldGoal', 'srsSyncEnabled', 'status', 'startedAt', 'endedAt', 'pausedAt',
+          'pausedAccumMs', 'leaderboard', 'feed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.gameId)
+        && data.gameId == gameId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidLiveCodeId(data.code)
+        && isValidId(data.teacherUid)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.mode in ['gold-quest', 'arcade-blitz']
+        && data.arcadeGameId is string
+        && data.arcadeGameId.size() >= 1
+        && data.arcadeGameId.size() <= 40
+        && data.unitId is string
+        && data.unitId.size() >= 1
+        && data.unitId.size() <= 64
+        && data.lessonIds is list
+        && data.lessonIds.size() >= 1
+        && data.lessonIds.size() <= 40
+        && data.lessonIds[0] is string
+        && data.tiers is list
+        && data.tiers.size() >= 1
+        && data.tiers.size() <= 3
+        && data.tiers[0] is int
+        && data.kinds is list
+        && data.kinds.size() >= 1
+        && data.kinds.size() <= 10
+        && data.kinds[0] is string
+        && data.questionCount is int
+        && data.questionCount >= 1
+        && data.questionCount <= 500
+        && data.durationSec is int
+        && data.durationSec >= 30
+        && data.durationSec <= 1800
+        && data.goldGoal is int
+        && data.goldGoal >= 0
+        && data.goldGoal <= 100000
+        && data.srsSyncEnabled is bool
+        && data.status in ['lobby', 'live', 'paused', 'ended']
+        && (data.startedAt == null || data.startedAt is timestamp)
+        && (data.endedAt == null || data.endedAt is timestamp)
+        && (data.pausedAt == null || data.pausedAt is timestamp)
+        && data.pausedAccumMs is int
+        && data.pausedAccumMs >= 0
+        && data.pausedAccumMs <= 3600000
+        && data.leaderboard is list
+        && data.leaderboard.size() <= 60
+        && (data.leaderboard.size() == 0 || data.leaderboard[0] is map)
+        && data.feed is list
+        && data.feed.size() <= 12
+        && (data.feed.size() == 0 || data.feed[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveGamePlayer(data, classId, gameId, studentUid) {
+      return data.keys().hasAll([
+          'studentUid', 'classId', 'gameId', 'displayName', 'avatarId', 'gold',
+          'arcadeScore', 'correctCount', 'answeredCount', 'streak', 'bestStreak',
+          'shieldCount', 'shieldedUntilMs', 'lastStolenFromMs', 'srsSynced', 'kicked',
+          'selectedArcadeGameId', 'itemOutcomes', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentUid', 'classId', 'gameId', 'displayName', 'avatarId', 'gold',
+          'arcadeScore', 'correctCount', 'answeredCount', 'streak', 'bestStreak',
+          'shieldCount', 'shieldedUntilMs', 'lastStolenFromMs', 'srsSynced', 'kicked',
+          'selectedArcadeGameId', 'itemOutcomes', 'joinedAt', 'updatedAt'
+        ])
+        && isValidId(data.studentUid)
+        && data.studentUid == studentUid
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.gameId)
+        && data.gameId == gameId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.avatarId is string
+        && data.avatarId.size() >= 1
+        && data.avatarId.size() <= 32
+        && data.gold is int
+        && data.gold >= 0
+        && data.gold <= 10000000
+        && data.arcadeScore is int
+        && data.arcadeScore >= 0
+        && data.arcadeScore <= 10000000
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 5000
+        && data.answeredCount is int
+        && data.answeredCount >= 0
+        && data.answeredCount <= 5000
+        && data.streak is int
+        && data.streak >= 0
+        && data.streak <= 5000
+        && data.bestStreak is int
+        && data.bestStreak >= 0
+        && data.bestStreak <= 5000
+        && data.shieldCount is int
+        && data.shieldCount >= 0
+        && data.shieldCount <= 20
+        && data.shieldedUntilMs is int
+        && data.shieldedUntilMs >= 0
+        && data.lastStolenFromMs is int
+        && data.lastStolenFromMs >= 0
+        && data.srsSynced is bool
+        && data.kicked is bool
+        && data.selectedArcadeGameId is string
+        && data.selectedArcadeGameId.size() <= 40
+        && data.itemOutcomes is map
+        && data.itemOutcomes.size() <= 200
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveGameAction(data, classId, gameId, actionId) {
+      return data.keys().hasAll([
+          'actionId', 'classId', 'gameId', 'actorUid', 'actorName', 'targetUid',
+          'targetName', 'actionType', 'pct', 'status', 'resolvedAmount', 'blockedBy',
+          'createdAt', 'resolvedAt'
+        ])
+        && data.keys().hasOnly([
+          'actionId', 'classId', 'gameId', 'actorUid', 'actorName', 'targetUid',
+          'targetName', 'actionType', 'pct', 'status', 'resolvedAmount', 'blockedBy',
+          'createdAt', 'resolvedAt'
+        ])
+        && isValidCompositeId(data.actionId)
+        && data.actionId == actionId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.gameId)
+        && data.gameId == gameId
+        && isValidId(data.actorUid)
+        && data.actorName is string
+        && data.actorName.size() >= 1
+        && data.actorName.size() <= 120
+        && isValidId(data.targetUid)
+        && data.targetName is string
+        && data.targetName.size() >= 1
+        && data.targetName.size() <= 120
+        && data.actionType in ['steal', 'swap']
+        && data.pct is int
+        && data.pct >= 0
+        && data.pct <= 100
+        && data.status in ['pending', 'applied', 'blocked', 'skipped']
+        && data.resolvedAmount is int
+        && data.resolvedAmount >= 0
+        && data.resolvedAmount <= 10000000
+        && data.blockedBy in ['none', 'shield', 'cooldown', 'kicked', 'missing']
+        && data.createdAt is timestamp
+        && (data.resolvedAt == null || data.resolvedAt is timestamp);
     }
 
     function isValidQuestionReview(data, unitId, itemId) {
@@ -1540,6 +1724,215 @@ service cloud.firestore {
           && isClassTeacherRole()
           && (isEditorAdmin() || isClassOwner(classId));
       }
+
+      // Live Competitive Classroom Games (Gold Quest + Arcade Blitz)
+      match /liveGames/{gameId} {
+        allow get: if isValidId(classId)
+          && isValidId(gameId)
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            isActiveClassMember(classId, request.auth.uid)
+          );
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            (isActiveClassMember(classId, request.auth.uid) && resource.data.status in ['lobby', 'live', 'paused'])
+          );
+        allow create: if isValidId(classId)
+          && isValidId(gameId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && isValidLiveGame(incoming(), classId, gameId)
+          && incoming().status == 'lobby'
+          && incoming().startedAt == null
+          && incoming().endedAt == null
+          && incoming().pausedAt == null
+          && incoming().pausedAccumMs == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isEditorAdmin() || (isClassOwner(classId) && incoming().teacherUid == request.auth.uid));
+        allow update: if isValidId(classId)
+          && isValidId(gameId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidLiveGame(incoming(), classId, gameId)
+          && incoming().gameId == existing().gameId
+          && incoming().classId == existing().classId
+          && incoming().code == existing().code
+          && incoming().teacherUid == existing().teacherUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (isEditorAdmin() || existing().status != 'ended')
+          && (
+            incoming().status == existing().status ||
+            (existing().status == 'lobby' && incoming().status in ['live', 'ended']) ||
+            (existing().status == 'live' && incoming().status in ['paused', 'ended']) ||
+            (existing().status == 'paused' && incoming().status in ['live', 'ended'])
+          )
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'startedAt', 'endedAt', 'pausedAt', 'pausedAccumMs',
+            'leaderboard', 'feed', 'updatedAt'
+          ]);
+        allow delete: if isValidId(classId)
+          && isValidId(gameId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+
+        match /players/{studentUid} {
+          allow get: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              (request.auth.uid == studentUid && isActiveClassMember(classId, request.auth.uid))
+            );
+          allow list: if isValidId(classId)
+            && isValidId(gameId)
+            && isVerifiedUser()
+            && (isEditorAdmin() || (isClassTeacherRole() && isClassOwner(classId)));
+          allow create: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && request.auth.uid == studentUid
+            && isActiveClassMember(classId, request.auth.uid)
+            && isValidLiveGamePlayer(incoming(), classId, gameId, studentUid)
+            && incoming().gold == 0
+            && incoming().arcadeScore == 0
+            && incoming().correctCount == 0
+            && incoming().answeredCount == 0
+            && incoming().streak == 0
+            && incoming().bestStreak == 0
+            && incoming().shieldCount == 0
+            && incoming().shieldedUntilMs == 0
+            && incoming().lastStolenFromMs == 0
+            && incoming().srsSynced == false
+            && incoming().kicked == false
+            && incoming().joinedAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId))
+            && get(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId)).data.status in ['lobby', 'live', 'paused'];
+          allow update: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isValidLiveGamePlayer(incoming(), classId, gameId, studentUid)
+            && incoming().studentUid == existing().studentUid
+            && incoming().classId == existing().classId
+            && incoming().gameId == existing().gameId
+            && incoming().joinedAt == existing().joinedAt
+            && incoming().updatedAt == request.time
+            && (
+              (
+                (isEditorAdmin() || (isClassTeacherRole() && isClassOwner(classId)))
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'gold', 'shieldCount', 'shieldedUntilMs', 'lastStolenFromMs', 'kicked', 'updatedAt'
+                ])
+              )
+              || (
+                request.auth.uid == studentUid
+                && isActiveClassMember(classId, request.auth.uid)
+                && existing().kicked == false
+                && incoming().kicked == false
+                && incoming().answeredCount >= existing().answeredCount
+                && incoming().correctCount >= existing().correctCount
+                && incoming().bestStreak >= existing().bestStreak
+                && (
+                  (
+                    incoming().diff(existing()).affectedKeys().hasOnly(['avatarId', 'selectedArcadeGameId', 'updatedAt'])
+                    && get(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId)).data.status in ['lobby', 'live', 'paused']
+                  )
+                  || (
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'gold', 'arcadeScore', 'correctCount', 'answeredCount',
+                      'streak', 'bestStreak', 'shieldCount', 'itemOutcomes', 'updatedAt'
+                    ])
+                    && get(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId)).data.status in ['live', 'paused']
+                  )
+                  || (
+                    incoming().srsSynced == true
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['srsSynced', 'updatedAt'])
+                    && get(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId)).data.status == 'ended'
+                  )
+                )
+              )
+            );
+          allow delete: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidId(studentUid)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+        }
+
+        match /actions/{actionId} {
+          allow get: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidCompositeId(actionId)
+            && isVerifiedUser()
+            && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              (isActiveClassMember(classId, request.auth.uid) && resource.data.actorUid == request.auth.uid)
+            );
+          allow list: if isValidId(classId)
+            && isValidId(gameId)
+            && isVerifiedUser()
+            && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              (isActiveClassMember(classId, request.auth.uid) && resource.data.actorUid == request.auth.uid)
+            );
+          allow create: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidCompositeId(actionId)
+            && isVerifiedUser()
+            && isActiveClassMember(classId, request.auth.uid)
+            && isValidLiveGameAction(incoming(), classId, gameId, actionId)
+            && incoming().actorUid == request.auth.uid
+            && incoming().targetUid != request.auth.uid
+            && incoming().status == 'pending'
+            && incoming().resolvedAmount == 0
+            && incoming().blockedBy == 'none'
+            && incoming().createdAt == request.time
+            && incoming().resolvedAt == null
+            && exists(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId))
+            && get(/databases/$(database)/documents/classes/$(classId)/liveGames/$(gameId)).data.status == 'live';
+          allow update: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidCompositeId(actionId)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId))
+            && isValidLiveGameAction(incoming(), classId, gameId, actionId)
+            && existing().status == 'pending'
+            && incoming().actionId == existing().actionId
+            && incoming().classId == existing().classId
+            && incoming().gameId == existing().gameId
+            && incoming().actorUid == existing().actorUid
+            && incoming().targetUid == existing().targetUid
+            && incoming().actionType == existing().actionType
+            && incoming().pct == existing().pct
+            && incoming().createdAt == existing().createdAt
+            && incoming().status in ['applied', 'blocked', 'skipped']
+            && incoming().resolvedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resolvedAmount', 'blockedBy', 'resolvedAt']);
+          allow delete: if isValidId(classId)
+            && isValidId(gameId)
+            && isValidCompositeId(actionId)
+            && isVerifiedUser()
+            && isClassTeacherRole()
+            && (isEditorAdmin() || isClassOwner(classId));
+        }
+      }
     }
 
     match /classInvites/{inviteId} {
@@ -1722,6 +2115,35 @@ service cloud.firestore {
           && isVerifiedUser()
           && isClassTeacherRole();
       }
+    }
+
+    // Live Game Join Code Directory
+    match /liveGameCodes/{code} {
+      allow get: if isValidLiveCodeId(code) && isVerifiedUser();
+      allow list: if false;
+      allow create: if isValidLiveCodeId(code)
+        && isVerifiedUser()
+        && isClassTeacherRole()
+        && isValidLiveGameCode(incoming(), code)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isEditorAdmin() || (incoming().teacherUid == request.auth.uid && isClassOwner(incoming().classId)));
+      allow update: if isValidLiveCodeId(code)
+        && isVerifiedUser()
+        && isClassTeacherRole()
+        && isValidLiveGameCode(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().classId == existing().classId
+        && incoming().gameId == existing().gameId
+        && incoming().teacherUid == existing().teacherUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (isEditorAdmin() || (existing().teacherUid == request.auth.uid && isClassOwner(existing().classId)));
+      allow delete: if isValidLiveCodeId(code)
+        && isVerifiedUser()
+        && isClassTeacherRole()
+        && (isEditorAdmin() || (existing().teacherUid == request.auth.uid && isClassOwner(existing().classId)));
     }
   }
 }

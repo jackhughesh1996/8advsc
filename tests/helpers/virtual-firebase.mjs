@@ -21,6 +21,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
     privateLessonCatalog: new Map(),
     privateLessons: new Map(),
     clockSync: new Map(),
+    liveGameCodes: new Map(),
   };
   const subDocs = new Map();
   let nowMs = initialNowMs;
@@ -144,6 +145,10 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       if (col === 'privateLessonCatalog' || col === 'privateLessons') {
         if (!isTeacher) throw permError();
         return cols[col].get(id) ?? null;
+      }
+      if (col === 'liveGameCodes') {
+        if (!isVerified) throw permError();
+        return cols.liveGameCodes.get(id) ?? null;
       }
       throw permError();
     }
@@ -272,6 +277,32 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       }
     }
 
+    // Live Games
+    if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'liveGames') {
+      const classId = parts[1];
+      if (!isVerified) throw permError();
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)) || isActiveMember(classId))) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
+    if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'liveGames' && parts[4] === 'players') {
+      const classId = parts[1];
+      const studentUid = parts[5];
+      if (!isVerified) throw permError();
+      if (isAdmin || (isTeacher && isClassOwner(classId))) return subDocs.get(pathStr) ?? null;
+      if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
+    if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'liveGames' && parts[4] === 'actions') {
+      const classId = parts[1];
+      const data = subDocs.get(pathStr) ?? null;
+      if (!isVerified) throw permError();
+      if (isAdmin || (isTeacher && isClassOwner(classId))) return data;
+      if (!isActiveMember(classId) || !data || data.actorUid !== user.uid) throw permError();
+      return data;
+    }
+
     throw permError();
   }
 
@@ -377,6 +408,39 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         .map(([p, data]) => ({ id: p.split('/').pop(), data }));
     } else if (parts.length === 3 && parts[0] === 'units' && parts[2] === 'approvedBank') {
       if (!isVerified) throw permError();
+      const prefix = `${colPath}/`;
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 3 && parts[0] === 'classes' && parts[2] === 'liveGames') {
+      const classId = parts[1];
+      const prefix = `${colPath}/`;
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)))) {
+        if (!isActiveMember(classId)) throw permError();
+        const statusFilter = filters.find((f) => f.field === 'status' && f.op === 'in');
+        const allowed = new Set(['lobby', 'live', 'paused']);
+        if (!statusFilter || !Array.isArray(statusFilter.value) || !statusFilter.value.every((s) => allowed.has(s))) {
+          throw permError();
+        }
+      }
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 5 && parts[0] === 'classes' && parts[2] === 'liveGames' && parts[4] === 'players') {
+      const classId = parts[1];
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
+      const prefix = `${colPath}/`;
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 5 && parts[0] === 'classes' && parts[2] === 'liveGames' && parts[4] === 'actions') {
+      const classId = parts[1];
+      const isTeacherOwner = isAdmin || (isTeacher && isClassOwner(classId));
+      if (!isTeacherOwner) {
+        if (!isActiveMember(classId) || !filters.some((f) => f.field === 'actorUid' && f.value === user.uid)) {
+          throw permError();
+        }
+      }
       const prefix = `${colPath}/`;
       docs = [...subDocs.entries()]
         .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
@@ -506,6 +570,17 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
           if (!isAdmin && !isClassOwner(cId)) throw permError();
           if (op.type === 'delete') cols.classMemberships.delete(id);
           else cols.classMemberships.set(id, op.type === 'update' ? { ...prev, ...op.data } : op.data);
+          continue;
+        }
+        if (col === 'liveGameCodes') {
+          if (!isTeacher) throw permError();
+          const prev = cols.liveGameCodes.get(id);
+          const targetClassId = prev?.classId || op.data?.classId;
+          if (!isAdmin && (!isClassOwner(targetClassId) || (prev && prev.teacherUid !== user.uid))) {
+            throw permError();
+          }
+          if (op.type === 'delete') cols.liveGameCodes.delete(id);
+          else cols.liveGameCodes.set(id, op.type === 'update' ? { ...prev, ...op.data } : op.data);
           continue;
         }
       } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'assignments') {
@@ -644,6 +719,67 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
           subDocs.set(op.path, op.data);
           continue;
         }
+      } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'liveGames') {
+        const classId = parts[1];
+        if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
+        if (op.type === 'delete') {
+          subDocs.delete(op.path);
+        } else {
+          const prev = subDocs.get(op.path);
+          if (prev && prev.status === 'ended' && !isAdmin) throw permError('Ended live game is locked.');
+          subDocs.set(op.path, op.type === 'update' ? { ...prev, ...op.data } : op.data);
+        }
+        continue;
+      } else if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'liveGames' && parts[4] === 'players') {
+        const classId = parts[1];
+        const gameId = parts[3];
+        const studentUid = parts[5];
+        const gamePath = `classes/${classId}/liveGames/${gameId}`;
+        const curGame = subDocs.get(gamePath);
+        if (op.type === 'delete') {
+          if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
+          subDocs.delete(op.path);
+          continue;
+        }
+        const prev = subDocs.get(op.path);
+        const next = op.type === 'update' ? { ...prev, ...op.data } : op.data;
+        if (isTeacher && (isAdmin || isClassOwner(classId))) {
+          subDocs.set(op.path, next);
+          continue;
+        }
+        if (user.uid !== studentUid || !isActiveMember(classId) || !curGame) throw permError();
+        if (prev?.kicked || next.kicked) throw permError('Removed from live game.');
+        if (prev && (next.answeredCount < prev.answeredCount || next.correctCount < prev.correctCount || next.bestStreak < prev.bestStreak)) {
+          throw permError('Student counters cannot decrease.');
+        }
+        if (op.type === 'set' && !prev && !['lobby', 'live', 'paused'].includes(curGame.status)) {
+          throw permError('Game already ended.');
+        }
+        subDocs.set(op.path, next);
+        continue;
+      } else if (parts.length === 6 && parts[0] === 'classes' && parts[2] === 'liveGames' && parts[4] === 'actions') {
+        const classId = parts[1];
+        const gameId = parts[3];
+        const curGame = subDocs.get(`classes/${classId}/liveGames/${gameId}`);
+        if (op.type === 'delete') {
+          if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
+          subDocs.delete(op.path);
+          continue;
+        }
+        const prev = subDocs.get(op.path);
+        const next = op.type === 'update' ? { ...prev, ...op.data } : op.data;
+        if (op.type === 'set' && !prev) {
+          if (!isActiveMember(classId) || next.actorUid !== user.uid || next.targetUid === user.uid || next.status !== 'pending' || curGame?.status !== 'live') {
+            throw permError();
+          }
+          subDocs.set(op.path, next);
+          continue;
+        }
+        if (!isTeacher || (!isAdmin && !isClassOwner(classId)) || !prev || prev.status !== 'pending') {
+          throw permError();
+        }
+        subDocs.set(op.path, next);
+        continue;
       }
 
       throw permError(`Unsupported write path: ${op.path}`);
@@ -832,11 +968,13 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       path: _target && _target.__kind === 'col' ? _target.path + '/' + segs.join('/') : segs.join('/'),
     });
     const where = (field, op, value) => ({ __kind: 'where', field, op, value });
+    const orderBy = (field, dir = 'asc') => ({ __kind: 'orderBy', field, dir });
     const limit = size => ({ __kind: 'limit', size });
     const query = (col, ...constraints) => ({
       __kind: 'query',
       path: col.path,
       limit: constraints.find(c => c.__kind === 'limit')?.size,
+      orders: constraints.filter((c) => c && c.__kind === 'orderBy'),
       filters: constraints.filter((c) => c && c.__kind === 'where'),
     });
     const serverTimestamp = () => ({ __type: 'serverTimestamp' });
@@ -854,11 +992,32 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       };
     }
     const getDocFromServer = getDoc;
+    function orderVal(v) {
+      if (v === null || v === undefined) return 0;
+      if (typeof v === 'number') return v;
+      if (typeof v?.__ts === 'number') return v.__ts;
+      if (typeof v?.seconds === 'number') return v.seconds * 1000;
+      return String(v);
+    }
     async function getDocs(q) {
       const pathStr = q.path;
       requireFreshToken(pathStr);
       const filters = q.__kind === 'query' ? q.filters : [];
       let rows = await window.__vf_listDocs(pathStr, filters);
+      const orders = q.__kind === 'query' && Array.isArray(q.orders) ? q.orders : [];
+      if (orders.length > 0) {
+        rows = [...rows].sort((a, b) => {
+          for (const ord of orders) {
+            const av = orderVal(a.data?.[ord.field]);
+            const bv = orderVal(b.data?.[ord.field]);
+            if (av !== bv) {
+              const cmp = av < bv ? -1 : 1;
+              return ord.dir === 'desc' ? -cmp : cmp;
+            }
+          }
+          return 0;
+        });
+      }
       if (q.limit) rows = rows.slice(0,q.limit);
       return {
         docs: rows.map((r) => ({ id: r.id, exists: () => true, data: () => r.data })),
@@ -943,6 +1102,26 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
         commit: () => window.__vf_commitOps(ops),
       };
     }
+    async function runTransaction(_db, updateFunction) {
+      const ops = [];
+      const tx = {
+        get: (ref) => getDoc(ref),
+        set: (ref, data) => {
+          assertClientNoNestedArrays(data, 'Transaction.set');
+          ops.push({ type: 'set', path: ref.path, data });
+        },
+        update: (ref, data) => {
+          assertClientNoNestedArrays(data, 'Transaction.update');
+          ops.push({ type: 'update', path: ref.path, data });
+        },
+        delete: (ref) => ops.push({ type: 'delete', path: ref.path }),
+      };
+      const res = await updateFunction(tx);
+      if (ops.length > 0) {
+        await window.__vf_commitOps(ops);
+      }
+      return res;
+    }
     const OperationType = { CREATE:'create', UPDATE:'update', DELETE:'delete', LIST:'list', GET:'get', WRITE:'write' };
     function handleFirestoreError(err, operationType, path) {
       if (operationType && path) {
@@ -970,7 +1149,7 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       reload: async () => {},
       signOut, onAuthStateChanged, onSnapshot,
       collection, doc, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc,
-      query, where, limit, writeBatch, Timestamp, serverTimestamp,
+      query, where, orderBy, limit, writeBatch, runTransaction, Timestamp, serverTimestamp,
       testConnection, handleFirestoreError, OperationType,
     };
   `;

@@ -35,20 +35,24 @@ export function createArcadeHost({
   showPeriodicTable = true,
   onOpenPeriodicTable = null,
   onComplete = null,
+  liveMode = null,
 } = {}) {
   if (!mountEl || !gamePlugin) return null;
 
+  const isLiveMode = Boolean(liveMode && typeof liveMode === 'object');
   const classId = cls?.id || cls?.classId || '';
   const displayName = cls?.displayName || 'Student';
   const runId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
-  const feeder = createPracticeFeeder({
-    bank,
-    getCards: () => getProgress()?.cards || {},
-    getNowMs,
-    studentUid,
-    runId,
-  });
+  const feeder =
+    liveMode?.customFeeder ||
+    createPracticeFeeder({
+      bank,
+      getCards: () => getProgress()?.cards || {},
+      getNowMs,
+      studentUid,
+      runId,
+    });
 
   let destroyed = false;
   let finished = false;
@@ -57,6 +61,7 @@ export function createArcadeHost({
   let fullscreenUnavailableTimer = null;
 
   let gameScore = 0;
+  let latestHudScore = 0;
   let bonusPoints = 0;
   let streak = 0;
   let bestStreak = 0;
@@ -96,7 +101,7 @@ export function createArcadeHost({
               : ''
           }
           <button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-fullscreen aria-pressed="false">Fullscreen</button>
-          <button type="button" class="sp-arcade-exit-btn" id="sp-exit-session-btn">End run</button>
+          <button type="button" class="sp-arcade-exit-btn" id="sp-exit-session-btn">${escapeHtml(liveMode?.exitLabel || 'End run')}</button>
         </div>
       </header>
 
@@ -170,15 +175,18 @@ export function createArcadeHost({
     syncFullscreenButton();
   }
 
-  function syncTopbar({ score = gameScore, currentStreak = streak, statusText = '' } = {}) {
+  function syncTopbar({ score = Math.max(gameScore, latestHudScore), currentStreak = streak, statusText = '' } = {}) {
     const status = feeder.getQueueStatus();
+    const liveStatusText =
+      typeof liveMode?.statusTextGetter === 'function' ? liveMode.statusTextGetter() : '';
     if (topQueueEl) {
       topQueueEl.textContent =
         statusText ||
+        liveStatusText ||
         (status.isFreePlay
           ? 'Free Play · Schedule unchanged'
           : `${status.remainingStudyNeed} due/new left`);
-      topQueueEl.dataset.queueTone = status.isFreePlay ? 'free_play' : 'study';
+      topQueueEl.dataset.queueTone = status.isFreePlay || isLiveMode ? 'free_play' : 'study';
     }
     if (scoreBadgeEl) {
       scoreBadgeEl.textContent = `${Math.round(Number(score || 0))} pts`;
@@ -227,8 +235,10 @@ export function createArcadeHost({
           )
         : null;
 
-    let nextReviewLabel = 'Free Play · Schedule unchanged';
-    if (entry.affectsSchedule) {
+    let nextReviewLabel = liveMode?.disableSrsWrites
+      ? 'Live Game · Syncs on match end'
+      : 'Free Play · Schedule unchanged';
+    if (entry.affectsSchedule && !liveMode?.disableSrsWrites) {
       const reviewSnapshot = {
         lastPrompt: entry.turn.renderedPrompt || entry.item.prompt || '',
         lastAnswerDisplay: evalResult.studentAnswerDisplay || '',
@@ -276,7 +286,25 @@ export function createArcadeHost({
         entry.turn.renderedKind === 'structured' ? String(response?.text || '') : '',
     });
 
-    syncTopbar({ score: gameScore, currentStreak: streak });
+    if (typeof liveMode?.onQuestionResult === 'function') {
+      liveMode.onQuestionResult({
+        item: entry.item,
+        turn: entry.turn,
+        isCorrect,
+        responseMs,
+        pointsAwarded: reward.points,
+      });
+    }
+    if (typeof liveMode?.onScoreChange === 'function') {
+      liveMode.onScoreChange({
+        score: Math.max(gameScore, latestHudScore),
+        bestStreak,
+        answered: scheduledAnswered + freePlayAnswered,
+        correct: scheduledCorrect + freePlayCorrect,
+      });
+    }
+
+    syncTopbar({ score: Math.max(gameScore, latestHudScore), currentStreak: streak });
 
     return {
       isCorrect,
@@ -328,11 +356,22 @@ export function createArcadeHost({
     },
     updateHud({ score, streak: nextStreak, bestStreak: nextBest, statusText = '' } = {}) {
       if (destroyed) return;
+      if (typeof score === 'number' && Number.isFinite(score)) {
+        latestHudScore = Math.max(latestHudScore, score);
+      }
       if (typeof nextBest === 'number' && Number.isFinite(nextBest)) {
         bestStreak = Math.max(bestStreak, nextBest);
       }
+      if (typeof liveMode?.onScoreChange === 'function') {
+        liveMode.onScoreChange({
+          score: Math.max(gameScore, latestHudScore),
+          bestStreak,
+          answered: scheduledAnswered + freePlayAnswered,
+          correct: scheduledCorrect + freePlayCorrect,
+        });
+      }
       syncTopbar({
-        score: typeof score === 'number' ? score : gameScore,
+        score: typeof score === 'number' ? score : Math.max(gameScore, latestHudScore),
         currentStreak: typeof nextStreak === 'number' ? nextStreak : streak,
         statusText,
       });
@@ -390,7 +429,7 @@ export function createArcadeHost({
     const rawScore =
       score !== null && score !== undefined
         ? score
-        : Math.max(gameScore, Number(endSnapshot?.score || 0));
+        : Math.max(gameScore, latestHudScore, Number(endSnapshot?.score || 0));
     const rawBonus =
       explicitBonus !== null && explicitBonus !== undefined
         ? explicitBonus
@@ -409,7 +448,7 @@ export function createArcadeHost({
     const nowMs = typeof getNowMs === 'function' ? Number(getNowMs()) : Date.now();
     let saveError = '';
 
-    if (totalAnswered > 0 && classId && studentUid) {
+    if (!liveMode?.disableSrsWrites && totalAnswered > 0 && classId && studentUid) {
       try {
         const nextProgress = await io.recordSessionSummary({
           classId,
@@ -505,5 +544,8 @@ export function createArcadeHost({
     destroy,
     finishRun,
     getQueueStatus: () => feeder.getQueueStatus(),
+    pauseGame: () => gameInstance?.pause?.(),
+    resumeGame: () => gameInstance?.resume?.(),
+    updateLiveStatus: (statusText) => syncTopbar({ statusText }),
   };
 }

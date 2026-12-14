@@ -553,6 +553,8 @@ export function renderWorkspaceNavIcon(name) {
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="10.5" rx="1" /><path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" /><path d="M5 9.2h2M9 9.2h2M5 11.4h4" /></svg>`;
     case 'reports':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 2.5h10v11H3z" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /><path d="M10.5 10.5l1 1 2-2" /></svg>`;
+    case 'live-games':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 2.5h7v4a3.5 3.5 0 0 1-7 0v-4Z" /><path d="M4.5 4H2.5v1.5a2 2 0 0 0 2 2M11.5 4h2v1.5a2 2 0 0 1-2 2" /><path d="M8 10v3M5.5 13.5h5" /></svg>`;
     default:
       return '';
   }
@@ -580,6 +582,7 @@ export function getWorkspaceNavGroups({
           { id: 'desk', label: 'Today’s Desk', icon: 'desk', tabAttr: 'data-teacher-tab' },
           { id: 'timeline', label: 'Yearly Timeline', icon: 'timeline', tabAttr: 'data-teacher-tab' },
           { id: 'tests', label: 'Formative Tests', icon: 'tests', tabAttr: 'data-teacher-tab' },
+          { id: 'live-games', label: 'Live Games', icon: 'live-games', tabAttr: 'data-teacher-tab' },
         ],
       },
       {
@@ -689,6 +692,7 @@ export function getWorkspaceNavGroups({
       items: [
         { id: 'lessons', label: 'Class Lessons', icon: 'lessons', tabAttr: 'data-student-tab' },
         { id: 'tests', label: 'Formative Tests', icon: 'tests', tabAttr: 'data-student-tab' },
+        { id: 'live-games', label: 'Live Games', icon: 'live-games', tabAttr: 'data-student-tab' },
         { id: 'timeline', label: 'Yearly Timeline', icon: 'timeline', tabAttr: 'data-student-tab', defaultMeta: '4 Terms' },
       ],
     },

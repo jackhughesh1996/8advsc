@@ -26,11 +26,17 @@ export function renderTeacherLeftRail({ ui, ctx }) {
 
   const ftSum = ui.teacherFormativeSummary || {};
   const spSum = ui.teacherPracticeSummary || {};
+  const lgSum = ui.teacherLiveGamesSummary || {};
   const testsBadge = ftSum.hasLiveOrWaiting
     ? '● LIVE'
     : ftSum.totalTests > 0
       ? String(ftSum.totalTests)
       : '0';
+  const liveGamesBadge = lgSum.hasLive
+    ? '● LIVE'
+    : lgSum.totalMatches > 0
+      ? String(lgSum.totalMatches)
+      : 'Host';
   const accBadge =
     spSum.classSciPct === null || spSum.classSciPct === undefined ? '—' : `${spSum.classSciPct}%`;
   const miscBadge = Number(spSum.misconceptionCount || 0);
@@ -127,7 +133,7 @@ export function renderTeacherLeftRail({ ui, ctx }) {
         activeTab: ui.teacherTab,
         badges: {
           timeline: {
-            text: activeAssignments.length > 0 ? `${activeAssignments.length} rel` : '4 Terms',
+            text: '4 Terms',
             attr: 'data-teacher-rail-lessons',
           },
           tests: {
@@ -135,6 +141,12 @@ export function renderTeacherLeftRail({ ui, ctx }) {
             attr: 'data-teacher-rail-tests',
             className: ftSum.hasLiveOrWaiting ? 'is-ochre' : '',
             itemClassName: ftSum.hasLiveOrWaiting ? 'is-live-tab' : '',
+          },
+          'live-games': {
+            text: liveGamesBadge,
+            attr: 'data-teacher-rail-live-games',
+            className: lgSum.hasLive ? 'is-ochre' : '',
+            itemClassName: lgSum.hasLive ? 'is-live-tab' : '',
           },
           bank: {
             text: skillsBadge,
@@ -631,6 +643,10 @@ export function renderTeacherWorkspace({ ui, ctx }) {
 
                   <section data-teacher-panel="tests" aria-label="Formative Tests" hidden>
                     <div id="teacher-formative-mount"></div>
+                  </section>
+
+                  <section data-teacher-panel="live-games" aria-label="Live Classroom Games" hidden>
+                    <div id="teacher-live-games-mount"></div>
                   </section>
 
                   <section data-teacher-panel="timeline" aria-label="Yearly Timeline" hidden>

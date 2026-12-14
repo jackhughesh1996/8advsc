@@ -114,11 +114,12 @@ test('portal tabs sync URL state with Back/Forward navigation, support legacy al
   await page.locator('#create-class-form button[type="submit"]').click();
   await expect(page.locator('#active-class-heading')).toHaveText('8A Nav Test');
 
-  // Streamlined Teacher rail: 7 tabs, no standalone mastery/misconceptions/settings, and non-empty SVG icons
-  await expect(page.locator('#teacherLeftRail [data-teacher-tab]')).toHaveCount(7);
+  // Streamlined Teacher rail: 8 tabs (including Live Games), no standalone mastery/misconceptions/settings, and non-empty SVG icons
+  await expect(page.locator('#teacherLeftRail [data-teacher-tab]')).toHaveCount(8);
   await expect(page.locator('#teacherLeftRail [data-teacher-tab="mastery"]')).toHaveCount(0);
   await expect(page.locator('#teacherLeftRail [data-teacher-tab="misconceptions"]')).toHaveCount(0);
   await expect(page.locator('#teacherLeftRail [data-teacher-tab="settings"]')).toHaveCount(0);
+  await expect(page.locator('#teacherLeftRail [data-teacher-tab="live-games"] svg')).toHaveCount(1);
   await expect(page.locator('#teacherLeftRail [data-teacher-tab="timeline"] svg')).toHaveCount(1);
   await expect(page.locator('#teacherLeftRail [data-teacher-tab="reports"] svg')).toHaveCount(1);
 

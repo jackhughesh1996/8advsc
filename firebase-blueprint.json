@@ -819,6 +819,104 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["periodId", "classId", "students", "updatedByUid", "updatedAt"]
+    },
+    "LiveGameCode": {
+      "title": "LiveGameCode",
+      "description": "6-character join code lookup document pointing verified My Classes students to an active class live game room.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "mode": { "type": "string", "enum": ["gold-quest", "arcade-blitz"] },
+        "status": { "type": "string", "enum": ["lobby", "live", "paused", "ended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "classId", "gameId", "teacherUid", "mode", "status", "createdAt", "updatedAt"]
+    },
+    "LiveGame": {
+      "title": "LiveGame",
+      "description": "Class-scoped Blooket/Gimkit-style live competitive classroom game session with Question Bank filters, authoritative timer state, bounded leaderboard, and heist feed.",
+      "type": "object",
+      "properties": {
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "code": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["gold-quest", "arcade-blitz"] },
+        "arcadeGameId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "lessonIds": { "type": "array" },
+        "tiers": { "type": "array" },
+        "kinds": { "type": "array" },
+        "questionCount": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "durationSec": { "type": "integer", "minimum": 30, "maximum": 1800 },
+        "goldGoal": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "srsSyncEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["lobby", "live", "paused", "ended"] },
+        "startedAt": { "type": ["string", "null"], "format": "date-time" },
+        "endedAt": { "type": ["string", "null"], "format": "date-time" },
+        "pausedAt": { "type": ["string", "null"], "format": "date-time" },
+        "pausedAccumMs": { "type": "integer", "minimum": 0, "maximum": 3600000 },
+        "leaderboard": { "type": "array" },
+        "feed": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["gameId", "classId", "code", "teacherUid", "title", "mode", "arcadeGameId", "unitId", "lessonIds", "tiers", "kinds", "questionCount", "durationSec", "goldGoal", "srsSyncEnabled", "status", "startedAt", "endedAt", "pausedAt", "pausedAccumMs", "leaderboard", "feed", "createdAt", "updatedAt"]
+    },
+    "LiveGamePlayer": {
+      "title": "LiveGamePlayer",
+      "description": "Student participant score, Gold Quest vault/shield state, Arcade Blitz selection, and per-item accuracy outcomes within a live classroom game.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "avatarId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "gold": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "arcadeScore": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "correctCount": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "answeredCount": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "streak": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "bestStreak": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "shieldCount": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "shieldedUntilMs": { "type": "integer", "minimum": 0 },
+        "lastStolenFromMs": { "type": "integer", "minimum": 0 },
+        "srsSynced": { "type": "boolean" },
+        "kicked": { "type": "boolean" },
+        "selectedArcadeGameId": { "type": "string", "maxLength": 40 },
+        "itemOutcomes": { "type": "object" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "classId", "gameId", "displayName", "avatarId", "gold", "arcadeScore", "correctCount", "answeredCount", "streak", "bestStreak", "shieldCount", "shieldedUntilMs", "lastStolenFromMs", "srsSynced", "kicked", "selectedArcadeGameId", "itemOutcomes", "joinedAt", "updatedAt"]
+    },
+    "LiveGameAction": {
+      "title": "LiveGameAction",
+      "description": "Student-submitted Gold Quest vault interaction (steal or swap) resolved atomically by the host room controller.",
+      "type": "object",
+      "properties": {
+        "actionId": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "gameId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actionType": { "type": "string", "enum": ["steal", "swap"] },
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "status": { "type": "string", "enum": ["pending", "applied", "blocked", "skipped"] },
+        "resolvedAmount": { "type": "integer", "minimum": 0, "maximum": 10000000 },
+        "blockedBy": { "type": "string", "enum": ["none", "shield", "cooldown", "kicked", "missing"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "resolvedAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "required": ["actionId", "classId", "gameId", "actorUid", "actorName", "targetUid", "targetName", "actionType", "pct", "status", "resolvedAmount", "blockedBy", "createdAt", "resolvedAt"]
     }
   },
   "firestore": {
@@ -929,6 +1027,22 @@
     "/units/{unitId}/approvedBank/{itemId}": {
       "schema": { "$ref": "#/entities/ApprovedQuestionBankItem" },
       "description": "Student-safe approved auto-marked item projection used by Phase 5 Spaced Practice."
+    },
+    "/liveGameCodes/{code}": {
+      "schema": { "$ref": "#/entities/LiveGameCode" },
+      "description": "Join-code directory mapping 6-char live room codes to classId and gameId for verified My Classes students."
+    },
+    "/classes/{classId}/liveGames/{gameId}": {
+      "schema": { "$ref": "#/entities/LiveGame" },
+      "description": "Class-scoped live Gold Quest or Arcade Blitz competitive classroom game session."
+    },
+    "/classes/{classId}/liveGames/{gameId}/players/{studentUid}": {
+      "schema": { "$ref": "#/entities/LiveGamePlayer" },
+      "description": "Per-student live game vault/arcade score, streak, shield state, and question accuracy outcomes."
+    },
+    "/classes/{classId}/liveGames/{gameId}/actions/{actionId}": {
+      "schema": { "$ref": "#/entities/LiveGameAction" },
+      "description": "Gold Quest vault steal/swap intents processed atomically by the teacher host."
     }
   }
 }

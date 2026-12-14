@@ -76,6 +76,8 @@ let questionBankCtrl = null;
 let teacherTimelineCtrl = null;
 let teacherReportsCtrl = null;
 let studentTimelineCtrl = null;
+let teacherLiveGamesCtrl = null;
+let studentLiveGamesCtrl = null;
 let mountedBankEl = null;
 
 const controllerPromises = {
@@ -88,6 +90,8 @@ const controllerPromises = {
   teacherTimeline: null,
   teacherReports: null,
   studentTimeline: null,
+  teacherLiveGames: null,
+  studentLiveGames: null,
 };
 
 function ensureTeacherFormativeCtrl() {
@@ -202,13 +206,35 @@ function ensureTeacherReportsCtrl() {
   return controllerPromises.teacherReports;
 }
 
+function ensureTeacherLiveGamesCtrl() {
+  if (teacherLiveGamesCtrl) return Promise.resolve(teacherLiveGamesCtrl);
+  if (!controllerPromises.teacherLiveGames) {
+    controllerPromises.teacherLiveGames = import('./live-game-teacher-ui.js').then((m) => {
+      teacherLiveGamesCtrl = m.createTeacherLiveGameController();
+      return teacherLiveGamesCtrl;
+    });
+  }
+  return controllerPromises.teacherLiveGames;
+}
+
+function ensureStudentLiveGamesCtrl() {
+  if (studentLiveGamesCtrl) return Promise.resolve(studentLiveGamesCtrl);
+  if (!controllerPromises.studentLiveGames) {
+    controllerPromises.studentLiveGames = import('./live-game-student-ui.js').then((m) => {
+      studentLiveGamesCtrl = m.createStudentLiveGameController();
+      return studentLiveGamesCtrl;
+    });
+  }
+  return controllerPromises.studentLiveGames;
+}
+
 async function ensureActiveViewControllers(tabOverride = null) {
   const ctx = ui.ctx;
   if (!ctx || !ctx.verified) return;
   const targetTab = tabOverride || ui.activeTab;
   const loads = [];
   if (targetTab === 'teacher' && ctx.isTeacher) {
-    loads.push(ensureTeacherFormativeCtrl(), ensureTeacherPracticeCtrl());
+    loads.push(ensureTeacherFormativeCtrl(), ensureTeacherPracticeCtrl(), ensureTeacherLiveGamesCtrl());
     if (ui.teacherTab === 'bank') {
       loads.push(ensureQuestionBankCtrl());
     }
@@ -220,6 +246,9 @@ async function ensureActiveViewControllers(tabOverride = null) {
     }
   } else if (targetTab === 'student' || (!ctx.isTeacher && targetTab !== 'admin')) {
     loads.push(ensureStudentFormativeCtrl(), ensureStudentPracticeCtrl());
+    if (!ctx.isTeacher || ui.studentTab === 'live-games' || ui.pendingLiveJoinCode) {
+      loads.push(ensureStudentLiveGamesCtrl());
+    }
     if (ui.studentTab === 'timeline') {
       loads.push(ensureStudentTimelineCtrl());
     }
@@ -260,6 +289,7 @@ const ui = {
   teacherCreateFormOpen: false,
   teacherFormativeSummary: null,
   teacherPracticeSummary: null,
+  teacherLiveGamesSummary: null,
   rosterMemberships: [],
   rosterInvites: [],
   catalog: { publicLessons: [], privateLessons: [] },
@@ -273,7 +303,9 @@ const ui = {
   studentClassMenuOpen: false,
   studentLessonFilter: 'all', // 'all' | 'due' | 'mastered'
   studentLessonSearch: '',
-  studentTab: 'overview', // 'overview' | 'lessons' | 'timeline' | 'practice' | 'arcade' | 'mastery' | 'tests'
+  studentTab: 'overview', // 'overview' | 'lessons' | 'timeline' | 'practice' | 'arcade' | 'mastery' | 'tests' | 'live-games'
+  studentLiveGamesSummary: null,
+  pendingLiveJoinCode: '',
   formativeSummary: {
     totalTests: 0,
     hasLiveOrWaiting: false,
@@ -285,10 +317,10 @@ const ui = {
   sandboxPreferredScope: null,
 };
 
-const VALID_TEACHER_TABS = ['desk', 'timeline', 'tests', 'bank', 'practice-insights', 'reports', 'roster'];
+const VALID_TEACHER_TABS = ['desk', 'timeline', 'tests', 'live-games', 'bank', 'practice-insights', 'reports', 'roster'];
 const VALID_INSIGHT_SUBS = ['student', 'question', 'misconceptions'];
 const VALID_BANK_SUBS = ['studio', 'class-settings'];
-const VALID_STUDENT_TABS = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
+const VALID_STUDENT_TABS = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests', 'live-games'];
 const VALID_ADMIN_TABS = ['teachers', 'private-lessons'];
 
 function normalizeTeacherRoute(rawTab, rawSub = '') {
@@ -333,6 +365,7 @@ function syncWorkspaceUrl({ replace = false } = {}) {
   nextUrl.searchParams.delete('tab');
   nextUrl.searchParams.delete('sub');
   nextUrl.searchParams.delete('drawer');
+  nextUrl.searchParams.delete('liveCode');
 
   nextUrl.searchParams.set('view', view);
   if (view === 'teacher') {
@@ -642,6 +675,7 @@ function renderUnverifiedView(user) {
 }
 
 function handleWorkspaceSignOut() {
+  ui.pendingLiveJoinCode = '';
   clearStoredPerspective();
   if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
     const url = new URL(window.location.href);
@@ -649,6 +683,7 @@ function handleWorkspaceSignOut() {
     url.searchParams.delete('tab');
     url.searchParams.delete('sub');
     url.searchParams.delete('drawer');
+    url.searchParams.delete('liveCode');
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }
   signOutPilot();
@@ -842,6 +877,7 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null, skipUrlS
   const formativeEl = stage.querySelector('#student-formative-mount');
   const practiceEl = stage.querySelector('#student-practice-mount');
   const lessonsEl = stage.querySelector('#student-work-section');
+  const liveGamesEl = stage.querySelector('#student-live-games-mount');
   const timelineEl = stage.querySelector('#student-timeline-mount');
 
   const isOverview = tab === 'overview';
@@ -869,6 +905,43 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null, skipUrlS
   if (practiceEl) {
     practiceEl.hidden = !isPracticeFamily;
     practiceEl.style.order = '2';
+  }
+
+  if (liveGamesEl) {
+    liveGamesEl.hidden = tab !== 'live-games';
+    liveGamesEl.style.order = '2';
+    if (tab === 'live-games' && ui.ctx?.verified) {
+      if (studentLiveGamesCtrl) {
+        if (ui.pendingLiveJoinCode) {
+          studentLiveGamesCtrl.setPendingJoinCode(ui.pendingLiveJoinCode);
+          ui.pendingLiveJoinCode = '';
+        }
+        studentLiveGamesCtrl.refreshLobbies();
+      } else {
+        liveGamesEl.innerHTML = `<div class="pilot-card"><p class="pilot-muted">Loading Live Games Arena…</p></div>`;
+        ensureStudentLiveGamesCtrl()
+          .then((ctrl) => {
+            if (ui.studentTab !== 'live-games' || !rootEl?.contains(liveGamesEl) || !ui.ctx?.verified) return;
+            ctrl.mount({
+              mountEl: liveGamesEl,
+              uid: ui.ctx.user.uid,
+              displayName: ui.ctx.user.displayName || ui.ctx.emailLower?.split('@')[0] || 'Student',
+              classes: ui.studentClasses,
+              onSummaryChange: (lgSum) => {
+                ui.studentLiveGamesSummary = lgSum;
+                updateStudentLiveGamesBadge();
+              },
+            });
+            if (ui.pendingLiveJoinCode) {
+              ctrl.setPendingJoinCode(ui.pendingLiveJoinCode);
+              ui.pendingLiveJoinCode = '';
+            }
+          })
+          .catch((err) => {
+            liveGamesEl.innerHTML = `<div class="pilot-card"><p class="pilot-status-msg" role="alert" data-tone="error">${escapeHtml(err?.message || 'Could not load Live Games.')}</p></div>`;
+          });
+      }
+    }
   }
 
   if (timelineEl) {
@@ -917,10 +990,25 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null, skipUrlS
   }
 }
 
+function updateStudentLiveGamesBadge() {
+  if (!rootEl || ui.activeTab !== 'student') return;
+  const lgSum = ui.studentLiveGamesSummary || {};
+  const badge = rootEl.querySelector('[data-rail-live-games-badge]');
+  if (badge) {
+    badge.textContent = lgSum.hasActiveLobbies ? '● LIVE' : 'Join';
+    badge.classList.toggle('is-ochre', Boolean(lgSum.hasActiveLobbies));
+  }
+  const navBtn = rootEl.querySelector('[data-student-tab="live-games"]');
+  if (navBtn) {
+    navBtn.classList.toggle('is-live-tab', Boolean(lgSum.hasActiveLobbies));
+  }
+}
+
 function updateTeacherRailBadgesAndDesk() {
   if (!rootEl || ui.activeTab !== 'teacher') return;
   const ftSum = ui.teacherFormativeSummary || {};
   const spSum = ui.teacherPracticeSummary || {};
+  const lgSum = ui.teacherLiveGamesSummary || {};
   const activeMembers = ui.rosterMemberships.filter((m) => m.status === 'active');
   const pendingClassInvites = ui.rosterInvites.filter((i) => i.status === 'pending');
 
@@ -936,6 +1024,20 @@ function updateTeacherRailBadgesAndDesk() {
   const testsNavBtn = rootEl.querySelector('[data-teacher-tab="tests"]');
   if (testsNavBtn) {
     testsNavBtn.classList.toggle('is-live-tab', Boolean(ftSum.hasLiveOrWaiting));
+  }
+
+  const liveGamesBadge = rootEl.querySelector('[data-teacher-rail-live-games]');
+  if (liveGamesBadge) {
+    liveGamesBadge.textContent = lgSum.hasLive
+      ? '● LIVE'
+      : lgSum.totalMatches > 0
+        ? String(lgSum.totalMatches)
+        : 'Host';
+    liveGamesBadge.classList.toggle('is-ochre', Boolean(lgSum.hasLive));
+  }
+  const liveGamesNavBtn = rootEl.querySelector('[data-teacher-tab="live-games"]');
+  if (liveGamesNavBtn) {
+    liveGamesNavBtn.classList.toggle('is-live-tab', Boolean(lgSum.hasLive));
   }
 
   const accBadge = rootEl.querySelector('[data-teacher-rail-acc]');
@@ -954,10 +1056,9 @@ function updateTeacherRailBadgesAndDesk() {
   if (bankSubnavSkills && spSum.totalSkillCount > 0) {
     bankSubnavSkills.textContent = `${spSum.enabledSkillCount}/${spSum.totalSkillCount} skills enabled`;
   }
-  const activeAssignments = ui.classAssignments.filter((a) => getTeacherAssignmentState(a) === 'active');
   const tlBadge = rootEl.querySelector('[data-teacher-rail-lessons]');
   if (tlBadge) {
-    tlBadge.textContent = activeAssignments.length > 0 ? `${activeAssignments.length} rel` : '4 Terms';
+    tlBadge.textContent = '4 Terms';
   }
   const reportsBadge = rootEl.querySelector('[data-teacher-rail-reports]');
   if (reportsBadge) {
@@ -1050,6 +1151,15 @@ function mountTeacherClassControllers() {
     rosterMemberships: ui.rosterMemberships,
     onSummaryChange: (sum) => {
       ui.teacherFormativeSummary = sum;
+      updateTeacherRailBadgesAndDesk();
+    },
+  });
+  teacherLiveGamesCtrl?.mount({
+    mountEl: rootEl.querySelector('#teacher-live-games-mount'),
+    uid: ctx.user.uid,
+    classObj: activeClass,
+    onSummaryChange: (sum) => {
+      ui.teacherLiveGamesSummary = sum;
       updateTeacherRailBadgesAndDesk();
     },
   });
@@ -1208,6 +1318,7 @@ function applyTeacherTabLayout({
 
   const deskPanel = stage.querySelector('[data-teacher-panel="desk"]');
   const testsPanel = stage.querySelector('[data-teacher-panel="tests"]');
+  const liveGamesPanel = stage.querySelector('[data-teacher-panel="live-games"]');
   const timelinePanel = stage.querySelector('[data-teacher-panel="timeline"]');
   const practiceHubPanel = stage.querySelector('[data-teacher-panel="practice-hub"]');
   const reportsPanel = stage.querySelector('[data-teacher-panel="reports"]');
@@ -1216,10 +1327,35 @@ function applyTeacherTabLayout({
 
   if (deskPanel) deskPanel.hidden = tab !== 'desk';
   if (testsPanel) testsPanel.hidden = tab !== 'tests';
+  if (liveGamesPanel) liveGamesPanel.hidden = tab !== 'live-games';
   if (timelinePanel) timelinePanel.hidden = tab !== 'timeline';
   if (reportsPanel) reportsPanel.hidden = tab !== 'reports';
   if (rosterPanel) rosterPanel.hidden = tab !== 'roster';
   if (bankPanel) bankPanel.hidden = tab !== 'bank';
+
+  if (tab === 'live-games' && liveGamesPanel && !teacherLiveGamesCtrl && ui.ctx?.verified) {
+    const liveGamesMountEl = liveGamesPanel.querySelector('#teacher-live-games-mount');
+    if (liveGamesMountEl) {
+      liveGamesMountEl.innerHTML = `<div class="pilot-card"><p class="pilot-muted">Loading Live Classroom Games…</p></div>`;
+      ensureTeacherLiveGamesCtrl()
+        .then((ctrl) => {
+          if (ui.teacherTab !== 'live-games' || !rootEl?.contains(liveGamesMountEl) || !ui.ctx?.verified) return;
+          const curClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+          ctrl.mount({
+            mountEl: liveGamesMountEl,
+            uid: ui.ctx.user.uid,
+            classObj: curClass,
+            onSummaryChange: (sum) => {
+              ui.teacherLiveGamesSummary = sum;
+              updateTeacherRailBadgesAndDesk();
+            },
+          });
+        })
+        .catch((err) => {
+          liveGamesMountEl.innerHTML = `<div class="pilot-card"><p class="pilot-status-msg" role="alert" data-tone="error">${escapeHtml(err?.message || 'Could not load Live Games.')}</p></div>`;
+        });
+    }
+  }
 
   if (bankPanel) {
     bankPanel.querySelectorAll('[data-bank-subtab]').forEach((btn) => {
@@ -1720,6 +1856,7 @@ function wireWorkspaceEvents(ctx) {
       }
       ui.teacherFormativeSummary = null;
       ui.teacherPracticeSummary = null;
+      ui.teacherLiveGamesSummary = null;
       ui.editingMemberId = null;
       await refreshWorkspaceData();
       render();
@@ -1842,6 +1979,8 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     teacherTimelineCtrl?.unmount();
     teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
+    teacherLiveGamesCtrl?.destroy();
+    studentLiveGamesCtrl?.destroy();
     renderSignedOutView();
     return;
   }
@@ -1856,6 +1995,8 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     teacherTimelineCtrl?.unmount();
     teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
+    teacherLiveGamesCtrl?.destroy();
+    studentLiveGamesCtrl?.destroy();
     renderUnverifiedView(ctx.user);
     return;
   }
@@ -1893,6 +2034,8 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     teacherTimelineCtrl?.unmount();
     teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
+    teacherLiveGamesCtrl?.destroy();
+    studentLiveGamesCtrl?.destroy();
     applyAdminTabLayout({ userSwitch: false, skipUrlSync: true });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl?.destroy();
@@ -1900,6 +2043,7 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
     studentTimelineCtrl?.unmount();
+    studentLiveGamesCtrl?.destroy();
     ui.teacherBankDirty = false;
     mountTeacherClassControllers();
     applyTeacherTabLayout({ userSwitch: false, skipUrlSync: true });
@@ -1910,6 +2054,7 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     questionBankCtrl?.destroy();
     teacherTimelineCtrl?.unmount();
     teacherReportsCtrl?.destroy();
+    teacherLiveGamesCtrl?.destroy();
     const hasRealStudentShell =
       !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
     setStoredStudentShellMode(ctx.user.uid, hasRealStudentShell ? 'enrolled' : 'sandbox');
@@ -1951,6 +2096,7 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     }
     const formativeMount = rootEl.querySelector('#student-formative-mount');
     const practiceMount = rootEl.querySelector('#student-practice-mount');
+    const liveGamesMount = rootEl.querySelector('#student-live-games-mount');
     if (formativeMount && studentFormativeCtrl) {
       studentFormativeCtrl.mount({
         mountEl: formativeMount,
@@ -1999,6 +2145,25 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     } else {
       studentPracticeCtrl?.destroy();
     }
+    if (liveGamesMount && studentLiveGamesCtrl) {
+      studentLiveGamesCtrl.mount({
+        mountEl: liveGamesMount,
+        uid: ctx.user.uid,
+        displayName: ctx.user.displayName || ctx.emailLower?.split('@')[0] || 'Student',
+        classes: ui.studentClasses,
+        onSummaryChange: (lgSum) => {
+          ui.studentLiveGamesSummary = lgSum;
+          updateStudentLiveGamesBadge();
+        },
+      });
+      if (ui.pendingLiveJoinCode) {
+        studentLiveGamesCtrl.setPendingJoinCode(ui.pendingLiveJoinCode);
+        ui.pendingLiveJoinCode = '';
+      }
+      updateStudentLiveGamesBadge();
+    } else {
+      studentLiveGamesCtrl?.destroy();
+    }
     applyStudentTabLayout({ userSwitch: false, skipUrlSync: true });
     updatePracticeSidebarAndFocus();
   }
@@ -2013,6 +2178,10 @@ function applyRouteParamsToState(params, { isNewUser = false } = {}) {
   const requestedTab = params.get('tab');
   const requestedSub = params.get('sub') || '';
   const requestedDrawer = params.get('drawer') || '';
+  const requestedLiveCode = String(params.get('liveCode') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (requestedLiveCode) {
+    ui.pendingLiveJoinCode = requestedLiveCode;
+  }
   const resolvedView =
     requestedView === 'admin' && ui.ctx.isAdmin
       ? 'admin'
@@ -2066,6 +2235,8 @@ function applyRouteParamsToState(params, { isNewUser = false } = {}) {
     } else if (ui.activeTab === 'admin' && VALID_ADMIN_TABS.includes(requestedTab)) {
       ui.adminTab = requestedTab;
     }
+  } else if (requestedLiveCode && ui.activeTab === 'student') {
+    ui.studentTab = 'live-games';
   }
 
   if (ui.activeTab === 'teacher' && ui.teacherTab === 'timeline' && requestedDrawer === 'releases') {
@@ -2114,6 +2285,7 @@ async function openWorkspace(user) {
     ui.teacherCreateFormOpen = false;
     ui.teacherFormativeSummary = null;
     ui.teacherPracticeSummary = null;
+    ui.teacherLiveGamesSummary = null;
     ui.rosterMemberships = [];
     ui.rosterInvites = [];
     ui.classAssignments = [];
@@ -2129,6 +2301,8 @@ async function openWorkspace(user) {
     ui.studentLessonFilter = 'all';
     ui.studentLessonSearch = '';
     ui.studentTab = 'overview';
+    ui.studentLiveGamesSummary = null;
+    ui.pendingLiveJoinCode = '';
     ui.practiceSnapshot = null;
     ui.formativeSummary = {
       totalTests: 0,

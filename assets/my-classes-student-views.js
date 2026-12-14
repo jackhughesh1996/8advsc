@@ -70,6 +70,7 @@ export function renderStudentLeftRail({ ui, ctx }) {
   const activeClassId = getStudentClassId(activeClass);
   const visibleAssignments = getVisibleStudentAssignments(ui);
   const sum = ui.formativeSummary || {};
+  const lgSum = ui.studentLiveGamesSummary || {};
   const snap = ui.practiceSnapshot;
   const sci = snap?.summary?.science || {};
   const dueText =
@@ -87,6 +88,7 @@ export function renderStudentLeftRail({ ui, ctx }) {
     : sum.totalTests > 0
       ? String(sum.totalTests)
       : 'None';
+  const liveGamesBadgeText = lgSum.hasActiveLobbies ? '● LIVE' : 'Join';
 
   const heatmap = computePracticeActivityHeatmap({
     progressDoc: snap?.progress || null,
@@ -176,6 +178,12 @@ export function renderStudentLeftRail({ ui, ctx }) {
             attr: 'data-rail-tests-badge',
             className: sum.hasLiveOrWaiting ? 'is-ochre' : '',
             itemClassName: sum.hasLiveOrWaiting ? 'is-live-tab' : '',
+          },
+          'live-games': {
+            text: liveGamesBadgeText,
+            attr: 'data-rail-live-games-badge',
+            className: lgSum.hasActiveLobbies ? 'is-ochre' : '',
+            itemClassName: lgSum.hasActiveLobbies ? 'is-live-tab' : '',
           },
           practice: {
             text: dueText,
@@ -1027,6 +1035,8 @@ export function renderStudentWorkspace({ ui, ctx }) {
             </section>
 
             <section class="stage-section sn-practice-panel" id="student-practice-mount" data-student-panel="practice" aria-labelledby="student-practice-heading" hidden></section>
+
+            <section class="stage-section" id="student-live-games-mount" data-student-panel="live-games" aria-label="Live Classroom Games" hidden></section>
 
             <section class="stage-section" id="student-timeline-mount" data-student-panel="timeline" aria-label="Yearly Timeline" hidden></section>
           </div>
