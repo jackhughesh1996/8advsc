@@ -26,7 +26,7 @@ for (const file of cssFiles) {
   }
 }
 
-const htmlPages = ['index.html', 'course.html', 'my-classes.html', 'class-lesson.html'].filter((rel) =>
+const htmlPages = ['index.html', 'course.html', 'my-classes.html', 'class-lesson.html', 'live-game.html'].filter((rel) =>
   fs.existsSync(path.join(rootDir, rel))
 );
 const unitDir = path.join(rootDir, 'elements-and-compounds');

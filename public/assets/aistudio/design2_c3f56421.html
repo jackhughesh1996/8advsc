@@ -1,0 +1,3988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Quest: Elements &amp; Compounds</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       DAYLIGHT SCIENCE ARCADE — DESIGN TOKENS & GLOBAL SYSTEM
+       Inspired by Nintendo UI + modern tactile classroom ed-tech
+       ===================================================================== */
+    :root {
+      --ink: #1B1F3B;
+      --ink-soft: #3B426B;
+      --cream: #FFF8EB;
+      --sky: #EBF4FF;
+      --white: #FFFFFF;
+
+      --indigo: #3F37C9;
+      --indigo-dark: #28208C;
+      --indigo-light: #EEF0FF;
+
+      --cobalt: #1D70F2;
+      --cobalt-dark: #104BB0;
+      --cobalt-light: #E3F0FF;
+
+      --coral: #FF4D5A;
+      --coral-dark: #C82534;
+      --coral-light: #FFE6E8;
+
+      --emerald: #10B968;
+      --emerald-dark: #0A8247;
+      --emerald-light: #E2FAEE;
+
+      --gold: #FFC700;
+      --gold-bright: #FFE047;
+      --gold-dark: #CC8A00;
+      --gold-light: #FFF5CC;
+
+      --violet: #7C3AED;
+      --violet-dark: #541EB3;
+      --violet-light: #F2EBFF;
+
+      --silver: #CBD5E1;
+      --silver-dark: #94A3B8;
+      --bronze: #F59E56;
+      --bronze-dark: #C96A22;
+
+      --border-w: 3px;
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+
+      --shadow-sm: 0 4px 0 var(--ink);
+      --shadow-md: 0 6px 0 var(--ink);
+      --shadow-lg: 0 8px 0 var(--ink);
+      --shadow-offset: 4px 5px 0 var(--ink);
+
+      --font-display: 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif;
+      --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background-color: var(--cream);
+      user-select: none;
+    }
+
+    /* Daylight Science Arcade textured background canvas */
+    .arcade-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255, 199, 0, 0.22) 0%, transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(29, 112, 242, 0.17) 0%, transparent 40%),
+        radial-gradient(circle at 82% 88%, rgba(16, 185, 104, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 15% 85%, rgba(255, 77, 90, 0.11) 0%, transparent 38%),
+        linear-gradient(180deg, #F3F8FF 0%, #FFF8EB 55%, #FFF2D9 100%);
+      pointer-events: none;
+    }
+
+    .arcade-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(27, 31, 59, 0.08) 1.5px, transparent 1.5px);
+      background-size: 26px 26px;
+      pointer-events: none;
+    }
+
+    /* Floating subtle science doodles in corners */
+    .bg-doodle {
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.09;
+      color: var(--ink);
+    }
+    .bg-doodle.d1 { top: 6%; left: 3%; width: 96px; animation: slowFloat 8s ease-in-out infinite; }
+    .bg-doodle.d2 { bottom: 14%; right: 3%; width: 112px; animation: slowFloat 10s ease-in-out infinite reverse; }
+
+    /* High-DPI Confetti Overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 900;
+      pointer-events: none;
+    }
+
+    /* App Viewport Container */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 18px 26px 90px;
+      overflow: hidden;
+    }
+
+    .view.active {
+      display: flex;
+      animation: viewFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* =====================================================================
+       SHARED TACTILE ARCADE PRIMITIVES
+       ===================================================================== */
+    .card {
+      background: var(--white);
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid var(--ink);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: var(--white);
+      box-shadow: 0 3px 0 var(--ink);
+      white-space: nowrap;
+    }
+
+    .pill-gold { background: var(--gold); color: var(--ink); }
+    .pill-indigo { background: var(--indigo); color: var(--white); }
+    .pill-cobalt { background: var(--cobalt); color: var(--white); }
+    .pill-emerald { background: var(--emerald); color: var(--white); }
+    .pill-coral { background: var(--coral); color: var(--white); }
+    .pill-cream { background: var(--cream); color: var(--ink); }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.12s ease;
+      box-shadow: 0 6px 0 var(--ink);
+      color: var(--ink);
+      background: var(--white);
+      padding: 11px 22px;
+      font-size: 1.05rem;
+      text-decoration: none;
+      overflow: hidden;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 var(--ink);
+      filter: brightness(1.03);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-emerald { background: var(--emerald); color: var(--white); text-shadow: 0 2px 0 rgba(27,31,59,0.35); }
+    .btn-gold { background: var(--gold); color: var(--ink); }
+    .btn-cobalt { background: var(--cobalt); color: var(--white); text-shadow: 0 2px 0 rgba(27,31,59,0.3); }
+    .btn-indigo { background: var(--indigo); color: var(--white); text-shadow: 0 2px 0 rgba(27,31,59,0.35); }
+    .btn-coral { background: var(--coral); color: var(--white); text-shadow: 0 2px 0 rgba(27,31,59,0.3); }
+    .btn-sm { padding: 7px 14px; font-size: 0.9rem; border-radius: 13px; box-shadow: 0 4px 0 var(--ink); }
+    .btn-sm:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 0 var(--ink); }
+    .btn-sm:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+    /* Gleaming sheen effect for primary CTAs */
+    .btn-sheen::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -60%;
+      width: 40%;
+      height: 140%;
+      background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.45) 50%, transparent 80%);
+      transform: skewX(-20deg);
+      animation: sheenSweep 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Brand emblem shared across headers */
+    .game-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: var(--gold);
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .brand-title span {
+      color: var(--indigo);
+    }
+
+    .brand-sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cobalt-dark);
+      margin-top: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       VIEW 1: TEACHER WAITING LOBBY
+       ===================================================================== */
+    .lobby-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .lobby-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lobby-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(360px, 440px) 1fr;
+      gap: 22px;
+    }
+
+    /* Left Join Hero Panel */
+    .join-panel {
+      background: var(--indigo);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .join-panel::before {
+      content: "";
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .join-url-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(27, 31, 59, 0.35);
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .join-url-bar strong {
+      color: var(--gold-bright);
+      font-family: var(--font-display);
+      letter-spacing: 0.02em;
+    }
+
+    .join-code-wrap {
+      background: var(--gold);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 0 6px 0 var(--ink);
+      padding: 14px 16px 12px;
+      text-align: center;
+      color: var(--ink);
+      margin: 14px 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      position: relative;
+    }
+
+    .join-code-wrap:hover {
+      transform: translateY(-2px);
+    }
+    .join-code-wrap:active {
+      transform: translateY(3px);
+    }
+
+    .join-code-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+
+    .join-code-digits {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 4.4vw, 4.1rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      color: var(--ink);
+      padding-left: 0.14em;
+      text-shadow: 0 3px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .copy-toast {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: var(--ink);
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.2s ease;
+    }
+    .copy-toast.show { opacity: 1; transform: translateY(0); }
+
+    .qr-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--white);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 0 5px 0 var(--ink);
+      padding: 12px 14px;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+
+    .qr-frame {
+      width: 118px;
+      height: 118px;
+      flex-shrink: 0;
+      background: var(--white);
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 6px;
+      display: grid;
+      place-items: center;
+    }
+
+    .qr-meta h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+
+    .qr-meta p {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .mode-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-chip {
+      font-size: 0.75rem;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      background: var(--sky);
+      color: var(--ink);
+    }
+    .mini-chip.gold { background: var(--gold-light); }
+    .mini-chip.coral { background: var(--coral-light); }
+
+    .start-match-btn {
+      width: 100%;
+      padding: 17px 24px;
+      font-size: 1.45rem;
+      letter-spacing: 0.03em;
+      border-radius: 20px;
+      box-shadow: 0 7px 0 var(--ink);
+    }
+
+    /* Right Roster Grid Panel */
+    .roster-panel {
+      background: var(--white);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .roster-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 2.5px dashed rgba(27, 31, 59, 0.16);
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .roster-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .roster-title-group h2 {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+    }
+
+    .live-pulse-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--emerald-light);
+      color: var(--emerald-dark);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 900;
+      font-size: 0.84rem;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      border: 2px solid var(--ink);
+      animation: dotPulse 1.4s ease-in-out infinite;
+    }
+
+    .roster-grid {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      align-content: start;
+      gap: 12px;
+      padding: 4px 4px 8px;
+    }
+
+    .student-chip {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 17px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      background: var(--cream);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      animation: popSpring 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    .student-chip:hover {
+      transform: translateY(-3px) rotate(-1deg);
+      box-shadow: 0 7px 0 var(--ink);
+      background: var(--gold-light);
+    }
+
+    .student-chip.new-flash {
+      background: var(--emerald-light);
+    }
+
+    .avatar-badge {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 13px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 2.5px 0 var(--ink);
+      overflow: hidden;
+      background: var(--white);
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-badge.sm { width: 38px; height: 38px; border-radius: 11px; }
+    .avatar-badge.lg { width: 68px; height: 68px; border-radius: 20px; border-width: 3px; box-shadow: 0 5px 0 var(--ink); }
+
+    .student-chip-info {
+      min-width: 0;
+    }
+
+    .student-chip-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.02rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .student-chip-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    /* =====================================================================
+       VIEW 2: TEACHER LIVE STAGE
+       ===================================================================== */
+    .stage-topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .stage-left-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stage-timer-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--ink);
+      color: var(--gold);
+      border: 3.5px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 0 6px 0 var(--indigo);
+      padding: 8px 24px;
+    }
+
+    .timer-digits {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 3.6vw, 3.1rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      color: var(--gold-bright);
+    }
+
+    .timer-digits.urgent {
+      color: var(--coral);
+      animation: urgentBlink 0.7s ease-in-out infinite;
+    }
+
+    .timer-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      background: var(--white);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      font-size: 1rem;
+      font-weight: 900;
+      transition: transform 0.1s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); background: var(--gold-light); }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+    .stage-right-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .vault-total-pill {
+      background: var(--gold);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 0 4px 0 var(--ink);
+      padding: 7px 16px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .vault-total-val {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .vault-total-lbl {
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+    }
+
+    .stage-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.68fr 1fr;
+      gap: 20px;
+    }
+
+    /* Racing Bar Leaderboard Panel */
+    .leaderboard-panel {
+      background: var(--white);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .race-track {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .race-row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: var(--row-h, 54px);
+      display: grid;
+      grid-template-columns: 44px 42px 132px 1fr 104px;
+      align-items: center;
+      gap: 10px;
+      padding: 0 10px;
+      border-radius: 16px;
+      background: #F9FAFE;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 3px 0 rgba(27, 31, 59, 0.22);
+      transition: transform 0.58s cubic-bezier(0.34, 1.32, 0.64, 1), background-color 0.25s ease;
+      will-change: transform;
+    }
+
+    .race-row.rank-1 {
+      background: #FFF9DF;
+      border-color: var(--ink);
+      box-shadow: 0 4px 0 var(--gold-dark);
+    }
+
+    .race-row.flash-gain { background: var(--emerald-light) !important; }
+    .race-row.flash-loss { background: var(--coral-light) !important; }
+
+    .rank-medallion {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      border: 2.5px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      background: var(--indigo-light);
+      color: var(--ink);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .rank-medallion.r1 { background: var(--gold); }
+    .rank-medallion.r2 { background: #E2E8F0; }
+    .rank-medallion.r3 { background: var(--bronze); color: var(--white); }
+
+    .race-name-col {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .race-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .race-badges {
+      display: flex;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: var(--ink-soft);
+    }
+
+    .race-bar-wrap {
+      height: 28px;
+      background: #E9EEF8;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .race-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      border-right: 2.5px solid var(--ink);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      min-width: 14%;
+    }
+
+    .race-bar-fill::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 8px;
+      right: 8px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    .race-gold {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 700;
+      position: relative;
+    }
+
+    .delta-pop {
+      position: absolute;
+      right: 0;
+      top: -22px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      animation: deltaFloat 1.25s ease-out forwards;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .delta-pop.pos { background: var(--emerald); color: var(--white); }
+    .delta-pop.neg { background: var(--coral); color: var(--white); }
+
+    /* Live Heist Feed Ticker */
+    .heist-panel {
+      background: var(--indigo);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      color: var(--white);
+    }
+
+    .heist-panel .panel-title {
+      color: var(--white);
+    }
+
+    .live-red-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--coral);
+      border: 2px solid var(--white);
+      animation: dotPulse 1.1s ease-in-out infinite;
+    }
+
+    .heist-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .heist-card {
+      background: var(--white);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 17px;
+      box-shadow: 0 4px 0 rgba(27, 31, 59, 0.55);
+      padding: 11px 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      animation: tickerSlideIn 0.38s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    .heist-icon-box {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 13px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      display: grid;
+      place-items: center;
+    }
+
+    .heist-card.steal .heist-icon-box { background: var(--coral); }
+    .heist-card.swap .heist-icon-box { background: var(--violet); }
+    .heist-card.shield .heist-icon-box { background: var(--emerald); }
+    .heist-card.boost .heist-icon-box { background: var(--gold); }
+
+    .heist-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .heist-card.steal .heist-tag { background: var(--coral-light); color: var(--coral-dark); }
+    .heist-card.swap .heist-tag { background: var(--violet-light); color: var(--violet-dark); }
+    .heist-card.shield .heist-tag { background: var(--emerald-light); color: var(--emerald-dark); }
+    .heist-card.boost .heist-tag { background: var(--gold-light); color: var(--ink); }
+
+    .heist-text {
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .heist-time {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+      margin-top: 3px;
+    }
+
+    /* =====================================================================
+       VIEW 3: STUDENT QUESTION VIEW
+       ===================================================================== */
+    .student-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--white);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 20px;
+      box-shadow: var(--shadow-sm);
+      padding: 8px 16px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-player-name {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .question-arena {
+      flex: 1;
+      min-height: 0;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .question-card {
+      flex: 1.08;
+      min-height: 0;
+      background: var(--white);
+      border: var(--border-w) solid var(--ink);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      padding: 20px 28px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .question-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: linear-gradient(90deg, var(--cobalt), var(--indigo), var(--gold), var(--emerald));
+      border-bottom: 2.5px solid var(--ink);
+    }
+
+    .question-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .question-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .question-prompt {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 2.75vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    .question-hint-line {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    .diagram-stage {
+      height: 100%;
+      max-height: 250px;
+      background: linear-gradient(180deg, #F2F7FF 0%, #FFFDF7 100%);
+      border: 2.5px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: inset 0 0 0 4px rgba(255,255,255,0.7), 0 4px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      position: relative;
+    }
+
+    .diagram-caption {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--white);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 9px;
+      color: var(--ink-soft);
+    }
+
+    /* Animated Bohr Orbit */
+    .bohr-orbit-spin {
+      transform-origin: 120px 100px;
+      animation: orbitSpin 18s linear infinite;
+    }
+    .bohr-orbit-spin-rev {
+      transform-origin: 120px 100px;
+      animation: orbitSpin 26s linear infinite reverse;
+    }
+
+    /* 2x2 Bold Colour-Coded Answer Grid */
+    .answer-grid {
+      flex: 0.92;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .answer-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 24px;
+      border-radius: 22px;
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 7px 0 var(--ink);
+      cursor: pointer;
+      color: var(--white);
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+      font-weight: 700;
+      text-align: left;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s ease, filter 0.15s ease;
+    }
+
+    .answer-tile:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 0 var(--ink);
+      filter: brightness(1.05);
+    }
+
+    .answer-tile:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .answer-tile.tile-cobalt { background: var(--cobalt); }
+    .answer-tile.tile-emerald { background: var(--emerald); }
+    .answer-tile.tile-gold { background: var(--gold); color: var(--ink); }
+    .answer-tile.tile-coral { background: var(--coral); }
+
+    .answer-tile.tile-cobalt .tile-label,
+    .answer-tile.tile-emerald .tile-label,
+    .answer-tile.tile-coral .tile-label {
+      text-shadow: 0 2.5px 0 rgba(27, 31, 59, 0.35);
+    }
+
+    .tile-shape {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 2.5px solid rgba(27, 31, 59, 0.85);
+      box-shadow: 0 3px 0 rgba(27, 31, 59, 0.3);
+      display: grid;
+      place-items: center;
+    }
+
+    .tile-gold .tile-shape {
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .tile-key-hint {
+      margin-left: auto;
+      font-size: 0.85rem;
+      font-weight: 900;
+      background: rgba(27, 31, 59, 0.22);
+      border: 2px solid rgba(27, 31, 59, 0.35);
+      border-radius: 10px;
+      padding: 4px 10px;
+    }
+
+    .answer-tile.dimmed {
+      opacity: 0.38;
+      filter: grayscale(0.25);
+      transform: scale(0.98);
+    }
+
+    .answer-tile.correct-hit {
+      transform: scale(1.02) translateY(-2px);
+      box-shadow: 0 0 0 4px var(--gold), 0 8px 0 var(--ink);
+      animation: popSpring 0.4s ease;
+    }
+
+    .answer-tile.wrong-hit {
+      animation: shakeWrong 0.42s ease;
+    }
+
+    /* Inline Answer Feedback Overlay Banner */
+    .feedback-bar {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px 28px;
+      border-radius: 23px;
+      border: none;
+      animation: popSpring 0.32s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+
+    .feedback-bar.show { display: flex; }
+    .feedback-bar.is-correct {
+      background: linear-gradient(135deg, #10B968 0%, #0DA159 100%);
+      color: var(--white);
+    }
+    .feedback-bar.is-wrong {
+      background: linear-gradient(135deg, #FF4D5A 0%, #E03543 100%);
+      color: var(--white);
+    }
+
+    .feedback-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .feedback-badge {
+      width: 66px;
+      height: 66px;
+      border-radius: 20px;
+      background: var(--white);
+      border: 3px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .feedback-title {
+      font-family: var(--font-display);
+      font-size: 1.9rem;
+      line-height: 1.05;
+      text-shadow: 0 2.5px 0 rgba(27, 31, 59, 0.35);
+    }
+
+    .feedback-explain {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-top: 4px;
+      opacity: 0.96;
+    }
+
+    .feedback-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       VIEW 4: STUDENT MYSTERY CHEST PICK
+       ===================================================================== */
+    .chest-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 6px 0 8px;
+    }
+
+    .sunburst-backdrop {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      width: 820px;
+      height: 820px;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 199, 0, 0.14) 0deg 15deg,
+        transparent 15deg 30deg
+      );
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      animation: spinSlow 40s linear infinite;
+    }
+
+    .chest-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .chest-banner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--emerald);
+      color: var(--white);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 0 4px 0 var(--ink);
+      padding: 5px 16px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    .chest-headline {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 3.8vw, 3rem);
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.05;
+      text-shadow: 0 3px 0 var(--gold);
+    }
+
+    .chest-subline {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+      margin-top: 6px;
+    }
+
+    .chest-row {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px;
+      align-items: end;
+      padding: 20px 10px 6px;
+    }
+
+    .chest-pedestal {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--white);
+      border: 3px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: 0 8px 0 var(--ink);
+      padding: 22px 18px 18px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease, opacity 0.3s ease;
+    }
+
+    .chest-pedestal:hover:not(.locked) {
+      transform: translateY(-8px);
+      box-shadow: 0 14px 0 var(--ink);
+      background: #FFFDF2;
+    }
+
+    .chest-pedestal:hover:not(.locked) .chest-svg-wrap {
+      animation: chestWobble 0.62s ease-in-out infinite;
+    }
+
+    .chest-pedestal:hover:not(.locked) .pick-bubble {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .chest-pedestal.rattling .chest-svg-wrap {
+      animation: chestRattle 0.12s linear infinite;
+    }
+
+    .chest-pedestal.picked {
+      background: linear-gradient(180deg, #FFF8D6 0%, #FFFFFF 100%);
+      border-color: var(--ink);
+      box-shadow: 0 0 0 4px var(--gold), 0 10px 0 var(--ink);
+      cursor: default;
+    }
+
+    .chest-pedestal.unpicked-reveal {
+      opacity: 0.72;
+      cursor: default;
+      background: #F4F6FB;
+    }
+
+    .pick-bubble {
+      position: absolute;
+      top: -18px;
+      background: var(--coral);
+      color: var(--white);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 0 3px 0 var(--ink);
+      padding: 4px 14px;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(6px) scale(0.9);
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .chest-svg-wrap {
+      position: relative;
+      width: 196px;
+      height: 186px;
+      display: grid;
+      place-items: center;
+      margin-top: 6px;
+    }
+
+    /* Animated chest lid & golden inner light */
+    .chest-lid {
+      transform-origin: 110px 88px;
+      transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .chest-pedestal.is-open .chest-lid {
+      transform: translateY(-42px) rotate(-14deg) scale(1.03);
+    }
+
+    .chest-glow-rays {
+      opacity: 0;
+      transform-origin: 110px 104px;
+      transform: scale(0.3);
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .chest-pedestal.is-open .chest-glow-rays {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    /* Reward Pop Card */
+    .chest-reward-pop {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%) translateY(34px) scale(0.4);
+      opacity: 0;
+      pointer-events: none;
+      min-width: 190px;
+      padding: 10px 14px;
+      border-radius: 18px;
+      border: 3px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+      text-align: center;
+      transition: all 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 6;
+    }
+
+    .chest-pedestal.is-open .chest-reward-pop {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-16px) scale(1);
+    }
+
+    .chest-reward-pop.type-gold { background: var(--gold); color: var(--ink); }
+    .chest-reward-pop.type-mult { background: var(--indigo); color: var(--white); }
+    .chest-reward-pop.type-steal { background: var(--coral); color: var(--white); }
+
+    .reward-main-txt {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.08;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .reward-sub-txt {
+      font-size: 0.78rem;
+      font-weight: 900;
+      opacity: 0.92;
+      margin-top: 3px;
+    }
+
+    .chest-plate {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--sky);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 15px;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .chest-pedestal.picked .chest-plate {
+      background: var(--emerald);
+      color: var(--white);
+    }
+
+    .chest-footer-actions {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 52px;
+    }
+
+    /* Steal 25% Rival Target Modal */
+    .steal-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 800;
+      background: rgba(27, 31, 59, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .steal-modal-backdrop.open {
+      display: flex;
+      animation: viewFadeIn 0.2s ease;
+    }
+
+    .steal-modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--white);
+      border: 3.5px solid var(--ink);
+      border-radius: 28px;
+      box-shadow: 0 10px 0 var(--ink);
+      padding: 24px;
+      text-align: center;
+      animation: popSpring 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .steal-targets {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin: 18px 0 6px;
+    }
+
+    .steal-target-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-radius: 18px;
+      border: 3px solid var(--ink);
+      background: var(--cream);
+      box-shadow: 0 5px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.12s ease;
+    }
+
+    .steal-target-btn:hover {
+      background: var(--coral-light);
+      transform: translateY(-2px);
+    }
+
+    .steal-target-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* =====================================================================
+       VIEW 5: VICTORY PODIUM & MATCH SUMMARY
+       ===================================================================== */
+    .podium-view-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      max-width: 1160px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .podium-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .victory-ribbon {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .victory-title-badge {
+      background: var(--gold);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 0 6px 0 var(--ink);
+      padding: 8px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .victory-title-badge h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.7vw, 2.2rem);
+      line-height: 1;
+    }
+
+    /* 3-Tier Animated Podium Stage */
+    .podium-arena {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 22px;
+      padding: 14px 20px 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .podium-sunbeam {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      width: 620px;
+      height: 620px;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 199, 0, 0.16) 0deg 14deg,
+        transparent 14deg 28deg
+      );
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      animation: spinSlow 36s linear infinite;
+    }
+
+    .podium-col {
+      position: relative;
+      z-index: 2;
+      width: 245px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(70px);
+    }
+
+    .podium-col.animate-in {
+      animation: podiumRise 0.65s cubic-bezier(0.34, 1.45, 0.64, 1) forwards;
+    }
+
+    .podium-col.p3.animate-in { animation-delay: 0.12s; }
+    .podium-col.p2.animate-in { animation-delay: 0.34s; }
+    .podium-col.p1.animate-in { animation-delay: 0.58s; }
+
+    .podium-winner-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .crown-float {
+      margin-bottom: -8px;
+      z-index: 3;
+      animation: crownBob 2s ease-in-out infinite;
+    }
+
+    .podium-name-card {
+      margin-top: 8px;
+      background: var(--white);
+      border: 2.5px solid var(--ink);
+      border-radius: 15px;
+      box-shadow: 0 4px 0 var(--ink);
+      padding: 5px 14px;
+      text-align: center;
+    }
+
+    .podium-student-name {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .podium-gold-score {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--indigo);
+      margin-top: 2px;
+    }
+
+    .podium-block {
+      width: 100%;
+      border: 3.5px solid var(--ink);
+      border-radius: 24px 24px 12px 12px;
+      box-shadow: 0 8px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .podium-block::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.35);
+      border-bottom: 2px solid rgba(27, 31, 59, 0.2);
+    }
+
+    .podium-col.p1 .podium-block {
+      height: 178px;
+      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+      color: var(--ink);
+    }
+
+    .podium-col.p2 .podium-block {
+      height: 134px;
+      background: linear-gradient(180deg, #569BFF 0%, var(--cobalt) 100%);
+      color: var(--white);
+    }
+
+    .podium-col.p3 .podium-block {
+      height: 106px;
+      background: linear-gradient(180deg, #FF707B 0%, var(--coral) 100%);
+      color: var(--white);
+    }
+
+    .podium-rank-num {
+      font-family: var(--font-display);
+      font-size: 3.4rem;
+      font-weight: 700;
+      line-height: 1;
+      text-shadow: 0 3px 0 rgba(27, 31, 59, 0.25);
+      margin-top: 6px;
+    }
+
+    .podium-superlative {
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 11px;
+    }
+
+    /* Compact Student Stat Strip */
+    .stat-strip {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 10px;
+      flex-shrink: 0;
+    }
+
+    .stat-tile {
+      background: var(--white);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 0 5px 0 var(--ink);
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-icon {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      display: grid;
+      place-items: center;
+    }
+
+    .stat-icon.s-emerald { background: var(--emerald); }
+    .stat-icon.s-gold { background: var(--gold); }
+    .stat-icon.s-coral { background: var(--coral); }
+    .stat-icon.s-indigo { background: var(--indigo); }
+
+    .stat-kicker {
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .stat-detail {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    /* =====================================================================
+       FLOATING BOTTOM VIEW-SWITCHER DOCK
+       ===================================================================== */
+    .view-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      background: var(--white);
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 0 6px 0 var(--ink);
+      max-width: calc(100vw - 24px);
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2.5px solid transparent;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .dock-btn:hover {
+      background: var(--sky);
+      color: var(--ink);
+    }
+
+    .dock-btn.active {
+      background: var(--indigo);
+      color: var(--white);
+      border-color: var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      transform: translateY(-2px);
+    }
+
+    .dock-btn.student-tab.active {
+      background: var(--emerald);
+    }
+
+    .dock-btn.podium-tab.active {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .dock-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(27, 31, 59, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .dock-btn.active .dock-num {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .dock-btn.podium-tab.active .dock-num {
+      background: rgba(27, 31, 59, 0.16);
+    }
+
+    .dock-divider {
+      width: 2px;
+      height: 24px;
+      background: rgba(27, 31, 59, 0.16);
+      margin: 0 3px;
+    }
+
+    .dock-mute {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      background: var(--cream);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 2.5px 0 var(--ink);
+      flex-shrink: 0;
+      transition: transform 0.1s ease;
+    }
+    .dock-mute:hover { background: var(--gold-light); transform: translateY(-1px); }
+    .dock-mute:active { transform: translateY(2px); box-shadow: none; }
+
+    /* =====================================================================
+       KEYFRAME ANIMATIONS
+       ===================================================================== */
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popSpring {
+      0% { opacity: 0; transform: scale(0.75); }
+      70% { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes slowFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-14px) rotate(6deg); }
+    }
+
+    @keyframes sheenSweep {
+      0%, 60% { left: -60%; }
+      100% { left: 130%; }
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.75; }
+    }
+
+    @keyframes urgentBlink {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes deltaFloat {
+      0% { opacity: 1; transform: translateY(4px) scale(0.9); }
+      25% { opacity: 1; transform: translateY(-6px) scale(1.05); }
+      100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+    }
+
+    @keyframes tickerSlideIn {
+      from { opacity: 0; transform: translateX(26px) scale(0.96); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinSlow {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes chestWobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-6deg) scale(1.04); }
+      40% { transform: rotate(6deg) scale(1.05); }
+      60% { transform: rotate(-4deg) scale(1.04); }
+      80% { transform: rotate(3deg) scale(1.02); }
+    }
+
+    @keyframes chestRattle {
+      0% { transform: translate(-3px, 1px) rotate(-3deg); }
+      50% { transform: translate(3px, -2px) rotate(3deg); }
+      100% { transform: translate(-2px, 0px) rotate(-2deg); }
+    }
+
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    @keyframes podiumRise {
+      0% { opacity: 0; transform: translateY(72px) scale(0.94); }
+      70% { opacity: 1; transform: translateY(-6px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes crownBob {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-7px) rotate(3deg); }
+    }
+
+    /* Custom Arcade Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(27, 31, 59, 0.06); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(27, 31, 59, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(27, 31, 59, 0.42); }
+
+    /* =====================================================================
+       RESPONSIVE SAFE ADAPTATIONS (Smaller projectors / laptops)
+       ===================================================================== */
+    @media (max-width: 1080px) {
+      .lobby-grid { grid-template-columns: 350px 1fr; }
+      .stage-grid { grid-template-columns: 1.4fr 1fr; }
+      .race-row { grid-template-columns: 38px 38px 110px 1fr 90px; gap: 7px; }
+      .stat-strip { grid-template-columns: repeat(2, 1fr); }
+      .podium-col { width: 200px; }
+      .dock-label-short { display: none; }
+    }
+
+    @media (max-height: 700px) {
+      .view { overflow-y: auto; padding-top: 12px; }
+      .podium-col.p1 .podium-block { height: 136px; }
+      .podium-col.p2 .podium-block { height: 104px; }
+      .podium-col.p3 .podium-block { height: 82px; }
+      .chest-svg-wrap { width: 158px; height: 152px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Daylight Science Arcade Canvas -->
+  <div class="arcade-bg"></div>
+  <svg class="bg-doodle d1" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4">
+    <ellipse cx="50" cy="50" rx="40" ry="16" transform="rotate(30 50 50)"/>
+    <ellipse cx="50" cy="50" rx="40" ry="16" transform="rotate(-30 50 50)"/>
+    <ellipse cx="50" cy="50" rx="40" ry="16" transform="rotate(90 50 50)"/>
+    <circle cx="50" cy="50" r="8" fill="currentColor"/>
+  </svg>
+  <svg class="bg-doodle d2" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+    <path d="M38 14h24M44 14v22L22 76a8 8 0 0 0 7 12h42a8 8 0 0 0 7-12L56 36V14"/>
+    <path d="M29 66h42"/>
+  </svg>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="app">
+
+    <!-- =================================================================
+         VIEW 1: TEACHER WAITING LOBBY
+         ================================================================= -->
+    <section id="view-lobby" class="view active" aria-label="Teacher Waiting Lobby">
+      <header class="lobby-topbar">
+        <div class="game-brand">
+          <div class="brand-icon" id="brand-icon-1"></div>
+          <div class="brand-text">
+            <div class="brand-title">GOLD QUEST <span>LAB</span></div>
+            <div class="brand-sub">⚗️ Elements &amp; Compounds • Period 4 Science</div>
+          </div>
+        </div>
+        <div class="lobby-top-actions">
+          <div class="pill pill-gold tabular" id="lobby-count-pill">
+            <span>🧪</span> <span id="lobby-player-count">14</span> / 30 Scientists Ready
+          </div>
+          <button class="btn btn-sm btn-cobalt" id="btn-add-student" title="Simulate a new student joining">
+            + Add Student
+          </button>
+        </div>
+      </header>
+
+      <div class="lobby-grid">
+        <!-- Left: Big Join Code + QR + Start Match -->
+        <aside class="join-panel">
+          <div>
+            <div class="join-url-bar">
+              <span>1. Join on any device</span>
+              <strong>play.goldquest.edu</strong>
+            </div>
+
+            <div class="join-code-wrap" id="copy-code-btn" title="Click to copy join code">
+              <div class="copy-toast" id="copy-toast">COPIED!</div>
+              <div class="join-code-label">
+                <span>⚡ CLASSROOM JOIN CODE</span>
+              </div>
+              <div class="join-code-digits tabular">JHVJ8R</div>
+            </div>
+
+            <div class="qr-row">
+              <div class="qr-frame" id="lobby-qr-box" aria-label="QR Code for JHVJ8R"></div>
+              <div class="qr-meta">
+                <h3>Scan to Jump Right In!</h3>
+                <p>Point a tablet or phone camera to join <strong>Elements &amp; Compounds</strong> instantly.</p>
+                <div class="mode-chips">
+                  <span class="mini-chip">⏱ 5:00 Blitz</span>
+                  <span class="mini-chip gold">🪙 Chests ON</span>
+                  <span class="mini-chip coral">🧲 Heists ON</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-emerald btn-sheen start-match-btn" id="btn-start-match">
+            <span>START MATCH</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 4.5a1.5 1.5 0 0 1 2.27-1.29l11.5 7.5a1.5 1.5 0 0 1 0 2.58l-11.5 7.5A1.5 1.5 0 0 1 6 19.5v-15Z"/>
+            </svg>
+          </button>
+        </aside>
+
+        <!-- Right: Animated Student Roster Grid -->
+        <main class="roster-panel">
+          <div class="roster-header">
+            <div class="roster-title-group">
+              <h2>Lab Squad Roster</h2>
+              <div class="live-pulse-badge">
+                <span class="pulse-dot"></span>
+                Accepting Players
+              </div>
+            </div>
+            <div class="pill pill-cream" style="font-size:0.84rem;">
+              Click a badge to wave 👋
+            </div>
+          </div>
+
+          <div class="roster-grid" id="lobby-roster-grid">
+            <!-- Populated dynamically -->
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 2: TEACHER LIVE STAGE
+         ================================================================= -->
+    <section id="view-stage" class="view" aria-label="Teacher Live Stage">
+      <header class="stage-topbar">
+        <div class="stage-left-meta">
+          <div class="game-brand">
+            <div class="brand-icon" id="brand-icon-2"></div>
+            <div class="brand-text">
+              <div class="brand-title">GOLD QUEST</div>
+              <div class="brand-sub">⚗️ Elements &amp; Compounds</div>
+            </div>
+          </div>
+          <div class="pill pill-indigo" style="font-size:0.84rem;">CODE: JHVJ8R</div>
+        </div>
+
+        <!-- Massive Arcade Countdown Timer -->
+        <div class="stage-timer-box">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="15" r="10.5" fill="#FFC700" stroke="#FFFFFF" stroke-width="2.5"/>
+            <path d="M14 9v6l4 2.5" stroke="#1B1F3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.5 2.5h7" stroke="#FFC700" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div class="timer-digits tabular" id="stage-timer-display">03:42</div>
+          <div class="timer-controls">
+            <button class="icon-btn" id="btn-toggle-timer" title="Pause / Resume Match">⏸</button>
+            <button class="icon-btn" id="btn-finish-match" title="End Match & Show Podium">🏆</button>
+          </div>
+        </div>
+
+        <!-- Classroom Vault Gold Total -->
+        <div class="stage-right-meta">
+          <div class="vault-total-pill">
+            <span id="stage-coin-icon"></span>
+            <div>
+              <div class="vault-total-val tabular" id="stage-total-gold">17,840</div>
+              <div class="vault-total-lbl">Class Vault Gold</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="stage-grid">
+        <!-- Racing Bar Leaderboard (Top 8) -->
+        <section class="leaderboard-panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <span>🏁</span>
+              <span>Top 8 Racing Vaults</span>
+            </div>
+            <div class="pill pill-cream" style="font-size:0.82rem;">
+              Live Auto-Race • <strong id="stage-active-count">14</strong> Playing
+            </div>
+          </div>
+          <div class="race-track" id="race-track">
+            <!-- 8 Animated Racing Rows -->
+          </div>
+        </section>
+
+        <!-- Live Heist Feed Ticker -->
+        <aside class="heist-panel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <span class="live-red-dot"></span>
+              <span>Live Heist Feed</span>
+            </div>
+            <button class="btn btn-sm btn-gold" id="btn-trigger-heist">
+              ⚡ Trigger Event
+            </button>
+          </div>
+          <div class="heist-list" id="heist-feed-list">
+            <!-- Animated Heist Event Cards -->
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 3: STUDENT QUESTION VIEW
+         ================================================================= -->
+    <section id="view-question" class="view" aria-label="Student Question View">
+      <!-- Slim Student HUD Bar -->
+      <header class="student-hud">
+        <div class="hud-group">
+          <div class="avatar-badge sm" id="q-student-avatar"></div>
+          <div>
+            <div class="hud-player-name" id="q-student-name">Maya K.</div>
+          </div>
+          <div class="pill pill-indigo" style="padding:4px 11px; font-size:0.82rem;">
+            Rank <span id="q-student-rank">#1</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="pill pill-cream" style="padding:4px 12px; font-size:0.86rem;">
+            Question <span id="q-index-label">1 / 4</span>
+          </div>
+          <div class="pill pill-coral" style="padding:4px 12px; font-size:0.86rem;">
+            🔥 <span id="q-streak-label">3</span> Streak
+          </div>
+          <div class="pill pill-emerald" style="padding:4px 12px; font-size:0.84rem;">
+            🛡️ Shield ON
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="pill pill-gold tabular" style="padding:5px 14px; font-size:1rem;">
+            <span class="inline-coin-slot"></span>
+            <span id="q-student-gold">2,640</span>
+          </div>
+          <div class="pill pill-cream tabular" style="padding:5px 12px; font-size:0.9rem;">
+            ⏱ <span class="hud-clock-sync">03:42</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Question + 2x2 Answer Arena -->
+      <main class="question-arena">
+        <div class="question-card">
+          <div class="question-copy">
+            <div class="question-kicker">
+              <span class="pill pill-cobalt" style="padding:4px 12px; font-size:0.8rem;" id="q-topic-pill">
+                ⚛️ ATOMIC STRUCTURE
+              </span>
+              <span class="pill pill-cream" style="padding:4px 11px; font-size:0.78rem;">
+                Correct → Open Mystery Chest!
+              </span>
+            </div>
+            <h1 class="question-prompt" id="q-prompt-text">
+              Which particle in an atom has a negative charge?
+            </h1>
+            <p class="question-hint-line" id="q-hint-text">
+              Look closely at the highlighted particle orbiting the outer shell in the Bohr diagram.
+            </p>
+          </div>
+
+          <div class="diagram-stage">
+            <div id="q-diagram-slot" style="width:100%; height:100%; display:grid; place-items:center;"></div>
+            <div class="diagram-caption" id="q-diagram-caption">Bohr Model • Carbon (C)</div>
+          </div>
+
+          <!-- Interactive Feedback Overlay -->
+          <div class="feedback-bar" id="q-feedback-bar">
+            <div class="feedback-left">
+              <div class="feedback-badge" id="q-feedback-icon"></div>
+              <div>
+                <div class="feedback-title" id="q-feedback-title">BOOM! CORRECT!</div>
+                <div class="feedback-explain" id="q-feedback-explain"></div>
+              </div>
+            </div>
+            <div class="feedback-actions" id="q-feedback-actions"></div>
+          </div>
+        </div>
+
+        <!-- 4 Bold Colour-Coded Answer Tiles (2x2 Grid) -->
+        <div class="answer-grid" id="q-answer-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </main>
+    </section>
+
+    <!-- =================================================================
+         VIEW 4: STUDENT MYSTERY CHEST PICK
+         ================================================================= -->
+    <section id="view-chest" class="view" aria-label="Student Mystery Chest Pick">
+      <!-- Slim Student HUD Bar -->
+      <header class="student-hud">
+        <div class="hud-group">
+          <div class="avatar-badge sm" id="c-student-avatar"></div>
+          <div class="hud-player-name">Maya K.</div>
+          <div class="pill pill-emerald" style="padding:4px 12px; font-size:0.84rem;">
+            ✓ Correct Answer Bonus!
+          </div>
+        </div>
+        <div class="hud-group">
+          <div class="pill pill-gold tabular" style="padding:5px 15px; font-size:1.05rem;">
+            <span class="inline-coin-slot"></span>
+            <span id="c-student-gold">2,640</span>
+          </div>
+          <div class="pill pill-cream tabular" style="padding:5px 12px; font-size:0.9rem;">
+            ⏱ <span class="hud-clock-sync">03:42</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="chest-stage">
+        <div class="sunburst-backdrop"></div>
+
+        <div class="chest-header">
+          <div class="chest-banner-pill">✨ SCIENCE VAULT UNLOCKED ✨</div>
+          <h1 class="chest-headline" id="chest-headline">CHOOSE A MYSTERY CHEST!</h1>
+          <p class="chest-subline" id="chest-subline">
+            Hover to inspect, then tap 1 of 3 gold-trimmed lab chests to claim your prize.
+          </p>
+        </div>
+
+        <div class="chest-row" id="chest-row">
+          <!-- 3 Illustrated Gold-Trimmed Science Lab Chests -->
+        </div>
+
+        <div class="chest-footer-actions" id="chest-footer-actions">
+          <button class="btn btn-sm btn-cream" id="btn-reset-chests" style="background:var(--white);">
+            ↻ Shuffle &amp; Pick Again
+          </button>
+          <button class="btn btn-sm btn-cobalt" id="btn-back-to-questions">
+            Next Science Question →
+          </button>
+        </div>
+      </main>
+    </section>
+
+    <!-- =================================================================
+         VIEW 5: VICTORY PODIUM & MATCH SUMMARY
+         ================================================================= -->
+    <section id="view-podium" class="view" aria-label="Victory Podium and Match Summary">
+      <div class="podium-view-wrap">
+        <header class="podium-header">
+          <div class="victory-ribbon">
+            <div class="victory-title-badge">
+              <span style="font-size:1.6rem;">🏆</span>
+              <div>
+                <h1>MATCH COMPLETE!</h1>
+                <div style="font-size:0.8rem; font-weight:900; color:var(--ink-soft);">
+                  GOLD QUEST: ELEMENTS &amp; COMPOUNDS
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn btn-sm btn-gold" id="btn-replay-podium">🎉 Replay Fanfare</button>
+            <button class="btn btn-sm btn-indigo" id="btn-play-again">↻ New Match Lobby</button>
+          </div>
+        </header>
+
+        <!-- 3-Tier Animated Podium -->
+        <main class="podium-arena">
+          <div class="podium-sunbeam"></div>
+
+          <!-- 2nd Place (Left) -->
+          <div class="podium-col p2" id="podium-slot-2">
+            <div class="podium-winner-head">
+              <div class="avatar-badge lg" id="p2-avatar"></div>
+              <div class="podium-name-card">
+                <div class="podium-student-name" id="p2-name">Leo T.</div>
+                <div class="podium-gold-score tabular">
+                  <span class="inline-coin-slot"></span>
+                  <span id="p2-gold">2,310</span>
+                </div>
+              </div>
+            </div>
+            <div class="podium-block">
+              <div class="podium-rank-num">2</div>
+              <div class="podium-superlative">⚡ Streak Master</div>
+            </div>
+          </div>
+
+          <!-- 1st Place (Center) -->
+          <div class="podium-col p1" id="podium-slot-1">
+            <div class="podium-winner-head">
+              <div class="crown-float" id="p1-crown"></div>
+              <div class="avatar-badge lg" id="p1-avatar" style="width:78px; height:78px;"></div>
+              <div class="podium-name-card" style="background:var(--gold-light);">
+                <div class="podium-student-name" id="p1-name">Maya K.</div>
+                <div class="podium-gold-score tabular">
+                  <span class="inline-coin-slot"></span>
+                  <span id="p1-gold">2,640</span>
+                </div>
+              </div>
+            </div>
+            <div class="podium-block">
+              <div class="podium-rank-num">1</div>
+              <div class="podium-superlative">👑 Grand Alchemist</div>
+            </div>
+          </div>
+
+          <!-- 3rd Place (Right) -->
+          <div class="podium-col p3" id="podium-slot-3">
+            <div class="podium-winner-head">
+              <div class="avatar-badge lg" id="p3-avatar"></div>
+              <div class="podium-name-card">
+                <div class="podium-student-name" id="p3-name">Priya S.</div>
+                <div class="podium-gold-score tabular">
+                  <span class="inline-coin-slot"></span>
+                  <span id="p3-gold">2,090</span>
+                </div>
+              </div>
+            </div>
+            <div class="podium-block">
+              <div class="podium-rank-num">3</div>
+              <div class="podium-superlative">🧲 Vault Raider</div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Compact Student & Class Stat Strip -->
+        <section class="stat-strip" aria-label="Match Summary Statistics">
+          <div class="stat-tile">
+            <div class="stat-icon s-emerald" id="stat-icon-acc"></div>
+            <div>
+              <div class="stat-kicker">Class Accuracy</div>
+              <div class="stat-value tabular">86%</div>
+              <div class="stat-detail">215 / 250 Correct</div>
+            </div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-icon s-gold" id="stat-icon-gold"></div>
+            <div>
+              <div class="stat-kicker">Total Gold Mined</div>
+              <div class="stat-value tabular" id="summary-total-gold">17,840</div>
+              <div class="stat-detail">42 Mystery Chests Opened</div>
+            </div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-icon s-coral" id="stat-icon-heist"></div>
+            <div>
+              <div class="stat-kicker">Biggest Heist</div>
+              <div class="stat-value tabular" id="summary-big-heist">640 Gold</div>
+              <div class="stat-detail">Priya S. → Vault Swap</div>
+            </div>
+          </div>
+
+          <div class="stat-tile">
+            <div class="stat-icon s-indigo" id="stat-icon-streak"></div>
+            <div>
+              <div class="stat-kicker">Your Lab Finish</div>
+              <div class="stat-value tabular" id="summary-personal">#1 • 92%</div>
+              <div class="stat-detail">🔥 Best Streak: 9 in a row</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Interactive Steal 25% Rival Target Modal (Triggered by Steal Chest) -->
+  <div class="steal-modal-backdrop" id="steal-modal">
+    <div class="steal-modal">
+      <div class="pill pill-coral" style="margin-bottom:10px;">🧲 HEIST MAGNET ACTIVATED</div>
+      <h2 style="font-family:var(--font-display); font-size:1.75rem;">PICK A RIVAL TO STEAL 25%!</h2>
+      <p style="font-size:0.95rem; font-weight:800; color:var(--ink-soft); margin-top:4px;">
+        Choose a classmate's vault to swipe 25% of their gold!
+      </p>
+      <div class="steal-targets" id="steal-target-list"></div>
+    </div>
+  </div>
+
+  <!-- Floating Bottom View-Switcher Dock -->
+  <nav class="view-dock" aria-label="Prototype View Switcher">
+    <button class="dock-btn active" data-view="lobby">
+      <span class="dock-num">1</span>
+      <span>Lobby</span>
+    </button>
+    <button class="dock-btn" data-view="stage">
+      <span class="dock-num">2</span>
+      <span>Live Stage</span>
+    </button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button class="dock-btn student-tab" data-view="question">
+      <span class="dock-num">3</span>
+      <span>Question</span>
+    </button>
+    <button class="dock-btn student-tab" data-view="chest">
+      <span class="dock-num">4</span>
+      <span>Mystery Chest</span>
+    </button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button class="dock-btn podium-tab" data-view="podium">
+      <span class="dock-num">5</span>
+      <span>Podium</span>
+    </button>
+    <button class="dock-mute" id="btn-sound-toggle" title="Toggle Arcade Sound Effects">🔊</button>
+  </nav>
+
+  <script>
+    /* =======================================================================
+       1. SYNTHESIZED ARCADE SOUND ENGINE (Web Audio API — Zero External Files)
+       ======================================================================= */
+    const SFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function tone(freq, type, duration, delay = 0, vol = 0.12, slideTo = null) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() { enabled = !enabled; return enabled; },
+        click() { tone(520, 'triangle', 0.07, 0, 0.09, 680); },
+        join() {
+          tone(523.25, 'triangle', 0.11, 0, 0.1);
+          tone(783.99, 'triangle', 0.16, 0.07, 0.11);
+        },
+        correct() {
+          tone(523.25, 'triangle', 0.12, 0, 0.13);
+          tone(659.25, 'triangle', 0.12, 0.08, 0.13);
+          tone(783.99, 'triangle', 0.14, 0.16, 0.13);
+          tone(1046.5, 'sine', 0.3, 0.24, 0.14);
+        },
+        wrong() {
+          tone(250, 'sawtooth', 0.14, 0, 0.08, 190);
+          tone(190, 'sawtooth', 0.2, 0.12, 0.08, 140);
+        },
+        rattle() {
+          tone(280, 'square', 0.04, 0, 0.05);
+          tone(330, 'square', 0.04, 0.07, 0.05);
+          tone(290, 'square', 0.04, 0.14, 0.05);
+        },
+        chestOpen() {
+          [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+            tone(f, 'triangle', 0.22, i * 0.055, 0.12);
+          });
+        },
+        heist() {
+          tone(680, 'sawtooth', 0.14, 0, 0.07, 340);
+          tone(480, 'triangle', 0.18, 0.1, 0.09, 760);
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const times = [0, 0.11, 0.22, 0.34, 0.52, 0.64];
+          const durs  = [0.11, 0.11, 0.11, 0.16, 0.11, 0.44];
+          notes.forEach((n, i) => tone(n, 'triangle', durs[i], times[i], 0.13));
+        }
+      };
+    })();
+
+    /* =======================================================================
+       2. CONFETTI PARTICLE ENGINE (Crisp Geometric Daylight Confetti)
+       ======================================================================= */
+    const Confetti = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let rafId = null;
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const COLORS = ['#FFC700', '#FF4D5A', '#1D70F2', '#10B968', '#3F37C9', '#FFFFFF'];
+
+      function burst(x = window.innerWidth / 2, y = window.innerHeight * 0.45, count = 65) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 4 + Math.random() * 11;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 5,
+            size: 7 + Math.random() * 7,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            shape: Math.random() > 0.35 ? 'rect' : 'circle',
+            life: 1,
+            decay: 0.009 + Math.random() * 0.008
+          });
+        }
+        if (!rafId) loop();
+      }
+
+      function shower(count = 90) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * window.innerWidth,
+            y: -20 - Math.random() * 240,
+            vx: (Math.random() - 0.5) * 3,
+            vy: 3 + Math.random() * 4.5,
+            size: 7 + Math.random() * 8,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.2,
+            shape: Math.random() > 0.35 ? 'rect' : 'circle',
+            life: 1,
+            decay: 0.005 + Math.random() * 0.004
+          });
+        }
+        if (!rafId) loop();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.24;
+          p.vx *= 0.99;
+          p.rot += p.vRot;
+          p.life -= p.decay;
+          if (p.life <= 0 || p.y > window.innerHeight + 40) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, p.life * 1.4);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#1B1F3B';
+          ctx.lineWidth = 1.6;
+          if (p.shape === 'rect') {
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            ctx.strokeRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      return { burst, shower };
+    })();
+
+    /* =======================================================================
+       3. BESPOKE SVG ILLUSTRATIONS (Avatars, Coins, Chests, QR, Science Models)
+       ======================================================================= */
+    const SVG = {
+      coin(size = 20) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" style="flex-shrink:0;">
+          <circle cx="14" cy="14" r="11.5" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.6"/>
+          <circle cx="14" cy="14" r="7.5" fill="#FFE45E" stroke="#CC8A00" stroke-width="1.6"/>
+          <path d="M14 9v10M11.5 11.5h5M11.5 16.5h5" stroke="#1B1F3B" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>`;
+      },
+
+      brandAtom() {
+        return `<svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+          <ellipse cx="18" cy="18" rx="14" ry="6" stroke="#1B1F3B" stroke-width="2.6" transform="rotate(35 18 18)"/>
+          <ellipse cx="18" cy="18" rx="14" ry="6" stroke="#1B1F3B" stroke-width="2.6" transform="rotate(-35 18 18)"/>
+          <circle cx="18" cy="18" r="5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2.4"/>
+          <circle cx="29" cy="13" r="3.2" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2"/>
+          <circle cx="7" cy="23" r="3.2" fill="#10B968" stroke="#1B1F3B" stroke-width="2"/>
+        </svg>`;
+      },
+
+      crown() {
+        return `<svg width="52" height="38" viewBox="0 0 56 40" fill="none">
+          <path d="M6 32L4 12L17 20L28 6L39 20L52 12L50 32H6Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="3.2" stroke-linejoin="round"/>
+          <rect x="6" y="30" width="44" height="7" rx="3" fill="#FFB000" stroke="#1B1F3B" stroke-width="3"/>
+          <circle cx="28" cy="6" r="3.5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2.2"/>
+          <circle cx="4" cy="11" r="3" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.2"/>
+          <circle cx="52" cy="11" r="3" fill="#10B968" stroke="#1B1F3B" stroke-width="2.2"/>
+          <circle cx="28" cy="22" r="3.2" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2"/>
+        </svg>`;
+      },
+
+      heistIcon(type) {
+        if (type === 'steal') {
+          return `<svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <path d="M7 6v9a7 7 0 0 0 14 0V6" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M7 6v9a7 7 0 0 0 14 0V6" stroke="#1B1F3B" stroke-width="2" stroke-linecap="round"/>
+            <rect x="4.5" y="4" width="5" height="5" rx="1.5" fill="#FFC700" stroke="#1B1F3B" stroke-width="2"/>
+            <rect x="18.5" y="4" width="5" height="5" rx="1.5" fill="#FFC700" stroke="#1B1F3B" stroke-width="2"/>
+          </svg>`;
+        }
+        if (type === 'swap') {
+          return `<svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <path d="M5 10h16l-4-4M23 18H7l4 4" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`;
+        }
+        if (type === 'shield') {
+          return `<svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <path d="M14 3L23 6.5V13.5C23 19.2 19 23.2 14 25C9 23.2 5 19.2 5 13.5V6.5L14 3Z" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M10.5 14l2.5 2.5 4.8-5.2" stroke="#10B968" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`;
+        }
+        return `<svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+          <path d="M15.5 3L6 15.5h7.5L12 25l10-13h-7.5L15.5 3Z" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>`;
+      },
+
+      // 12 Custom Nintendo-style Science Badge Avatars
+      avatar(kind) {
+        const badges = {
+          atom: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#DCEBFF"/>
+            <ellipse cx="24" cy="24" rx="17" ry="7.5" fill="none" stroke="#1D70F2" stroke-width="2.8" transform="rotate(35 24 24)"/>
+            <ellipse cx="24" cy="24" rx="17" ry="7.5" fill="none" stroke="#3F37C9" stroke-width="2.8" transform="rotate(-35 24 24)"/>
+            <circle cx="24" cy="24" r="6.5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2.4"/>
+            <circle cx="36" cy="17" r="3.5" fill="#FFC700" stroke="#1B1F3B" stroke-width="2"/>
+            <circle cx="12" cy="31" r="3.5" fill="#10B968" stroke="#1B1F3B" stroke-width="2"/>
+          </svg>`,
+          flask: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#DFFAF0"/>
+            <path d="M18 9h12M20 9v9l-9 16a4 4 0 0 0 3.5 6h19a4 4 0 0 0 3.5-6l-9-16V9" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M13 31h22l2 3.5a3.5 3.5 0 0 1-3 5.5H14a3.5 3.5 0 0 1-3-5.5L13 31Z" fill="#10B968" stroke="#1B1F3B" stroke-width="2.2"/>
+            <circle cx="22" cy="26" r="2.6" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.8"/>
+            <circle cx="27" cy="21" r="2" fill="#1D70F2" stroke="#1B1F3B" stroke-width="1.6"/>
+          </svg>`,
+          rocket: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#EFEAFF"/>
+            <path d="M24 7c6 5 9 12 9 20H15c0-8 3-15 9-20Z" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M15 22l-5 6h5M33 22l5 6h-5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle cx="24" cy="19" r="4" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.2"/>
+            <path d="M19 29l5 10 5-10Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>`,
+          crystal: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#FFF3D1"/>
+            <polygon points="24,6 37,17 31,40 17,40 11,17" fill="#7C3AED" stroke="#1B1F3B" stroke-width="2.6" stroke-linejoin="round"/>
+            <polygon points="24,6 30,18 24,40 18,18" fill="#A78BFA" stroke="#1B1F3B" stroke-width="2"/>
+            <circle cx="36" cy="10" r="2.6" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.6"/>
+          </svg>`,
+          magnet: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#FFE6E9"/>
+            <path d="M14 11v14a10 10 0 0 0 20 0V11" fill="none" stroke="#FF4D5A" stroke-width="8" stroke-linecap="butt"/>
+            <path d="M10 11v14a14 14 0 0 0 28 0V11h-8v14a6 6 0 0 1-12 0V11h-8Z" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="10" y="9" width="8" height="7" fill="#E2E8F0" stroke="#1B1F3B" stroke-width="2.4"/>
+            <rect x="30" y="9" width="8" height="7" fill="#E2E8F0" stroke="#1B1F3B" stroke-width="2.4"/>
+            <path d="M24 6l-2 5h4l-2 5" stroke="#FFC700" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`,
+          bolt: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#E4EEFF"/>
+            <polygon points="27,6 12,26 23,26 20,42 36,21 25,21" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.7" stroke-linejoin="round"/>
+          </svg>`,
+          flame: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#FFF0DB"/>
+            <path d="M25 7c4 7 12 12 12 22a13 13 0 1 1-26 0c0-6 4-11 7-15 0 4 2 6 4 6 0-5 1-9 3-13Z" fill="#FF6B2B" stroke="#1B1F3B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M24 22c3 4 5 7 5 11a5 5 0 0 1-10 0c0-4 2-7 5-11Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="2"/>
+          </svg>`,
+          planet: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#E3F8FF"/>
+            <circle cx="24" cy="24" r="11" fill="#10B968" stroke="#1B1F3B" stroke-width="2.6"/>
+            <ellipse cx="24" cy="24" rx="20" ry="6" fill="none" stroke="#FFC700" stroke-width="4" transform="rotate(-22 24 24)"/>
+            <ellipse cx="24" cy="24" rx="20" ry="6" fill="none" stroke="#1B1F3B" stroke-width="1.8" transform="rotate(-22 24 24)"/>
+          </svg>`,
+          shield: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#E6F9EE"/>
+            <path d="M24 7l14 5v11c0 9-6 15-14 18-8-3-14-9-14-18V12l14-5Z" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M24 14l3 6 6 1-4.5 4.2 1.2 6.3L24 28.5l-5.7 3 1.2-6.3L15 21l6-1 3-6Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="2" stroke-linejoin="round"/>
+          </svg>`,
+          prism: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#FFF7DF"/>
+            <line x1="4" y1="26" x2="18" y2="23" stroke="#1B1F3B" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="31" y1="21" x2="44" y2="16" stroke="#FF4D5A" stroke-width="3" stroke-linecap="round"/>
+            <line x1="32" y1="25" x2="44" y2="25" stroke="#FFC700" stroke-width="3" stroke-linecap="round"/>
+            <line x1="31" y1="29" x2="44" y2="34" stroke="#1D70F2" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="24,9 37,36 11,36" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.8" stroke-linejoin="round"/>
+          </svg>`,
+          battery: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#EEF0FF"/>
+            <rect x="14" y="13" width="20" height="26" rx="4" fill="#10B968" stroke="#1B1F3B" stroke-width="2.6"/>
+            <rect x="19" y="8" width="10" height="5" rx="2" fill="#CBD5E1" stroke="#1B1F3B" stroke-width="2.4"/>
+            <polygon points="25,18 19,27 24,27 23,34 29,25 24,25" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>`,
+          molecule: `<svg viewBox="0 0 48 48" width="100%" height="100%">
+            <rect width="48" height="48" fill="#FFEAF2"/>
+            <line x1="24" y1="20" x2="13" y2="33" stroke="#1B1F3B" stroke-width="3.2"/>
+            <line x1="24" y1="20" x2="35" y2="33" stroke="#1B1F3B" stroke-width="3.2"/>
+            <circle cx="24" cy="18" r="8" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2.6"/>
+            <circle cx="13" cy="34" r="6" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.5"/>
+            <circle cx="35" cy="34" r="6" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.5"/>
+          </svg>`
+        };
+        return badges[kind] || badges.atom;
+      },
+
+      // Deterministic Authentic-Looking QR Code SVG for Join Code JHVJ8R
+      qrCode() {
+        const size = 21;
+        const grid = Array.from({ length: size }, () => Array(size).fill(0));
+        function drawFinder(r0, c0) {
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[r0 + r][c0 + c] = (border || center) ? 1 : 0;
+            }
+          }
+        }
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        let seed = 74913;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const inTopLeft = r < 8 && c < 8;
+            const inTopRight = r < 8 && c > size - 9;
+            const inBotLeft = r > size - 9 && c < 8;
+            const inCenter = r >= 8 && r <= 12 && c >= 8 && c <= 12;
+            if (inTopLeft || inTopRight || inBotLeft || inCenter) continue;
+            seed = (seed * 1664525 + 1013904223) % 4294967296;
+            grid[r][c] = (seed % 100) < 49 ? 1 : 0;
+          }
+        }
+
+        let rects = '';
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (grid[r][c]) {
+              rects += `<rect x="${c * 4 + 4}" y="${r * 4 + 4}" width="4" height="4" rx="0.6" fill="#1B1F3B"/>`;
+            }
+          }
+        }
+        return `<svg viewBox="0 0 92 92" width="102" height="102" aria-hidden="true">
+          <rect width="92" height="92" fill="#FFFFFF"/>
+          ${rects}
+          <rect x="34" y="34" width="24" height="24" rx="6" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.2"/>
+          <circle cx="46" cy="46" r="4.5" fill="#3F37C9" stroke="#1B1F3B" stroke-width="1.6"/>
+          <ellipse cx="46" cy="46" rx="9" ry="3.8" fill="none" stroke="#1B1F3B" stroke-width="1.4" transform="rotate(35 46 46)"/>
+        </svg>`;
+      },
+
+      // Clean Bohr Model SVG Diagram (Carbon-12 with highlighted negative outer particle)
+      bohrDiagram() {
+        return `<svg viewBox="0 0 260 200" width="100%" height="100%" style="max-height:215px;">
+          <!-- Legend badges on left -->
+          <g font-family="Nunito, sans-serif" font-weight="900" font-size="10">
+            <rect x="6" y="10" width="76" height="22" rx="11" fill="#FFE6E8" stroke="#1B1F3B" stroke-width="1.8"/>
+            <circle cx="19" cy="21" r="6" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="1.5"/>
+            <text x="19" y="24.5" text-anchor="middle" fill="#FFFFFF" font-size="10">+</text>
+            <text x="30" y="24.5" fill="#1B1F3B">Positive</text>
+
+            <rect x="6" y="38" width="76" height="22" rx="11" fill="#E8EDF7" stroke="#1B1F3B" stroke-width="1.8"/>
+            <circle cx="19" cy="49" r="6" fill="#94A3B8" stroke="#1B1F3B" stroke-width="1.5"/>
+            <text x="19" y="52" text-anchor="middle" fill="#FFFFFF" font-size="8.5">0</text>
+            <text x="30" y="52.5" fill="#1B1F3B">Neutral</text>
+
+            <rect x="6" y="66" width="76" height="22" rx="11" fill="#E3F0FF" stroke="#1B1F3B" stroke-width="1.8"/>
+            <circle cx="19" cy="77" r="6" fill="#1D70F2" stroke="#1B1F3B" stroke-width="1.5"/>
+            <text x="19" y="80" text-anchor="middle" fill="#FFFFFF" font-size="11">−</text>
+            <text x="30" y="80.5" fill="#1B1F3B">Negative</text>
+          </g>
+
+          <!-- Atom Center shifted slightly right for breathing room -->
+          <g transform="translate(36, 0)">
+            <!-- Orbital Shells -->
+            <circle cx="120" cy="100" r="46" fill="none" stroke="#1D70F2" stroke-width="2.2" stroke-dasharray="6 4" opacity="0.65"/>
+            <circle cx="120" cy="100" r="78" fill="none" stroke="#3F37C9" stroke-width="2.4" opacity="0.78"/>
+
+            <!-- Nucleus Cluster (Protons + & Neutrons) -->
+            <g>
+              <circle cx="120" cy="100" r="24" fill="#FFF3D1" stroke="#1B1F3B" stroke-width="2" stroke-dasharray="3 3"/>
+              <circle cx="111" cy="95" r="7.2" fill="#94A3B8" stroke="#1B1F3B" stroke-width="1.8"/>
+              <circle cx="129" cy="96" r="7.2" fill="#94A3B8" stroke="#1B1F3B" stroke-width="1.8"/>
+              <circle cx="120" cy="111" r="7.2" fill="#94A3B8" stroke="#1B1F3B" stroke-width="1.8"/>
+              <circle cx="114" cy="105" r="7.5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="1.8"/>
+              <text x="114" y="108.5" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="11">+</text>
+              <circle cx="127" cy="106" r="7.5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="1.8"/>
+              <text x="127" y="109.5" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="11">+</text>
+              <circle cx="120" cy="92" r="7.5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="1.8"/>
+              <text x="120" y="95.5" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="11">+</text>
+            </g>
+
+            <!-- Inner Shell Electrons (2) -->
+            <g class="bohr-orbit-spin">
+              <circle cx="120" cy="54" r="8.5" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.2"/>
+              <text x="120" y="57.5" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="13">−</text>
+              <circle cx="120" cy="146" r="8.5" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.2"/>
+              <text x="120" y="149.5" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="13">−</text>
+            </g>
+
+            <!-- Outer Shell Electrons (4) -->
+            <g class="bohr-orbit-spin-rev">
+              <circle cx="198" cy="100" r="9.5" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.3"/>
+              <text x="198" y="104" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="14">−</text>
+
+              <circle cx="42" cy="100" r="9.5" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.3"/>
+              <text x="42" y="104" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="14">−</text>
+
+              <circle cx="120" cy="22" r="9.5" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.3"/>
+              <text x="120" y="26" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="14">−</text>
+
+              <circle cx="120" cy="178" r="9.5" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.3"/>
+              <text x="120" y="182" text-anchor="middle" fill="#FFFFFF" font-weight="900" font-size="14">−</text>
+            </g>
+
+            <!-- Highlight Mystery Callout pointing to outer shell negative orbit -->
+            <g>
+              <line x1="178" y1="36" x2="155" y2="54" stroke="#1B1F3B" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="172" y="16" width="44" height="28" rx="14" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.5"/>
+              <text x="194" y="35" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="16" fill="#1B1F3B">− ?</text>
+            </g>
+          </g>
+        </svg>`;
+      },
+
+      waterDiagram() {
+        return `<svg viewBox="0 0 260 190" width="100%" height="100%" style="max-height:210px;">
+          <line x1="130" y1="76" x2="72" y2="132" stroke="#1B1F3B" stroke-width="9" stroke-linecap="round"/>
+          <line x1="130" y1="76" x2="72" y2="132" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="130" y1="76" x2="188" y2="132" stroke="#1B1F3B" stroke-width="9" stroke-linecap="round"/>
+          <line x1="130" y1="76" x2="188" y2="132" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+
+          <circle cx="130" cy="70" r="36" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="3.5"/>
+          <circle cx="118" cy="56" r="7" fill="rgba(255,255,255,0.35)"/>
+          <text x="130" y="80" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="#FFFFFF">O</text>
+
+          <circle cx="68" cy="136" r="24" fill="#1D70F2" stroke="#1B1F3B" stroke-width="3.2"/>
+          <text x="68" y="144" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="21" fill="#FFFFFF">H</text>
+
+          <circle cx="192" cy="136" r="24" fill="#1D70F2" stroke="#1B1F3B" stroke-width="3.2"/>
+          <text x="192" y="144" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="21" fill="#FFFFFF">H</text>
+
+          <rect x="97" y="145" width="66" height="28" rx="14" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.5"/>
+          <text x="130" y="164" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="16" fill="#1B1F3B">H₂O</text>
+        </svg>`;
+      },
+
+      goldTileDiagram() {
+        return `<svg viewBox="0 0 240 190" width="100%" height="100%" style="max-height:205px;">
+          <rect x="52" y="16" width="136" height="156" rx="22" fill="#1B1F3B"/>
+          <rect x="48" y="10" width="136" height="156" rx="22" fill="#FFC700" stroke="#1B1F3B" stroke-width="3.8"/>
+          <rect x="60" y="22" width="112" height="132" rx="14" fill="#FFE05C" stroke="#CC8A00" stroke-width="2"/>
+          <text x="72" y="47" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="#1B1F3B">79</text>
+          <text x="116" y="108" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="56" fill="#1B1F3B">Au</text>
+          <rect x="78" y="122" width="76" height="22" rx="11" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.2"/>
+          <text x="116" y="137" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="13" fill="#3F37C9">? ? ?</text>
+        </svg>`;
+      },
+
+      saltDiagram() {
+        return `<svg viewBox="0 0 260 190" width="100%" height="100%" style="max-height:205px;">
+          <line x1="86" y1="62" x2="174" y2="62" stroke="#1B1F3B" stroke-width="5"/>
+          <line x1="86" y1="130" x2="174" y2="130" stroke="#1B1F3B" stroke-width="5"/>
+          <line x1="86" y1="62" x2="86" y2="130" stroke="#1B1F3B" stroke-width="5"/>
+          <line x1="174" y1="62" x2="174" y2="130" stroke="#1B1F3B" stroke-width="5"/>
+
+          <circle cx="86" cy="62" r="26" fill="#7C3AED" stroke="#1B1F3B" stroke-width="3.2"/>
+          <text x="86" y="69" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">Na</text>
+
+          <circle cx="174" cy="62" r="28" fill="#10B968" stroke="#1B1F3B" stroke-width="3.2"/>
+          <text x="174" y="69" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">Cl</text>
+
+          <circle cx="86" cy="130" r="28" fill="#10B968" stroke="#1B1F3B" stroke-width="3.2"/>
+          <text x="86" y="137" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">Cl</text>
+
+          <circle cx="174" cy="130" r="26" fill="#7C3AED" stroke="#1B1F3B" stroke-width="3.2"/>
+          <text x="174" y="137" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">Na</text>
+        </svg>`;
+      },
+
+      // Illustrated Gold-Trimmed Science Lab Treasure Chest (with separate animated lid!)
+      mysteryChest(emblemType, accentColor) {
+        const emblems = {
+          atom: `<circle cx="110" cy="126" r="5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2"/>
+                 <ellipse cx="110" cy="126" rx="13" ry="5" fill="none" stroke="#1B1F3B" stroke-width="2" transform="rotate(30 110 126)"/>
+                 <ellipse cx="110" cy="126" rx="13" ry="5" fill="none" stroke="#1B1F3B" stroke-width="2" transform="rotate(-30 110 126)"/>`,
+          flask: `<path d="M106 115h8M108 115v6l-6 10a2.5 2.5 0 0 0 2 3.8h12a2.5 2.5 0 0 0 2-3.8l-6-10v-6" fill="#10B968" stroke="#1B1F3B" stroke-width="2.2" stroke-linejoin="round"/>`,
+          spark: `<polygon points="112,113 103,127 110,127 108,138 118,124 111,124" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2" stroke-linejoin="round"/>`
+        };
+
+        return `<svg viewBox="0 0 220 200" width="100%" height="100%" overflow="visible">
+          <!-- Floor shadow -->
+          <ellipse cx="110" cy="174" rx="74" ry="12" fill="rgba(27, 31, 59, 0.16)"/>
+
+          <!-- Radiant Burst Glow (visible when open) -->
+          <g class="chest-glow-rays">
+            <polygon points="110,104 34,26 66,18" fill="#FFE047" opacity="0.65"/>
+            <polygon points="110,104 88,8 132,8" fill="#FFC700" opacity="0.72"/>
+            <polygon points="110,104 154,18 186,26" fill="#FFE047" opacity="0.65"/>
+            <circle cx="110" cy="96" r="36" fill="#FFF3B0" opacity="0.85"/>
+          </g>
+
+          <!-- Chest Dark Interior Cavity -->
+          <rect x="42" y="88" width="136" height="32" rx="6" fill="#1B1F3B"/>
+          <!-- Gleaming Gold Pile Peek Inside -->
+          <circle cx="80" cy="102" r="10" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.4"/>
+          <circle cx="102" cy="98" r="12" fill="#FFE047" stroke="#1B1F3B" stroke-width="2.4"/>
+          <circle cx="124" cy="99" r="11" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.4"/>
+          <circle cx="142" cy="103" r="9" fill="#FFE047" stroke="#1B1F3B" stroke-width="2.4"/>
+
+          <!-- Chest Lower Body -->
+          <g class="chest-body">
+            <path d="M36 98 H184 L176 164 C175 170 170 174 164 174 H56 C50 174 45 170 44 164 L36 98 Z"
+                  fill="${accentColor}" stroke="#1B1F3B" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Subtle enamel panel shading -->
+            <path d="M46 106 H174 L168 160 H52 L46 106 Z" fill="rgba(255,255,255,0.12)"/>
+
+            <!-- Gold Vertical Reinforced Bands -->
+            <path d="M56 98 H74 L70 174 H54 L56 98 Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="3"/>
+            <path d="M146 98 H164 L166 174 H150 L146 98 Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="3"/>
+
+            <!-- Gold Top Rim Trim -->
+            <rect x="32" y="92" width="156" height="14" rx="6" fill="#FFC700" stroke="#1B1F3B" stroke-width="3.4"/>
+            <!-- Rivets -->
+            <circle cx="63" cy="160" r="3" fill="#1B1F3B"/>
+            <circle cx="157" cy="160" r="3" fill="#1B1F3B"/>
+
+            <!-- Central Gold Science Crest Lockplate -->
+            <rect x="86" y="104" width="48" height="44" rx="14" fill="#FFE047" stroke="#1B1F3B" stroke-width="3.2"/>
+            ${emblems[emblemType] || emblems.atom}
+          </g>
+
+          <!-- Animated Vaulted Lid -->
+          <g class="chest-lid">
+            <path d="M36 92 C38 56 62 42 110 42 C158 42 182 56 184 92 Z"
+                  fill="${accentColor}" stroke="#1B1F3B" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Specular arcade gloss highlight on lid -->
+            <path d="M62 56 C78 50 94 49 116 49" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/>
+
+            <!-- Gold Lid Straps -->
+            <path d="M56 92 C58 63 64 50 74 46 L86 44 C78 52 74 68 74 92 Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="3"/>
+            <path d="M164 92 C162 63 156 50 146 46 L134 44 C142 52 146 68 146 92 Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="3"/>
+
+            <!-- Gold Lid Lower Lip -->
+            <rect x="30" y="82" width="160" height="14" rx="7" fill="#FFE047" stroke="#1B1F3B" stroke-width="3.4"/>
+
+            <!-- Clasp Buckle -->
+            <rect x="96" y="76" width="28" height="24" rx="8" fill="#FFC700" stroke="#1B1F3B" stroke-width="3.2"/>
+            <circle cx="110" cy="88" r="4.5" fill="#1B1F3B"/>
+          </g>
+        </svg>`;
+      }
+    };
+
+    /* =======================================================================
+       4. SHARED LIVE GAME STATE
+       ======================================================================= */
+    const BAR_COLORS = [
+      '#FFC700', '#1D70F2', '#10B968', '#FF4D5A',
+      '#7C3AED', '#F97316', '#06B6D4', '#EC4899'
+    ];
+
+    const EXTRA_STUDENTS_POOL = [
+      { name: 'Toby W.', avatar: 'prism', tag: 'Optics Ace' },
+      { name: 'Nadia P.', avatar: 'battery', tag: 'Ion Runner' },
+      { name: 'Owen G.', avatar: 'molecule', tag: 'Bond Builder' },
+      { name: 'Sienna V.', avatar: 'crystal', tag: 'Crystal Scout' },
+      { name: 'Jalen F.', avatar: 'rocket', tag: 'Proton Pilot' },
+      { name: 'Mina C.', avatar: 'flask', tag: 'Lab Wizard' }
+    ];
+
+    const QUESTIONS = [
+      {
+        topic: '⚛️ ATOMIC STRUCTURE',
+        prompt: 'Which particle in an atom has a negative charge?',
+        hint: 'Look at the highlighted blue particle orbiting the outer shell in the Bohr diagram.',
+        caption: 'Bohr Model • Carbon (C)',
+        diagram: () => SVG.bohrDiagram(),
+        options: ['Proton', 'Electron', 'Neutron', 'Nucleus'],
+        correctIndex: 1,
+        explanation: 'Electrons carry a negative (−) charge and orbit around the nucleus!'
+      },
+      {
+        topic: '💧 COMPOUNDS & MOLECULES',
+        prompt: 'Water (H₂O) forms when Hydrogen and Oxygen chemically bond. What is H₂O?',
+        hint: 'Notice two different kinds of elements locked together in a fixed ratio.',
+        caption: 'Molecular Model • Water (H₂O)',
+        diagram: () => SVG.waterDiagram(),
+        options: ['A Compound', 'A Pure Element', 'A Mixture', 'A Subatomic Particle'],
+        correctIndex: 0,
+        explanation: 'A compound forms when two or more different elements chemically bond together!'
+      },
+      {
+        topic: '🪙 PERIODIC TABLE',
+        prompt: 'Which precious element has the chemical symbol "Au" and atomic number 79?',
+        hint: 'Its symbol comes from the Latin word "Aurum" — and it powers this whole game!',
+        caption: 'Periodic Table Tile • #79',
+        diagram: () => SVG.goldTileDiagram(),
+        options: ['Silver', 'Aluminum', 'Gold', 'Argon'],
+        correctIndex: 2,
+        explanation: 'Au stands for Gold (Aurum) — element #79 on the periodic table!'
+      },
+      {
+        topic: '🧂 CHEMICAL FORMULAS',
+        prompt: 'Table salt has the formula NaCl. How many different elements are in NaCl?',
+        hint: 'Count the distinct chemical symbols (each starts with a capital letter).',
+        caption: 'Ionic Crystal • Sodium Chloride',
+        diagram: () => SVG.saltDiagram(),
+        options: ['1 Element', '2 Elements', '4 Elements', '3 Elements'],
+        correctIndex: 1,
+        explanation: 'NaCl has 2 elements: Sodium (Na) and Chlorine (Cl)!'
+      }
+    ];
+
+    const STATE = {
+      activeView: 'lobby',
+      matchSeconds: 222, // 03:42
+      timerRunning: true,
+      currentQuestionIdx: 0,
+      questionLocked: false,
+      streak: 3,
+      biggestHeist: 640,
+      students: [
+        { id: 's1',  name: 'Maya K.',   avatar: 'atom',     gold: 2640, streak: 5, shielded: true,  tag: 'Atom Ace',     color: BAR_COLORS[0] },
+        { id: 's2',  name: 'Leo T.',    avatar: 'rocket',   gold: 2310, streak: 3, shielded: false, tag: 'Orbit Pro',    color: BAR_COLORS[1] },
+        { id: 's3',  name: 'Priya S.',  avatar: 'flask',    gold: 2090, streak: 4, shielded: false, tag: 'Chem Wiz',     color: BAR_COLORS[2] },
+        { id: 's4',  name: 'Mateo R.',  avatar: 'magnet',   gold: 1840, streak: 2, shielded: true,  tag: 'Vault Raider', color: BAR_COLORS[3] },
+        { id: 's5',  name: 'Zara H.',   avatar: 'crystal',  gold: 1620, streak: 1, shielded: false, tag: 'Geode Guru',   color: BAR_COLORS[4] },
+        { id: 's6',  name: 'Noah B.',   avatar: 'shield',   gold: 1480, streak: 3, shielded: true,  tag: 'Lab Guard',    color: BAR_COLORS[5] },
+        { id: 's7',  name: 'Chloe W.',  avatar: 'bolt',     gold: 1290, streak: 2, shielded: false, tag: 'Spark Runner', color: BAR_COLORS[6] },
+        { id: 's8',  name: 'Sam D.',    avatar: 'flame',    gold: 1120, streak: 1, shielded: false, tag: 'Bunsen Boss',  color: BAR_COLORS[7] },
+        { id: 's9',  name: 'Ava L.',    avatar: 'planet',   gold: 960,  streak: 1, shielded: false, tag: 'Element Star', color: '#10B968' },
+        { id: 's10', name: 'Eli M.',    avatar: 'prism',    gold: 840,  streak: 0, shielded: false, tag: 'Prism Scout',  color: '#1D70F2' },
+        { id: 's11', name: 'Hana N.',   avatar: 'battery',  gold: 690,  streak: 2, shielded: false, tag: 'Volt Spark',   color: '#FF4D5A' },
+        { id: 's12', name: 'Ben C.',    avatar: 'molecule', gold: 520,  streak: 0, shielded: false, tag: 'H₂O Hero',     color: '#7C3AED' },
+        { id: 's13', name: 'Sofia G.',  avatar: 'atom',     gold: 270,  streak: 1, shielded: false, tag: 'Lab Rookie',   color: '#F97316' },
+        { id: 's14', name: 'Lucas P.',  avatar: 'flask',    gold: 170,  streak: 0, shielded: false, tag: 'Beaker Buddy', color: '#06B6D4' }
+      ],
+      heistFeed: [
+        { type: 'steal',  tag: 'GOLD STEAL',   text: '<strong>Priya S.</strong> STOLE <strong>340 Gold</strong> from <strong>Leo T.</strong>!', time: 'Just now' },
+        { type: 'shield', tag: 'LAB SHIELD',   text: '<strong>Noah B.</strong>\'s Lab Shield blocked <strong>Zara H.</strong>\'s heist!', time: '12s ago' },
+        { type: 'swap',   tag: 'VAULT SWAP',   text: '<strong>Mateo R.</strong> SWAPPED VAULTS with <strong>Chloe W.</strong>!', time: '28s ago' },
+        { type: 'boost',  tag: '2× JACKPOT',   text: '<strong>Maya K.</strong> unlocked a <strong>2× Multiplier Chest</strong>!', time: '44s ago' }
+      ],
+      chestItems: [
+        { id: 'gold',  label: '+150 Gold',     sub: 'Instant Vault Boost!',  type: 'type-gold',  icon: '🪙' },
+        { id: 'mult',  label: '2× Multiplier', sub: 'Doubles Your Gold!',    type: 'type-mult',  icon: '⚡' },
+        { id: 'steal', label: 'Steal 25%',     sub: 'Swipe Rival Vault!',    type: 'type-steal', icon: '🧲' }
+      ],
+      chestPicked: false
+    };
+
+    function formatTime(sec) {
+      const s = Math.max(0, sec);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getMaya() {
+      return STATE.students.find(s => s.id === 's1') || STATE.students[0];
+    }
+
+    function getTotalGold() {
+      return STATE.students.reduce((acc, s) => acc + s.gold, 0);
+    }
+
+    function getSortedStudents() {
+      return [...STATE.students].sort((a, b) => b.gold - a.gold);
+    }
+
+    /* =======================================================================
+       5. INITIAL STATIC SVG INJECTION
+       ======================================================================= */
+    function initStaticGraphics() {
+      document.getElementById('brand-icon-1').innerHTML = SVG.brandAtom();
+      document.getElementById('brand-icon-2').innerHTML = SVG.brandAtom();
+      document.getElementById('lobby-qr-box').innerHTML = SVG.qrCode();
+      document.getElementById('stage-coin-icon').innerHTML = SVG.coin(30);
+      document.getElementById('p1-crown').innerHTML = SVG.crown();
+
+      document.querySelectorAll('.inline-coin-slot').forEach(el => {
+        el.innerHTML = SVG.coin(19);
+      });
+
+      document.getElementById('q-student-avatar').innerHTML = SVG.avatar('atom');
+      document.getElementById('c-student-avatar').innerHTML = SVG.avatar('atom');
+
+      // Summary stat icons
+      document.getElementById('stat-icon-acc').innerHTML = SVG.heistIcon('shield');
+      document.getElementById('stat-icon-gold').innerHTML = SVG.coin(26);
+      document.getElementById('stat-icon-heist').innerHTML = SVG.heistIcon('steal');
+      document.getElementById('stat-icon-streak').innerHTML = SVG.heistIcon('boost');
+    }
+
+    function syncStudentHUD() {
+      const maya = getMaya();
+      const sorted = getSortedStudents();
+      const rank = sorted.findIndex(s => s.id === maya.id) + 1;
+      const goldStr = maya.gold.toLocaleString();
+
+      document.getElementById('q-student-gold').textContent = goldStr;
+      document.getElementById('c-student-gold').textContent = goldStr;
+      document.getElementById('q-student-rank').textContent = `#${rank}`;
+      document.getElementById('q-streak-label').textContent = STATE.streak;
+      document.getElementById('stage-total-gold').textContent = getTotalGold().toLocaleString();
+      document.getElementById('summary-total-gold').textContent = getTotalGold().toLocaleString();
+      document.getElementById('summary-personal').textContent = `#${rank} • 92%`;
+    }
+
+    /* =======================================================================
+       6. VIEW 1: TEACHER WAITING LOBBY
+       ======================================================================= */
+    function renderLobbyRoster(highlightId = null) {
+      const grid = document.getElementById('lobby-roster-grid');
+      document.getElementById('lobby-player-count').textContent = STATE.students.length;
+      document.getElementById('stage-active-count').textContent = STATE.students.length;
+
+      grid.innerHTML = STATE.students.map((st, idx) => `
+        <div class="student-chip ${st.id === highlightId ? 'new-flash' : ''}"
+             data-sid="${st.id}"
+             style="animation-delay:${highlightId ? '0ms' : Math.min(idx * 30, 360) + 'ms'}">
+          <div class="avatar-badge">${SVG.avatar(st.avatar)}</div>
+          <div class="student-chip-info">
+            <div class="student-chip-name">${st.name}</div>
+            <div class="student-chip-tag">✓ ${st.tag}</div>
+          </div>
+        </div>
+      `).join('');
+
+      grid.querySelectorAll('.student-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          SFX.join();
+          const rect = chip.getBoundingClientRect();
+          Confetti.burst(rect.left + rect.width / 2, rect.top + 10, 14);
+        });
+      });
+    }
+
+    let poolIdx = 0;
+    function addSimulatedStudent() {
+      if (STATE.students.length >= 30) return;
+      const template = EXTRA_STUDENTS_POOL[poolIdx % EXTRA_STUDENTS_POOL.length];
+      poolIdx++;
+      const suffix = poolIdx > EXTRA_STUDENTS_POOL.length ? ` ${poolIdx}` : '';
+      const newSt = {
+        id: 's_' + Date.now() + '_' + poolIdx,
+        name: template.name + suffix,
+        avatar: template.avatar,
+        gold: 150 + Math.floor(Math.random() * 400),
+        streak: 1,
+        shielded: Math.random() > 0.7,
+        tag: template.tag,
+        color: BAR_COLORS[STATE.students.length % BAR_COLORS.length]
+      };
+      STATE.students.unshift(newSt);
+      SFX.join();
+      renderLobbyRoster(newSt.id);
+      syncStudentHUD();
+    }
+
+    document.getElementById('btn-add-student').addEventListener('click', addSimulatedStudent);
+
+    document.getElementById('copy-code-btn').addEventListener('click', () => {
+      SFX.click();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText('JHVJ8R').catch(() => {});
+      }
+      const toast = document.getElementById('copy-toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1400);
+    });
+
+    document.getElementById('btn-start-match').addEventListener('click', () => {
+      SFX.correct();
+      Confetti.burst(window.innerWidth * 0.3, window.innerHeight * 0.7, 45);
+      switchView('stage');
+    });
+
+    /* =======================================================================
+       7. VIEW 2: TEACHER LIVE STAGE (Racing Leaderboard + Heist Feed)
+       ======================================================================= */
+    const rowNodes = new Map();
+
+    function renderRacingLeaderboard(changedMap = {}) {
+      const track = document.getElementById('race-track');
+      const top8 = getSortedStudents().slice(0, 8);
+      const maxGold = Math.max(top8[0]?.gold || 1000, 1000);
+
+      // Compute exact row height to fit viewport cleanly without clipping
+      const trackHeight = track.clientHeight || 480;
+      const gap = 8;
+      const rowH = Math.max(42, Math.min(58, Math.floor((trackHeight - gap * 7) / 8)));
+      track.style.setProperty('--row-h', `${rowH}px`);
+
+      const activeIds = new Set(top8.map(s => s.id));
+      // Remove rows no longer in top 8
+      for (const [id, node] of rowNodes.entries()) {
+        if (!activeIds.has(id)) {
+          node.remove();
+          rowNodes.delete(id);
+        }
+      }
+
+      top8.forEach((st, rankIdx) => {
+        let row = rowNodes.get(st.id);
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'race-row';
+          row.innerHTML = `
+            <div class="rank-medallion"></div>
+            <div class="avatar-badge sm">${SVG.avatar(st.avatar)}</div>
+            <div class="race-name-col">
+              <div class="race-name">${st.name}</div>
+              <div class="race-badges"></div>
+            </div>
+            <div class="race-bar-wrap">
+              <div class="race-bar-fill" style="background:${st.color};"></div>
+            </div>
+            <div class="race-gold tabular">
+              ${SVG.coin(20)}
+              <span class="gold-num"></span>
+            </div>
+          `;
+          track.appendChild(row);
+          rowNodes.set(st.id, row);
+        }
+
+        const yPos = rankIdx * (rowH + gap);
+        row.style.transform = `translateY(${yPos}px)`;
+        row.classList.toggle('rank-1', rankIdx === 0);
+
+        const med = row.querySelector('.rank-medallion');
+        med.className = 'rank-medallion' + (rankIdx < 3 ? ` r${rankIdx + 1}` : '');
+        med.textContent = rankIdx === 0 ? '👑' : (rankIdx + 1);
+
+        const badges = row.querySelector('.race-badges');
+        const badgeParts = [];
+        if (st.shielded) badgeParts.push('🛡️ Shield');
+        if (st.streak >= 3) badgeParts.push(`🔥 ${st.streak}×`);
+        badges.textContent = badgeParts.join(' · ') || st.tag;
+
+        const pct = Math.max(14, Math.round((st.gold / maxGold) * 100));
+        row.querySelector('.race-bar-fill').style.width = `${pct}%`;
+        row.querySelector('.gold-num').textContent = st.gold.toLocaleString();
+
+        // Floating delta pop if score changed
+        const delta = changedMap[st.id];
+        if (delta) {
+          row.classList.remove('flash-gain', 'flash-loss');
+          void row.offsetWidth;
+          row.classList.add(delta > 0 ? 'flash-gain' : 'flash-loss');
+          setTimeout(() => row.classList.remove('flash-gain', 'flash-loss'), 750);
+
+          const pop = document.createElement('span');
+          pop.className = `delta-pop ${delta > 0 ? 'pos' : 'neg'}`;
+          pop.textContent = `${delta > 0 ? '+' : ''}${delta}`;
+          row.querySelector('.race-gold').appendChild(pop);
+          setTimeout(() => pop.remove(), 1250);
+        }
+      });
+
+      syncStudentHUD();
+    }
+
+    function renderHeistFeed() {
+      const list = document.getElementById('heist-feed-list');
+      list.innerHTML = STATE.heistFeed.slice(0, 7).map(ev => `
+        <article class="heist-card ${ev.type}">
+          <div class="heist-icon-box">${SVG.heistIcon(ev.type)}</div>
+          <div>
+            <span class="heist-tag">${ev.tag}</span>
+            <div class="heist-text">${ev.text}</div>
+            <div class="heist-time">${ev.time}</div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function pushHeistEvent(ev) {
+      STATE.heistFeed.forEach(item => {
+        if (item.time === 'Just now') item.time = '5s ago';
+        else if (item.time === '5s ago') item.time = '14s ago';
+        else if (item.time === '14s ago') item.time = '26s ago';
+      });
+      STATE.heistFeed.unshift({ ...ev, time: 'Just now' });
+      if (STATE.heistFeed.length > 12) STATE.heistFeed.pop();
+      renderHeistFeed();
+    }
+
+    function simulateLiveStageEvent(playSound = false) {
+      const top = getSortedStudents().slice(0, 8);
+      const actor = top[Math.floor(Math.random() * top.length)];
+      let target = top[Math.floor(Math.random() * 5)];
+      if (target.id === actor.id) target = top[(top.indexOf(actor) + 1) % top.length];
+
+      const roll = Math.random();
+      const changes = {};
+
+      if (roll < 0.36) {
+        // Gold Steal (or Lab Shield Block!)
+        if (target.shielded && Math.random() < 0.65) {
+          target.shielded = false;
+          pushHeistEvent({
+            type: 'shield',
+            tag: 'LAB SHIELD',
+            text: `<strong>${target.name}</strong>'s Lab Shield blocked <strong>${actor.name}</strong>'s heist!`
+          });
+          if (playSound) SFX.click();
+        } else {
+          const stolen = Math.max(120, Math.round(target.gold * 0.22));
+          target.gold = Math.max(100, target.gold - stolen);
+          actor.gold += stolen;
+          changes[actor.id] = stolen;
+          changes[target.id] = -stolen;
+          if (stolen > STATE.biggestHeist) {
+            STATE.biggestHeist = stolen;
+            document.getElementById('summary-big-heist').textContent = `${stolen.toLocaleString()} Gold`;
+          }
+          pushHeistEvent({
+            type: 'steal',
+            tag: 'GOLD STEAL',
+            text: `<strong>${actor.name}</strong> STOLE <strong>${stolen.toLocaleString()} Gold</strong> from <strong>${target.name}</strong>!`
+          });
+          if (playSound) SFX.heist();
+        }
+      } else if (roll < 0.6) {
+        // Vault Swap between two students
+        const tmp = actor.gold;
+        const diffA = target.gold - actor.gold;
+        const diffT = actor.gold - target.gold;
+        actor.gold = target.gold;
+        target.gold = tmp;
+        if (diffA !== 0) {
+          changes[actor.id] = diffA;
+          changes[target.id] = diffT;
+        }
+        pushHeistEvent({
+          type: 'swap',
+          tag: 'VAULT SWAP',
+          text: `<strong>${actor.name}</strong> SWAPPED VAULTS with <strong>${target.name}</strong>!`
+        });
+        if (playSound) SFX.heist();
+      } else if (roll < 0.8) {
+        // Lab Shield Earned + Gold Gain
+        const gain = 180 + Math.floor(Math.random() * 140);
+        actor.gold += gain;
+        actor.shielded = true;
+        actor.streak++;
+        changes[actor.id] = gain;
+        pushHeistEvent({
+          type: 'shield',
+          tag: 'LAB SHIELD',
+          text: `<strong>${actor.name}</strong> activated a <strong>Lab Shield</strong> (+${gain} Gold)!`
+        });
+        if (playSound) SFX.join();
+      } else {
+        // 2x Jackpot Chest Surge
+        const bonus = 320 + Math.floor(Math.random() * 280);
+        actor.gold += bonus;
+        actor.streak++;
+        changes[actor.id] = bonus;
+        pushHeistEvent({
+          type: 'boost',
+          tag: '2× JACKPOT',
+          text: `<strong>${actor.name}</strong> cracked a <strong>2× Bonus Chest</strong> (+${bonus} Gold)!`
+        });
+        if (playSound) SFX.correct();
+      }
+
+      renderRacingLeaderboard(changes);
+    }
+
+    document.getElementById('btn-trigger-heist').addEventListener('click', () => {
+      simulateLiveStageEvent(true);
+    });
+
+    document.getElementById('btn-toggle-timer').addEventListener('click', (e) => {
+      SFX.click();
+      STATE.timerRunning = !STATE.timerRunning;
+      e.currentTarget.textContent = STATE.timerRunning ? '⏸' : '▶';
+    });
+
+    document.getElementById('btn-finish-match').addEventListener('click', () => {
+      switchView('podium');
+    });
+
+    window.addEventListener('resize', () => {
+      if (STATE.activeView === 'stage') renderRacingLeaderboard();
+    });
+
+    /* =======================================================================
+       8. VIEW 3: STUDENT QUESTION VIEW
+       ======================================================================= */
+    const TILE_STYLES = [
+      { cls: 'tile-cobalt',  key: 'A', shape: `<svg width="24" height="24" viewBox="0 0 24 24"><polygon points="12,3 22,20 2,20" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.2" stroke-linejoin="round"/></svg>` },
+      { cls: 'tile-emerald', key: 'B', shape: `<svg width="24" height="24" viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.2" stroke-linejoin="round"/></svg>` },
+      { cls: 'tile-gold',    key: 'C', shape: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.2"/></svg>` },
+      { cls: 'tile-coral',   key: 'D', shape: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="2.2"/></svg>` }
+    ];
+
+    function renderQuestionView() {
+      const q = QUESTIONS[STATE.currentQuestionIdx];
+      STATE.questionLocked = false;
+
+      document.getElementById('q-index-label').textContent = `${STATE.currentQuestionIdx + 1} / ${QUESTIONS.length}`;
+      document.getElementById('q-topic-pill').textContent = q.topic;
+      document.getElementById('q-prompt-text').textContent = q.prompt;
+      document.getElementById('q-hint-text').textContent = q.hint;
+      document.getElementById('q-diagram-caption').textContent = q.caption;
+      document.getElementById('q-diagram-slot').innerHTML = q.diagram();
+
+      const fb = document.getElementById('q-feedback-bar');
+      fb.classList.remove('show', 'is-correct', 'is-wrong');
+
+      const grid = document.getElementById('q-answer-grid');
+      grid.innerHTML = q.options.map((opt, idx) => `
+        <button class="answer-tile ${TILE_STYLES[idx].cls}" data-idx="${idx}">
+          <span class="tile-shape">${TILE_STYLES[idx].shape}</span>
+          <span class="tile-label">${opt}</span>
+          <span class="tile-key-hint">${TILE_STYLES[idx].key}</span>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.answer-tile').forEach(btn => {
+        btn.addEventListener('click', () => handleAnswerPick(Number(btn.dataset.idx), btn));
+      });
+      syncStudentHUD();
+    }
+
+    function handleAnswerPick(idx, clickedBtn) {
+      if (STATE.questionLocked) return;
+      STATE.questionLocked = true;
+
+      const q = QUESTIONS[STATE.currentQuestionIdx];
+      const isCorrect = idx === q.correctIndex;
+      const tiles = document.querySelectorAll('#q-answer-grid .answer-tile');
+
+      tiles.forEach((t, i) => {
+        t.disabled = true;
+        if (i !== idx && i !== q.correctIndex) t.classList.add('dimmed');
+      });
+
+      const fb = document.getElementById('q-feedback-bar');
+      const fbIcon = document.getElementById('q-feedback-icon');
+      const fbTitle = document.getElementById('q-feedback-title');
+      const fbExplain = document.getElementById('q-feedback-explain');
+      const fbActions = document.getElementById('q-feedback-actions');
+
+      if (isCorrect) {
+        clickedBtn.classList.add('correct-hit');
+        STATE.streak++;
+        SFX.correct();
+        const rect = clickedBtn.getBoundingClientRect();
+        Confetti.burst(rect.left + rect.width / 2, rect.top + 20, 55);
+
+        fb.className = 'feedback-bar show is-correct';
+        fbIcon.innerHTML = `<svg width="36" height="36" viewBox="0 0 36 36"><path d="M8 19l7 7 14-15" fill="none" stroke="#10B968" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        fbTitle.textContent = 'BOOM! CORRECT!';
+        fbExplain.textContent = q.explanation;
+        fbActions.innerHTML = `
+          <button class="btn btn-gold btn-sheen" id="btn-go-chest">🎁 OPEN MYSTERY CHEST!</button>
+          <button class="btn btn-sm" id="btn-next-q">Next Q →</button>
+        `;
+
+        document.getElementById('btn-go-chest').addEventListener('click', () => {
+          SFX.click();
+          resetChests(false);
+          switchView('chest');
+        });
+        document.getElementById('btn-next-q').addEventListener('click', () => {
+          SFX.click();
+          STATE.currentQuestionIdx = (STATE.currentQuestionIdx + 1) % QUESTIONS.length;
+          renderQuestionView();
+        });
+      } else {
+        clickedBtn.classList.add('wrong-hit');
+        tiles[q.correctIndex].classList.add('correct-hit');
+        STATE.streak = 0;
+        SFX.wrong();
+
+        fb.className = 'feedback-bar show is-wrong';
+        fbIcon.innerHTML = `<svg width="34" height="34" viewBox="0 0 34 34"><path d="M9 9l16 16M25 9L9 25" stroke="#FF4D5A" stroke-width="5" stroke-linecap="round"/></svg>`;
+        fbTitle.textContent = 'NOT QUITE!';
+        fbExplain.textContent = q.explanation;
+        fbActions.innerHTML = `
+          <button class="btn btn-gold" id="btn-try-again">↻ Try Again</button>
+          <button class="btn btn-sm" id="btn-next-q-wrong">Next Q →</button>
+        `;
+
+        document.getElementById('btn-try-again').addEventListener('click', () => {
+          SFX.click();
+          renderQuestionView();
+        });
+        document.getElementById('btn-next-q-wrong').addEventListener('click', () => {
+          SFX.click();
+          STATE.currentQuestionIdx = (STATE.currentQuestionIdx + 1) % QUESTIONS.length;
+          renderQuestionView();
+        });
+      }
+
+      syncStudentHUD();
+    }
+
+    /* =======================================================================
+       9. VIEW 4: STUDENT MYSTERY CHEST PICK
+       ======================================================================= */
+    const CHEST_CONFIG = [
+      { title: 'Lab Vault I',   emblem: 'atom',  accent: '#1D70F2' },
+      { title: 'Lab Vault II',  emblem: 'flask', accent: '#3F37C9' },
+      { title: 'Lab Vault III', emblem: 'spark', accent: '#10B968' }
+    ];
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function resetChests(doShuffle = true) {
+      STATE.chestPicked = false;
+      if (doShuffle) {
+        STATE.chestItems = shuffleArray(STATE.chestItems);
+      }
+      document.getElementById('chest-headline').textContent = 'CHOOSE A MYSTERY CHEST!';
+      document.getElementById('chest-subline').textContent = 'Hover to inspect, then tap 1 of 3 gold-trimmed lab chests to claim your prize.';
+      renderChests();
+    }
+
+    function renderChests() {
+      const row = document.getElementById('chest-row');
+      row.innerHTML = CHEST_CONFIG.map((cfg, i) => {
+        const reward = STATE.chestItems[i];
+        return `
+          <div class="chest-pedestal" data-chest-idx="${i}" role="button" tabindex="0" aria-label="Open ${cfg.title}">
+            <div class="pick-bubble">TAP TO OPEN!</div>
+
+            <div class="chest-reward-pop ${reward.type}">
+              <div class="reward-main-txt">
+                <span>${reward.icon}</span>
+                <span>${reward.label}</span>
+              </div>
+              <div class="reward-sub-txt">${reward.sub}</div>
+            </div>
+
+            <div class="chest-svg-wrap">
+              ${SVG.mysteryChest(cfg.emblem, cfg.accent)}
+            </div>
+
+            <div class="chest-plate">${cfg.title}</div>
+          </div>
+        `;
+      }).join('');
+
+      row.querySelectorAll('.chest-pedestal').forEach(ped => {
+        const trigger = () => handleChestClick(Number(ped.dataset.chestIdx), ped);
+        ped.addEventListener('click', trigger);
+        ped.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger(); }
+        });
+      });
+    }
+
+    function handleChestClick(idx, pedestal) {
+      if (STATE.chestPicked) return;
+      STATE.chestPicked = true;
+
+      const allPeds = document.querySelectorAll('#chest-row .chest-pedestal');
+      allPeds.forEach(p => p.classList.add('locked'));
+
+      // Brief tactile suspense rattle
+      pedestal.classList.add('rattling');
+      SFX.rattle();
+
+      setTimeout(() => {
+        pedestal.classList.remove('rattling');
+        pedestal.classList.add('is-open', 'picked');
+        pedestal.querySelector('.chest-plate').textContent = '✓ CLAIMED!';
+
+        const reward = STATE.chestItems[idx];
+        SFX.chestOpen();
+
+        const rect = pedestal.getBoundingClientRect();
+        Confetti.burst(rect.left + rect.width / 2, rect.top + rect.height * 0.45, 70);
+
+        const maya = getMaya();
+
+        if (reward.id === 'gold') {
+          maya.gold += 150;
+          document.getElementById('chest-headline').textContent = '+150 GOLD ADDED!';
+          document.getElementById('chest-subline').textContent = `Your science vault now holds ${maya.gold.toLocaleString()} Gold!`;
+          syncStudentHUD();
+        } else if (reward.id === 'mult') {
+          const gained = maya.gold;
+          maya.gold = maya.gold * 2;
+          document.getElementById('chest-headline').textContent = '2× VAULT MULTIPLIER!';
+          document.getElementById('chest-subline').textContent = `Doubled! +${gained.toLocaleString()} Gold → ${maya.gold.toLocaleString()} total!`;
+          pushHeistEvent({
+            type: 'boost',
+            tag: '2× JACKPOT',
+            text: `<strong>Maya K.</strong> opened a <strong>2× Multiplier Chest</strong> (+${gained.toLocaleString()} Gold)!`
+          });
+          syncStudentHUD();
+        } else if (reward.id === 'steal') {
+          document.getElementById('chest-headline').textContent = 'STEAL 25% ACTIVATED!';
+          document.getElementById('chest-subline').textContent = 'Choose a classmate below to swipe 25% of their vault!';
+          setTimeout(() => openStealModal(), 520);
+        }
+
+        // Gently peek-open the other 2 chests so all 3 rewards are revealed
+        setTimeout(() => {
+          allPeds.forEach((p, i) => {
+            if (i !== idx) {
+              p.classList.add('is-open', 'unpicked-reveal');
+              p.querySelector('.chest-plate').textContent = 'Other Vault';
+            }
+          });
+        }, 580);
+      }, 280);
+    }
+
+    function openStealModal() {
+      const modal = document.getElementById('steal-modal');
+      const list = document.getElementById('steal-target-list');
+      const rivals = getSortedStudents().filter(s => s.id !== 's1').slice(0, 3);
+
+      list.innerHTML = rivals.map(r => {
+        const swipe = Math.round(r.gold * 0.25);
+        return `
+          <button class="steal-target-btn" data-rid="${r.id}">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="avatar-badge sm">${SVG.avatar(r.avatar)}</div>
+              <div style="text-align:left;">
+                <div style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;">${r.name}</div>
+                <div style="font-size:0.8rem; font-weight:800; color:var(--ink-soft);">Vault: ${r.gold.toLocaleString()} Gold</div>
+              </div>
+            </div>
+            <span class="pill pill-coral tabular">🧲 Steal +${swipe.toLocaleString()}</span>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.steal-target-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rival = STATE.students.find(s => s.id === btn.dataset.rid);
+          const maya = getMaya();
+          if (rival) {
+            const stolen = Math.round(rival.gold * 0.25);
+            rival.gold = Math.max(0, rival.gold - stolen);
+            maya.gold += stolen;
+            SFX.heist();
+            Confetti.burst(window.innerWidth / 2, window.innerHeight * 0.45, 60);
+            document.getElementById('chest-headline').textContent = `STOLE +${stolen.toLocaleString()} GOLD!`;
+            document.getElementById('chest-subline').textContent = `Swiped 25% from ${rival.name}'s vault!`;
+            pushHeistEvent({
+              type: 'steal',
+              tag: 'GOLD STEAL',
+              text: `<strong>Maya K.</strong> STOLE <strong>${stolen.toLocaleString()} Gold</strong> from <strong>${rival.name}</strong>!`
+            });
+            syncStudentHUD();
+          }
+          modal.classList.remove('open');
+        });
+      });
+
+      modal.classList.add('open');
+    }
+
+    document.getElementById('btn-reset-chests').addEventListener('click', () => {
+      SFX.click();
+      resetChests(true);
+    });
+
+    document.getElementById('btn-back-to-questions').addEventListener('click', () => {
+      SFX.click();
+      STATE.currentQuestionIdx = (STATE.currentQuestionIdx + 1) % QUESTIONS.length;
+      renderQuestionView();
+      switchView('question');
+    });
+
+    /* =======================================================================
+       10. VIEW 5: VICTORY PODIUM & MATCH SUMMARY
+       ======================================================================= */
+    function renderPodium(playFanfare = true) {
+      const top3 = getSortedStudents().slice(0, 3);
+      if (top3[0]) {
+        document.getElementById('p1-avatar').innerHTML = SVG.avatar(top3[0].avatar);
+        document.getElementById('p1-name').textContent = top3[0].name;
+        document.getElementById('p1-gold').textContent = top3[0].gold.toLocaleString();
+      }
+      if (top3[1]) {
+        document.getElementById('p2-avatar').innerHTML = SVG.avatar(top3[1].avatar);
+        document.getElementById('p2-name').textContent = top3[1].name;
+        document.getElementById('p2-gold').textContent = top3[1].gold.toLocaleString();
+      }
+      if (top3[2]) {
+        document.getElementById('p3-avatar').innerHTML = SVG.avatar(top3[2].avatar);
+        document.getElementById('p3-name').textContent = top3[2].name;
+        document.getElementById('p3-gold').textContent = top3[2].gold.toLocaleString();
+      }
+
+      syncStudentHUD();
+
+      // Re-trigger staggered podium rise animation cleanly
+      ['podium-slot-1', 'podium-slot-2', 'podium-slot-3'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove('animate-in');
+        void el.offsetWidth;
+        el.classList.add('animate-in');
+      });
+
+      if (playFanfare) {
+        SFX.victory();
+        Confetti.shower(95);
+        setTimeout(() => Confetti.burst(window.innerWidth / 2, window.innerHeight * 0.34, 65), 620);
+      }
+    }
+
+    document.getElementById('btn-replay-podium').addEventListener('click', () => renderPodium(true));
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      SFX.click();
+      switchView('lobby');
+    });
+
+    /* =======================================================================
+       11. VIEW ROUTER, FLOATING DOCK & LIVE CLOCK LOOPS
+       ======================================================================= */
+    const VIEW_ORDER = ['lobby', 'stage', 'question', 'chest', 'podium'];
+
+    function switchView(viewName) {
+      if (!VIEW_ORDER.includes(viewName)) return;
+      STATE.activeView = viewName;
+
+      document.querySelectorAll('.view').forEach(sec => {
+        sec.classList.toggle('active', sec.id === `view-${viewName}`);
+      });
+
+      document.querySelectorAll('.dock-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      // Close modal if navigating away from chest
+      if (viewName !== 'chest') {
+        document.getElementById('steal-modal').classList.remove('open');
+      }
+
+      if (viewName === 'stage') {
+        requestAnimationFrame(() => renderRacingLeaderboard());
+      } else if (viewName === 'podium') {
+        renderPodium(true);
+      } else if (viewName === 'question') {
+        syncStudentHUD();
+      } else if (viewName === 'chest') {
+        syncStudentHUD();
+      }
+    }
+
+    document.querySelectorAll('.dock-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.click();
+        switchView(btn.dataset.view);
+      });
+    });
+
+    // Keyboard shortcuts 1–5 for rapid demo presentation
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < VIEW_ORDER.length) {
+        SFX.click();
+        switchView(VIEW_ORDER[idx]);
+      }
+    });
+
+    // Sound mute toggle
+    document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
+      const on = SFX.toggle();
+      e.currentTarget.textContent = on ? '🔊' : '🔇';
+      if (on) SFX.click();
+    });
+
+    // Live Match Countdown Clock (ticks every second)
+    setInterval(() => {
+      if (STATE.timerRunning && STATE.matchSeconds > 0) {
+        STATE.matchSeconds--;
+        if (STATE.matchSeconds === 0) STATE.matchSeconds = 300; // loop smoothly for endless demo
+      }
+      const formatted = formatTime(STATE.matchSeconds);
+      const stageClock = document.getElementById('stage-timer-display');
+      stageClock.textContent = formatted;
+      stageClock.classList.toggle('urgent', STATE.matchSeconds <= 30);
+      document.querySelectorAll('.hud-clock-sync').forEach(el => {
+        el.textContent = formatted;
+      });
+    }, 1000);
+
+    // Live Stage Auto-Simulation (racing bar overtakes & heist ticker while on Stage view)
+    setInterval(() => {
+      if (STATE.activeView === 'stage' && STATE.timerRunning) {
+        simulateLiveStageEvent(false);
+      }
+    }, 3100);
+
+    // Subtle live lobby student arrival every 9s while waiting in Lobby
+    setInterval(() => {
+      if (STATE.activeView === 'lobby' && STATE.students.length < 18) {
+        addSimulatedStudent();
+      }
+    }, 9000);
+
+    /* =======================================================================
+       12. BOOTSTRAP PROTOTYPE
+       ======================================================================= */
+    initStaticGraphics();
+    renderLobbyRoster();
+    renderHeistFeed();
+    renderQuestionView();
+    resetChests(false);
+    syncStudentHUD();
+  </script>
+</body>
+</html>

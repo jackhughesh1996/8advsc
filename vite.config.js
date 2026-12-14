@@ -103,6 +103,7 @@ export default defineConfig({
         course: path.resolve(__dirname, 'course.html'),
         myClasses: path.resolve(__dirname, 'my-classes.html'),
         classLesson: path.resolve(__dirname, 'class-lesson.html'),
+        liveGame: path.resolve(__dirname, 'live-game.html'),
         notFound: path.resolve(__dirname, '404.html'),
         ...unitInputs,
       },

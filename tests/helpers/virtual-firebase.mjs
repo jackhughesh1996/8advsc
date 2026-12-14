@@ -872,48 +872,8 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
   };
 }
 
-export async function mountVirtualFirebase(page, harness, initialUser = null) {
-  let pageUser = initialUser;
-  const disposeHook = harness.registerPage(page, {
-    getUser: () => pageUser,
-    setUser: (u) => { pageUser = u; },
-  });
-  page.on('close', disposeHook);
-
-  await page.addInitScript(() => {
-    const origPerfNow = performance.now.bind(performance);
-    window.__vf_perfShiftMs = 0;
-    Object.defineProperty(performance, 'now', {
-      configurable: true,
-      value: () => origPerfNow() + (window.__vf_perfShiftMs || 0),
-    });
-  });
-
-  await page.route('https://**', (route) => route.abort());
-
-  await page.exposeFunction('__vf_adaptiveTurn', command => harness.adaptiveTurn(pageUser, command));
-  await page.exposeFunction('__vf_getUser', () => pageUser);
-  await page.exposeFunction('__vf_signInEmail', (email) => {
-    const clean = String(email || '').trim().toLowerCase();
-    const uid =
-      clean === 'jackhughes.h@gmail.com'
-        ? 'owner-uid'
-        : `uid-${shaHex(clean).slice(0, 12)}`;
-    const user = { uid, email: clean, emailVerified: true, displayName: clean.split('@')[0], providerData: [] };
-    pageUser = user;
-    return user;
-  });
-  await page.exposeFunction('__vf_signOut', () => {
-    pageUser = null;
-  });
-  await page.exposeFunction('__vf_sendPasswordReset', (email) => {
-    harness.recordPasswordReset(email);
-  });
-  await page.exposeFunction('__vf_getDoc', (pathStr) => harness.getDocSync(pageUser, pathStr));
-  await page.exposeFunction('__vf_listDocs', (colPath, filters) => harness.listSync(pageUser, colPath, filters));
-  await page.exposeFunction('__vf_commitOps', (ops) => harness.applyOps(pageUser, ops));
-
-  const mockModuleBody = `
+function buildVirtualFirebaseMockModuleBody() {
+  return `
     let tokenVerified = false;
     function attachToken(user) {
       tokenVerified = Boolean(user?.emailVerified && user.email !== 'student-a@pilot.test');
@@ -1153,8 +1113,85 @@ export async function mountVirtualFirebase(page, harness, initialUser = null) {
       testConnection, handleFirestoreError, OperationType,
     };
   `;
+}
 
-  await page.route(/\/pilot-firebase[^/]*\.js(?:\?.*)?$/, (route) =>
+function makePerfShiftInitScript() {
+  return () => {
+    const origPerfNow = performance.now.bind(performance);
+    window.__vf_perfShiftMs = 0;
+    Object.defineProperty(performance, 'now', {
+      configurable: true,
+      value: () => origPerfNow() + (window.__vf_perfShiftMs || 0),
+    });
+  };
+}
+
+async function attachVirtualFirebaseBindings(target, harness, getUser, setUser) {
+  await target.addInitScript(makePerfShiftInitScript());
+  await target.route('https://**', (route) => route.abort());
+
+  await target.exposeFunction('__vf_adaptiveTurn', (command) => harness.adaptiveTurn(getUser(), command));
+  await target.exposeFunction('__vf_getUser', () => getUser());
+  await target.exposeFunction('__vf_signInEmail', (email) => {
+    const clean = String(email || '').trim().toLowerCase();
+    const uid =
+      clean === 'jackhughes.h@gmail.com'
+        ? 'owner-uid'
+        : `uid-${shaHex(clean).slice(0, 12)}`;
+    const user = { uid, email: clean, emailVerified: true, displayName: clean.split('@')[0], providerData: [] };
+    setUser(user);
+    return user;
+  });
+  await target.exposeFunction('__vf_signOut', () => {
+    setUser(null);
+  });
+  await target.exposeFunction('__vf_sendPasswordReset', (email) => {
+    harness.recordPasswordReset(email);
+  });
+  await target.exposeFunction('__vf_getDoc', (pathStr) => harness.getDocSync(getUser(), pathStr));
+  await target.exposeFunction('__vf_listDocs', (colPath, filters) => harness.listSync(getUser(), colPath, filters));
+  await target.exposeFunction('__vf_commitOps', (ops) => harness.applyOps(getUser(), ops));
+
+  const mockModuleBody = buildVirtualFirebaseMockModuleBody();
+  await target.route(/\/pilot-firebase[^/]*\.js(?:\?.*)?$/, (route) =>
     route.fulfill({ contentType: 'text/javascript', body: mockModuleBody })
+  );
+}
+
+export async function mountVirtualFirebase(page, harness, initialUser = null) {
+  let pageUser = initialUser;
+  const disposeHook = harness.registerPage(page, {
+    getUser: () => pageUser,
+    setUser: (u) => { pageUser = u; },
+  });
+  page.on('close', disposeHook);
+
+  await attachVirtualFirebaseBindings(
+    page,
+    harness,
+    () => pageUser,
+    (u) => { pageUser = u; }
+  );
+}
+
+export async function mountVirtualFirebaseContext(context, harness, initialUser = null) {
+  let ctxUser = initialUser;
+  const registerPage = (pg) => {
+    const disposeHook = harness.registerPage(pg, {
+      getUser: () => ctxUser,
+      setUser: (u) => { ctxUser = u; },
+    });
+    pg.on('close', disposeHook);
+  };
+  for (const existingPage of context.pages()) {
+    registerPage(existingPage);
+  }
+  context.on('page', registerPage);
+
+  await attachVirtualFirebaseBindings(
+    context,
+    harness,
+    () => ctxUser,
+    (u) => { ctxUser = u; }
   );
 }

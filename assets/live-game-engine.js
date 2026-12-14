@@ -20,6 +20,7 @@ import {
   materializeUnifiedItemTurn,
   evaluateUnifiedItemResponse,
 } from './question-bank-core.js';
+import { renderDaylightAvatarSvg } from './live-game-art.js';
 
 export const LIVE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const SHIELD_COOLDOWN_MS = 15_000;
@@ -37,30 +38,21 @@ export const LIVE_GAME_FORMATS = [
 export const LIVE_GAME_FORMAT_IDS = new Set(LIVE_GAME_FORMATS.map((f) => f.id));
 
 export const LIVE_AVATARS = [
-  { id: 'atom', label: 'Nucleus Atom', accent: '#38BDF8', bg: '#0C2D48' },
-  { id: 'flask', label: 'Cobalt Flask', accent: '#34D399', bg: '#0A2E28' },
-  { id: 'magnet', label: 'Field Magnet', accent: '#F87171', bg: '#3B1219' },
-  { id: 'prism', label: 'Optic Prism', accent: '#C084FC', bg: '#2A1447' },
-  { id: 'dna', label: 'Helix Strand', accent: '#F472B6', bg: '#3A122C' },
-  { id: 'lightning', label: 'Ion Spark', accent: '#FBBF24', bg: '#382507' },
-  { id: 'rocket', label: 'Orbital Craft', accent: '#FB923C', bg: '#3B1D0A' },
-  { id: 'microscope', label: 'Lab Scope', accent: '#2DD4BF', bg: '#0B2F2D' },
-  { id: 'crystal', label: 'Lattice Gem', accent: '#818CF8', bg: '#1B1E4B' },
-  { id: 'planet', label: 'Ringed World', accent: '#FACC15', bg: '#2F2608' },
+  { id: 'atom', label: 'Nucleus Atom', accent: '#1D70F2', bg: '#DCEBFF' },
+  { id: 'flask', label: 'Cobalt Flask', accent: '#10B968', bg: '#DFFAF0' },
+  { id: 'rocket', label: 'Orbital Craft', accent: '#FF4D5A', bg: '#EFEAFF' },
+  { id: 'crystal', label: 'Lattice Gem', accent: '#7C3AED', bg: '#FFF3D1' },
+  { id: 'magnet', label: 'Field Magnet', accent: '#FF4D5A', bg: '#FFE6E9' },
+  { id: 'lightning', label: 'Ion Spark', accent: '#FFC700', bg: '#E4EEFF' },
+  { id: 'flame', label: 'Bunsen Flame', accent: '#FF6B2B', bg: '#FFF0DB' },
+  { id: 'planet', label: 'Ringed World', accent: '#10B968', bg: '#E3F8FF' },
+  { id: 'shield', label: 'Lab Guard', accent: '#1D70F2', bg: '#E6F9EE' },
+  { id: 'prism', label: 'Optic Prism', accent: '#3F37C9', bg: '#FFF7DF' },
+  { id: 'battery', label: 'Volt Cell', accent: '#10B968', bg: '#EEF0FF' },
+  { id: 'molecule', label: 'H2O Bond', accent: '#FF4D5A', bg: '#FFEAF2' },
+  { id: 'dna', label: 'Helix Strand', accent: '#EC4899', bg: '#FDE8F3' },
+  { id: 'microscope', label: 'Lab Scope', accent: '#1D70F2', bg: '#E3FAF8' },
 ];
-
-const AVATAR_GLYPHS = {
-  atom: '<circle cx="16" cy="16" r="2.6" fill="currentColor"/><ellipse cx="16" cy="16" rx="11" ry="4.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(28 16 16)"/><ellipse cx="16" cy="16" rx="11" ry="4.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-28 16 16)"/><ellipse cx="16" cy="16" rx="11" ry="4.4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(90 16 16)"/>',
-  flask: '<path d="M12.5 5.5h7M14 5.5v4.8L8.5 21.5a2 2 0 0 0 1.8 2.9h11.4a2 2 0 0 0 1.8-2.9L18 10.3V5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.4 18h11.2l1.2 2.4a1 1 0 0 1-.9 1.5H10.1a1 1 0 0 1-.9-1.5L10.4 18Z" fill="currentColor" opacity="0.38"/>',
-  magnet: '<path d="M9 7v8a7 7 0 0 0 14 0V7h-4v8a3 3 0 0 1-6 0V7H9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 7h4v3H9zM19 7h4v3h-4z" fill="currentColor"/>',
-  prism: '<polygon points="16,5.5 26.5,24 5.5,24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 17l7.5-1.5M20 14.5l7.5-2M20.5 16.5l7 .5M21.5 18.5l6 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
-  dna: '<path d="M10.5 5.5c0 4.5 11 5.5 11 10.5s-11 6-11 10.5M21.5 5.5c0 4.5-11 5.5-11 10.5s11 6 11 10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M11.5 9h9M12.5 16h7M11.5 23h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
-  lightning: '<polygon points="17.5,4.5 8.5,17.5 15.5,17.5 14,27.5 23.5,14 16.5,14" fill="currentColor" opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
-  rocket: '<path d="M16 4.5c4.2 3.4 5.8 8.3 5.2 13.5L16 21l-5.2-3c-.6-5.2 1-10.1 5.2-13.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="12.5" r="2" fill="currentColor"/><path d="M10.8 16.5 7.5 20l3.5.5M21.2 16.5l3.3 3.5-3.5.5M14.5 22.5 16 26.5l1.5-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  microscope: '<path d="M17.5 6.5 21 10l-5.2 5.2-3.5-3.5 5.2-5.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 15.5a5.5 5.5 0 0 1 6.5 8.5M8.5 24.5h15M10 19h5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-  crystal: '<polygon points="16,4.5 24.5,11 22,23.5 16,27.5 10,23.5 7.5,11" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 4.5v23M7.5 11l8.5 3.5L24.5 11" fill="none" stroke="currentColor" stroke-width="1.4"/>',
-  planet: '<circle cx="16" cy="16" r="6.2" fill="currentColor" opacity="0.26" stroke="currentColor" stroke-width="1.8"/><ellipse cx="16" cy="16" rx="11.5" ry="3.8" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-22 16 16)"/>',
-};
 
 export function getLiveAvatar(avatarId) {
   return LIVE_AVATARS.find((a) => a.id === avatarId) || LIVE_AVATARS[0];
@@ -68,8 +60,7 @@ export function getLiveAvatar(avatarId) {
 
 export function renderLiveAvatarSvg(avatarId, { size = 34, className = '' } = {}) {
   const av = getLiveAvatar(avatarId);
-  const glyph = AVATAR_GLYPHS[av.id] || AVATAR_GLYPHS.atom;
-  return `<svg class="lg-avatar-svg ${className}" width="${size}" height="${size}" viewBox="0 0 32 32" role="img" aria-label="${av.label}" style="color:${av.accent};background:${av.bg};border-radius:10px;">${glyph}</svg>`;
+  return renderDaylightAvatarSvg(av.id, { size, className, label: av.label });
 }
 
 export function generateLiveJoinCode(length = 6, rng = Math.random) {
@@ -614,6 +605,22 @@ export function computeLiveGameReport({
 
 let liveAudioCtx = null;
 
+function playTone(ctx, freq, type, duration, delay = 0, vol = 0.12, slideTo = null) {
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
 export function playLiveSfx(kind = 'correct', muted = false) {
   if (muted || typeof window === 'undefined') return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -623,29 +630,42 @@ export function playLiveSfx(kind = 'correct', muted = false) {
     if (liveAudioCtx.state === 'suspended') {
       liveAudioCtx.resume().catch(() => {});
     }
-    const now = liveAudioCtx.currentTime;
-    const tonesByKind = {
-      correct: [523.25, 659.25, 783.99],
-      wrong: [220, 174.61],
-      chest: [587.33, 739.99, 880, 1174.66],
-      steal: [392, 493.88, 659.25],
-      shield: [440, 554.37, 659.25],
-      podium: [523.25, 659.25, 783.99, 1046.5],
-    };
-    const freqs = tonesByKind[kind] || tonesByKind.correct;
-    freqs.forEach((freq, idx) => {
-      const osc = liveAudioCtx.createOscillator();
-      const gain = liveAudioCtx.createGain();
-      osc.type = kind === 'wrong' ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.065);
-      gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.065 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.16);
-      osc.connect(gain);
-      gain.connect(liveAudioCtx.destination);
-      osc.start(now + idx * 0.065);
-      osc.stop(now + idx * 0.065 + 0.18);
-    });
+    if (kind === 'click') {
+      playTone(liveAudioCtx, 520, 'triangle', 0.07, 0, 0.09, 680);
+    } else if (kind === 'join') {
+      playTone(liveAudioCtx, 523.25, 'triangle', 0.11, 0, 0.1);
+      playTone(liveAudioCtx, 783.99, 'triangle', 0.16, 0.07, 0.11);
+    } else if (kind === 'correct') {
+      playTone(liveAudioCtx, 523.25, 'triangle', 0.12, 0, 0.12);
+      playTone(liveAudioCtx, 659.25, 'triangle', 0.12, 0.08, 0.12);
+      playTone(liveAudioCtx, 783.99, 'triangle', 0.14, 0.16, 0.12);
+      playTone(liveAudioCtx, 1046.5, 'sine', 0.28, 0.24, 0.13);
+    } else if (kind === 'wrong') {
+      playTone(liveAudioCtx, 250, 'sawtooth', 0.14, 0, 0.07, 190);
+      playTone(liveAudioCtx, 190, 'sawtooth', 0.2, 0.12, 0.07, 140);
+    } else if (kind === 'rattle') {
+      playTone(liveAudioCtx, 280, 'square', 0.04, 0, 0.05);
+      playTone(liveAudioCtx, 330, 'square', 0.04, 0.07, 0.05);
+      playTone(liveAudioCtx, 290, 'square', 0.04, 0.14, 0.05);
+    } else if (kind === 'chest' || kind === 'chestOpen') {
+      [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, idx) => {
+        playTone(liveAudioCtx, f, 'triangle', 0.22, idx * 0.055, 0.11);
+      });
+    } else if (kind === 'steal' || kind === 'heist') {
+      playTone(liveAudioCtx, 680, 'sawtooth', 0.14, 0, 0.06, 340);
+      playTone(liveAudioCtx, 480, 'triangle', 0.18, 0.1, 0.09, 760);
+    } else if (kind === 'shield') {
+      playTone(liveAudioCtx, 440, 'triangle', 0.14, 0, 0.1);
+      playTone(liveAudioCtx, 554.37, 'triangle', 0.14, 0.07, 0.1);
+      playTone(liveAudioCtx, 659.25, 'sine', 0.22, 0.14, 0.11);
+    } else if (kind === 'podium' || kind === 'victory') {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const times = [0, 0.11, 0.22, 0.34, 0.52, 0.64];
+      const durs = [0.11, 0.11, 0.11, 0.16, 0.11, 0.44];
+      notes.forEach((n, idx) => playTone(liveAudioCtx, n, 'triangle', durs[idx], times[idx], 0.12));
+    } else {
+      playTone(liveAudioCtx, 523.25, 'triangle', 0.14, 0, 0.1);
+    }
   } catch {
     // Audio playback is strictly best-effort
   }

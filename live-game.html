@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Arena · Gold Quest &amp; Arcade Blitz</title>
+    <meta
+      name="description"
+      content="Live classroom science arena for Gold Quest and Arcade Blitz."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./assets/css/core.css" />
+    <link rel="stylesheet" href="./assets/css/assessments.css" />
+    <link rel="stylesheet" href="./assets/css/arcade.css" />
+    <link rel="stylesheet" href="./assets/css/live-game.css" />
+  </head>
+  <body class="my-classes-page live-game-page">
+    <div class="arcade-bg" aria-hidden="true"></div>
+    <svg class="bg-doodle d1" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+      <ellipse cx="50" cy="50" rx="40" ry="16" transform="rotate(30 50 50)" />
+      <ellipse cx="50" cy="50" rx="40" ry="16" transform="rotate(-30 50 50)" />
+      <ellipse cx="50" cy="50" rx="40" ry="16" transform="rotate(90 50 50)" />
+      <circle cx="50" cy="50" r="8" fill="currentColor" />
+    </svg>
+    <svg class="bg-doodle d2" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
+      <path d="M38 14h24M44 14v22L22 76a8 8 0 0 0 7 12h42a8 8 0 0 0 7-12L56 36V14" />
+      <path d="M29 66h42" />
+    </svg>
+
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+    <main id="live-game-app"></main>
+
+    <script type="module" src="./assets/live-game-app.js"></script>
+  </body>
+</html>

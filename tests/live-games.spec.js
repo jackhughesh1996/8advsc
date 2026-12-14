@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   LIVE_CODE_ALPHABET,
+  LIVE_AVATARS,
   SHIELD_COOLDOWN_MS,
   generateLiveJoinCode,
   normalizeLiveJoinCode,
@@ -11,16 +12,31 @@ import {
   computeLiveGameReport,
   buildQrMatrix,
   renderJoinQrSvg,
+  renderLiveAvatarSvg,
 } from '../assets/live-game-engine.js';
-import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
+import { buildLiveGameStandaloneUrl } from '../assets/live-game-art.js';
+import { createVirtualFirebaseHarness, mountVirtualFirebaseContext, shaHex } from './helpers/virtual-firebase.mjs';
 
-test('Live Games engine unit logic: join codes, pool filtering, Gold Quest vaults, shield/cooldown, report & offline QR', () => {
+test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars, Gold Quest vaults, shield/cooldown, report & offline QR', () => {
   const code = generateLiveJoinCode();
   expect(code).toHaveLength(6);
   for (const ch of code) {
     expect(LIVE_CODE_ALPHABET.includes(ch)).toBe(true);
   }
   expect(normalizeLiveJoinCode('  ab-c 23z! ')).toBe('ABC23Z');
+
+  expect(LIVE_AVATARS).toHaveLength(14);
+  for (const av of LIVE_AVATARS) {
+    const avSvg = renderLiveAvatarSvg(av.id, { size: 40 });
+    expect(avSvg).toContain('<svg');
+  }
+
+  expect(buildLiveGameStandaloneUrl({ code })).toContain(`live-game.html?code=${code}`);
+  const hostUrl = buildLiveGameStandaloneUrl({ role: 'host', classId: 'cls-1', gameId: 'game-9' });
+  expect(hostUrl).toContain('live-game.html?');
+  expect(hostUrl).toContain('role=host');
+  expect(hostUrl).toContain('classId=cls-1');
+  expect(hostUrl).toContain('gameId=game-9');
 
   const pool = resolveFilteredLivePool({
     unitId: 'elements-and-compounds',
@@ -136,8 +152,8 @@ test('Live Games engine unit logic: join codes, pool filtering, Gold Quest vault
   expect(report.hardestQuestions[0].itemId).toBe(pool.items[0].itemId);
   expect(report.hardestQuestions[0].accuracyPct).toBe(50);
 
-  // Offline QR generator
-  const url = `https://example.com/my-classes.html?view=student&tab=live-games&liveCode=${code}`;
+  // Offline QR generator targeting standalone live-game.html
+  const url = `https://example.com/live-game.html?code=${code}`;
   const qr = buildQrMatrix(url);
   expect(qr.size).toBeGreaterThanOrEqual(21);
   expect(qr.matrix.length).toBe(qr.size);
@@ -147,14 +163,7 @@ test('Live Games engine unit logic: join codes, pool filtering, Gold Quest vault
   expect(svg).toContain('viewBox=');
 });
 
-async function setupAdminTeacherAndStudents(teacherPage, studentAPage, studentBPage, studentCPage, harness) {
-  await Promise.all([
-    mountVirtualFirebase(teacherPage, harness),
-    mountVirtualFirebase(studentAPage, harness),
-    mountVirtualFirebase(studentBPage, harness),
-    mountVirtualFirebase(studentCPage, harness),
-  ]);
-
+async function setupAdminTeacherAndStudents(teacherPage, studentAPage, studentBPage, studentCPage) {
   // 1. Admin grants teacher1 & teacher2
   await teacherPage.goto('/my-classes.html');
   await teacherPage.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
@@ -220,19 +229,21 @@ async function setupAdminTeacherAndStudents(teacherPage, studentAPage, studentBP
 }
 
 async function answerStaticMcqInGoldQuest(studentPage, poolItems, { wantCorrect = true } = {}) {
-  const promptText = (await studentPage.locator('.ft-question-prompt').innerText()).trim();
+  const promptEl = studentPage.locator('.question-prompt');
+  await expect(promptEl).toBeVisible();
+  const promptText = (await promptEl.innerText()).trim();
   const matched = poolItems.find(
     (it) => promptText.includes(String(it.prompt || '').trim().slice(0, 28))
   );
-  const radios = studentPage.locator('.ft-mcq-option input[type="radio"]');
-  const count = await radios.count();
+  const tiles = studentPage.locator('.answer-tile[data-lg-mcq-idx]');
+  const count = await tiles.count();
   expect(count).toBeGreaterThan(1);
 
   let targetIdx = 0;
   if (matched && Number.isInteger(matched.correctOptionIndex)) {
     const correctText = String(matched.options?.[matched.correctOptionIndex] || '').trim();
     for (let i = 0; i < count; i += 1) {
-      const optLabel = (await studentPage.locator('.ft-mcq-option').nth(i).innerText()).trim();
+      const optLabel = (await tiles.nth(i).locator('.tile-label').innerText()).trim();
       const isOptCorrect = correctText && optLabel.includes(correctText);
       if (wantCorrect && isOptCorrect) {
         targetIdx = i;
@@ -247,22 +258,34 @@ async function answerStaticMcqInGoldQuest(studentPage, poolItems, { wantCorrect 
     targetIdx = count - 1;
   }
 
-  await studentPage.locator('.ft-mcq-option').nth(targetIdx).click();
-  await studentPage.getByRole('button', { name: 'Submit Answer' }).click();
+  await tiles.nth(targetIdx).click();
+  await expect(studentPage.locator('.feedback-bar.show')).toBeVisible();
 }
 
-test('Live Games E2E: Gold Quest chests, steals/swaps, cross-class rejection, pause/resume, report & SRS sync + Arcade Blitz', async ({ browser, baseURL }) => {
+test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swaps, cross-class rejection, pause/resume, report & SRS sync + Arcade Blitz', async ({ browser, baseURL }) => {
   test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
   test.setTimeout(90_000);
   const harness = createVirtualFirebaseHarness();
 
-  const teacherPage = await browser.newPage({ baseURL });
-  const studentAPage = await browser.newPage({ baseURL });
-  const studentBPage = await browser.newPage({ baseURL });
-  const studentCPage = await browser.newPage({ baseURL });
+  const teacherCtx = await browser.newContext({ baseURL });
+  const studentACtx = await browser.newContext({ baseURL });
+  const studentBCtx = await browser.newContext({ baseURL });
+  const studentCCtx = await browser.newContext({ baseURL });
+
+  await Promise.all([
+    mountVirtualFirebaseContext(teacherCtx, harness),
+    mountVirtualFirebaseContext(studentACtx, harness),
+    mountVirtualFirebaseContext(studentBCtx, harness),
+    mountVirtualFirebaseContext(studentCCtx, harness),
+  ]);
+
+  const teacherPage = await teacherCtx.newPage();
+  const studentAPage = await studentACtx.newPage();
+  const studentBPage = await studentBCtx.newPage();
+  const studentCPage = await studentCCtx.newPage();
 
   try {
-    await setupAdminTeacherAndStudents(teacherPage, studentAPage, studentBPage, studentCPage, harness);
+    await setupAdminTeacherAndStudents(teacherPage, studentAPage, studentBPage, studentCPage);
 
     const mcqPool = resolveFilteredLivePool({
       unitId: 'elements-and-compounds',
@@ -272,7 +295,7 @@ test('Live Games E2E: Gold Quest chests, steals/swaps, cross-class rejection, pa
     });
     expect(mcqPool.items.length).toBeGreaterThan(0);
 
-    // 1. Teacher opens Live Games tab and hosts a Gold Quest match (lesson-1, static_mcq, SRS sync ON)
+    // 1. Teacher opens Live Games tab in My Classes and launches Gold Quest Lobby in a new standalone tab
     await teacherPage.locator('[data-teacher-tab="live-games"]').click();
     await expect(teacherPage.locator('[data-lg-pool-pill]')).toBeVisible();
 
@@ -283,53 +306,69 @@ test('Live Games E2E: Gold Quest chests, steals/swaps, cross-class rejection, pa
       if (await cb.isChecked()) await cb.uncheck();
     }
     await teacherPage.locator('[data-lg-title-input]').fill('Period 2 Gold Quest');
-    await teacherPage.locator('[data-lg-launch-lobby]').click();
 
-    const heroCodeEl = teacherPage.locator('[data-lg-hero-code]');
+    const teacherPopupPromise = teacherCtx.waitForEvent('page');
+    await teacherPage.locator('[data-lg-launch-lobby]').click();
+    const teacherRoomPage = await teacherPopupPromise;
+    await teacherRoomPage.waitForLoadState('domcontentloaded');
+    await expect(teacherRoomPage).toHaveURL(/live-game\.html\?.*role=host/);
+
+    const heroCodeEl = teacherRoomPage.locator('[data-lg-hero-code]');
     await expect(heroCodeEl).toBeVisible();
     const joinCode = (await heroCodeEl.innerText()).trim();
     expect(joinCode).toHaveLength(6);
-    await expect(teacherPage.locator('.lg-qr-wrap svg')).toBeVisible();
+    await expect(teacherRoomPage.locator('[data-lg-qr-box] svg')).toBeVisible();
+    await expect(teacherPage.locator('[data-lg-open-room-tab]').first()).toBeVisible();
 
-    // 2. Cross-class isolation: Student C (Class 8B) cannot join Class 8A's code
-    await studentCPage.locator('[data-student-tab="live-games"]').click();
-    await studentCPage.locator('[data-lg-code-input]').fill(joinCode);
+    // 2. Cross-class isolation: Student C (Class 8B) opens standalone join link & cannot join Class 8A's code
+    await studentCPage.goto(`/live-game.html?code=${joinCode}`);
+    await expect(studentCPage.locator('[data-lg-code-input]')).toHaveValue(joinCode);
     await studentCPage.locator('[data-lg-join-submit]').click();
     await expect(studentCPage.locator('[role="alert"]')).toContainText(/enrolled|permission|not found/i);
 
-    // 3. Student A deep-links via ?view=student&tab=live-games&liveCode=CODE & joins
-    await studentAPage.goto(`/my-classes.html?view=student&tab=live-games&liveCode=${joinCode}`);
+    // 3. Student A deep-links directly to standalone live-game.html?code=CODE, picks avatar & joins lobby
+    await studentAPage.goto(`/live-game.html?code=${joinCode}`);
     await expect(studentAPage.locator('[data-lg-code-input]')).toHaveValue(joinCode);
     await studentAPage.locator('[data-lg-pick-avatar="flask"]').click();
     await studentAPage.locator('[data-lg-join-submit]').click();
     await expect(studentAPage.locator('[data-lg-student-lobby]')).toBeVisible();
 
-    // 4. Student B opens Live Games and quick-joins from active lobby banner
+    // 4. Student B sees active lobby inside My Classes & clicks Join in New Tab -> joins in standalone tab
     await studentBPage.locator('[data-student-tab="live-games"]').click();
-    await expect(studentBPage.locator(`[data-lg-quick-join="${joinCode}"]`)).toBeVisible();
-    await studentBPage.locator(`[data-lg-quick-join="${joinCode}"]`).click();
-    await expect(studentBPage.locator('[data-lg-student-lobby]')).toBeVisible();
+    await expect(studentBPage.locator(`a[data-lg-quick-join="${joinCode}"]`)).toBeVisible();
+    const studentBPopupPromise = studentBCtx.waitForEvent('page');
+    await studentBPage.locator(`a[data-lg-quick-join="${joinCode}"]`).click();
+    const studentBRoomPage = await studentBPopupPromise;
+    await studentBRoomPage.waitForLoadState('domcontentloaded');
+    await expect(studentBRoomPage).toHaveURL(new RegExp(`live-game\\.html\\?code=${joinCode}`));
+    await studentBRoomPage.locator('[data-lg-join-submit]').click();
+    await expect(studentBRoomPage.locator('[data-lg-student-lobby]')).toBeVisible();
 
-    // Teacher sees 2 students in lobby
-    await expect(teacherPage.locator('[data-lg-player-count]')).toContainText('2');
+    // Teacher sees 2 students in standalone lobby
+    await expect(teacherRoomPage.locator('[data-lg-player-count]').first()).toContainText('2');
 
     // 5. Teacher starts match
-    await teacherPage.locator('[data-lg-start-match]').click();
-    await expect(teacherPage.locator('[data-lg-status]')).toContainText('LIVE');
+    await teacherRoomPage.locator('[data-lg-start-match]').click();
+    await expect(teacherRoomPage.locator('span[data-lg-status]')).toContainText('LIVE');
     await expect(studentAPage.locator('[data-lg-student-play]')).toBeVisible();
-    await expect(studentBPage.locator('[data-lg-student-play]')).toBeVisible();
+    await expect(studentBRoomPage.locator('[data-lg-student-play]')).toBeVisible();
 
     // 6. Student B answers incorrectly once so Hardest Questions captures a real miss
-    await answerStaticMcqInGoldQuest(studentBPage, mcqPool.items, { wantCorrect: false });
-    await expect(studentBPage.locator('.sp-feedback-box.is-wrong')).toBeVisible();
-    await studentBPage.getByRole('button', { name: 'Next Question →' }).click();
+    await answerStaticMcqInGoldQuest(studentBRoomPage, mcqPool.items, { wantCorrect: false });
+    await expect(studentBRoomPage.locator('.feedback-bar.is-wrong')).toBeVisible();
+    await studentBRoomPage.locator('[data-lg-next-question]').click();
 
-    // 7. Student A answers 2 questions correctly & opens Mystery Chests (handling target picker if Steal/Swap rolls)
+    // 7. Student A answers 2 questions correctly, clicks Open Mystery Chest, picks chest 0 (handling target modal if Steal/Swap rolls)
     for (let round = 0; round < 2; round += 1) {
       await answerStaticMcqInGoldQuest(studentAPage, mcqPool.items, { wantCorrect: true });
+      await expect(studentAPage.locator('.feedback-bar.is-correct')).toBeVisible();
+      await studentAPage.locator('[data-lg-open-chests]').click();
       await expect(studentAPage.locator('[data-lg-chest="0"]')).toBeVisible();
       await studentAPage.locator('[data-lg-chest="0"]').click();
 
+      await expect(
+        studentAPage.locator('[data-lg-target-uid], [data-lg-next-question]').first()
+      ).toBeVisible();
       const targetBtn = studentAPage.locator('[data-lg-target-uid]').first();
       if (await targetBtn.isVisible().catch(() => false)) {
         await targetBtn.click();
@@ -338,23 +377,23 @@ test('Live Games E2E: Gold Quest chests, steals/swaps, cross-class rejection, pa
       await studentAPage.locator('[data-lg-next-question]').click();
     }
 
-    // 8. Teacher pauses and resumes match
-    await teacherPage.locator('[data-lg-pause-toggle]').click();
-    await expect(teacherPage.locator('[data-lg-projector-stage]')).toHaveAttribute('data-lg-status', 'paused');
-    await expect(teacherPage.locator('.lg-status-pill')).toContainText('Paused');
+    // 8. Teacher pauses and resumes match across standalone tabs
+    await teacherRoomPage.locator('[data-lg-pause-toggle]').click();
+    await expect(teacherRoomPage.locator('[data-lg-projector-stage]')).toHaveAttribute('data-lg-status', 'paused');
+    await expect(teacherRoomPage.locator('span[data-lg-status]')).toContainText('Paused');
     await expect(studentAPage.locator('.lg-pause-mask')).toBeVisible();
 
-    await teacherPage.locator('[data-lg-pause-toggle]').click();
-    await expect(teacherPage.locator('[data-lg-projector-stage]')).toHaveAttribute('data-lg-status', 'live');
+    await teacherRoomPage.locator('[data-lg-pause-toggle]').click();
+    await expect(teacherRoomPage.locator('[data-lg-projector-stage]')).toHaveAttribute('data-lg-status', 'live');
     await expect(studentAPage.locator('.lg-pause-mask')).toBeHidden();
 
-    // 9. Teacher ends match & verifies Post-Match Report (Podium + Standings + Hardest Questions)
-    await teacherPage.locator('[data-lg-end-match]').click();
-    await expect(teacherPage.locator('[data-lg-teacher-report]')).toBeVisible();
-    await expect(teacherPage.locator('[data-lg-teacher-report]')).toContainText('Alice A.');
-    await expect(teacherPage.locator('[data-lg-hardest-item]').first()).toBeVisible();
+    // 9. Teacher ends match & verifies Daylight Victory Podium + Hardest Questions
+    await teacherRoomPage.locator('[data-lg-end-match]').click();
+    await expect(teacherRoomPage.locator('[data-lg-teacher-report]')).toBeVisible();
+    await expect(teacherRoomPage.locator('[data-lg-teacher-report]')).toContainText('Alice A.');
+    await expect(teacherRoomPage.locator('[data-lg-hardest-item]').first()).toBeVisible();
 
-    // 10. Student A sees Ended screen and SRS sync completes
+    // 10. Student A sees Victory Podium and SRS sync completes
     await expect(studentAPage.locator('[data-lg-student-ended]')).toBeVisible();
     await expect(studentAPage.locator('[data-lg-student-ended]')).toContainText(/Spaced Practice|SRS/i);
 
@@ -367,14 +406,19 @@ test('Live Games E2E: Gold Quest chests, steals/swaps, cross-class rejection, pa
       })
       .toBe(true);
 
-    // 11. Arcade Blitz (Student Choice) flow
-    await teacherPage.locator('[data-lg-new-match]').click();
+    // 11. Arcade Blitz (Student Choice) flow — Teacher configures in My Classes and launches new standalone Blitz tab
+    await teacherPage.bringToFront();
     await teacherPage.locator('[data-lg-mode="arcade-blitz"]').click();
     await teacherPage.locator('[data-lg-arcade-select]').selectOption('student-choice');
     await teacherPage.locator('[data-lg-title-input]').fill('Arcade Blitz Sprint');
-    await teacherPage.locator('[data-lg-launch-lobby]').click();
 
-    const blitzCode = (await teacherPage.locator('[data-lg-hero-code]').innerText()).trim();
+    const blitzPopupPromise = teacherCtx.waitForEvent('page');
+    await teacherPage.locator('[data-lg-launch-lobby]').click();
+    const blitzTeacherRoom = await blitzPopupPromise;
+    await blitzTeacherRoom.waitForLoadState('domcontentloaded');
+    await expect(blitzTeacherRoom).toHaveURL(/live-game\.html\?.*role=host/);
+
+    const blitzCode = (await blitzTeacherRoom.locator('[data-lg-hero-code]').innerText()).trim();
     expect(blitzCode).toHaveLength(6);
 
     await studentAPage.locator('[data-lg-play-again]').click();
@@ -384,16 +428,16 @@ test('Live Games E2E: Gold Quest chests, steals/swaps, cross-class rejection, pa
     await expect(studentAPage.locator('[data-lg-choose-arcade="quick-drill"]')).toBeVisible();
     await studentAPage.locator('[data-lg-choose-arcade="minesweeper"]').click();
 
-    await teacherPage.locator('[data-lg-start-match]').click();
+    await blitzTeacherRoom.locator('[data-lg-start-match]').click();
     await expect(studentAPage.locator('[data-sp-arcade-shell="minesweeper"]')).toBeVisible();
     await expect(studentAPage.locator('[data-sp-arcade-shell="minesweeper"]')).toContainText('Minesweeper');
 
-    await teacherPage.locator('[data-lg-end-match]').click();
-    await expect(teacherPage.locator('[data-lg-teacher-report]')).toBeVisible();
+    await blitzTeacherRoom.locator('[data-lg-end-match]').click();
+    await expect(blitzTeacherRoom.locator('[data-lg-teacher-report]')).toBeVisible();
   } finally {
-    await teacherPage.close();
-    await studentAPage.close();
-    await studentBPage.close();
-    await studentCPage.close();
+    await teacherCtx.close();
+    await studentACtx.close();
+    await studentBCtx.close();
+    await studentCCtx.close();
   }
 });
