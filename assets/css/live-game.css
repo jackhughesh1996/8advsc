@@ -61,6 +61,7 @@ body.live-game-page {
   color: var(--ink);
   background-color: var(--cream);
   overflow-x: hidden;
+  scrollbar-gutter: stable;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -367,6 +368,17 @@ body.live-game-page .avatar-badge.lg {
   border-radius: 20px;
   border-width: 3px;
   box-shadow: 0 5px 0 var(--ink);
+}
+
+body.live-game-page .avatar-badge .lg-avatar-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+body.live-game-page .avatar-badge.is-avatar-pop,
+body.live-game-page .lg-avatar-choice.is-avatar-pop .lg-avatar-svg {
+  animation: lgAvatarPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 body.live-game-page .lg-alert-banner {
@@ -1265,6 +1277,7 @@ body.live-game-page .lg-avatar-choice {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 52px;
   padding: 8px 10px;
   border-radius: 15px;
   border: 2.5px solid var(--ink);
@@ -1274,6 +1287,7 @@ body.live-game-page .lg-avatar-choice {
   font-family: var(--lg-font-body);
   font-size: 0.78rem;
   font-weight: 800;
+  line-height: 1.15;
   cursor: pointer;
   transition: transform 0.1s ease, background-color 0.12s ease;
   text-align: left;
@@ -2360,6 +2374,12 @@ body.live-game-page .lg-pause-box p {
   0% { opacity: 0; transform: scale(0.75); }
   70% { opacity: 1; transform: scale(1.04); }
   100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes lgAvatarPop {
+  0% { transform: scale(0.88); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
 @keyframes lgSlowFloat {

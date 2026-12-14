@@ -86,9 +86,17 @@ export function createTeacherLiveGameController() {
   let renderedRoomKey = '';
   let podiumCelebrated = false;
 
-  // Persistent keyed DOM nodes for animated race track
+  // Persistent keyed DOM nodes for lobby roster & animated race track
+  const lobbyChipNodes = new Map();
   const raceRowNodes = new Map();
   const prevPlayerScores = new Map();
+
+  function triggerAvatarPop(el) {
+    if (!el) return;
+    el.classList.remove('is-avatar-pop');
+    void el.offsetWidth;
+    el.classList.add('is-avatar-pop');
+  }
 
   let unsubRoom = null;
   let clockTimer = null;
@@ -166,6 +174,7 @@ export function createTeacherLiveGameController() {
     }
     stopClockTimer();
     renderedRoomKey = '';
+    lobbyChipNodes.clear();
     raceRowNodes.clear();
   }
 
@@ -328,42 +337,125 @@ export function createTeacherLiveGameController() {
     render();
   }
 
-  function renderLobbyRosterHtml() {
+  function renderEmptyRosterHtml() {
+    return `
+      <div class="lg-empty-roster">
+        <p style="margin:0 0 6px;font-size:1.15rem;color:var(--ink);">Waiting for explorers to join with code <strong>${escapeHtml(activeGame?.code || '')}</strong>…</p>
+        <p style="margin:0;">Students can scan the QR code or open the Join Link on their device.</p>
+      </div>
+    `;
+  }
+
+  function wireLobbyChipHandlers(chip) {
+    chip.addEventListener('click', (ev) => {
+      if (ev.target?.closest?.('[data-lg-kick]')) return;
+      const rect = chip.getBoundingClientRect();
+      confetti?.burst?.(rect.left + rect.width / 2, rect.top + 16, 26);
+      playLiveSfx('click', muted);
+    });
+
+    const kickBtn = chip.querySelector('[data-lg-kick]');
+    kickBtn?.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const studentUid = kickBtn.dataset.lgKick;
+      if (!studentUid || !activeGame || !classObj?.id) return;
+      kickBtn.disabled = true;
+      try {
+        await kickLiveGamePlayer({
+          classId: classObj.id,
+          gameId: activeGame.gameId,
+          studentUid,
+        });
+      } catch {
+        kickBtn.disabled = false;
+      }
+    });
+  }
+
+  function patchLobbyRosterInPlace() {
+    const rosterEl = mountEl?.querySelector('[data-lg-roster]');
+    if (!rosterEl || !activeGame) return;
+
     const joined = activePlayers.filter((p) => !p.kicked);
     if (joined.length === 0) {
-      return `
-        <div class="lg-empty-roster">
-          <p style="margin:0 0 6px;font-size:1.15rem;color:var(--ink);">Waiting for explorers to join with code <strong>${escapeHtml(activeGame?.code || '')}</strong>…</p>
-          <p style="margin:0;">Students can scan the QR code or open the Join Link on their device.</p>
-        </div>
-      `;
+      for (const rec of lobbyChipNodes.values()) rec.el.remove();
+      lobbyChipNodes.clear();
+      if (!rosterEl.querySelector('.lg-empty-roster')) {
+        rosterEl.innerHTML = renderEmptyRosterHtml();
+      }
+      return;
     }
-    return joined
-      .map((p) => {
-        const gameMeta =
-          activeGame?.mode === 'arcade-blitz' &&
-          activeGame?.arcadeGameId === 'student-choice' &&
-          p.selectedArcadeGameId
-            ? getArcadeGame(p.selectedArcadeGameId)?.title || p.selectedArcadeGameId
-            : 'Ready to play';
-        return `
-          <div class="student-chip" data-lg-player-uid="${escapeHtml(p.studentUid)}" title="Click to wave">
-            <div class="avatar-badge sm">${renderLiveAvatarSvg(p.avatarId, { size: 36 })}</div>
-            <div class="student-chip-info">
-              <div class="student-chip-name">${escapeHtml(p.displayName)}</div>
-              <div class="student-chip-tag">${escapeHtml(gameMeta)}</div>
-            </div>
-            <button
-              type="button"
-              class="lg-kick-btn"
-              data-lg-kick="${escapeHtml(p.studentUid)}"
-              aria-label="Remove ${escapeHtml(p.displayName)}"
-              title="Remove from lobby"
-            >&times;</button>
+
+    rosterEl.querySelector('.lg-empty-roster')?.remove();
+    const activeUids = new Set(joined.map((p) => p.studentUid));
+    for (const [uid, rec] of lobbyChipNodes.entries()) {
+      if (!activeUids.has(uid)) {
+        rec.el.remove();
+        lobbyChipNodes.delete(uid);
+      }
+    }
+
+    joined.forEach((p, idx) => {
+      const avId = String(p.avatarId || 'atom');
+      const displayName = String(p.displayName || 'Student');
+      const gameMeta =
+        activeGame?.mode === 'arcade-blitz' &&
+        activeGame?.arcadeGameId === 'student-choice' &&
+        p.selectedArcadeGameId
+          ? getArcadeGame(p.selectedArcadeGameId)?.title || p.selectedArcadeGameId
+          : 'Ready to play';
+
+      let rec = lobbyChipNodes.get(p.studentUid);
+      if (!rec) {
+        const chip = document.createElement('div');
+        chip.className = 'student-chip';
+        chip.dataset.lgPlayerUid = p.studentUid;
+        chip.title = 'Click to wave';
+        chip.innerHTML = `
+          <div class="avatar-badge sm">${renderLiveAvatarSvg(avId, { size: 36 })}</div>
+          <div class="student-chip-info">
+            <div class="student-chip-name">${escapeHtml(displayName)}</div>
+            <div class="student-chip-tag">${escapeHtml(gameMeta)}</div>
           </div>
+          <button
+            type="button"
+            class="lg-kick-btn"
+            data-lg-kick="${escapeHtml(p.studentUid)}"
+            aria-label="Remove ${escapeHtml(displayName)}"
+            title="Remove from lobby"
+          >&times;</button>
         `;
-      })
-      .join('');
+        wireLobbyChipHandlers(chip);
+        rec = { el: chip, avatarId: avId, displayName, gameMeta };
+        lobbyChipNodes.set(p.studentUid, rec);
+        const refNode = rosterEl.children[idx] || null;
+        rosterEl.insertBefore(chip, refNode);
+      } else {
+        if (rosterEl.children[idx] !== rec.el) {
+          rosterEl.insertBefore(rec.el, rosterEl.children[idx] || null);
+        }
+        if (rec.avatarId !== avId) {
+          rec.avatarId = avId;
+          const avBox = rec.el.querySelector('.avatar-badge');
+          if (avBox) {
+            avBox.innerHTML = renderLiveAvatarSvg(avId, { size: 36 });
+            triggerAvatarPop(avBox);
+          }
+        }
+        if (rec.displayName !== displayName) {
+          rec.displayName = displayName;
+          const nameEl = rec.el.querySelector('.student-chip-name');
+          if (nameEl) nameEl.textContent = displayName;
+          const kickBtn = rec.el.querySelector('[data-lg-kick]');
+          if (kickBtn) kickBtn.setAttribute('aria-label', `Remove ${displayName}`);
+        }
+        if (rec.gameMeta !== gameMeta) {
+          rec.gameMeta = gameMeta;
+          const tagEl = rec.el.querySelector('.student-chip-tag');
+          if (tagEl) tagEl.textContent = gameMeta;
+        }
+      }
+    });
   }
 
   function patchLeaderboardRaceTrack() {
@@ -575,12 +667,7 @@ export function createTeacherLiveGameController() {
       el.textContent = `${activeCount} ${activeCount === 1 ? 'student' : 'students'} joined`;
     });
 
-    const rosterEl = mountEl.querySelector('[data-lg-roster]');
-    if (rosterEl) {
-      rosterEl.innerHTML = renderLobbyRosterHtml();
-      wireRoomDynamicButtons();
-    }
-
+    patchLobbyRosterInPlace();
     patchLeaderboardRaceTrack();
 
     const feedEl = mountEl.querySelector('[data-lg-feed]');
@@ -767,35 +854,7 @@ export function createTeacherLiveGameController() {
     }
   }
 
-  function wireRoomDynamicButtons() {
-    if (!mountEl) return;
-    mountEl.querySelectorAll('.student-chip').forEach((chip) => {
-      chip.addEventListener('click', (ev) => {
-        if (ev.target?.closest?.('[data-lg-kick]')) return;
-        const rect = chip.getBoundingClientRect();
-        confetti?.burst?.(rect.left + rect.width / 2, rect.top + 16, 26);
-        playLiveSfx('click', muted);
-      });
-    });
 
-    mountEl.querySelectorAll('[data-lg-kick]').forEach((btn) => {
-      btn.addEventListener('click', async (ev) => {
-        ev.stopPropagation();
-        const studentUid = btn.dataset.lgKick;
-        if (!studentUid || !activeGame || !classObj?.id) return;
-        btn.disabled = true;
-        try {
-          await kickLiveGamePlayer({
-            classId: classObj.id,
-            gameId: activeGame.gameId,
-            studentUid,
-          });
-        } catch {
-          btn.disabled = false;
-        }
-      });
-    });
-  }
 
   function renderSetupView() {
     const units = listAvailableLiveUnits();
@@ -1121,6 +1180,7 @@ export function createTeacherLiveGameController() {
   function renderRoomView() {
     if (!activeGame) return;
     renderedRoomKey = `${activeGame.gameId}:${activeGame.status}`;
+    lobbyChipNodes.clear();
     raceRowNodes.clear();
 
     const isLobby = activeGame.status === 'lobby';
@@ -1202,9 +1262,7 @@ export function createTeacherLiveGameController() {
                     </div>
                     <span class="lg-d-pill pill-cream tabular" data-lg-player-count>${activeCount} ${activeCount === 1 ? 'student' : 'students'} joined</span>
                   </div>
-                  <div class="roster-grid" data-lg-roster>
-                    ${renderLobbyRosterHtml()}
-                  </div>
+                  <div class="roster-grid" data-lg-roster></div>
                 </section>
               </div>
             `
@@ -1268,14 +1326,16 @@ export function createTeacherLiveGameController() {
       </div>
     `;
 
-    if (!isLobby) {
+    if (isLobby) {
+      patchLobbyRosterInPlace();
+    } else {
       patchLeaderboardRaceTrack();
     }
-    wireRoomDynamicButtons();
 
-    mountEl.querySelector('[data-lg-toggle-mute]')?.addEventListener('click', () => {
+    const muteBtn = mountEl.querySelector('[data-lg-toggle-mute]');
+    muteBtn?.addEventListener('click', () => {
       muted = !muted;
-      renderRoomView();
+      muteBtn.textContent = isLobby ? (muted ? 'Sound Off' : 'Sound On') : muted ? 'Muted' : 'SFX';
     });
 
     mountEl.querySelector('[data-lg-fullscreen]')?.addEventListener('click', async () => {

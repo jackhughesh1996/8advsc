@@ -326,10 +326,18 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     await studentCPage.locator('[data-lg-join-submit]').click();
     await expect(studentCPage.locator('[role="alert"]')).toContainText(/enrolled|permission|not found/i);
 
-    // 3. Student A deep-links directly to standalone live-game.html?code=CODE, picks avatar & joins lobby
+    // 3. Student A deep-links directly to standalone live-game.html?code=CODE, picks avatar in place & joins lobby
     await studentAPage.goto(`/live-game.html?code=${joinCode}`);
     await expect(studentAPage.locator('[data-lg-code-input]')).toHaveValue(joinCode);
+    await studentAPage.evaluate(() => {
+      const form = document.querySelector('#lg-join-form');
+      if (form) form.__preserveJoinForm = true;
+    });
     await studentAPage.locator('[data-lg-pick-avatar="flask"]').click();
+    await expect(studentAPage.locator('[data-lg-pick-avatar="flask"]')).toHaveClass(/is-selected/);
+    expect(
+      await studentAPage.evaluate(() => document.querySelector('#lg-join-form')?.__preserveJoinForm === true)
+    ).toBe(true);
     await studentAPage.locator('[data-lg-join-submit]').click();
     await expect(studentAPage.locator('[data-lg-student-lobby]')).toBeVisible();
 
@@ -346,6 +354,38 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
 
     // Teacher sees 2 students in standalone lobby
     await expect(teacherRoomPage.locator('[data-lg-player-count]').first()).toContainText('2');
+    await expect(teacherRoomPage.locator('[data-lg-roster] .student-chip')).toHaveCount(2);
+
+    // 4b. Waiting-lobby avatar switch updates badge in place without rebuilding lobby shell or other student chips
+    await studentAPage.evaluate(() => {
+      const lobby = document.querySelector('[data-lg-student-lobby]');
+      if (lobby) lobby.__preserveStudentLobby = true;
+    });
+    await teacherRoomPage.evaluate(() => {
+      document.querySelectorAll('[data-lg-roster] .student-chip').forEach((chip) => {
+        chip.__preserveChip = true;
+      });
+    });
+
+    await studentAPage.locator('[data-lg-lobby-avatar="rocket"]').click();
+    await expect(studentAPage.locator('[data-lg-lobby-avatar="rocket"]')).toHaveClass(/is-selected/);
+    await expect(
+      studentAPage.locator('[data-lg-lobby-badge] svg[aria-label="Orbital Craft"]')
+    ).toBeVisible();
+    expect(
+      await studentAPage.evaluate(() => document.querySelector('[data-lg-student-lobby]')?.__preserveStudentLobby === true)
+    ).toBe(true);
+
+    const aliceChip = teacherRoomPage
+      .locator('[data-lg-roster] .student-chip')
+      .filter({ hasText: 'Alice A.' });
+    await expect(aliceChip.locator('.avatar-badge svg[aria-label="Orbital Craft"]')).toBeVisible();
+    expect(
+      await teacherRoomPage.evaluate(() => {
+        const chips = Array.from(document.querySelectorAll('[data-lg-roster] .student-chip'));
+        return chips.length === 2 && chips.every((chip) => chip.__preserveChip === true);
+      })
+    ).toBe(true);
 
     // 5. Teacher starts match
     await teacherRoomPage.locator('[data-lg-start-match]').click();

@@ -111,6 +111,19 @@ export function createStudentLiveGameController() {
   let renderedViewKey = '';
   let mcqKeyHandler = null;
   let visibilityHandler = null;
+  let pendingAvatarId = '';
+  let pendingAvatarAt = 0;
+  let renderedLobbyAvatarId = '';
+  let pendingArcadeId = '';
+  let pendingArcadeAt = 0;
+  let renderedLobbyArcadeId = '';
+
+  function triggerAvatarPop(el) {
+    if (!el) return;
+    el.classList.remove('is-avatar-pop');
+    void el.offsetWidth;
+    el.classList.add('is-avatar-pop');
+  }
 
   function detachVisibilityRefresh() {
     if (visibilityHandler && typeof document !== 'undefined') {
@@ -191,6 +204,12 @@ export function createStudentLiveGameController() {
     latestFeedId = '';
     endedSfxPlayed = false;
     srsSyncState = { status: 'idle', result: null };
+    pendingAvatarId = '';
+    pendingAvatarAt = 0;
+    renderedLobbyAvatarId = '';
+    pendingArcadeId = '';
+    pendingArcadeAt = 0;
+    renderedLobbyArcadeId = '';
     pool = null;
     feeder = null;
   }
@@ -1360,9 +1379,15 @@ export function createStudentLiveGameController() {
     });
     mountEl.querySelectorAll('[data-lg-pick-avatar]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedAvatarId = btn.dataset.lgPickAvatar || 'atom';
+        const nextAv = btn.dataset.lgPickAvatar || 'atom';
+        selectedAvatarId = nextAv;
         playLiveSfx('click', muted);
-        renderJoinView();
+        mountEl.querySelectorAll('[data-lg-pick-avatar]').forEach((itemBtn) => {
+          const isSel = itemBtn.dataset.lgPickAvatar === nextAv;
+          itemBtn.classList.toggle('is-selected', isSel);
+          itemBtn.setAttribute('aria-pressed', String(isSel));
+        });
+        triggerAvatarPop(btn);
       });
     });
     mountEl.querySelectorAll('[data-lg-quick-join]').forEach((btn) => {
@@ -1376,11 +1401,85 @@ export function createStudentLiveGameController() {
     });
   }
 
+  function resolveDisplayedLobbyAvatarId() {
+    const now = Date.now();
+    if (pendingAvatarId && (player?.avatarId === pendingAvatarId || now - pendingAvatarAt > 3000)) {
+      pendingAvatarId = '';
+      pendingAvatarAt = 0;
+    }
+    return pendingAvatarId || player?.avatarId || selectedAvatarId || 'atom';
+  }
+
+  function resolveDisplayedLobbyArcadeId() {
+    const now = Date.now();
+    if (pendingArcadeId && (player?.selectedArcadeGameId === pendingArcadeId || now - pendingArcadeAt > 3000)) {
+      pendingArcadeId = '';
+      pendingArcadeAt = 0;
+    }
+    return pendingArcadeId || player?.selectedArcadeGameId || 'quick-drill';
+  }
+
+  function patchLobbyViewInPlace({ animateBtn = null } = {}) {
+    if (!mountEl || !game) return;
+    const effectiveAvatarId = resolveDisplayedLobbyAvatarId();
+    if (effectiveAvatarId !== renderedLobbyAvatarId) {
+      renderedLobbyAvatarId = effectiveAvatarId;
+      const badgeEl = mountEl.querySelector('[data-lg-lobby-badge]');
+      if (badgeEl) {
+        badgeEl.innerHTML = renderLiveAvatarSvg(effectiveAvatarId, { size: 62 });
+        triggerAvatarPop(badgeEl);
+      }
+      mountEl.querySelectorAll('[data-lg-lobby-avatar]').forEach((btn) => {
+        const isSel = btn.dataset.lgLobbyAvatar === effectiveAvatarId;
+        btn.classList.toggle('is-selected', isSel);
+        btn.setAttribute('aria-pressed', String(isSel));
+      });
+    }
+    if (animateBtn) {
+      triggerAvatarPop(animateBtn);
+    }
+
+    const effectiveArcadeId = resolveDisplayedLobbyArcadeId();
+    if (effectiveArcadeId !== renderedLobbyArcadeId) {
+      renderedLobbyArcadeId = effectiveArcadeId;
+      mountEl.querySelectorAll('[data-lg-choose-arcade]').forEach((btn) => {
+        const isSel = btn.dataset.lgChooseArcade === effectiveArcadeId;
+        btn.classList.toggle('is-selected', isSel);
+        btn.setAttribute('aria-pressed', String(isSel));
+      });
+    }
+
+    const muteBtn = mountEl.querySelector('[data-lg-toggle-mute]');
+    if (muteBtn) {
+      const muteLabel = muted ? 'Sound Off' : 'Sound On';
+      if (muteBtn.textContent !== muteLabel) muteBtn.textContent = muteLabel;
+    }
+    const nameEl = mountEl.querySelector('[data-lg-lobby-name]');
+    const nextName = player?.displayName || studentDisplayName;
+    if (nameEl && nameEl.textContent !== nextName) {
+      nameEl.textContent = nextName;
+    }
+    const codeEl = mountEl.querySelector('[data-lg-lobby-code]');
+    const nextCodeText = `Code ${game.code}`;
+    if (codeEl && codeEl.textContent !== nextCodeText) {
+      codeEl.textContent = nextCodeText;
+    }
+  }
+
   function renderLobbyView() {
-    renderedViewKey = `${game.gameId}:lobby`;
-    removeMcqKeyHandler();
     const isChoice = game.mode === 'arcade-blitz' && game.arcadeGameId === 'student-choice';
-    const currentBlitzGame = player?.selectedArcadeGameId || 'quick-drill';
+    const lobbyKey = `${game.gameId}:lobby:${isChoice ? 'choice' : 'fixed'}`;
+    if (renderedViewKey === lobbyKey && mountEl?.querySelector('[data-lg-student-lobby]')) {
+      patchLobbyViewInPlace();
+      return;
+    }
+
+    renderedViewKey = lobbyKey;
+    removeMcqKeyHandler();
+    const currentAvatarId = resolveDisplayedLobbyAvatarId();
+    const currentBlitzGame = resolveDisplayedLobbyArcadeId();
+    renderedLobbyAvatarId = currentAvatarId;
+    renderedLobbyArcadeId = currentBlitzGame;
 
     mountEl.innerHTML = `
       <div class="lg-d-shell" data-lg-student-lobby>
@@ -1393,7 +1492,7 @@ export function createStudentLiveGameController() {
             </div>
           </div>
           <div class="lobby-top-actions">
-            <span class="lg-d-pill pill-indigo tabular">Code ${escapeHtml(game.code)}</span>
+            <span class="lg-d-pill pill-indigo tabular" data-lg-lobby-code>Code ${escapeHtml(game.code)}</span>
             <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-toggle-mute>${muted ? 'Sound Off' : 'Sound On'}</button>
             <button type="button" class="lg-d-btn btn-coral btn-sm" data-lg-leave-room>Leave Lobby</button>
           </div>
@@ -1402,9 +1501,9 @@ export function createStudentLiveGameController() {
         <div class="lg-d-student-lobby-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:14px;">
-              <div class="avatar-badge lg">${renderLiveAvatarSvg(player?.avatarId || selectedAvatarId, { size: 62 })}</div>
+              <div class="avatar-badge lg" data-lg-lobby-badge>${renderLiveAvatarSvg(currentAvatarId, { size: 62 })}</div>
               <div>
-                <div style="font-family:var(--lg-font-display);font-size:1.5rem;font-weight:700;">${escapeHtml(player?.displayName || studentDisplayName)}</div>
+                <div style="font-family:var(--lg-font-display);font-size:1.5rem;font-weight:700;" data-lg-lobby-name>${escapeHtml(player?.displayName || studentDisplayName)}</div>
                 <div style="font-weight:800;color:var(--ink-soft);">You're in! Watch the classroom screen for the countdown.</div>
               </div>
             </div>
@@ -1418,8 +1517,9 @@ export function createStudentLiveGameController() {
                 (av) => `
                 <button
                   type="button"
-                  class="lg-avatar-choice ${(player?.avatarId || selectedAvatarId) === av.id ? 'is-selected' : ''}"
+                  class="lg-avatar-choice ${currentAvatarId === av.id ? 'is-selected' : ''}"
                   data-lg-lobby-avatar="${escapeHtml(av.id)}"
+                  aria-pressed="${currentAvatarId === av.id}"
                 >
                   ${renderLiveAvatarSvg(av.id, { size: 30 })}
                   <span>${escapeHtml(av.label)}</span>
@@ -1459,7 +1559,7 @@ export function createStudentLiveGameController() {
 
     mountEl.querySelector('[data-lg-toggle-mute]')?.addEventListener('click', () => {
       muted = !muted;
-      renderLobbyView();
+      patchLobbyViewInPlace();
     });
 
     mountEl.querySelector('[data-lg-leave-room]')?.addEventListener('click', () => {
@@ -1475,26 +1575,42 @@ export function createStudentLiveGameController() {
       btn.addEventListener('click', () => {
         const nextAv = btn.dataset.lgLobbyAvatar || 'atom';
         selectedAvatarId = nextAv;
+        pendingAvatarId = nextAv;
+        pendingAvatarAt = Date.now();
         playLiveSfx('click', muted);
+        patchLobbyViewInPlace({ animateBtn: btn });
         updateLivePlayerLobbyPrefs({
           classId: game.classId,
           gameId: game.gameId,
           studentUid,
           avatarId: nextAv,
-        }).catch(() => {});
+        }).catch(() => {
+          if (pendingAvatarId === nextAv) {
+            pendingAvatarId = '';
+            patchLobbyViewInPlace();
+          }
+        });
       });
     });
 
     mountEl.querySelectorAll('[data-lg-choose-arcade]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const chosen = btn.dataset.lgChooseArcade || 'quick-drill';
+        pendingArcadeId = chosen;
+        pendingArcadeAt = Date.now();
         playLiveSfx('click', muted);
+        patchLobbyViewInPlace();
         updateLivePlayerLobbyPrefs({
           classId: game.classId,
           gameId: game.gameId,
           studentUid,
           selectedArcadeGameId: chosen,
-        }).catch(() => {});
+        }).catch(() => {
+          if (pendingArcadeId === chosen) {
+            pendingArcadeId = '';
+            patchLobbyViewInPlace();
+          }
+        });
       });
     });
   }
