@@ -112,7 +112,10 @@ function saveSandboxStorage(uid, data) {
 export function createTeacherStudentSandboxController() {
   let mountEl = null;
   let deskSlotEl = null;
+  let timelineSlotEl = null;
   let stageEl = null;
+  let sandboxTimelineCtrl = null;
+  let sandboxTimelinePromise = null;
   let baseNowMs = Date.now();
 
   const host = {
@@ -120,7 +123,7 @@ export function createTeacherStudentSandboxController() {
     teacherClasses: [],
     data: defaultSandboxData(null),
     notice: '',
-    section: 'overview', // 'overview' | 'practice' | 'arcade' | 'mastery'
+    section: 'overview', // 'overview' | 'timeline' | 'practice' | 'arcade' | 'mastery'
     scopeMenuOpen: false,
     compact: false,
     onNavigateTeacher: null,
@@ -134,11 +137,11 @@ export function createTeacherStudentSandboxController() {
   function validSectionsList() {
     return host.compact
       ? ['practice', 'arcade', 'mastery']
-      : ['overview', 'practice', 'arcade', 'mastery'];
+      : ['overview', 'timeline', 'practice', 'arcade', 'mastery'];
   }
 
   function effectiveStudentSection() {
-    return host.section === 'overview' ? 'practice' : host.section;
+    return host.section === 'overview' || host.section === 'timeline' ? 'practice' : host.section;
   }
 
   function effectiveNowMs() {
@@ -192,8 +195,10 @@ export function createTeacherStudentSandboxController() {
     });
     if (!host.compact && deskSlotEl && stageEl) {
       const isOverview = host.section === 'overview';
+      const isTimeline = host.section === 'timeline';
       deskSlotEl.hidden = !isOverview;
-      stageEl.hidden = isOverview;
+      if (timelineSlotEl) timelineSlotEl.hidden = !isTimeline;
+      stageEl.hidden = isOverview || isTimeline;
     }
     const dueEl = mountEl.querySelector('[data-sandbox-tab-due]');
     if (dueEl) {
@@ -325,6 +330,31 @@ export function createTeacherStudentSandboxController() {
     },
   });
 
+  function mountSandboxTimeline() {
+    if (!timelineSlotEl || host.compact) return;
+    const scoped = resolveScopeClassObj();
+    const mountOpts = {
+      classId: scoped ? scoped.id : null,
+      className: scoped ? scoped.name : 'Year 8 Science (Draft Preview)',
+      assignments: [],
+    };
+    if (sandboxTimelineCtrl) {
+      sandboxTimelineCtrl.mount(timelineSlotEl, mountOpts);
+      return;
+    }
+    timelineSlotEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading Student View yearly roadmap…</p></div>`;
+    if (!sandboxTimelinePromise) {
+      sandboxTimelinePromise = import('./timeline-student-ui.js').then((m) => {
+        sandboxTimelineCtrl = m.createStudentTimelineController();
+        return sandboxTimelineCtrl;
+      });
+    }
+    sandboxTimelinePromise.then((ctrl) => {
+      if (!timelineSlotEl || host.section !== 'timeline') return;
+      ctrl.mount(timelineSlotEl, mountOpts);
+    });
+  }
+
   function navigateSandboxSection(nextSec, opts = {}) {
     if (!validSectionsList().includes(nextSec)) return;
     host.section = nextSec;
@@ -335,6 +365,10 @@ export function createTeacherStudentSandboxController() {
         studentCtrl.setSection('practice', { resetActive: true });
       }
       renderSandboxDeskSlot();
+      return;
+    }
+    if (nextSec === 'timeline') {
+      mountSandboxTimeline();
       return;
     }
     studentCtrl.setSection(nextSec, {
@@ -348,7 +382,7 @@ export function createTeacherStudentSandboxController() {
     container.querySelectorAll('[data-goto-student-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.gotoStudentTab;
-        if (!['practice', 'arcade', 'mastery'].includes(target)) return;
+        if (!['timeline', 'practice', 'arcade', 'mastery'].includes(target)) return;
         navigateSandboxSection(target, { resetActive: true });
       });
     });
@@ -562,6 +596,16 @@ export function createTeacherStudentSandboxController() {
           data-sandbox-section="overview"
         >
           <span class="sn-rail-item-label">${renderStudentNavIcon('overview')}<span>Today&rsquo;s Desk</span></span>
+        </button>
+        <button
+          type="button"
+          class="sn-rail-item ${host.section === 'timeline' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${host.section === 'timeline' ? 'true' : 'false'}"
+          data-sandbox-section="timeline"
+        >
+          <span class="sn-rail-item-label">${renderStudentNavIcon('timeline')}<span>Yearly Timeline</span></span>
+          <span class="sn-rail-meta tabular-nums">4 Terms</span>
         </button>
       </nav>
 
@@ -777,7 +821,8 @@ export function createTeacherStudentSandboxController() {
             ${renderSandboxControlStripHtml(poolText)}
             <div class="sp-sandbox-stage" data-sandbox-student-stage>
               <div class="sp-sandbox-desk-slot" data-sandbox-desk-slot ${host.section === 'overview' ? '' : 'hidden'}></div>
-              <div class="sp-sandbox-practice-slot" data-sandbox-practice-slot ${host.section === 'overview' ? 'hidden' : ''}></div>
+              <div class="sp-sandbox-timeline-slot" data-sandbox-timeline-slot ${host.section === 'timeline' ? '' : 'hidden'}></div>
+              <div class="sp-sandbox-practice-slot" data-sandbox-practice-slot ${host.section === 'overview' || host.section === 'timeline' ? 'hidden' : ''}></div>
             </div>
           </div>
         </main>
@@ -785,8 +830,12 @@ export function createTeacherStudentSandboxController() {
     `;
 
     deskSlotEl = mountEl.querySelector('[data-sandbox-desk-slot]');
+    timelineSlotEl = mountEl.querySelector('[data-sandbox-timeline-slot]');
     stageEl = mountEl.querySelector('[data-sandbox-practice-slot]');
     renderSandboxDeskSlot();
+    if (host.section === 'timeline') {
+      mountSandboxTimeline();
+    }
     wireControlStripEvents();
   }
 
@@ -954,8 +1003,10 @@ export function createTeacherStudentSandboxController() {
 
   function destroy() {
     studentCtrl.destroy();
+    sandboxTimelineCtrl?.unmount();
     mountEl = null;
     deskSlotEl = null;
+    timelineSlotEl = null;
     stageEl = null;
   }
 

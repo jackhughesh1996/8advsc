@@ -154,6 +154,17 @@ export function renderTeacherLeftRail({ ui, ctx }) {
           <span class="sn-rail-item-label">${renderTeacherNavIcon('tests')}<span>Formative Tests</span></span>
           <span class="sn-rail-meta tabular-nums ${ftSum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-teacher-rail-tests>${escapeHtml(testsBadge)}</span>
         </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.teacherTab === 'timeline' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.teacherTab === 'timeline' ? 'true' : 'false'}"
+          data-teacher-tab="timeline"
+        >
+          <span class="sn-rail-item-label">${renderTeacherNavIcon('timeline')}<span>Yearly Timeline</span></span>
+          <span class="sn-rail-meta tabular-nums">4 Terms</span>
+        </button>
       </nav>
 
       ${renderSidebarCurriculumSection({
@@ -296,8 +307,10 @@ export function renderTeacherDeskInner(ui) {
           ${
             leadLesson
               ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(leadLessonHref || './elements-and-compounds/')}">Open Slides &rarr;</a>
-                 <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="lessons">Manage Pacing</button>`
-              : `<button type="button" class="btn btn-primary btn-sm" data-goto-teacher-tab="lessons">Assign Lesson &rarr;</button>`
+                 <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="lessons">Manage Pacing</button>
+                 <button type="button" class="text-action text-action-muted" data-goto-teacher-tab="timeline">Yearly Timeline &rarr;</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" data-goto-teacher-tab="lessons">Assign Lesson &rarr;</button>
+                 <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="timeline">Yearly Timeline &rarr;</button>`
           }
         </div>
       </article>
@@ -740,6 +753,10 @@ export function renderTeacherWorkspace({ ui, ctx }) {
 
                   <section data-teacher-panel="tests" aria-label="Formative Tests" hidden>
                     <div id="teacher-formative-mount"></div>
+                  </section>
+
+                  <section data-teacher-panel="timeline" aria-label="Yearly Timeline" hidden>
+                    <div id="teacher-timeline-mount"></div>
                   </section>
 
                   <section data-teacher-panel="practice-hub" aria-label="Spaced Practice, Misconceptions and Settings" hidden>

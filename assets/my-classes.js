@@ -51,6 +51,7 @@ import {
 import {
   getStudentClassId,
   getActiveStudentClass,
+  getVisibleStudentAssignments,
   renderStudentDeskFromUi,
   renderStudentLessonsListInner,
   renderStudentWorkspace,
@@ -71,6 +72,8 @@ let teacherPracticeCtrl = null;
 let studentPracticeCtrl = null;
 let teacherSandboxCtrl = null;
 let questionBankCtrl = null;
+let teacherTimelineCtrl = null;
+let studentTimelineCtrl = null;
 let mountedBankEl = null;
 
 const controllerPromises = {
@@ -80,6 +83,8 @@ const controllerPromises = {
   studentPractice: null,
   teacherSandbox: null,
   questionBank: null,
+  teacherTimeline: null,
+  studentTimeline: null,
 };
 
 function ensureTeacherFormativeCtrl() {
@@ -161,6 +166,28 @@ function ensureQuestionBankCtrl() {
   return controllerPromises.questionBank;
 }
 
+function ensureTeacherTimelineCtrl() {
+  if (teacherTimelineCtrl) return Promise.resolve(teacherTimelineCtrl);
+  if (!controllerPromises.teacherTimeline) {
+    controllerPromises.teacherTimeline = import('./timeline-teacher-ui.js').then((m) => {
+      teacherTimelineCtrl = m.createTeacherTimelineController();
+      return teacherTimelineCtrl;
+    });
+  }
+  return controllerPromises.teacherTimeline;
+}
+
+function ensureStudentTimelineCtrl() {
+  if (studentTimelineCtrl) return Promise.resolve(studentTimelineCtrl);
+  if (!controllerPromises.studentTimeline) {
+    controllerPromises.studentTimeline = import('./timeline-student-ui.js').then((m) => {
+      studentTimelineCtrl = m.createStudentTimelineController();
+      return studentTimelineCtrl;
+    });
+  }
+  return controllerPromises.studentTimeline;
+}
+
 async function ensureActiveViewControllers(tabOverride = null) {
   const ctx = ui.ctx;
   if (!ctx || !ctx.verified) return;
@@ -171,8 +198,14 @@ async function ensureActiveViewControllers(tabOverride = null) {
     if (ui.teacherTab === 'bank') {
       loads.push(ensureQuestionBankCtrl());
     }
+    if (ui.teacherTab === 'timeline') {
+      loads.push(ensureTeacherTimelineCtrl());
+    }
   } else if (targetTab === 'student' || (!ctx.isTeacher && targetTab !== 'admin')) {
     loads.push(ensureStudentFormativeCtrl(), ensureStudentPracticeCtrl());
+    if (ui.studentTab === 'timeline') {
+      loads.push(ensureStudentTimelineCtrl());
+    }
     if (ctx.isTeacher) {
       loads.push(ensureTeacherSandboxCtrl());
     }
@@ -610,7 +643,7 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
   const stage = rootEl.querySelector('.pilot-student-stage');
   if (!stage) return;
 
-  const validTabs = ['overview', 'lessons', 'practice', 'arcade', 'mastery', 'tests'];
+  const validTabs = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
   const tab = validTabs.includes(ui.studentTab) ? ui.studentTab : 'overview';
   ui.studentTab = tab;
   const sum = ui.formativeSummary || {};
@@ -640,6 +673,7 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
   const formativeEl = stage.querySelector('#student-formative-mount');
   const practiceEl = stage.querySelector('#student-practice-mount');
   const lessonsEl = stage.querySelector('#student-work-section');
+  const timelineEl = stage.querySelector('#student-timeline-mount');
 
   const isOverview = tab === 'overview';
   const isPracticeFamily = tab === 'practice' || tab === 'arcade' || tab === 'mastery';
@@ -666,6 +700,34 @@ function applyStudentTabLayout({ userSwitch = false, masteryTab = null } = {}) {
   if (practiceEl) {
     practiceEl.hidden = !isPracticeFamily;
     practiceEl.style.order = '2';
+  }
+
+  if (timelineEl) {
+    timelineEl.hidden = tab !== 'timeline';
+    timelineEl.style.order = '2';
+    if (tab === 'timeline') {
+      const activeStudentClass = getActiveStudentClass(ui);
+      const activeStudentClassId = getStudentClassId(activeStudentClass);
+      const visibleAssignments = getVisibleStudentAssignments(ui);
+      const mountOpts = {
+        classId: activeStudentClassId,
+        className: activeStudentClass?.name || '',
+        assignments: visibleAssignments,
+      };
+      if (studentTimelineCtrl) {
+        studentTimelineCtrl.mount(timelineEl, mountOpts);
+      } else {
+        timelineEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading yearly roadmap…</p></div>`;
+        ensureStudentTimelineCtrl()
+          .then((ctrl) => {
+            if (ui.studentTab !== 'timeline' || !rootEl?.contains(timelineEl)) return;
+            ctrl.mount(timelineEl, mountOpts);
+          })
+          .catch((err) => {
+            timelineEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load yearly roadmap.')}</div>`;
+          });
+      }
+    }
   }
 
   if (isPracticeFamily && studentPracticeCtrl) {
@@ -817,7 +879,7 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   const stage = rootEl.querySelector('.tcd-teacher-stage');
   if (!stage) return;
 
-  const validTabs = ['desk', 'lessons', 'tests', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
+  const validTabs = ['desk', 'lessons', 'tests', 'timeline', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
   const tab = validTabs.includes(ui.teacherTab) ? ui.teacherTab : 'desk';
   ui.teacherTab = tab;
 
@@ -844,6 +906,7 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   const deskPanel = stage.querySelector('[data-teacher-panel="desk"]');
   const lessonsPanel = stage.querySelector('[data-teacher-panel="lessons"]');
   const testsPanel = stage.querySelector('[data-teacher-panel="tests"]');
+  const timelinePanel = stage.querySelector('[data-teacher-panel="timeline"]');
   const practiceHubPanel = stage.querySelector('[data-teacher-panel="practice-hub"]');
   const rosterPanel = stage.querySelector('[data-teacher-panel="roster"]');
   const bankPanel = stage.querySelector('[data-teacher-panel="bank"]');
@@ -851,8 +914,35 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   if (deskPanel) deskPanel.hidden = tab !== 'desk';
   if (lessonsPanel) lessonsPanel.hidden = tab !== 'lessons';
   if (testsPanel) testsPanel.hidden = tab !== 'tests';
+  if (timelinePanel) timelinePanel.hidden = tab !== 'timeline';
   if (rosterPanel) rosterPanel.hidden = tab !== 'roster';
   if (bankPanel) bankPanel.hidden = tab !== 'bank';
+
+  if (tab === 'timeline' && timelinePanel) {
+    const timelineMountEl = timelinePanel.querySelector('#teacher-timeline-mount');
+    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+    if (timelineMountEl && ui.ctx?.verified) {
+      const mountOpts = {
+        classId: activeClass?.id || null,
+        className: activeClass?.name || '',
+        teacherUid: ui.ctx.user.uid,
+        assignments: ui.classAssignments,
+      };
+      if (teacherTimelineCtrl) {
+        teacherTimelineCtrl.mount(timelineMountEl, mountOpts);
+      } else {
+        timelineMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading yearly timetable &amp; class timeline…</p></div>`;
+        ensureTeacherTimelineCtrl()
+          .then((ctrl) => {
+            if (ui.teacherTab !== 'timeline' || !rootEl?.contains(timelineMountEl)) return;
+            ctrl.mount(timelineMountEl, mountOpts);
+          })
+          .catch((err) => {
+            timelineMountEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load yearly timeline.')}</div>`;
+          });
+      }
+    }
+  }
 
   const isPracticeHub = tab === 'mastery' || tab === 'misconceptions' || tab === 'settings';
   if (practiceHubPanel) practiceHubPanel.hidden = !isPracticeHub;
@@ -930,6 +1020,7 @@ function applyAdminTabLayout({ userSwitch = false } = {}) {
 async function refreshTeacherAssignmentsOnly() {
   if (!ui.selectedClassId) return;
   ui.classAssignments = await listClassAssignments(ui.selectedClassId);
+  teacherTimelineCtrl?.setAssignments(ui.classAssignments);
 }
 
 function updateTeacherAssignmentsPanelInPlace() {
@@ -1532,6 +1623,8 @@ function render() {
     studentPracticeCtrl?.destroy();
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
+    teacherTimelineCtrl?.unmount();
+    studentTimelineCtrl?.unmount();
     renderSignedOutView();
     return;
   }
@@ -1543,6 +1636,8 @@ function render() {
     studentPracticeCtrl?.destroy();
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
+    teacherTimelineCtrl?.unmount();
+    studentTimelineCtrl?.unmount();
     renderUnverifiedView(ctx.user);
     return;
   }
@@ -1577,12 +1672,15 @@ function render() {
     studentPracticeCtrl?.destroy();
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
+    teacherTimelineCtrl?.unmount();
+    studentTimelineCtrl?.unmount();
     applyAdminTabLayout({ userSwitch: false });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
     studentFormativeCtrl?.destroy();
     studentPracticeCtrl?.destroy();
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
+    studentTimelineCtrl?.unmount();
     ui.teacherBankDirty = false;
     mountTeacherClassControllers();
     applyTeacherTabLayout({ userSwitch: false });
@@ -1591,13 +1689,14 @@ function render() {
     teacherFormativeCtrl?.destroy();
     teacherPracticeCtrl?.destroy();
     questionBankCtrl?.destroy();
+    teacherTimelineCtrl?.unmount();
     const hasRealStudentShell =
       !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
     setStoredStudentShellMode(ctx.user.uid, hasRealStudentShell ? 'enrolled' : 'sandbox');
     if (ctx.isTeacher && teacherSandboxCtrl) {
       const preferredScope = ui.sandboxPreferredScope;
       ui.sandboxPreferredScope = null;
-      const sandboxSection = ['overview', 'practice', 'arcade', 'mastery'].includes(ui.studentTab)
+      const sandboxSection = ['overview', 'timeline', 'practice', 'arcade', 'mastery'].includes(ui.studentTab)
         ? ui.studentTab
         : hasRealStudentShell
           ? null
@@ -1774,8 +1873,8 @@ async function openWorkspace(user) {
   }
 
   if (requestedTab) {
-    const validTeacherTabs = ['desk', 'lessons', 'tests', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
-    const validStudentTabs = ['overview', 'lessons', 'practice', 'arcade', 'mastery', 'tests'];
+    const validTeacherTabs = ['desk', 'lessons', 'tests', 'timeline', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
+    const validStudentTabs = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
     const validAdminTabs = ['teachers', 'private-lessons'];
     if (ui.activeTab === 'teacher' && validTeacherTabs.includes(requestedTab)) {
       ui.teacherTab = requestedTab;

@@ -587,6 +587,65 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidTimelinePlan(data, classId) {
+      return data.keys().hasAll([
+          'classId', 'schemaVersion', 'schoolYear', 'timezone',
+          'terms', 'timetableSlots', 'holidays', 'missedSlots', 'units', 'items',
+          'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'classId', 'schemaVersion', 'schoolYear', 'timezone',
+          'terms', 'timetableSlots', 'holidays', 'missedSlots', 'units', 'items',
+          'updatedByUid', 'updatedAt'
+        ])
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 10
+        && data.schoolYear is int
+        && data.schoolYear >= 2024
+        && data.schoolYear <= 2035
+        && data.timezone == 'Australia/Melbourne'
+        && data.terms is list
+        && data.terms.size() == 4
+        && data.terms[0] is map
+        && data.timetableSlots is list
+        && data.timetableSlots.size() >= 1
+        && data.timetableSlots.size() <= 30
+        && data.timetableSlots[0] is map
+        && data.holidays is list
+        && data.holidays.size() <= 60
+        && (data.holidays.size() == 0 || data.holidays[0] is map)
+        && data.missedSlots is list
+        && data.missedSlots.size() <= 120
+        && (data.missedSlots.size() == 0 || data.missedSlots[0] is map)
+        && data.units is list
+        && data.units.size() >= 1
+        && data.units.size() <= 20
+        && data.units[0] is map
+        && data.items is list
+        && data.items.size() <= 250
+        && (data.items.size() == 0 || data.items[0] is map)
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTimelineNotes(data, classId) {
+      return data.keys().hasAll(['classId', 'notesByItemId', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'notesByItemId', 'updatedByUid', 'updatedAt'])
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.notesByItemId is map
+        && data.notesByItemId.size() <= 250
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function isValidQuestionReview(data, unitId, itemId) {
       return data.keys().hasAll([
           'unitId', 'itemId', 'status', 'overrides', 'approvedSlideHashes',
@@ -1341,6 +1400,38 @@ service cloud.firestore {
           && incoming().updatedAt == request.time;
         allow delete: if isValidId(classId)
           && isValidId(studentUid)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      // Yearly Timetable-Aware Timeline & Teacher-Private Notes
+      match /timeline/{docId} {
+        allow get: if isValidId(classId)
+          && isVerifiedUser()
+          && (
+            (docId == 'plan' && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId)) ||
+              isActiveClassMember(classId, request.auth.uid)
+            ))
+            || (docId == 'notes' && (
+              isEditorAdmin() ||
+              (isClassTeacherRole() && isClassOwner(classId))
+            ))
+          );
+        allow list: if false;
+        allow create, update: if isValidId(classId)
+          && docId in ['plan', 'notes']
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && (
+            (docId == 'plan' && isValidTimelinePlan(incoming(), classId)) ||
+            (docId == 'notes' && isValidTimelineNotes(incoming(), classId))
+          );
+        allow delete: if isValidId(classId)
+          && docId in ['plan', 'notes']
           && isVerifiedUser()
           && isClassTeacherRole()
           && (isEditorAdmin() || isClassOwner(classId));

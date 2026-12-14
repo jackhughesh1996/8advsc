@@ -753,6 +753,38 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["unitId", "itemId", "status", "spacedPractice", "itemPayload", "updatedByUid", "updatedAt"]
+    },
+    "ClassTimelinePlan": {
+      "title": "ClassTimelinePlan",
+      "description": "Class-scoped yearly 4-term Week A/B timetable, missed-class disruptions, unit buffers, and sequenced/pinned lessons.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "schemaVersion": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "schoolYear": { "type": "integer", "minimum": 2024, "maximum": 2035 },
+        "timezone": { "type": "string", "enum": ["Australia/Melbourne"] },
+        "terms": { "type": "array" },
+        "timetableSlots": { "type": "array" },
+        "holidays": { "type": "array" },
+        "missedSlots": { "type": "array" },
+        "units": { "type": "array" },
+        "items": { "type": "array" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "schemaVersion", "schoolYear", "timezone", "terms", "timetableSlots", "holidays", "missedSlots", "units", "items", "updatedByUid", "updatedAt"]
+    },
+    "ClassTimelineNotes": {
+      "title": "ClassTimelineNotes",
+      "description": "Teacher-private planning notes keyed by timeline item ID (never student readable).",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "notesByItemId": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "notesByItemId", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -827,6 +859,14 @@
     "/classes/{classId}/practiceProgress/{studentUid}": {
       "schema": { "$ref": "#/entities/SpacedPracticeProgress" },
       "description": "Cross-device spaced practice scheduler state and separated science vs. game performance metrics per student."
+    },
+    "/classes/{classId}/timeline/plan": {
+      "schema": { "$ref": "#/entities/ClassTimelinePlan" },
+      "description": "Class-scoped yearly 4-term Week A/B timeline plan, unit buffers, missed slots, and draft/ready lesson sequence."
+    },
+    "/classes/{classId}/timeline/notes": {
+      "schema": { "$ref": "#/entities/ClassTimelineNotes" },
+      "description": "Teacher/Admin-only private lesson pacing notes keyed by timeline item ID."
     },
     "/privateLessonCatalog/{resourceId}": {
       "schema": { "$ref": "#/entities/PrivateLessonCatalogEntry" },

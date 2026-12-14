@@ -200,6 +200,18 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       return subDocs.get(pathStr) ?? null;
     }
 
+    if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'timeline' && (parts[3] === 'plan' || parts[3] === 'notes')) {
+      const classId = parts[1];
+      const docId = parts[3];
+      if (!isVerified) throw permError();
+      if (docId === 'plan') {
+        if (!(isAdmin || (isTeacher && isClassOwner(classId)) || isActiveMember(classId))) throw permError();
+      } else {
+        if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
+      }
+      return subDocs.get(pathStr) ?? null;
+    }
+
     // Unified slide-grounded question bank reviews & audit notes (teacher/admin only) & student-safe approvedBank
     if (parts.length === 4 && parts[0] === 'units' && (parts[2] === 'questionReviews' || parts[2] === 'auditNotes')) {
       if (!isVerified || !isTeacher) throw permError();
@@ -506,6 +518,12 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
         subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
         continue;
+      } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'timeline' && (parts[3] === 'plan' || parts[3] === 'notes')) {
+        const classId = parts[1];
+        if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
+        if (op.type === 'delete') subDocs.delete(op.path);
+        else subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
+        continue;
       } else if (parts.length === 4 && parts[0] === 'units' && (parts[2] === 'questionReviews' || parts[2] === 'auditNotes' || parts[2] === 'approvedBank')) {
         if (!isTeacher) throw permError();
         if (parts[2] === 'approvedBank' && op.data?.itemPayload && 'markingGuide' in op.data.itemPayload) {
@@ -651,6 +669,10 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       }
       notifyAllPages();
     },
+    seedSubDoc(path, data) {
+      subDocs.set(String(path), resolveMarkers(data));
+      notifyAllPages();
+    },
     registerPage(page, hooks) {
       pageHooks.set(page, hooks);
       return () => pageHooks.delete(page);
@@ -673,6 +695,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
     },
     getState() {
       return {
+        classes: [...cols.classes.entries()].map(([id, data]) => ({ id, ...data })),
         memberships: [...cols.classMemberships.values()],
         invites: [...cols.classInvites.values()],
         teachers: [...cols.teachers.values()],

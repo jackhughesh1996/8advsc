@@ -73,6 +73,8 @@ export function renderStudentNavIcon(name) {
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 12.5h11" /><path d="M4 10l2.8-3 2.4 1.8L12.5 4.5" /></svg>`;
     case 'tests':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /></svg>`;
+    case 'timeline':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="10.5" rx="1" /><path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" /><path d="M5 9.2h2M9 9.2h2M5 11.4h4" /></svg>`;
     default:
       return '';
   }
@@ -209,6 +211,17 @@ export function renderStudentLeftRail({ ui, ctx }) {
         >
           <span class="sn-rail-item-label">${renderStudentNavIcon('tests')}<span>Formative Tests</span></span>
           <span class="sn-rail-meta tabular-nums ${sum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-rail-tests-badge>${escapeHtml(testBadgeText)}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.studentTab === 'timeline' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.studentTab === 'timeline' ? 'true' : 'false'}"
+          data-student-tab="timeline"
+        >
+          <span class="sn-rail-item-label">${renderStudentNavIcon('timeline')}<span>Yearly Timeline</span></span>
+          <span class="sn-rail-meta tabular-nums">4 Terms</span>
         </button>
       </nav>
 
@@ -847,6 +860,13 @@ function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, 
         <span class="kv-key">Practice Bank</span>
         <span class="kv-val tcd-ledger-val"><span>${!snap ? 'Checking…' : snap.error ? 'Unavailable' : snap.bankEnabled === false ? 'Paused by teacher' : 'Active'}</span></span>
       </div>
+      <div class="kv-row">
+        <span class="kv-key">Course Roadmap</span>
+        <span class="kv-val tcd-ledger-val">
+          <span>Terms 1–4</span>
+          <button type="button" class="text-action" data-goto-student-tab="timeline">Yearly Timeline &rarr;</button>
+        </span>
+      </div>
     </div>
   `;
 }
@@ -1085,6 +1105,8 @@ export function renderStudentWorkspace({ ui, ctx }) {
             </section>
 
             <section class="stage-section sn-practice-panel" id="student-practice-mount" data-student-panel="practice" aria-labelledby="student-practice-heading" hidden></section>
+
+            <section class="stage-section" id="student-timeline-mount" data-student-panel="timeline" aria-label="Yearly Timeline" hidden></section>
           </div>
         </div>
       </main>
