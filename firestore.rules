@@ -646,6 +646,62 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidLessonLog(data, classId, logId) {
+      return data.keys().hasAll([
+          'logId', 'classId', 'slotKey', 'date', 'termId', 'unitId', 'itemId',
+          'lessonTitle', 'baselineLevel', 'classNote', 'entries', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'classId', 'slotKey', 'date', 'termId', 'unitId', 'itemId',
+          'lessonTitle', 'baselineLevel', 'classNote', 'entries', 'updatedByUid', 'updatedAt'
+        ])
+        && isValidId(data.logId)
+        && data.logId == logId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.slotKey is string
+        && data.slotKey.size() >= 1
+        && data.slotKey.size() <= 96
+        && data.date is string
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.termId is string
+        && data.termId.size() >= 1
+        && data.termId.size() <= 24
+        && data.unitId is string
+        && data.unitId.size() <= 64
+        && data.itemId is string
+        && data.itemId.size() <= 64
+        && data.lessonTitle is string
+        && data.lessonTitle.size() >= 1
+        && data.lessonTitle.size() <= 180
+        && data.baselineLevel is int
+        && data.baselineLevel >= 1
+        && data.baselineLevel <= 5
+        && data.classNote is string
+        && data.classNote.size() <= 600
+        && data.entries is map
+        && data.entries.size() <= 60
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidReportDraft(data, classId, periodId) {
+      return data.keys().hasAll(['periodId', 'classId', 'students', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['periodId', 'classId', 'students', 'updatedByUid', 'updatedAt'])
+        && data.periodId in ['t1', 'sem1', 't3', 'sem2', 'year']
+        && data.periodId == periodId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.students is map
+        && data.students.size() <= 60
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function isValidQuestionReview(data, unitId, itemId) {
       return data.keys().hasAll([
           'unitId', 'itemId', 'status', 'overrides', 'approvedSlideHashes',
@@ -1432,6 +1488,54 @@ service cloud.firestore {
           );
         allow delete: if isValidId(classId)
           && docId in ['plan', 'notes']
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      // Teacher/Admin-only end-of-lesson behaviour & effort logs (strictly private, zero student access)
+      match /lessonLogs/{logId} {
+        allow get: if isValidId(classId)
+          && isValidId(logId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow create, update: if isValidId(classId)
+          && isValidId(logId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidLessonLog(incoming(), classId, logId);
+        allow delete: if isValidId(classId)
+          && isValidId(logId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      // Teacher/Admin-only Mid-Semester Report criterion overrides, comment drafts, and finalisation
+      match /reportDrafts/{periodId} {
+        allow get: if isValidId(classId)
+          && periodId in ['t1', 'sem1', 't3', 'sem2', 'year']
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow create, update: if isValidId(classId)
+          && periodId in ['t1', 'sem1', 't3', 'sem2', 'year']
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidReportDraft(incoming(), classId, periodId);
+        allow delete: if isValidId(classId)
+          && periodId in ['t1', 'sem1', 't3', 'sem2', 'year']
           && isVerifiedUser()
           && isClassTeacherRole()
           && (isEditorAdmin() || isClassOwner(classId));

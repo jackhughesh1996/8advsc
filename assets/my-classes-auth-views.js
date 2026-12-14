@@ -293,6 +293,8 @@ export function renderTeacherNavIcon(name) {
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" /><path d="M5 6h6M5 8.8h3.5M10.5 9.8l1.2 1.2 2-2.4" /></svg>`;
     case 'timeline':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="10.5" rx="1" /><path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" /><path d="M5 9.2h2M9 9.2h2M5 11.4h4" /></svg>`;
+    case 'reports':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 2.5h10v11H3z" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /><path d="M10.5 10.5l1 1 2-2" /></svg>`;
     default:
       return '';
   }

@@ -186,6 +186,7 @@ export function create08Advsca2027Preset({ classId, schoolYear = DEFAULT_TIMELIN
       unitRepoId: 'elements-and-compounds',
       resourceId: lesson.id,
       publicLessonHref: isPublished ? toElementsRootHref(lesson.href) : '',
+      planHref: isPublished && lesson.planHref ? toElementsRootHref(lesson.planHref) : '',
       worksheetHref: isPublished && lesson.worksheetHref ? toElementsRootHref(lesson.worksheetHref) : '',
       sourceSummary: completedDate ? 'Completed in 2026 Year 8 Step Up.' : (lesson.summary || ''),
     };
@@ -206,6 +207,7 @@ export function create08Advsca2027Preset({ classId, schoolYear = DEFAULT_TIMELIN
       unitRepoId: 'elements-and-compounds',
       resourceId: '',
       publicLessonHref: './elements-and-compounds/index.html',
+      planHref: '',
       worksheetHref: '',
       sourceSummary: 'Consolidate nuclear physics, periodic trends, bonding, and reactions.',
     },
@@ -223,6 +225,7 @@ export function create08Advsca2027Preset({ classId, schoolYear = DEFAULT_TIMELIN
       unitRepoId: 'elements-and-compounds',
       resourceId: '',
       publicLessonHref: '',
+      planHref: '',
       worksheetHref: '',
       sourceSummary: 'Auto-placed at the end of Unit 1 (Term 1 W6 Thu).',
     },
@@ -833,6 +836,7 @@ export function parseOutlineTextToDraftSeed(rawText, options = {}) {
       unitRepoId: matchedElementLesson ? 'elements-and-compounds' : '',
       resourceId: matchedElementLesson ? matchedElementLesson.id : '',
       publicLessonHref: isPublished && matchedElementLesson ? toElementsRootHref(matchedElementLesson.href) : '',
+      planHref: isPublished && matchedElementLesson?.planHref ? toElementsRootHref(matchedElementLesson.planHref) : '',
       worksheetHref: isPublished && matchedElementLesson?.worksheetHref ? toElementsRootHref(matchedElementLesson.worksheetHref) : '',
       sourceSummary: "Imported from teacher's pasted outline.",
     });

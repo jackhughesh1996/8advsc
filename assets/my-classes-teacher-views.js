@@ -35,6 +35,7 @@ export function renderTeacherLeftRail({ ui, ctx }) {
   const accBadge =
     spSum.classSciPct === null || spSum.classSciPct === undefined ? '—' : `${spSum.classSciPct}%`;
   const miscBadge = Number(spSum.misconceptionCount || 0);
+  const logsCount = Array.isArray(ui.lessonLogs) ? ui.lessonLogs.length : 0;
   const skillsBadge =
     spSum.totalSkillCount > 0 ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount}` : '—';
   const rosterBadge = `${activeMembers.length}${pendingClassInvites.length > 0 ? ` · ${pendingClassInvites.length}` : ''}`;
@@ -135,13 +136,13 @@ export function renderTeacherLeftRail({ ui, ctx }) {
 
         <button
           type="button"
-          class="sn-rail-item ${ui.teacherTab === 'lessons' ? 'is-active' : ''}"
+          class="sn-rail-item ${ui.teacherTab === 'timeline' ? 'is-active' : ''}"
           role="tab"
-          aria-selected="${ui.teacherTab === 'lessons' ? 'true' : 'false'}"
-          data-teacher-tab="lessons"
+          aria-selected="${ui.teacherTab === 'timeline' ? 'true' : 'false'}"
+          data-teacher-tab="timeline"
         >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('lessons')}<span>Assigned Lessons</span></span>
-          <span class="sn-rail-meta tabular-nums" data-teacher-rail-lessons>${activeAssignments.length}</span>
+          <span class="sn-rail-item-label">${renderTeacherNavIcon('timeline')}<span>Yearly Timeline</span></span>
+          <span class="sn-rail-meta tabular-nums" data-teacher-rail-lessons>${activeAssignments.length > 0 ? `${activeAssignments.length} rel` : '4 Terms'}</span>
         </button>
 
         <button
@@ -153,17 +154,6 @@ export function renderTeacherLeftRail({ ui, ctx }) {
         >
           <span class="sn-rail-item-label">${renderTeacherNavIcon('tests')}<span>Formative Tests</span></span>
           <span class="sn-rail-meta tabular-nums ${ftSum.hasLiveOrWaiting ? 'is-ochre' : ''}" data-teacher-rail-tests>${escapeHtml(testsBadge)}</span>
-        </button>
-
-        <button
-          type="button"
-          class="sn-rail-item ${ui.teacherTab === 'timeline' ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${ui.teacherTab === 'timeline' ? 'true' : 'false'}"
-          data-teacher-tab="timeline"
-        >
-          <span class="sn-rail-item-label">${renderTeacherNavIcon('timeline')}<span>Yearly Timeline</span></span>
-          <span class="sn-rail-meta tabular-nums">4 Terms</span>
         </button>
       </nav>
 
@@ -205,6 +195,17 @@ export function renderTeacherLeftRail({ ui, ctx }) {
         >
           <span class="sn-rail-item-label">${renderTeacherNavIcon('misconceptions')}<span>Class Misconceptions</span></span>
           <span class="sn-rail-meta tabular-nums ${miscBadge > 0 ? 'is-maroon' : ''}" data-teacher-rail-misc>${miscBadge}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sn-rail-item ${ui.teacherTab === 'reports' ? 'is-active' : ''}"
+          role="tab"
+          aria-selected="${ui.teacherTab === 'reports' ? 'true' : 'false'}"
+          data-teacher-tab="reports"
+        >
+          <span class="sn-rail-item-label">${renderTeacherNavIcon('reports')}<span>Mid-Semester Reports</span></span>
+          <span class="sn-rail-meta tabular-nums" data-teacher-rail-reports>${logsCount} ${logsCount === 1 ? 'log' : 'logs'}</span>
         </button>
 
         <div class="tcd-rail-group-label">Manage</div>
@@ -307,9 +308,8 @@ export function renderTeacherDeskInner(ui) {
           ${
             leadLesson
               ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(leadLessonHref || './elements-and-compounds/')}">Open Slides &rarr;</a>
-                 <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="lessons">Manage Pacing</button>
-                 <button type="button" class="text-action text-action-muted" data-goto-teacher-tab="timeline">Yearly Timeline &rarr;</button>`
-              : `<button type="button" class="btn btn-primary btn-sm" data-goto-teacher-tab="lessons">Assign Lesson &rarr;</button>
+                 <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="timeline">Yearly Timeline &amp; Releases</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" data-desk-open-releases>Release Lesson &rarr;</button>
                  <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="timeline">Yearly Timeline &rarr;</button>`
           }
         </div>
@@ -434,10 +434,10 @@ export function renderTeacherDeskInner(ui) {
             </span>
           </div>
           <div class="kv-row">
-            <span class="kv-key">Assigned Lessons</span>
+            <span class="kv-key">Class Lesson Releases</span>
             <span class="kv-val tcd-ledger-val">
               <span class="mono tabular-nums">${activeAssignments.length} active${scheduledAssignments.length > 0 ? ` · ${scheduledAssignments.length} sched` : ''}</span>
-              <button type="button" class="text-action" data-goto-teacher-tab="lessons">Edit</button>
+              <button type="button" class="text-action" data-desk-open-releases>Releases</button>
             </span>
           </div>
           <div class="kv-row">
@@ -614,19 +614,6 @@ export function renderTeacherWorkspace({ ui, ctx }) {
   const pendingClassInvites = ui.rosterInvites.filter((i) => i.status === 'pending');
   const isBankTab = ui.teacherTab === 'bank';
 
-  const publicOpts = ui.catalog.publicLessons
-    .map(
-      (r) =>
-        `<option value="${escapeHtml(makeCatalogKey(r))}" ${ui.selectedResourceKey === makeCatalogKey(r) ? 'selected' : ''}>[Public] Lesson ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`
-    )
-    .join('');
-  const privateOpts = ui.catalog.privateLessons
-    .map(
-      (r) =>
-        `<option value="${escapeHtml(makeCatalogKey(r))}" ${ui.selectedResourceKey === makeCatalogKey(r) ? 'selected' : ''}>[Private] Lesson ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`
-    )
-    .join('');
-
   return `
     <div class="sn-workspace-shell tcd-workspace-shell">
       <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
@@ -670,7 +657,7 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                     ${activeClass.description ? `<p class="sn-page-sub">${escapeHtml(activeClass.description)}</p>` : ''}
                   </div>
                   <div class="pilot-btn-row">
-                    <button type="button" class="btn btn-outline btn-sm" data-goto-teacher-tab="lessons">+ Assign Lesson</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-desk-open-releases>Manage Releases</button>
                     <button type="button" class="btn btn-primary btn-sm" data-desk-ft-new>+ New Formative Test</button>
                   </div>
                 </header>
@@ -678,77 +665,6 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                 <div class="tcd-teacher-stage">
                   <section data-teacher-panel="desk" aria-label="Today's Desk" ${ui.teacherTab === 'desk' ? '' : 'hidden'}>
                     <div id="teacher-desk-slot">${renderTeacherDeskInner(ui)}</div>
-                  </section>
-
-                  <section data-teacher-panel="lessons" aria-labelledby="assign-section-heading" hidden>
-                    <div class="stage-section-header">
-                      <div>
-                        <div class="kicker">Unit Delivery &amp; Pacing</div>
-                        <h2 class="section-title" id="assign-section-heading">Assigned Lessons &amp; Resources</h2>
-                      </div>
-                      <span class="meta-line mono tabular-nums" data-teacher-assign-count>${ui.classAssignments.length} assigned</span>
-                    </div>
-
-                    <div class="pilot-subpanel" style="margin-bottom: 18px;">
-                      <form class="pilot-form" id="assign-resource-form">
-                        <div class="pilot-two-col">
-                          <div class="pilot-field">
-                            <label for="catalog-resource-select">Resource from catalogue</label>
-                            <select class="select-field" id="catalog-resource-select" name="resourceKey" required>
-                              <optgroup label="Public Course Lessons (public URL stays open if withdrawn)">
-                                ${publicOpts}
-                              </optgroup>
-                              ${
-                                privateOpts
-                                  ? `<optgroup label="Private Class Lessons (protected class delivery only)">
-                                      ${privateOpts}
-                                    </optgroup>`
-                                  : ''
-                              }
-                            </select>
-                          </div>
-                          <div class="pilot-field">
-                            <label for="assign-class-title">Class-facing title (preserves canonical title)</label>
-                            <input class="input-field" id="assign-class-title" name="classTitle" type="text" required maxlength="160" value="${escapeHtml(ui.assignTitleDraft)}" />
-                          </div>
-                        </div>
-                        <div class="pilot-two-col">
-                          <div class="pilot-field">
-                            <label for="assign-schedule-mode">Availability</label>
-                            <select class="select-field" id="assign-schedule-mode" name="scheduleMode">
-                              <option value="immediate" ${ui.assignScheduleMode === 'immediate' ? 'selected' : ''}>Available immediately</option>
-                              <option value="scheduled" ${ui.assignScheduleMode === 'scheduled' ? 'selected' : ''}>Schedule release (Australia/Melbourne)</option>
-                            </select>
-                          </div>
-                          <div class="pilot-field" id="assign-release-dt-field" ${ui.assignScheduleMode === 'scheduled' ? '' : 'hidden'}>
-                            <label for="assign-release-dt">Release date &amp; time (Australia/Melbourne)</label>
-                            <input class="input-field" id="assign-release-dt" name="releaseAt" type="datetime-local" ${ui.assignScheduleMode === 'scheduled' ? 'required' : ''} value="${escapeHtml(ui.assignReleaseInput)}" />
-                          </div>
-                        </div>
-                        <div><button type="submit" class="btn btn-primary btn-sm">Save class assignment</button></div>
-                      </form>
-                    </div>
-
-                    <div class="sn-filter-bar">
-                      <div class="sn-filter-group" role="group" aria-label="Filter assigned lessons">
-                        <button type="button" class="sn-filter-btn ${ui.teacherLessonFilter === 'all' ? 'is-active' : ''}" data-teacher-lesson-filter="all" aria-pressed="${ui.teacherLessonFilter === 'all'}">All</button>
-                        <button type="button" class="sn-filter-btn ${ui.teacherLessonFilter === 'active' ? 'is-active' : ''}" data-teacher-lesson-filter="active" aria-pressed="${ui.teacherLessonFilter === 'active'}">Active</button>
-                        <button type="button" class="sn-filter-btn ${ui.teacherLessonFilter === 'scheduled' ? 'is-active' : ''}" data-teacher-lesson-filter="scheduled" aria-pressed="${ui.teacherLessonFilter === 'scheduled'}">Scheduled</button>
-                        <button type="button" class="sn-filter-btn ${ui.teacherLessonFilter === 'withdrawn' ? 'is-active' : ''}" data-teacher-lesson-filter="withdrawn" aria-pressed="${ui.teacherLessonFilter === 'withdrawn'}">Withdrawn</button>
-                      </div>
-                      <input
-                        type="search"
-                        id="teacher-lesson-search"
-                        class="sn-search-input"
-                        value="${escapeHtml(ui.teacherLessonSearch)}"
-                        placeholder="Search assigned resources…"
-                        aria-label="Search assigned resources"
-                      />
-                    </div>
-
-                    <div id="teacher-assignments-list">
-                      ${renderTeacherAssignmentsListInner(ui)}
-                    </div>
                   </section>
 
                   <section data-teacher-panel="tests" aria-label="Formative Tests" hidden>
@@ -761,6 +677,10 @@ export function renderTeacherWorkspace({ ui, ctx }) {
 
                   <section data-teacher-panel="practice-hub" aria-label="Spaced Practice, Misconceptions and Settings" hidden>
                     <div id="teacher-practice-mount"></div>
+                  </section>
+
+                  <section data-teacher-panel="reports" aria-label="Mid-Semester Reports" hidden>
+                    <div id="teacher-reports-mount"></div>
                   </section>
 
                   <section data-teacher-panel="roster" aria-labelledby="roster-section-heading" hidden>

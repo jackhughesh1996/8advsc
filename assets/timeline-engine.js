@@ -1,5 +1,6 @@
 // @ts-check
 import { TIMELINE_TIMEZONE } from './timeline-seed.js';
+import { LESSONS as ELEMENTS_LESSONS } from '../elements-and-compounds/assets/lessons.js';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -246,13 +247,28 @@ export function generateSchoolYearCalendarSlots(plan) {
 function resolveItemReleaseMeta(item, assignmentMap, nowMs) {
   const key = item.unitRepoId && item.resourceId ? `${item.unitRepoId}__${item.resourceId}` : '';
   const assignment = key ? assignmentMap.get(key) : null;
+  const matchedLesson = item.unitRepoId === 'elements-and-compounds' && item.resourceId
+    ? ELEMENTS_LESSONS.find((l) => l.id === item.resourceId) || null
+    : null;
+  const fallbackPub = matchedLesson?.status === 'published';
+  const planHref = item.planHref
+    || (fallbackPub && matchedLesson?.planHref ? `./elements-and-compounds/${matchedLesson.planHref.replace(/^\.\//, '')}` : '');
+  const baseWorksheetHref = item.worksheetHref
+    || (fallbackPub && matchedLesson?.worksheetHref ? `./elements-and-compounds/${matchedLesson.worksheetHref.replace(/^\.\//, '')}` : '');
+  const basePublicLessonHref = item.publicLessonHref
+    || (fallbackPub && matchedLesson?.href ? `./elements-and-compounds/${matchedLesson.href.replace(/^\.\//, '')}` : '');
+
   if (!assignment) {
     return {
       effectiveTitle: item.title,
-      releasedToStudents: Boolean(item.publicLessonHref && item.status === 'ready'),
+      releasedToStudents: Boolean(basePublicLessonHref && item.status === 'ready'),
       assignmentStatus: null,
-      lessonHref: item.publicLessonHref || '',
-      worksheetHref: item.worksheetHref || '',
+      assignment: null,
+      lessonHref: basePublicLessonHref,
+      planHref,
+      worksheetHref: baseWorksheetHref,
+      teacherSlidesHref: basePublicLessonHref,
+      teacherWorksheetHref: baseWorksheetHref,
     };
   }
   const active = assignment.status === 'active';
@@ -260,7 +276,7 @@ function resolveItemReleaseMeta(item, assignmentMap, nowMs) {
   const releasedByTime = !releaseMs || releaseMs <= nowMs;
   const isAvailable = active && releasedByTime;
 
-  let lessonHref = item.publicLessonHref || '';
+  let lessonHref = basePublicLessonHref;
   if (assignment.resourceVisibility === 'private' && assignment.assignmentId && assignment.classId) {
     lessonHref = `./class-lesson.html?classId=${encodeURIComponent(assignment.classId)}&assignmentId=${encodeURIComponent(assignment.assignmentId)}`;
   } else if (assignment.publicHref) {
@@ -271,8 +287,12 @@ function resolveItemReleaseMeta(item, assignmentMap, nowMs) {
     effectiveTitle: assignment.classTitle || item.title,
     releasedToStudents: isAvailable && Boolean(lessonHref),
     assignmentStatus: active ? (releasedByTime ? 'released' : 'scheduled') : 'withdrawn',
+    assignment,
     lessonHref: isAvailable ? lessonHref : '',
-    worksheetHref: isAvailable ? (item.worksheetHref || '') : '',
+    planHref,
+    worksheetHref: isAvailable ? baseWorksheetHref : '',
+    teacherSlidesHref: lessonHref,
+    teacherWorksheetHref: baseWorksheetHref,
   };
 }
 
@@ -365,8 +385,13 @@ export function projectClassTimeline({ plan, todayKey, nowMs = Date.now(), assig
             item,
             effectiveTitle: releaseMeta.effectiveTitle,
             releasedToStudents: releaseMeta.releasedToStudents,
+            assignmentStatus: releaseMeta.assignmentStatus,
+            assignment: releaseMeta.assignment,
             lessonHref: releaseMeta.lessonHref,
+            planHref: releaseMeta.planHref,
             worksheetHref: releaseMeta.worksheetHref,
+            teacherSlidesHref: releaseMeta.teacherSlidesHref,
+            teacherWorksheetHref: releaseMeta.teacherWorksheetHref,
             teacherNote: notesByItemId ? String(notesByItemId[item.id] || '') : '',
             pinnedMissedConflict: false,
             partIndex: partIdx + 1,
@@ -400,8 +425,13 @@ export function projectClassTimeline({ plan, todayKey, nowMs = Date.now(), assig
       item,
       effectiveTitle: releaseMeta.effectiveTitle,
       releasedToStudents: releaseMeta.releasedToStudents,
+      assignmentStatus: releaseMeta.assignmentStatus,
+      assignment: releaseMeta.assignment,
       lessonHref: releaseMeta.lessonHref,
+      planHref: releaseMeta.planHref,
       worksheetHref: releaseMeta.worksheetHref,
+      teacherSlidesHref: releaseMeta.teacherSlidesHref,
+      teacherWorksheetHref: releaseMeta.teacherWorksheetHref,
       teacherNote: notesByItemId ? String(notesByItemId[item.id] || '') : '',
       pinnedMissedConflict,
       partIndex: 1,
@@ -452,8 +482,12 @@ export function projectClassTimeline({ plan, todayKey, nowMs = Date.now(), assig
         effectiveTitle: releaseMeta.effectiveTitle,
         releasedToStudents: releaseMeta.releasedToStudents,
         assignmentStatus: releaseMeta.assignmentStatus,
+        assignment: releaseMeta.assignment,
         lessonHref: releaseMeta.lessonHref,
+        planHref: releaseMeta.planHref,
         worksheetHref: releaseMeta.worksheetHref,
+        teacherSlidesHref: releaseMeta.teacherSlidesHref,
+        teacherWorksheetHref: releaseMeta.teacherWorksheetHref,
         teacherNote: notesByItemId ? String(notesByItemId[priorItem.id] || '') : '',
         partIndex: 1,
         partTotal: 1,
@@ -687,8 +721,12 @@ export function projectClassTimeline({ plan, todayKey, nowMs = Date.now(), assig
           effectiveTitle: releaseMeta.effectiveTitle,
           releasedToStudents: releaseMeta.releasedToStudents,
           assignmentStatus: releaseMeta.assignmentStatus,
+          assignment: releaseMeta.assignment,
           lessonHref: releaseMeta.lessonHref,
+          planHref: releaseMeta.planHref,
           worksheetHref: releaseMeta.worksheetHref,
+          teacherSlidesHref: releaseMeta.teacherSlidesHref,
+          teacherWorksheetHref: releaseMeta.teacherWorksheetHref,
           teacherNote: notesByItemId ? String(notesByItemId[item.id] || '') : '',
           partIndex: partIdx + 1,
           partTotal: itemAssignedSlots.length,
@@ -776,8 +814,12 @@ export function projectClassTimeline({ plan, todayKey, nowMs = Date.now(), assig
             effectiveTitle: releaseMeta.effectiveTitle,
             releasedToStudents: releaseMeta.releasedToStudents,
             assignmentStatus: releaseMeta.assignmentStatus,
+            assignment: releaseMeta.assignment,
             lessonHref: releaseMeta.lessonHref,
+            planHref: releaseMeta.planHref,
             worksheetHref: releaseMeta.worksheetHref,
+            teacherSlidesHref: releaseMeta.teacherSlidesHref,
+            teacherWorksheetHref: releaseMeta.teacherWorksheetHref,
             teacherNote: notesByItemId ? String(notesByItemId[item.id] || '') : '',
             partIndex: partIdx + 1,
             partTotal: itemAssignedSlots.length,

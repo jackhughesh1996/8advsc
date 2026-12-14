@@ -179,6 +179,7 @@ export function sanitizeTimelinePlan(classId, rawPlan) {
         unitRepoId: String(it.unitRepoId || '').trim().slice(0, 64),
         resourceId: String(it.resourceId || '').trim().slice(0, 64),
         publicLessonHref: String(it.publicLessonHref || '').trim().slice(0, 256),
+        planHref: String(it.planHref || '').trim().slice(0, 256),
         worksheetHref: String(it.worksheetHref || '').trim().slice(0, 256),
         sourceSummary: String(it.sourceSummary || '').trim().slice(0, 300),
       };

@@ -20,6 +20,25 @@ import {
   saveClassTimelineNotes,
   saveClassTimelinePlan,
 } from './timeline-service.js';
+import {
+  SOC_REPORT_CRITERIA,
+  SOC_REPORT_LEVELS,
+  getReportLevelMeta,
+  getRubricDescriptor,
+  normalizeReportLevel,
+  sanitizeLessonLogId,
+} from './reporting-rubric.js';
+import {
+  deleteLessonObservationLog,
+  loadClassLessonLogs,
+  saveLessonObservationLog,
+} from './lesson-observations-service.js';
+import {
+  getTeacherAssignmentState,
+  makeCatalogKey,
+  renderTeacherAssignmentsListInner,
+} from './my-classes-teacher-views.js';
+import { parseMelbourneInputValue, toDateValue } from './pilot-time.js';
 
 const SAMPLE_PASTE_OUTLINE = `Unit 1: Elements & Compounds (Term 1)
 - L1: What is an Element? (1p)
@@ -77,6 +96,13 @@ export function createTeacherTimelineController() {
   let className = '';
   let teacherUid = null;
   let assignments = [];
+  let rosterMemberships = [];
+  let catalog = { publicLessons: [], privateLessons: [] };
+  let lessonLogs = [];
+  let onAssignResource = null;
+  let onUpdateAssignment = null;
+  let onWithdrawAssignment = null;
+  let onLessonLogsChanged = null;
   let planExists = false;
   let plan = null;
   let notesByItemId = {};
@@ -89,7 +115,7 @@ export function createTeacherTimelineController() {
   let termFilter = 'all';
   let unitFilter = 'all';
   let searchQuery = '';
-  let activeDrawer = null; // null | 'timetable' | 'paste' | 'add-item' | 'preset-confirm' | 'reset-confirm'
+  let activeDrawer = null; // null | 'timetable' | 'paste' | 'add-item' | 'releases' | 'preset-confirm' | 'reset-confirm'
   let addItemPrefill = { unitId: null, kind: 'lesson', periodsNeeded: 1, slotDate: '' };
   let pendingMissedSlot = null; // { slotKey, date, periodLabel, weight }
   let editingNoteItemId = null;
@@ -97,6 +123,16 @@ export function createTeacherTimelineController() {
   let pasteDraftText = '';
   let pastePreview = null;
   let csvKeyDatesDraft = '';
+
+  // Releases drawer state
+  let assignDraft = { resourceKey: '', classTitle: '', scheduleMode: 'immediate', releaseAt: '' };
+  let editingAssignmentId = null;
+  let lessonFilter = 'all';
+  let lessonSearch = '';
+
+  // End-of-lesson behaviour logging state
+  let activeLogSlotKey = null;
+  let logDraft = null;
 
   function clearFeedback() {
     statusMessage = '';
@@ -151,13 +187,16 @@ export function createTeacherTimelineController() {
     errorMessage = '';
     render();
     try {
-      const [planRes, notesRes] = await Promise.all([
+      const [planRes, notesRes, logsRes] = await Promise.all([
         loadClassTimelinePlan(classId, { forceRefresh }),
         loadClassTimelineNotes(classId, { forceRefresh }),
+        loadClassLessonLogs(classId, { forceRefresh }).catch(() => []),
       ]);
       planExists = Boolean(planRes.exists);
       plan = planRes.plan;
       notesByItemId = notesRes || {};
+      lessonLogs = Array.isArray(logsRes) ? logsRes : [];
+      onLessonLogsChanged?.(lessonLogs);
 
       if (planRes.upgradedFromLegacyPreset && teacherUid) {
         try {
@@ -182,6 +221,348 @@ export function createTeacherTimelineController() {
       loading = false;
       render();
     }
+  }
+
+  function getAllCatalogItems() {
+    return [
+      ...(Array.isArray(catalog?.publicLessons) ? catalog.publicLessons : []),
+      ...(Array.isArray(catalog?.privateLessons) ? catalog.privateLessons : []),
+    ];
+  }
+
+  function syncAssignDraftDefault() {
+    const allRes = getAllCatalogItems();
+    if (allRes.length === 0) return;
+    if (!assignDraft.resourceKey || !allRes.some((r) => makeCatalogKey(r) === assignDraft.resourceKey)) {
+      assignDraft.resourceKey = makeCatalogKey(allRes[0]);
+      assignDraft.classTitle = allRes[0].canonicalTitle || '';
+    }
+  }
+
+  function getReleasesUiSlice() {
+    return {
+      classAssignments: assignments,
+      teacherLessonFilter: lessonFilter,
+      teacherLessonSearch: lessonSearch,
+      editingAssignmentId,
+    };
+  }
+
+  function renderReleasesDrawer() {
+    if (activeDrawer !== 'releases') return '';
+    syncAssignDraftDefault();
+    const publicLessons = Array.isArray(catalog?.publicLessons) ? catalog.publicLessons : [];
+    const privateLessons = Array.isArray(catalog?.privateLessons) ? catalog.privateLessons : [];
+    const isSched = assignDraft.scheduleMode === 'scheduled';
+    const counts = {
+      all: assignments.length,
+      active: assignments.filter((a) => getTeacherAssignmentState(a) === 'active').length,
+      scheduled: assignments.filter((a) => getTeacherAssignmentState(a) === 'scheduled').length,
+      withdrawn: assignments.filter((a) => getTeacherAssignmentState(a) === 'withdrawn').length,
+    };
+
+    return `
+      <section class="tl-drawer tl-releases-drawer" aria-label="Manage class lesson releases">
+        <div class="tl-drawer-head">
+          <div>
+            <h3>Manage Class Releases</h3>
+            <p>Assign public or private lesson slideshows to this class, schedule Australia/Melbourne release times, or withdraw access.</p>
+          </div>
+          <div class="tl-drawer-actions">
+            <span class="meta-line mono tabular-nums" data-teacher-assign-count>${assignments.length} assigned</span>
+            <button type="button" class="btn btn-ghost btn-sm" data-tl-close-drawer>Close</button>
+          </div>
+        </div>
+        <div class="tl-drawer-body">
+          <div class="pilot-subpanel">
+            <form class="pilot-form" id="assign-resource-form">
+              <div class="pilot-form-inline" style="width: 100%;">
+                <div class="pilot-field" style="flex: 1 1 240px;">
+                  <label for="catalog-resource-select">Master resource</label>
+                  <select class="select-field" id="catalog-resource-select" name="resourceKey" required>
+                    ${
+                      publicLessons.length > 0
+                        ? `<optgroup label="Public Course Lessons">
+                            ${publicLessons
+                              .map((r) => {
+                                const k = makeCatalogKey(r);
+                                return `<option value="${escapeHtml(k)}" ${assignDraft.resourceKey === k ? 'selected' : ''}>[Public] L${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`;
+                              })
+                              .join('')}
+                          </optgroup>`
+                        : ''
+                    }
+                    ${
+                      privateLessons.length > 0
+                        ? `<optgroup label="Private Class Resources">
+                            ${privateLessons
+                              .map((r) => {
+                                const k = makeCatalogKey(r);
+                                return `<option value="${escapeHtml(k)}" ${assignDraft.resourceKey === k ? 'selected' : ''}>[Private] ${escapeHtml(r.lessonNumber)}: ${escapeHtml(r.canonicalTitle)}</option>`;
+                              })
+                              .join('')}
+                          </optgroup>`
+                        : ''
+                    }
+                  </select>
+                </div>
+                <div class="pilot-field" style="flex: 1 1 220px;">
+                  <label for="assign-class-title">Class-facing title</label>
+                  <input class="input-field" id="assign-class-title" name="classTitle" type="text" required maxlength="160" value="${escapeHtml(assignDraft.classTitle)}" />
+                </div>
+              </div>
+              <div class="pilot-form-inline" style="width: 100%; margin-top: 10px;">
+                <div class="pilot-field" style="flex: 0 1 210px;">
+                  <label for="assign-schedule-mode">Release timing</label>
+                  <select class="select-field" id="assign-schedule-mode" name="scheduleMode">
+                    <option value="immediate" ${!isSched ? 'selected' : ''}>Available immediately</option>
+                    <option value="scheduled" ${isSched ? 'selected' : ''}>Scheduled (Australia/Melbourne)</option>
+                  </select>
+                </div>
+                <div class="pilot-field" id="assign-release-dt-field" style="flex: 1 1 230px;" ${isSched ? '' : 'hidden'}>
+                  <label for="assign-release-dt">Release date &amp; time (Melbourne)</label>
+                  <input class="input-field" id="assign-release-dt" name="releaseAt" type="datetime-local" value="${escapeHtml(assignDraft.releaseAt)}" ${isSched ? 'required' : ''} />
+                </div>
+                <div style="margin-left: auto;">
+                  <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save Assignment</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="sn-filter-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+            <div class="sn-filter-pills" role="group" aria-label="Filter released assignments">
+              ${[
+                ['all', `All (${counts.all})`],
+                ['active', `Active (${counts.active})`],
+                ['scheduled', `Scheduled (${counts.scheduled})`],
+                ['withdrawn', `Withdrawn (${counts.withdrawn})`],
+              ]
+                .map(
+                  ([key, label]) => `
+                    <button
+                      type="button"
+                      class="sn-filter-pill ${lessonFilter === key ? 'is-active' : ''}"
+                      data-teacher-lesson-filter="${key}"
+                      aria-pressed="${lessonFilter === key ? 'true' : 'false'}"
+                    >${label}</button>
+                  `,
+                )
+                .join('')}
+            </div>
+            <input
+              type="search"
+              id="teacher-lesson-search"
+              class="input-field input-field-sm"
+              style="max-width: 260px;"
+              value="${escapeHtml(lessonSearch)}"
+              placeholder="Search released lessons…"
+              aria-label="Search released lessons"
+            />
+          </div>
+
+          <div id="teacher-assignments-list">
+            ${renderTeacherAssignmentsListInner(getReleasesUiSlice())}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function buildInitialLogDraft(row, existingLog) {
+    const activeStudents = rosterMemberships.filter((m) => m.status === 'active' && m.studentUid);
+    const baselineLevel = normalizeReportLevel(existingLog?.baselineLevel) || 3;
+    const entries = {};
+    if (existingLog?.entries && typeof existingLog.entries === 'object') {
+      for (const [uid, val] of Object.entries(existingLog.entries)) {
+        entries[uid] = {
+          absent: Boolean(val?.absent),
+          note: String(val?.note || ''),
+          highExpectations: normalizeReportLevel(val?.highExpectations),
+          respect: normalizeReportLevel(val?.respect),
+          responsibility: normalizeReportLevel(val?.responsibility),
+          resilience: normalizeReportLevel(val?.resilience),
+          teamwork: normalizeReportLevel(val?.teamwork),
+        };
+      }
+    }
+    for (const member of activeStudents) {
+      if (!entries[member.studentUid]) {
+        entries[member.studentUid] = {
+          absent: false,
+          note: '',
+          highExpectations: null,
+          respect: null,
+          responsibility: null,
+          resilience: null,
+          teamwork: null,
+        };
+      }
+    }
+    return {
+      logId: existingLog?.logId || sanitizeLessonLogId(row.slotKey),
+      slotKey: row.slotKey,
+      date: existingLog?.date || row.date,
+      termId: existingLog?.termId || row.termId || 't1',
+      unitId: existingLog?.unitId || row.unitId || '',
+      itemId: existingLog?.itemId || row.item?.id || '',
+      lessonTitle: row.effectiveTitle || existingLog?.lessonTitle || 'Class session',
+      baselineLevel,
+      classNote: String(existingLog?.classNote || ''),
+      entries,
+      exists: Boolean(existingLog),
+    };
+  }
+
+  function renderInlineLogDrawer(row) {
+    if (activeLogSlotKey !== row.slotKey || !logDraft) return '';
+    const activeStudents = rosterMemberships.filter((m) => m.status === 'active' && m.studentUid);
+    const extraUids = Object.keys(logDraft.entries || {}).filter(
+      (uid) => !activeStudents.some((m) => m.studentUid === uid),
+    );
+    const studentsList = [
+      ...activeStudents.map((m) => ({ uid: m.studentUid, name: m.displayName || m.studentEmail || m.studentUid })),
+      ...extraUids.map((uid) => ({ uid, name: uid })),
+    ];
+
+    return `
+      <div class="tl-log-drawer" data-tl-log-drawer="${escapeHtml(row.slotKey)}" role="region" aria-label="End-of-lesson student behaviour log">
+        <div class="tl-log-drawer-head">
+          <div>
+            <h4>End-of-Lesson Log · ${escapeHtml(logDraft.lessonTitle)}</h4>
+            <p class="tl-muted-hint">${escapeHtml(formatTimelineDateKey(logDraft.date, true))} · Strictly private to teachers only (never shown to students).</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" data-tl-log-close>Cancel</button>
+        </div>
+
+        <div class="tl-log-controls">
+          <label class="tl-field tl-log-baseline-field">
+            <span>Class baseline</span>
+            <select class="input-field input-field-sm" data-tl-log-baseline aria-label="Class baseline level">
+              ${SOC_REPORT_LEVELS.map(
+                (lvl) => `<option value="${lvl.level}" ${logDraft.baselineLevel === lvl.level ? 'selected' : ''}>${escapeHtml(lvl.shortLabel)}</option>`,
+              ).join('')}
+            </select>
+          </label>
+          <div class="tl-log-quick-bar">
+            <button type="button" class="btn btn-secondary btn-sm" data-tl-log-baseline-good>Set All Present = Good</button>
+          </div>
+          <label class="tl-field tl-log-classnote-field">
+            <span>Class / session note (optional)</span>
+            <input
+              type="text"
+              class="input-field input-field-sm"
+              data-tl-log-class-note
+              maxlength="600"
+              value="${escapeHtml(logDraft.classNote || '')}"
+              placeholder="e.g. Lab safety smooth; 10 min finishing practical…"
+            />
+          </label>
+        </div>
+
+        ${
+          studentsList.length === 0
+            ? '<p class="tl-muted-hint">No active students enrolled in this class yet. Add students under Roster &amp; Invites, or save a class session note below.</p>'
+            : `<div class="tl-log-students">
+                ${studentsList
+                  .map(({ uid, name }) => {
+                    const entry = logDraft.entries[uid] || { absent: false, note: '' };
+                    const exceptions = [];
+                    if (!entry.absent) {
+                      for (const crit of SOC_REPORT_CRITERIA) {
+                        const explicit = normalizeReportLevel(entry[crit.key]);
+                        if (explicit !== null && explicit !== logDraft.baselineLevel) {
+                          const meta = getReportLevelMeta(explicit);
+                          exceptions.push(`${crit.label} (${explicit} · ${meta?.label || ''}): ${getRubricDescriptor(crit.key, explicit)}`);
+                        }
+                      }
+                    }
+                    return `
+                      <div class="tl-log-student-card ${entry.absent ? 'is-absent' : ''}" data-tl-log-student="${escapeHtml(uid)}">
+                        <div class="tl-log-student-head">
+                          <div class="tl-log-student-name">
+                            <strong>${escapeHtml(name)}</strong>
+                            <span class="tl-log-student-state tl-mono">
+                              ${
+                                entry.absent
+                                  ? 'Absent'
+                                  : exceptions.length > 0
+                                    ? `${exceptions.length} criterion exception${exceptions.length === 1 ? '' : 's'}`
+                                    : `Baseline (${getReportLevelMeta(logDraft.baselineLevel)?.label || 'Good'})`
+                              }
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-sm ${entry.absent ? 'is-active' : ''}"
+                            data-tl-log-absent="${escapeHtml(uid)}"
+                            aria-pressed="${entry.absent ? 'true' : 'false'}"
+                          >${entry.absent ? 'Marked Absent' : 'Absent'}</button>
+                        </div>
+
+                        <div class="tl-log-criteria-grid ${entry.absent ? 'is-disabled' : ''}">
+                          ${SOC_REPORT_CRITERIA.map((crit) => {
+                            const explicit = normalizeReportLevel(entry[crit.key]);
+                            const effectiveLvl = entry.absent ? null : (explicit ?? logDraft.baselineLevel);
+                            const isOverride = !entry.absent && explicit !== null && explicit !== logDraft.baselineLevel;
+                            return `
+                              <div class="tl-log-crit-row">
+                                <span class="tl-log-crit-label">${escapeHtml(crit.shortLabel)}</span>
+                                <div class="tl-log-rubric-btns" role="group" aria-label="${escapeHtml(name)} ${escapeHtml(crit.label)}">
+                                  ${SOC_REPORT_LEVELS.map((lvl) => {
+                                    const selected = !entry.absent && effectiveLvl === lvl.level;
+                                    const desc = getRubricDescriptor(crit.key, lvl.level);
+                                    return `
+                                      <button
+                                        type="button"
+                                        class="tl-rubric-btn tl-rubric-lvl-${lvl.level} ${selected ? 'is-selected' : ''} ${selected && isOverride ? 'is-exception' : ''}"
+                                        data-tl-log-rate="${escapeHtml(uid)}:${escapeHtml(crit.key)}:${lvl.level}"
+                                        title="${escapeHtml(`${crit.label} — ${lvl.level} (${lvl.label}): ${desc}`)}"
+                                        aria-pressed="${selected ? 'true' : 'false'}"
+                                        ${entry.absent ? 'disabled' : ''}
+                                      >${lvl.level}</button>
+                                    `;
+                                  }).join('')}
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+
+                        ${
+                          exceptions.length > 0
+                            ? `<div class="tl-log-exception-readout">${exceptions.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>`
+                            : ''
+                        }
+
+                        <div class="tl-log-student-note-wrap">
+                          <input
+                            type="text"
+                            class="input-field input-field-sm"
+                            data-tl-log-note="${escapeHtml(uid)}"
+                            maxlength="400"
+                            value="${escapeHtml(entry.note || '')}"
+                            placeholder="Optional note for ${escapeHtml(name)} (effort, focus, teamwork)…"
+                          />
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>`
+        }
+
+        <div class="tl-drawer-actions tl-log-drawer-foot">
+          <button type="button" class="btn btn-primary btn-sm" data-tl-log-save ${saving ? 'disabled' : ''}>Save Lesson Log</button>
+          ${
+            logDraft.exists
+              ? `<button type="button" class="btn btn-ghost btn-sm danger" data-tl-log-delete="${escapeHtml(logDraft.logId)}" ${saving ? 'disabled' : ''}>Delete Log</button>`
+              : ''
+          }
+          <button type="button" class="btn btn-ghost btn-sm" data-tl-log-close>Cancel</button>
+        </div>
+      </div>
+    `;
   }
 
   function renderTimetableDrawer() {
@@ -527,12 +908,15 @@ export function createTeacherTimelineController() {
       return true;
     });
 
+    const logsById = new Map((Array.isArray(lessonLogs) ? lessonLogs : []).map((l) => [l.logId, l]));
+    const allCatalogItems = getAllCatalogItems();
+
     rootEl.innerHTML = `
       <div class="tl-shell" data-teacher-timeline-root>
         <div class="tcd-panel-header">
           <div class="tcd-panel-header-copy">
             <h2>Yearly Timeline · ${escapeHtml(className || 'Class')}</h2>
-            <p>Week A / Week B schedule across 4 terms (${escapeHtml(String(activePlan.schoolYear))}). Mark a class missed to shift unpinned lessons forward while keeping pinned CATs fixed.</p>
+            <p>Week A / Week B schedule across 4 terms (${escapeHtml(String(activePlan.schoolYear))}). Open lesson slides, plans &amp; worksheets, release items to students, and log end-of-lesson behaviour notes.</p>
           </div>
           <div class="tl-header-actions">
             ${
@@ -540,6 +924,7 @@ export function createTeacherTimelineController() {
                 ? `<button type="button" class="btn btn-primary btn-sm" data-tl-save-baseline ${saving ? 'disabled' : ''}>Save Draft to Class</button>`
                 : ''
             }
+            <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="releases">Manage Class Releases</button>
             <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="preset-confirm">Load 08ADVSCA 2027 Preset</button>
             <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="timetable">Timetable &amp; Terms</button>
             <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="paste">Paste Last Year's Outline</button>
@@ -625,6 +1010,7 @@ export function createTeacherTimelineController() {
             : ''
         }
 
+        ${renderReleasesDrawer()}
         ${renderPresetConfirmDrawer()}
         ${renderTimetableDrawer()}
         ${renderPasteDrawer()}
@@ -854,78 +1240,138 @@ export function createTeacherTimelineController() {
                                         ? 'ok'
                                         : 'muted';
 
+                              const slidesHref = row.teacherSlidesHref || row.lessonHref;
+                              const planHref = row.planHref || '';
+                              const wsHref = row.teacherWorksheetHref || row.worksheetHref;
+                              const matchedCatalogRes = item.unitRepoId && item.resourceId
+                                ? allCatalogItems.find((c) => c.unitId === item.unitRepoId && c.resourceId === item.resourceId) || null
+                                : null;
+                              const assignment = row.assignment || null;
+                              const assignState = assignment ? getTeacherAssignmentState(assignment) : null;
+                              const logId = sanitizeLessonLogId(row.slotKey);
+                              const existingLog = logsById.get(logId) || null;
+                              const logEntries = existingLog && existingLog.entries ? Object.values(existingLog.entries) : [];
+                              const logPresent = logEntries.filter((e) => !e?.absent).length;
+                              const logAbsent = logEntries.filter((e) => e?.absent).length;
+                              const logExceptions = existingLog
+                                ? logEntries.filter(
+                                    (e) =>
+                                      !e?.absent &&
+                                      (SOC_REPORT_CRITERIA.some(
+                                        (c) => e?.[c.key] !== null && e?.[c.key] !== undefined && e?.[c.key] !== existingLog.baselineLevel,
+                                      ) ||
+                                        Boolean(e?.note)),
+                                  ).length
+                                : 0;
+                              const isLogOpen = activeLogSlotKey === row.slotKey;
+
                               return `
-                                <div class="tl-row ${isPinned ? 'tl-row-pinned' : isPrior ? 'tl-row-completed-prior' : 'tl-row-lesson'} ${anchorClass}" data-tl-item-id="${escapeHtml(item.id)}" data-tl-slot-key="${escapeHtml(row.slotKey)}">
-                                  <div class="tl-row-main">
-                                    <div class="tl-row-meta tl-mono">
-                                      ${escapeHtml(dateMeta)}
-                                      ${row.partTotal > 1 ? ` · Session ${row.partIndex}/${row.partTotal}` : ''}
-                                      · ${escapeHtml(getKindLabel(item.kind))}
+                                <div class="tl-row tl-row-loggable ${isPinned ? 'tl-row-pinned' : isPrior ? 'tl-row-completed-prior' : 'tl-row-lesson'} ${anchorClass}" data-tl-item-id="${escapeHtml(item.id)}" data-tl-slot-key="${escapeHtml(row.slotKey)}">
+                                  <div class="tl-row-top-flex">
+                                    <div class="tl-row-main">
+                                      <div class="tl-row-meta tl-mono">
+                                        ${escapeHtml(dateMeta)}
+                                        ${row.partTotal > 1 ? ` · Session ${row.partIndex}/${row.partTotal}` : ''}
+                                        · ${escapeHtml(getKindLabel(item.kind))}
+                                      </div>
+                                      <div class="tl-row-title-line">
+                                        <span class="tl-row-title">${escapeHtml(row.effectiveTitle)}</span>
+                                        <span class="tl-status-text tl-tone-${statusTone}">${escapeHtml(statusLabel)}</span>
+                                      </div>
+                                      ${
+                                        row.teacherNote
+                                          ? `<div class="tl-private-note"><strong>Teacher note (private):</strong> ${escapeHtml(row.teacherNote)}</div>`
+                                          : ''
+                                      }
+                                      ${
+                                        slidesHref || planHref || wsHref || assignment
+                                          ? `<div class="tl-row-links tl-row-links-wrap">
+                                              ${slidesHref ? `<a class="text-action" href="${escapeHtml(slidesHref)}" target="_blank" rel="noopener">Open lesson slides ↗</a>` : ''}
+                                              ${planHref ? `${slidesHref ? ' · ' : ''}<a class="text-action" href="${escapeHtml(planHref)}" target="_blank" rel="noopener">Lesson plan ↗</a>` : ''}
+                                              ${wsHref ? `${slidesHref || planHref ? ' · ' : ''}<a class="text-action" href="${escapeHtml(wsHref)}" target="_blank" rel="noopener">Worksheet ↗</a>` : ''}
+                                              ${
+                                                assignment
+                                                  ? `<span class="tl-release-tag tl-mono">· ${assignState === 'withdrawn' ? 'Withdrawn from class' : assignState === 'scheduled' ? 'Scheduled release' : 'Released to class'}</span>`
+                                                  : ''
+                                              }
+                                            </div>`
+                                          : ''
+                                      }
+                                      ${
+                                        existingLog
+                                          ? `<div class="tl-log-summary tl-mono" data-tl-log-summary="${escapeHtml(logId)}">Logged · Baseline ${escapeHtml(getReportLevelMeta(existingLog.baselineLevel)?.label || 'Good')} · ${logPresent}/${logEntries.length} present${logAbsent > 0 ? ` · ${logAbsent} absent` : ''}${logExceptions > 0 ? ` · ${logExceptions} note/exception${logExceptions === 1 ? '' : 's'}` : ''}</div>`
+                                          : ''
+                                      }
+                                      ${isMarkingMissed ? renderInlineMissedForm(row) : ''}
+                                      ${
+                                        isEditingNote
+                                          ? `
+                                            <form class="tl-inline-form" data-tl-note-form="${escapeHtml(item.id)}">
+                                              <input class="input-field input-field-sm" type="text" name="noteText" maxlength="500" value="${escapeHtml(row.teacherNote || '')}" placeholder="Private planning note (never shown to students)…" />
+                                              <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save Note</button>
+                                              <button type="button" class="btn btn-ghost btn-sm" data-tl-cancel-note>Cancel</button>
+                                            </form>
+                                          `
+                                          : ''
+                                      }
+                                      ${
+                                        isEditingItem
+                                          ? `
+                                            <form class="tl-inline-form tl-inline-edit-item" data-tl-edit-item-form="${escapeHtml(item.id)}">
+                                              <input class="input-field input-field-sm" type="text" name="title" maxlength="160" value="${escapeHtml(item.title)}" required />
+                                              <input class="input-field input-field-sm tl-num-sm" type="number" name="periodsNeeded" min="1" max="8" value="${item.periodsNeeded}" aria-label="Periods needed" />
+                                              <select class="input-field input-field-sm" name="status">
+                                                <option value="draft" ${item.status === 'draft' ? 'selected' : ''}>Planned (Draft)</option>
+                                                <option value="ready" ${item.status === 'ready' ? 'selected' : ''}>Ready</option>
+                                                <option value="completed" ${item.status === 'completed' ? 'selected' : ''}>Completed</option>
+                                              </select>
+                                              <input class="input-field input-field-sm" type="date" name="completedDate" value="${escapeHtml(item.completedDate || '')}" aria-label="Completed date (optional)" title="Completed date (e.g. 2026 Step Up)" />
+                                              <input class="input-field input-field-sm" type="date" name="pinnedDate" value="${escapeHtml(item.pinnedDate || '')}" aria-label="Pin date" />
+                                              <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save</button>
+                                              <button type="button" class="btn btn-ghost btn-sm" data-tl-cancel-edit>Cancel</button>
+                                            </form>
+                                          `
+                                          : ''
+                                      }
                                     </div>
-                                    <div class="tl-row-title-line">
-                                      <span class="tl-row-title">${escapeHtml(row.effectiveTitle)}</span>
-                                      <span class="tl-status-text tl-tone-${statusTone}">${escapeHtml(statusLabel)}</span>
+                                    <div class="tl-row-actions">
+                                      <button
+                                        type="button"
+                                        class="btn ${existingLog ? 'btn-secondary' : 'btn-outline'} btn-sm ${isLogOpen ? 'is-active' : ''}"
+                                        data-tl-open-log="${escapeHtml(row.slotKey)}"
+                                        aria-expanded="${isLogOpen ? 'true' : 'false'}"
+                                      >${existingLog ? `Logged (${logPresent}/${logEntries.length})` : 'Log Class'}</button>
+                                      ${
+                                        assignment
+                                          ? `<button type="button" class="btn btn-ghost btn-sm" data-tl-edit-release="${escapeHtml(assignment.assignmentId)}">Edit Release</button>
+                                             ${
+                                               assignState === 'withdrawn'
+                                                 ? `<button type="button" class="btn btn-ghost btn-sm" data-tl-quick-reactivate="${escapeHtml(assignment.assignmentId)}" ${saving ? 'disabled' : ''}>Re-activate</button>`
+                                                 : `<button type="button" class="btn btn-ghost btn-sm danger" data-tl-quick-withdraw="${escapeHtml(assignment.assignmentId)}" ${saving ? 'disabled' : ''}>Withdraw</button>`
+                                             }`
+                                          : matchedCatalogRes
+                                            ? `<button type="button" class="btn btn-secondary btn-sm" data-tl-quick-release="${escapeHtml(makeCatalogKey(matchedCatalogRes))}" data-tl-release-title="${escapeHtml(item.title)}" ${saving ? 'disabled' : ''}>Release to Class</button>`
+                                            : ''
+                                      }
+                                      ${
+                                        !isPinned && !isPrior && row.slotIndex >= 0
+                                          ? `<button type="button" class="btn btn-ghost btn-sm" data-tl-open-missed="${escapeHtml(row.slotKey)}" data-tl-missed-date="${escapeHtml(row.date)}" data-tl-missed-period="${escapeHtml(row.periodLabel)}">Mark Missed</button>`
+                                          : ''
+                                      }
+                                      ${
+                                        !isPinned && !isPrior
+                                          ? `
+                                            <button type="button" class="btn btn-ghost btn-sm" data-tl-move-item="${escapeHtml(item.id)}" data-tl-dir="-1" title="Move earlier" aria-label="Move earlier">↑</button>
+                                            <button type="button" class="btn btn-ghost btn-sm" data-tl-move-item="${escapeHtml(item.id)}" data-tl-dir="1" title="Move later" aria-label="Move later">↓</button>
+                                          `
+                                          : ''
+                                      }
+                                      <button type="button" class="btn btn-ghost btn-sm" data-tl-edit-note="${escapeHtml(item.id)}">Note</button>
+                                      <button type="button" class="btn btn-ghost btn-sm" data-tl-edit-item="${escapeHtml(item.id)}">Edit</button>
+                                      <button type="button" class="btn btn-ghost btn-sm danger" data-tl-delete-item="${escapeHtml(item.id)}">Remove</button>
                                     </div>
-                                    ${
-                                      row.teacherNote
-                                        ? `<div class="tl-private-note"><strong>Teacher note (private):</strong> ${escapeHtml(row.teacherNote)}</div>`
-                                        : ''
-                                    }
-                                    ${
-                                      row.lessonHref
-                                        ? `<div class="tl-row-links"><a class="text-action" href="${escapeHtml(row.lessonHref)}" target="_blank" rel="noopener">Open lesson slides ↗</a>${row.worksheetHref ? ` · <a class="text-action" href="${escapeHtml(row.worksheetHref)}" target="_blank" rel="noopener">Worksheet ↗</a>` : ''}</div>`
-                                        : ''
-                                    }
-                                    ${isMarkingMissed ? renderInlineMissedForm(row) : ''}
-                                    ${
-                                      isEditingNote
-                                        ? `
-                                          <form class="tl-inline-form" data-tl-note-form="${escapeHtml(item.id)}">
-                                            <input class="input-field input-field-sm" type="text" name="noteText" maxlength="500" value="${escapeHtml(row.teacherNote || '')}" placeholder="Private planning note (never shown to students)…" />
-                                            <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save Note</button>
-                                            <button type="button" class="btn btn-ghost btn-sm" data-tl-cancel-note>Cancel</button>
-                                          </form>
-                                        `
-                                        : ''
-                                    }
-                                    ${
-                                      isEditingItem
-                                        ? `
-                                          <form class="tl-inline-form tl-inline-edit-item" data-tl-edit-item-form="${escapeHtml(item.id)}">
-                                            <input class="input-field input-field-sm" type="text" name="title" maxlength="160" value="${escapeHtml(item.title)}" required />
-                                            <input class="input-field input-field-sm tl-num-sm" type="number" name="periodsNeeded" min="1" max="8" value="${item.periodsNeeded}" aria-label="Periods needed" />
-                                            <select class="input-field input-field-sm" name="status">
-                                              <option value="draft" ${item.status === 'draft' ? 'selected' : ''}>Planned (Draft)</option>
-                                              <option value="ready" ${item.status === 'ready' ? 'selected' : ''}>Ready</option>
-                                              <option value="completed" ${item.status === 'completed' ? 'selected' : ''}>Completed</option>
-                                            </select>
-                                            <input class="input-field input-field-sm" type="date" name="completedDate" value="${escapeHtml(item.completedDate || '')}" aria-label="Completed date (optional)" title="Completed date (e.g. 2026 Step Up)" />
-                                            <input class="input-field input-field-sm" type="date" name="pinnedDate" value="${escapeHtml(item.pinnedDate || '')}" aria-label="Pin date" />
-                                            <button type="submit" class="btn btn-primary btn-sm" ${saving ? 'disabled' : ''}>Save</button>
-                                            <button type="button" class="btn btn-ghost btn-sm" data-tl-cancel-edit>Cancel</button>
-                                          </form>
-                                        `
-                                        : ''
-                                    }
                                   </div>
-                                  <div class="tl-row-actions">
-                                    ${
-                                      !isPinned && !isPrior && row.slotIndex >= 0
-                                        ? `<button type="button" class="btn btn-ghost btn-sm" data-tl-open-missed="${escapeHtml(row.slotKey)}" data-tl-missed-date="${escapeHtml(row.date)}" data-tl-missed-period="${escapeHtml(row.periodLabel)}">Mark Missed</button>`
-                                        : ''
-                                    }
-                                    ${
-                                      !isPinned && !isPrior
-                                        ? `
-                                          <button type="button" class="btn btn-ghost btn-sm" data-tl-move-item="${escapeHtml(item.id)}" data-tl-dir="-1" title="Move earlier" aria-label="Move earlier">↑</button>
-                                          <button type="button" class="btn btn-ghost btn-sm" data-tl-move-item="${escapeHtml(item.id)}" data-tl-dir="1" title="Move later" aria-label="Move later">↓</button>
-                                        `
-                                        : ''
-                                    }
-                                    <button type="button" class="btn btn-ghost btn-sm" data-tl-edit-note="${escapeHtml(item.id)}">Note</button>
-                                    <button type="button" class="btn btn-ghost btn-sm" data-tl-edit-item="${escapeHtml(item.id)}">Edit</button>
-                                    <button type="button" class="btn btn-ghost btn-sm danger" data-tl-delete-item="${escapeHtml(item.id)}">Remove</button>
-                                  </div>
+                                  ${isLogOpen ? renderInlineLogDrawer(row) : ''}
                                 </div>
                               `;
                             })
@@ -1019,7 +1465,7 @@ export function createTeacherTimelineController() {
       </div>
     `;
 
-    wireEvents();
+    wireEvents(projection);
   }
 
   function renderInlineMissedForm(row) {
@@ -1035,8 +1481,411 @@ export function createTeacherTimelineController() {
     `;
   }
 
-  function wireEvents() {
+  function wireReleasesListEvents() {
+    const container = rootEl?.querySelector('#teacher-assignments-list');
+    if (!container) return;
+
+    container.querySelectorAll('[data-edit-assign]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        editingAssignmentId = btn.getAttribute('data-edit-assign') || null;
+        container.innerHTML = renderTeacherAssignmentsListInner(getReleasesUiSlice());
+        wireReleasesListEvents();
+      });
+    });
+
+    container.querySelectorAll('[data-cancel-assign-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        editingAssignmentId = null;
+        container.innerHTML = renderTeacherAssignmentsListInner(getReleasesUiSlice());
+        wireReleasesListEvents();
+      });
+    });
+
+    container.querySelectorAll('[data-edit-assign-form]').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!onUpdateAssignment) return;
+        const assignmentId = form.getAttribute('data-edit-assign-form');
+        const a = assignments.find((item) => item.assignmentId === assignmentId);
+        if (!a) return;
+        const f = /** @type {HTMLFormElement} */ (form);
+        saving = true;
+        clearFeedback();
+        render();
+        try {
+          const releaseAtDate = f.releaseAt?.value ? parseMelbourneInputValue(f.releaseAt.value) : null;
+          await onUpdateAssignment({
+            assignmentId: a.assignmentId,
+            classTitle: f.classTitle.value,
+            releaseAtDate,
+            status: a.status,
+          });
+          editingAssignmentId = null;
+          statusMessage = 'Assignment updated.';
+        } catch (err) {
+          errorMessage = err?.message || 'Could not update assignment.';
+        } finally {
+          saving = false;
+          render();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-withdraw-assign]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!onWithdrawAssignment) return;
+        const assignmentId = btn.getAttribute('data-withdraw-assign');
+        if (!assignmentId) return;
+        saving = true;
+        clearFeedback();
+        render();
+        try {
+          await onWithdrawAssignment(assignmentId);
+          statusMessage = 'Assignment withdrawn from class student view.';
+        } catch (err) {
+          errorMessage = err?.message || 'Could not withdraw assignment.';
+        } finally {
+          saving = false;
+          render();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-reactivate-assign]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!onUpdateAssignment) return;
+        const assignmentId = btn.getAttribute('data-reactivate-assign');
+        const a = assignments.find((item) => item.assignmentId === assignmentId);
+        if (!a) return;
+        saving = true;
+        clearFeedback();
+        render();
+        try {
+          await onUpdateAssignment({
+            assignmentId: a.assignmentId,
+            classTitle: a.classTitle,
+            releaseAtDate: toDateValue(a.releaseAt),
+            status: 'active',
+          });
+          statusMessage = 'Assignment re-activated.';
+        } catch (err) {
+          errorMessage = err?.message || 'Could not re-activate assignment.';
+        } finally {
+          saving = false;
+          render();
+        }
+      });
+    });
+  }
+
+  function wireEvents(projection) {
     if (!rootEl) return;
+
+    // Releases drawer & inline release actions
+    rootEl.querySelector('#catalog-resource-select')?.addEventListener('change', (e) => {
+      const key = /** @type {HTMLSelectElement} */ (e.target).value;
+      assignDraft.resourceKey = key;
+      const res = getAllCatalogItems().find((r) => makeCatalogKey(r) === key);
+      if (res) {
+        assignDraft.classTitle = res.canonicalTitle || '';
+        const titleInput = /** @type {HTMLInputElement | null} */ (rootEl?.querySelector('#assign-class-title'));
+        if (titleInput) titleInput.value = assignDraft.classTitle;
+      }
+    });
+
+    rootEl.querySelector('#assign-class-title')?.addEventListener('input', (e) => {
+      assignDraft.classTitle = /** @type {HTMLInputElement} */ (e.target).value;
+    });
+
+    rootEl.querySelector('#assign-schedule-mode')?.addEventListener('change', (e) => {
+      assignDraft.scheduleMode = /** @type {HTMLSelectElement} */ (e.target).value === 'scheduled' ? 'scheduled' : 'immediate';
+      const isSched = assignDraft.scheduleMode === 'scheduled';
+      const dtField = rootEl?.querySelector('#assign-release-dt-field');
+      const dtInput = /** @type {HTMLInputElement | null} */ (rootEl?.querySelector('#assign-release-dt'));
+      if (dtField) dtField.toggleAttribute('hidden', !isSched);
+      if (dtInput) dtInput.required = isSched;
+    });
+
+    rootEl.querySelector('#assign-release-dt')?.addEventListener('input', (e) => {
+      assignDraft.releaseAt = /** @type {HTMLInputElement} */ (e.target).value;
+    });
+
+    rootEl.querySelector('#assign-resource-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!onAssignResource) return;
+      const f = /** @type {HTMLFormElement} */ (e.currentTarget);
+      const resource = getAllCatalogItems().find((r) => makeCatalogKey(r) === f.resourceKey.value);
+      if (!resource) return;
+      const title = String(f.classTitle.value || '').trim();
+      const releaseAtDate =
+        f.scheduleMode.value === 'scheduled' && f.releaseAt?.value
+          ? parseMelbourneInputValue(f.releaseAt.value)
+          : null;
+      saving = true;
+      clearFeedback();
+      render();
+      try {
+        await onAssignResource({
+          resource,
+          classTitle: title,
+          releaseAtDate,
+        });
+        statusMessage = `Saved assignment "${title}" for ${className || 'class'}.`;
+      } catch (err) {
+        errorMessage = err?.message || 'Could not save assignment.';
+      } finally {
+        saving = false;
+        render();
+      }
+    });
+
+    rootEl.querySelectorAll('[data-teacher-lesson-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lessonFilter = btn.getAttribute('data-teacher-lesson-filter') || 'all';
+        rootEl.querySelectorAll('[data-teacher-lesson-filter]').forEach((b) => {
+          const isAct = b.getAttribute('data-teacher-lesson-filter') === lessonFilter;
+          b.classList.toggle('is-active', isAct);
+          b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+        const slot = rootEl?.querySelector('#teacher-assignments-list');
+        if (slot) {
+          slot.innerHTML = renderTeacherAssignmentsListInner(getReleasesUiSlice());
+          wireReleasesListEvents();
+        }
+      });
+    });
+
+    rootEl.querySelector('#teacher-lesson-search')?.addEventListener('input', (e) => {
+      lessonSearch = /** @type {HTMLInputElement} */ (e.target).value || '';
+      const slot = rootEl?.querySelector('#teacher-assignments-list');
+      if (slot) {
+        slot.innerHTML = renderTeacherAssignmentsListInner(getReleasesUiSlice());
+        wireReleasesListEvents();
+      }
+    });
+
+    wireReleasesListEvents();
+
+    rootEl.querySelectorAll('[data-tl-quick-release]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!onAssignResource) return;
+        const key = btn.getAttribute('data-tl-quick-release');
+        const title = btn.getAttribute('data-tl-release-title') || '';
+        const resource = getAllCatalogItems().find((r) => makeCatalogKey(r) === key);
+        if (!resource) return;
+        saving = true;
+        clearFeedback();
+        render();
+        try {
+          await onAssignResource({
+            resource,
+            classTitle: title || resource.canonicalTitle,
+            releaseAtDate: null,
+          });
+          statusMessage = `Saved assignment "${title || resource.canonicalTitle}" for ${className || 'class'}.`;
+        } catch (err) {
+          errorMessage = err?.message || 'Could not release lesson.';
+        } finally {
+          saving = false;
+          render();
+        }
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-edit-release]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        editingAssignmentId = btn.getAttribute('data-tl-edit-release') || null;
+        activeDrawer = 'releases';
+        clearFeedback();
+        render();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-quick-withdraw]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!onWithdrawAssignment) return;
+        const assignmentId = btn.getAttribute('data-tl-quick-withdraw');
+        if (!assignmentId) return;
+        saving = true;
+        clearFeedback();
+        render();
+        try {
+          await onWithdrawAssignment(assignmentId);
+          statusMessage = 'Assignment withdrawn from class student view.';
+        } catch (err) {
+          errorMessage = err?.message || 'Could not withdraw assignment.';
+        } finally {
+          saving = false;
+          render();
+        }
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-quick-reactivate]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!onUpdateAssignment) return;
+        const assignmentId = btn.getAttribute('data-tl-quick-reactivate');
+        const a = assignments.find((item) => item.assignmentId === assignmentId);
+        if (!a) return;
+        saving = true;
+        clearFeedback();
+        render();
+        try {
+          await onUpdateAssignment({
+            assignmentId: a.assignmentId,
+            classTitle: a.classTitle,
+            releaseAtDate: toDateValue(a.releaseAt),
+            status: 'active',
+          });
+          statusMessage = 'Assignment re-activated.';
+        } catch (err) {
+          errorMessage = err?.message || 'Could not re-activate assignment.';
+        } finally {
+          saving = false;
+          render();
+        }
+      });
+    });
+
+    // End-of-lesson behaviour & effort logging
+    rootEl.querySelectorAll('[data-tl-open-log]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slotKey = btn.getAttribute('data-tl-open-log');
+        if (!slotKey) return;
+        if (activeLogSlotKey === slotKey) {
+          activeLogSlotKey = null;
+          logDraft = null;
+          render();
+          return;
+        }
+        const row = projection?.rows?.find((r) => r.slotKey === slotKey);
+        if (!row) return;
+        const logId = sanitizeLessonLogId(slotKey);
+        const existingLog = lessonLogs.find((l) => l.logId === logId) || null;
+        activeLogSlotKey = slotKey;
+        logDraft = buildInitialLogDraft(row, existingLog);
+        clearFeedback();
+        render();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-log-close]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeLogSlotKey = null;
+        logDraft = null;
+        render();
+      });
+    });
+
+    rootEl.querySelector('[data-tl-log-baseline]')?.addEventListener('change', (e) => {
+      if (!logDraft) return;
+      logDraft.baselineLevel = normalizeReportLevel(/** @type {HTMLSelectElement} */ (e.target).value) || 3;
+      render();
+    });
+
+    rootEl.querySelector('[data-tl-log-baseline-good]')?.addEventListener('click', () => {
+      if (!logDraft) return;
+      logDraft.baselineLevel = 3;
+      for (const entry of Object.values(logDraft.entries || {})) {
+        if (!entry || entry.absent) continue;
+        for (const crit of SOC_REPORT_CRITERIA) {
+          entry[crit.key] = null;
+        }
+      }
+      render();
+    });
+
+    rootEl.querySelector('[data-tl-log-class-note]')?.addEventListener('input', (e) => {
+      if (!logDraft) return;
+      logDraft.classNote = /** @type {HTMLInputElement} */ (e.target).value;
+    });
+
+    rootEl.querySelectorAll('[data-tl-log-absent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!logDraft) return;
+        const uid = btn.getAttribute('data-tl-log-absent');
+        if (!uid) return;
+        const entry = logDraft.entries[uid] || { absent: false, note: '' };
+        entry.absent = !entry.absent;
+        if (entry.absent) {
+          for (const crit of SOC_REPORT_CRITERIA) {
+            entry[crit.key] = null;
+          }
+        }
+        logDraft.entries[uid] = entry;
+        render();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-log-rate]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!logDraft) return;
+        const raw = btn.getAttribute('data-tl-log-rate') || '';
+        const [uid, critKey, lvlStr] = raw.split(':');
+        if (!uid || !critKey) return;
+        const entry = logDraft.entries[uid];
+        if (!entry || entry.absent) return;
+        const lvl = normalizeReportLevel(lvlStr);
+        if (!lvl) return;
+        entry[critKey] = lvl === logDraft.baselineLevel ? null : lvl;
+        render();
+      });
+    });
+
+    rootEl.querySelectorAll('[data-tl-log-note]').forEach((input) => {
+      input.addEventListener('input', (e) => {
+        if (!logDraft) return;
+        const uid = input.getAttribute('data-tl-log-note');
+        if (!uid || !logDraft.entries[uid]) return;
+        logDraft.entries[uid].note = /** @type {HTMLInputElement} */ (e.target).value;
+      });
+    });
+
+    rootEl.querySelector('[data-tl-log-save]')?.addEventListener('click', async () => {
+      if (!logDraft || !classId || !teacherUid) return;
+      saving = true;
+      clearFeedback();
+      render();
+      try {
+        const saved = await saveLessonObservationLog({
+          classId,
+          log: logDraft,
+          updatedByUid: teacherUid,
+        });
+        const others = lessonLogs.filter((l) => l.logId !== saved.logId);
+        lessonLogs = [saved, ...others].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        onLessonLogsChanged?.(lessonLogs);
+        activeLogSlotKey = null;
+        logDraft = null;
+        statusMessage = `Saved end-of-lesson behaviour log for "${saved.lessonTitle}".`;
+      } catch (err) {
+        errorMessage = err?.message || 'Could not save lesson observation log.';
+      } finally {
+        saving = false;
+        render();
+      }
+    });
+
+    rootEl.querySelector('[data-tl-log-delete]')?.addEventListener('click', async (e) => {
+      const logId = /** @type {HTMLElement} */ (e.currentTarget).getAttribute('data-tl-log-delete');
+      if (!logId || !classId) return;
+      saving = true;
+      clearFeedback();
+      render();
+      try {
+        await deleteLessonObservationLog({ classId, logId });
+        lessonLogs = lessonLogs.filter((l) => l.logId !== logId);
+        onLessonLogsChanged?.(lessonLogs);
+        activeLogSlotKey = null;
+        logDraft = null;
+        statusMessage = 'Deleted lesson observation log.';
+      } catch (err) {
+        errorMessage = err?.message || 'Could not delete lesson observation log.';
+      } finally {
+        saving = false;
+        render();
+      }
+    });
 
     rootEl.querySelector('[data-tl-save-baseline]')?.addEventListener('click', () => {
       if (!plan) return;
@@ -1301,6 +2150,7 @@ export function createTeacherTimelineController() {
         unitRepoId: matchedLesson ? 'elements-and-compounds' : '',
         resourceId: matchedLesson ? matchedLesson.id : '',
         publicLessonHref: isPub ? `./elements-and-compounds/${matchedLesson.href.replace(/^\.\//, '')}` : '',
+        planHref: isPub && matchedLesson.planHref ? `./elements-and-compounds/${matchedLesson.planHref.replace(/^\.\//, '')}` : '',
         worksheetHref: isPub && matchedLesson.worksheetHref ? `./elements-and-compounds/${matchedLesson.worksheetHref.replace(/^\.\//, '')}` : '',
         sourceSummary: '',
       };
@@ -1506,19 +2356,40 @@ export function createTeacherTimelineController() {
       className = opts.className || '';
       teacherUid = opts.teacherUid || null;
       assignments = Array.isArray(opts.assignments) ? opts.assignments : [];
+      rosterMemberships = Array.isArray(opts.rosterMemberships) ? opts.rosterMemberships : [];
+      catalog = opts.catalog || { publicLessons: [], privateLessons: [] };
+      if (Array.isArray(opts.lessonLogs)) {
+        lessonLogs = opts.lessonLogs;
+      }
+      onAssignResource = typeof opts.onAssignResource === 'function' ? opts.onAssignResource : null;
+      onUpdateAssignment = typeof opts.onUpdateAssignment === 'function' ? opts.onUpdateAssignment : null;
+      onWithdrawAssignment = typeof opts.onWithdrawAssignment === 'function' ? opts.onWithdrawAssignment : null;
+      onLessonLogsChanged = typeof opts.onLessonLogsChanged === 'function' ? opts.onLessonLogsChanged : null;
       if (classChanged || !plan) {
         activeDrawer = null;
         pendingMissedSlot = null;
         editingNoteItemId = null;
         editingItemId = null;
+        editingAssignmentId = null;
+        activeLogSlotKey = null;
+        logDraft = null;
         clearFeedback();
         refresh(true);
       } else {
         render();
       }
     },
+    openReleasesDrawer() {
+      activeDrawer = 'releases';
+      clearFeedback();
+      render();
+    },
     setAssignments(nextAssignments) {
       assignments = Array.isArray(nextAssignments) ? nextAssignments : [];
+      render();
+    },
+    setLessonLogs(nextLogs) {
+      lessonLogs = Array.isArray(nextLogs) ? nextLogs : [];
       render();
     },
     refresh() {

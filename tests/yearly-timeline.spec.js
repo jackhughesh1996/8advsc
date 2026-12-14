@@ -297,3 +297,171 @@ test('Yearly Timeline: auto-upgrades saved legacy schemaVersion 1 preset plans o
   expect(persisted.missedSlots).toHaveLength(1);
   expect(persisted.missedSlots[0].note).toBe('Preserved excursion');
 });
+
+test('Yearly Timeline: unified release drawer, direct lesson plan links, Log Class observations, strict student privacy, and Mid-Semester Reports CSV export', async ({ page, browser, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  const harness = createVirtualFirebaseHarness();
+
+  await mountVirtualFirebase(page, harness);
+  await page.goto('/');
+  await page.locator('#pilot-auth-email').fill('jackhughes.h@gmail.com');
+  await page.locator('#pilot-auth-password').fill('pilot-pass');
+  await page.locator('#pilot-email-submit').click();
+  await expect(page).toHaveURL(/my-classes\.html$/);
+
+  // Create class & enrol student
+  await page.locator('#pilot-tab-teacher, [data-pilot-tab="teacher"]').first().click();
+  await page.locator('#new-class-name').fill('8A Reports & Behaviour');
+  await page.locator('#create-class-form button[type="submit"]').click();
+  await expect(page.locator('#active-class-heading')).toHaveText('8A Reports & Behaviour');
+
+  const createdClass = harness.getState().classes.find((c) => c.name === '8A Reports & Behaviour');
+  const classId = createdClass?.id;
+  expect(classId).toBeTruthy();
+
+  await page.locator('[data-teacher-tab="roster"]').click();
+  await page.locator('#invite-student-email').fill('student-rep@pilot.test');
+  await page.locator('#invite-student-alias').fill('Maya Patel');
+  await page.locator('#invite-student-form button[type="submit"]').click();
+  await expect(page.getByRole('status')).toContainText('Invitation ready');
+
+  // Student joins class in separate context
+  const studentCtx = await browser.newContext({ baseURL });
+  const studentPage = await studentCtx.newPage();
+  const sUid = `uid-${shaHex('student-rep@pilot.test').slice(0, 12)}`;
+  await mountVirtualFirebase(studentPage, harness, {
+    uid: sUid,
+    email: 'student-rep@pilot.test',
+    displayName: 'Maya Patel',
+    emailVerified: true,
+  });
+  await studentPage.goto('/my-classes.html');
+  await studentPage.getByRole('button', { name: 'Accept invite' }).click();
+  await expect(studentPage.getByRole('status')).toContainText('Joined 8A Reports & Behaviour');
+
+  try {
+    // 1. Verify Assigned Lessons tab is retired & rail labels intact & Reports tab exists
+    await expect(page.locator('[data-teacher-tab="lessons"]')).toHaveCount(0);
+    await expect(page.locator('#teacherLeftRail .tcd-rail-group-label')).toHaveText(['Teach', 'Curriculum', 'Diagnose', 'Manage']);
+    await expect(page.locator('[data-teacher-tab="reports"]')).toBeVisible();
+
+    // Refresh roster in teacher page so active member is hydrated
+    await page.getByRole('button', { name: 'Refresh classes' }).click();
+    await page.locator('[data-teacher-tab="timeline"]').click();
+    const tlRoot = page.locator('[data-teacher-timeline-root]');
+    await expect(tlRoot).toBeVisible();
+
+    // 2. Verify direct Lesson plan link on L5 row & release L5 via Manage Class Releases drawer
+    const u1Card = tlRoot.locator('[data-tl-unit-id="u1-elements"]');
+    const l5Row = u1Card.locator('.tl-row-loggable', { hasText: 'Nuclear Fission' });
+    await expect(l5Row.getByRole('link', { name: /Open lesson slides/i })).toBeVisible();
+    await expect(l5Row.getByRole('link', { name: /Lesson plan/i })).toBeVisible();
+
+    await tlRoot.locator('[data-tl-open-drawer="releases"]').click();
+    await page.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-5');
+    await page.locator('#assign-resource-form button[type="submit"]').click();
+    await expect(page.locator('[data-teacher-assignment="elements-and-compounds__lesson-5"]')).toBeVisible();
+    await tlRoot.locator('[data-tl-close-drawer]').first().click();
+    await expect(l5Row).toContainText('Released to class');
+
+    // 3. Log Class on L5 (one-click baseline = Good + exception rating 4 on resilience + student/class notes)
+    await l5Row.locator('[data-tl-open-log]').click();
+    const logDrawer = l5Row.locator('[data-tl-log-drawer]');
+    await expect(logDrawer).toBeVisible();
+    await logDrawer.locator('[data-tl-log-baseline-good]').click();
+    await logDrawer.locator('[data-tl-log-class-note]').fill('Focused practical discussion');
+    await logDrawer.locator(`[data-tl-log-rate="${sUid}:resilience:4"]`).click();
+    await expect(logDrawer.locator('.tl-log-exception-readout')).toContainText('Resilience (4 · Very Good)');
+    await logDrawer.locator(`[data-tl-log-note="${sUid}"]`).fill('Led isotope safety check independently');
+    await logDrawer.locator('[data-tl-log-save]').click();
+
+    await expect(tlRoot.locator('[role="status"]')).toContainText('Saved end-of-lesson behaviour log');
+    await expect(l5Row.locator('.tl-log-summary')).toContainText('Logged · Baseline Good · 1/1 present · 1 note/exception');
+    await expect.poll(() => harness.getState().subDocs.size).toBeGreaterThan(0);
+
+    // 4. Verify strict Student privacy (UI + Firebase rules)
+    await studentPage.reload();
+    await studentPage.locator('[data-student-tab="timeline"]').click();
+    const studentTl = studentPage.locator('[data-student-timeline-root]');
+    await expect(studentTl).toBeVisible();
+    await expect(studentTl).not.toContainText('Lesson plan');
+    await expect(studentTl).not.toContainText('Log Class');
+    await expect(studentTl).not.toContainText('Led isotope safety check independently');
+    await expect(studentTl).not.toContainText('Focused practical discussion');
+
+    const logId = await l5Row.locator('.tl-log-summary').getAttribute('data-tl-log-summary');
+    const studentAccessProbe = await studentPage.evaluate(async ({ cId, lId }) => {
+      const results = {};
+      for (const [label, fn] of [
+        ['readLog', () => window.__vf_getDoc(`classes/${cId}/lessonLogs/${lId}`)],
+        ['listLogs', () => window.__vf_listDocs(`classes/${cId}/lessonLogs`, [])],
+        ['readDraft', () => window.__vf_getDoc(`classes/${cId}/reportDrafts/sem1`)],
+        ['writeLog', () => window.__vf_commitOps([{ type: 'set', path: `classes/${cId}/lessonLogs/hack`, data: { date: '2027-02-01' } }])],
+      ]) {
+        try {
+          await fn();
+          results[label] = 'ALLOWED';
+        } catch (err) {
+          results[label] = err?.message || 'DENIED';
+        }
+      }
+      return results;
+    }, { cId: classId, lId: logId });
+    expect(studentAccessProbe.readLog).toContain('permissions');
+    expect(studentAccessProbe.listLogs).toContain('permissions');
+    expect(studentAccessProbe.readDraft).toContain('permissions');
+    expect(studentAccessProbe.writeLog).toContain('permissions');
+
+    // 5. Open Mid-Semester Reports tab, inspect rollup + evidence, override, draft comment, finalise, toggle rubric, export CSV
+    await page.locator('[data-teacher-tab="reports"]').click();
+    const repRoot = page.locator('[data-teacher-reports-root]');
+    await expect(repRoot).toBeVisible();
+    await expect(repRoot.locator('.tl-kpi-strip')).toContainText('1');
+    const studentRow = repRoot.locator(`[data-rep-student-row="${sUid}"]`);
+    await expect(studentRow).toContainText('Maya Patel');
+    await expect(studentRow).toContainText('4 · Very Good');
+    await expect(studentRow).toContainText('3 · Good');
+
+    // Toggle Official SOC 5x5 Rubric
+    await repRoot.locator('[data-rep-toggle-rubric]').click();
+    await expect(repRoot.locator('.rep-rubric-table')).toContainText('High Expectations');
+    await expect(repRoot.locator('.rep-rubric-table')).toContainText('Needs Attention');
+
+    // Open Evidence drawer, review dated log, override Teamwork to 5, insert rubric draft, finalise, and save
+    await studentRow.locator(`[data-rep-open-student="${sUid}"]`).click();
+    const evDrawer = repRoot.locator(`[data-rep-student-drawer="${sUid}"]`);
+    await expect(evDrawer).toBeVisible();
+    await expect(evDrawer).toContainText('Led isotope safety check independently');
+    await expect(evDrawer).toContainText('Focused practical discussion');
+
+    await evDrawer.locator('[data-rep-override="teamwork"]').selectOption('5');
+    await expect(evDrawer).toContainText('5 · Excellent');
+    await evDrawer.locator('[data-rep-draft-comment]').click();
+    const commentText = await evDrawer.locator('[data-rep-comment]').inputValue();
+    expect(commentText).toContain('Maya');
+    expect(commentText).toContain('Led isotope safety check independently');
+
+    await evDrawer.locator('[data-rep-finalised]').check();
+    await evDrawer.locator('[data-rep-save-student]').click();
+    await expect(repRoot.locator('[role="status"]')).toContainText('Saved Semester 1 (Mid-Semester Report) report draft for Maya Patel');
+    await expect(studentRow).toContainText('Finalised');
+
+    // Verify Export Reports CSV triggers download with SOC criteria headers & Maya Patel row
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      repRoot.locator('[data-rep-export-csv]').click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/8a-reports-behaviour-sem1-reports\.csv$/);
+    const stream = await download.createReadStream();
+    const chunks = [];
+    for await (const ch of stream) chunks.push(ch);
+    const csvText = Buffer.concat(chunks).toString('utf8');
+    expect(csvText).toContain('High Expectations Level');
+    expect(csvText).toContain('Teamwork Level');
+    expect(csvText).toContain('Maya Patel');
+    expect(csvText).toContain('Finalised');
+  } finally {
+    await studentCtx.close();
+  }
+});
+

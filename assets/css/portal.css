@@ -4649,6 +4649,44 @@ body.portal-shell-page .tl-row-links {
   font-size: 12.5px;
 }
 
+body.portal-shell-page .tl-row-links-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+body.portal-shell-page .tl-release-tag {
+  font-size: 11.5px;
+  color: var(--soc-green, #0f6644);
+  font-weight: 600;
+}
+
+body.portal-shell-page .tl-log-summary {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #1e293b;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 4px 8px;
+  display: inline-block;
+}
+
+body.portal-shell-page .tl-row.tl-row-loggable {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+body.portal-shell-page .tl-row-top-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+}
+
 body.portal-shell-page .tl-row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4657,25 +4695,451 @@ body.portal-shell-page .tl-row-actions {
   flex-shrink: 0;
 }
 
+body.portal-shell-page .tl-log-drawer {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.portal-shell-page .tl-log-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+body.portal-shell-page .tl-log-drawer-head h4 {
+  margin: 0 0 2px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-main, #0f172a);
+}
+
+body.portal-shell-page .tl-log-drawer-head p {
+  margin: 0;
+}
+
+body.portal-shell-page .tl-log-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+body.portal-shell-page .tl-log-baseline-field {
+  min-width: 170px;
+}
+
+body.portal-shell-page .tl-log-classnote-field {
+  flex: 1 1 260px;
+}
+
+body.portal-shell-page .tl-log-students {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.portal-shell-page .tl-log-student-card {
+  background: #ffffff;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.portal-shell-page .tl-log-student-card.is-absent {
+  background: #f8fafc;
+  opacity: 0.78;
+}
+
+body.portal-shell-page .tl-log-student-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+body.portal-shell-page .tl-log-student-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+body.portal-shell-page .tl-log-student-state {
+  font-size: 11.5px;
+  color: var(--ink-muted, #475569);
+}
+
+body.portal-shell-page .tl-log-criteria-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.portal-shell-page .tl-log-criteria-grid.is-disabled {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+body.portal-shell-page .tl-log-crit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body.portal-shell-page .tl-log-crit-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted, #475569);
+}
+
+body.portal-shell-page .tl-log-rubric-btns {
+  display: inline-flex;
+  gap: 3px;
+}
+
+body.portal-shell-page .tl-rubric-btn {
+  appearance: none;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #334155;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.portal-shell-page .tl-rubric-btn:hover:not(:disabled) {
+  border-color: #475569;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-selected {
+  color: #ffffff;
+  border-color: transparent;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-selected.tl-rubric-lvl-1 {
+  background: #991b1b;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-selected.tl-rubric-lvl-2 {
+  background: #b45309;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-selected.tl-rubric-lvl-3 {
+  background: #1e3a5f;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-selected.tl-rubric-lvl-4 {
+  background: #0f6644;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-selected.tl-rubric-lvl-5 {
+  background: #064e3b;
+}
+
+body.portal-shell-page .tl-rubric-btn.is-exception {
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+
+body.portal-shell-page .tl-log-exception-readout {
+  font-size: 12px;
+  color: #334155;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 4px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.portal-shell-page .tl-log-drawer-foot {
+  padding-top: 6px;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Mid-Semester Reports workspace */
+body.portal-shell-page .rep-rubric-panel,
+body.portal-shell-page .rep-matrix-wrap,
+body.portal-shell-page .rep-evidence-drawer {
+  padding: 16px 18px;
+}
+
+body.portal-shell-page .rep-table-scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+
+body.portal-shell-page .rep-rubric-table,
+body.portal-shell-page .rep-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+body.portal-shell-page .rep-rubric-table th,
+body.portal-shell-page .rep-rubric-table td,
+body.portal-shell-page .rep-matrix-table th,
+body.portal-shell-page .rep-matrix-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  text-align: left;
+  vertical-align: top;
+}
+
+body.portal-shell-page .rep-rubric-table thead th,
+body.portal-shell-page .rep-matrix-table thead th {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted, #475569);
+  background: #f8fafc;
+}
+
+body.portal-shell-page .rep-matrix-table tbody tr.is-selected {
+  background: #f1f5f9;
+}
+
+body.portal-shell-page .rep-student-name {
+  font-weight: 600;
+  color: var(--ink-main, #0f172a);
+}
+
+body.portal-shell-page .rep-student-sub,
+body.portal-shell-page .rep-cell-sub {
+  font-size: 11.5px;
+  color: var(--ink-muted, #64748b);
+  margin-top: 2px;
+}
+
+body.portal-shell-page .rep-level-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .rep-lvl-1 {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+body.portal-shell-page .rep-lvl-2 {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+body.portal-shell-page .rep-lvl-3 {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+body.portal-shell-page .rep-lvl-4 {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+body.portal-shell-page .rep-lvl-5 {
+  background: #064e3b;
+  color: #ffffff;
+}
+
+body.portal-shell-page .rep-lvl-0 {
+  background: #f8fafc;
+  color: #64748b;
+  border-color: #e2e8f0;
+}
+
+body.portal-shell-page .rep-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 14px;
+}
+
+body.portal-shell-page .rep-subhead {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted, #475569);
+}
+
+body.portal-shell-page .rep-criteria-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.portal-shell-page .rep-crit-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fafbfc;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.portal-shell-page .rep-crit-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+body.portal-shell-page .rep-crit-desc {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.45;
+}
+
+body.portal-shell-page .rep-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+}
+
+body.portal-shell-page .rep-ev-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 9px 11px;
+  background: #ffffff;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body.portal-shell-page .rep-ev-item.has-exception {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+body.portal-shell-page .rep-ev-item.is-absent {
+  background: #f8fafc;
+  opacity: 0.85;
+}
+
+body.portal-shell-page .rep-ev-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+body.portal-shell-page .rep-ev-title {
+  font-weight: 600;
+  flex: 1 1 auto;
+}
+
+body.portal-shell-page .rep-ev-diffs {
+  font-size: 11.5px;
+  color: #92400e;
+}
+
+body.portal-shell-page .rep-ev-note,
+body.portal-shell-page .rep-ev-classnote {
+  color: #1e293b;
+}
+
+body.portal-shell-page .rep-comment-box {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.portal-shell-page .rep-comment-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+body.portal-shell-page .rep-comment-textarea {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+body.portal-shell-page .rep-comment-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+body.portal-shell-page .rep-finalise-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 @media (max-width: 980px) {
   body.portal-shell-page .tl-kpi-strip,
   body.portal-shell-page .tl-terms-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  body.portal-shell-page .tl-add-item-grid {
+  body.portal-shell-page .tl-add-item-grid,
+  body.portal-shell-page .rep-drawer-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  body.portal-shell-page .tl-log-criteria-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 680px) {
   body.portal-shell-page .tl-kpi-strip,
-  body.portal-shell-page .tl-terms-grid {
+  body.portal-shell-page .tl-terms-grid,
+  body.portal-shell-page .tl-log-criteria-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  body.portal-shell-page .tl-row {
+  body.portal-shell-page .tl-row,
+  body.portal-shell-page .tl-row-top-flex {
     flex-direction: column;
   }
 }
+
 
 
 

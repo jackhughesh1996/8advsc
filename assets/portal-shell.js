@@ -611,8 +611,8 @@ export function renderCurriculumLeftRail({
         <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'desk'))}" data-set-perspective="teacher">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('desk')}<span>Today&rsquo;s Desk</span></span>
         </a>
-        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'lessons'))}" data-set-perspective="teacher">
-          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('lessons')}<span>Assigned Lessons</span></span>
+        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'timeline'))}" data-set-perspective="teacher">
+          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('timeline')}<span>Yearly Timeline</span></span>
         </a>
         <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'tests'))}" data-set-perspective="teacher">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('tests')}<span>Formative Tests</span></span>
@@ -638,6 +638,9 @@ export function renderCurriculumLeftRail({
         </a>
         <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'misconceptions'))}" data-set-perspective="teacher">
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon('misconceptions')}<span>Class Misconceptions</span></span>
+        </a>
+        <a class="sn-rail-item" href="${escapeHtml(tabHref('teacher', 'reports'))}" data-set-perspective="teacher">
+          <span class="sn-rail-item-label">${renderWorkspaceNavIcon('reports')}<span>Mid-Semester Reports</span></span>
         </a>
 
         <div class="tcd-rail-group-label">Manage</div>

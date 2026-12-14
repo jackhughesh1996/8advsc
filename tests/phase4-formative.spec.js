@@ -101,10 +101,11 @@ test('Phase 4 live class formative test: draft, preview, waiting room, one share
     await teacherPage.locator('#invite-student-alias').fill('Jordan T.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('student-c@pilot.test');
-    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
+    await teacherPage.locator('[data-teacher-tab="timeline"]').click();
+    await teacherPage.locator('[data-tl-open-drawer="releases"]').click();
     await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
-    await expect(teacherPage.getByRole('status')).toContainText('Saved assignment');
+    await expect(teacherPage.locator('[data-teacher-timeline-root]').getByRole('status')).toContainText('Saved assignment');
 
     // Student A, C, and outside Student B claim invites
     await mountVirtualFirebase(studentAPage, harness);
@@ -392,10 +393,11 @@ test('Phase 4 natural deadline expiry works with teacher offline, and formative 
     await teacherPage.locator('#invite-student-alias').fill('Alex K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('student-a@pilot.test');
-    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
+    await teacherPage.locator('[data-teacher-tab="timeline"]').click();
+    await teacherPage.locator('[data-tl-open-drawer="releases"]').click();
     await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
-    await expect(teacherPage.getByRole('status')).toContainText('Saved assignment');
+    await expect(teacherPage.locator('[data-teacher-timeline-root]').getByRole('status')).toContainText('Saved assignment');
 
     await mountVirtualFirebase(studentPage, harness);
     await studentPage.goto('/my-classes.html');
@@ -457,7 +459,8 @@ test('Phase 4 permission-denied errors show actionable teacher & student guidanc
     await teacherPage.locator('#invite-student-email').fill('student-a@pilot.test');
     await teacherPage.locator('#invite-student-alias').fill('Alex K.');
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
-    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
+    await teacherPage.locator('[data-teacher-tab="timeline"]').click();
+    await teacherPage.locator('[data-tl-open-drawer="releases"]').click();
     await teacherPage.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-1');
     await teacherPage.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacherPage.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
@@ -477,7 +480,8 @@ test('Phase 4 permission-denied errors show actionable teacher & student guidanc
     harness.setFailFormativeQueryForUid(studentAUid, 'Missing or insufficient permissions.');
 
     await teacherPage.reload();
-    await teacherPage.locator('[data-teacher-tab="lessons"]').click();
+    await teacherPage.locator('[data-teacher-tab="timeline"]').click();
+    await teacherPage.locator('[data-tl-open-drawer="releases"]').click();
     await expect(teacherPage.locator('[data-teacher-assignment="elements-and-compounds__lesson-1"]')).toBeVisible();
     await teacherPage.locator('[data-teacher-tab="tests"]').click();
     await expect(teacherPage.locator('[data-teacher-formative-section] [role="alert"]')).toContainText(

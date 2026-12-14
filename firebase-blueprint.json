@@ -785,6 +785,40 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["classId", "notesByItemId", "updatedByUid", "updatedAt"]
+    },
+    "LessonObservationLog": {
+      "title": "LessonObservationLog",
+      "description": "Teacher-private end-of-lesson behaviour and effort observations mapped to the 5 SOC Mid-Semester Report criteria (never student readable).",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slotKey": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "termId": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "unitId": { "type": "string", "maxLength": 64 },
+        "itemId": { "type": "string", "maxLength": 64 },
+        "lessonTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "baselineLevel": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "classNote": { "type": "string", "maxLength": 600 },
+        "entries": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "classId", "slotKey", "date", "termId", "unitId", "itemId", "lessonTitle", "baselineLevel", "classNote", "entries", "updatedByUid", "updatedAt"]
+    },
+    "ClassReportDraft": {
+      "title": "ClassReportDraft",
+      "description": "Teacher-private Mid-Semester Report criterion overrides, comment drafts, and finalisation states per reporting period (never student readable).",
+      "type": "object",
+      "properties": {
+        "periodId": { "type": "string", "enum": ["t1", "sem1", "t3", "sem2", "year"] },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "students": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["periodId", "classId", "students", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -867,6 +901,14 @@
     "/classes/{classId}/timeline/notes": {
       "schema": { "$ref": "#/entities/ClassTimelineNotes" },
       "description": "Teacher/Admin-only private lesson pacing notes keyed by timeline item ID."
+    },
+    "/classes/{classId}/lessonLogs/{logId}": {
+      "schema": { "$ref": "#/entities/LessonObservationLog" },
+      "description": "Teacher/Admin-only private end-of-lesson behaviour & effort logs mapped to SOC Mid-Semester Report criteria."
+    },
+    "/classes/{classId}/reportDrafts/{periodId}": {
+      "schema": { "$ref": "#/entities/ClassReportDraft" },
+      "description": "Teacher/Admin-only Mid-Semester Report criterion overrides, drafts, and finalisation flags per reporting period."
     },
     "/privateLessonCatalog/{resourceId}": {
       "schema": { "$ref": "#/entities/PrivateLessonCatalogEntry" },

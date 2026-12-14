@@ -52,7 +52,8 @@ test('seeded pilot uses real Firebase Auth and Firestore class permissions', asy
     await teacher.locator('#invite-student-alias').fill('New student');
     await teacher.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacher.getByRole('status')).toContainText(email);
-    await teacher.locator('[data-teacher-tab="lessons"]').click();
+    await teacher.locator('[data-teacher-tab="timeline"]').click();
+    await teacher.locator('[data-tl-open-drawer="releases"]').click();
     await teacher.locator('#catalog-resource-select').selectOption('public:elements-and-compounds:lesson-2');
     await teacher.locator('#assign-resource-form button[type="submit"]').click();
     await expect(teacher.locator('[data-teacher-assignment="elements-and-compounds__lesson-2"]')).toBeVisible();

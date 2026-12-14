@@ -1,5 +1,4 @@
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
-import { parseMelbourneInputValue, toDateValue } from './pilot-time.js';
 import {
   onPilotAuthChanged,
   normalizeEmail,
@@ -31,6 +30,7 @@ import {
   claimStudentInvite,
   loadStudentWork,
 } from './pilot-service.js';
+import { loadClassLessonLogs } from './lesson-observations-service.js';
 import { invalidateUnitBankCache } from './question-bank-service.js';
 import { computePracticeActivityHeatmap } from './practice-heatmap.js';
 import {
@@ -57,10 +57,8 @@ import {
   renderStudentWorkspace,
 } from './my-classes-student-views.js';
 import {
-  makeCatalogKey,
   getTeacherAssignmentState,
   renderTeacherDeskInner,
-  renderTeacherAssignmentsListInner,
   renderTeacherRosterListsInner,
   renderTeacherWorkspace,
 } from './my-classes-teacher-views.js';
@@ -73,6 +71,7 @@ let studentPracticeCtrl = null;
 let teacherSandboxCtrl = null;
 let questionBankCtrl = null;
 let teacherTimelineCtrl = null;
+let teacherReportsCtrl = null;
 let studentTimelineCtrl = null;
 let mountedBankEl = null;
 
@@ -84,6 +83,7 @@ const controllerPromises = {
   teacherSandbox: null,
   questionBank: null,
   teacherTimeline: null,
+  teacherReports: null,
   studentTimeline: null,
 };
 
@@ -188,6 +188,17 @@ function ensureStudentTimelineCtrl() {
   return controllerPromises.studentTimeline;
 }
 
+function ensureTeacherReportsCtrl() {
+  if (teacherReportsCtrl) return Promise.resolve(teacherReportsCtrl);
+  if (!controllerPromises.teacherReports) {
+    controllerPromises.teacherReports = import('./teacher-reports-ui.js').then((m) => {
+      teacherReportsCtrl = m.createTeacherReportsController();
+      return teacherReportsCtrl;
+    });
+  }
+  return controllerPromises.teacherReports;
+}
+
 async function ensureActiveViewControllers(tabOverride = null) {
   const ctx = ui.ctx;
   if (!ctx || !ctx.verified) return;
@@ -200,6 +211,9 @@ async function ensureActiveViewControllers(tabOverride = null) {
     }
     if (ui.teacherTab === 'timeline') {
       loads.push(ensureTeacherTimelineCtrl());
+    }
+    if (ui.teacherTab === 'reports') {
+      loads.push(ensureTeacherReportsCtrl());
     }
   } else if (targetTab === 'student' || (!ctx.isTeacher && targetTab !== 'admin')) {
     loads.push(ensureStudentFormativeCtrl(), ensureStudentPracticeCtrl());
@@ -230,24 +244,18 @@ const ui = {
   // Teacher data
   teacherClasses: [],
   selectedClassId: null,
-  teacherTab: 'desk', // 'desk' | 'lessons' | 'tests' | 'mastery' | 'misconceptions' | 'roster' | 'settings' | 'bank'
+  teacherTab: 'desk', // 'desk' | 'tests' | 'timeline' | 'mastery' | 'misconceptions' | 'reports' | 'roster' | 'settings' | 'bank'
   teacherBankDirty: false,
   teacherClassMenuOpen: false,
   teacherCreateFormOpen: false,
-  teacherLessonFilter: 'all', // 'all' | 'active' | 'scheduled' | 'withdrawn'
-  teacherLessonSearch: '',
   teacherFormativeSummary: null,
   teacherPracticeSummary: null,
   rosterMemberships: [],
   rosterInvites: [],
   catalog: { publicLessons: [], privateLessons: [] },
   classAssignments: [],
+  lessonLogs: [],
   editingMemberId: null,
-  editingAssignmentId: null,
-  selectedResourceKey: '',
-  assignTitleDraft: '',
-  assignScheduleMode: 'immediate',
-  assignReleaseInput: '',
   // Student data
   studentClasses: [],
   studentAssignments: [],
@@ -293,14 +301,6 @@ function updateStatusBannerInPlace() {
     host.innerHTML = renderStatusBannerHtml(ui.status);
     host.hidden = !ui.status;
   });
-}
-
-function getAllCatalogResources() {
-  return [...ui.catalog.publicLessons, ...ui.catalog.privateLessons];
-}
-
-function findCatalogResource(key) {
-  return getAllCatalogResources().find((r) => makeCatalogKey(r) === key) || null;
 }
 
 function applyLoadedStudentWork(ctx, res) {
@@ -359,29 +359,26 @@ async function refreshWorkspaceData() {
       ui.teacherClasses = classes;
       ui.catalog = catalog;
 
-      const allRes = getAllCatalogResources();
-      if (!ui.selectedResourceKey && allRes.length > 0) {
-        ui.selectedResourceKey = makeCatalogKey(allRes[0]);
-        ui.assignTitleDraft = allRes[0].canonicalTitle;
-      }
-
       if (!ui.selectedClassId || !classes.some((c) => c.id === ui.selectedClassId)) {
         ui.selectedClassId = classes[0]?.id || null;
       }
 
       if (ui.selectedClassId) {
         const activeClass = classes.find((c) => c.id === ui.selectedClassId);
-        const [roster, assignments] = await Promise.all([
+        const [roster, assignments, logs] = await Promise.all([
           listClassRosterAndInvites(ui.selectedClassId, activeClass.teacherUid, ctx.isAdmin),
           listClassAssignments(ui.selectedClassId),
+          loadClassLessonLogs(ui.selectedClassId).catch(() => []),
         ]);
         ui.rosterMemberships = roster.memberships;
         ui.rosterInvites = roster.invites;
         ui.classAssignments = assignments;
+        ui.lessonLogs = Array.isArray(logs) ? logs : [];
       } else {
         ui.rosterMemberships = [];
         ui.rosterInvites = [];
         ui.classAssignments = [];
+        ui.lessonLogs = [];
       }
     });
     tasks.push(teacherTask);
@@ -784,6 +781,16 @@ function updateTeacherRailBadgesAndDesk() {
   if (skillsBadge && spSum.totalSkillCount > 0) {
     skillsBadge.textContent = `${spSum.enabledSkillCount}/${spSum.totalSkillCount}`;
   }
+  const activeAssignments = ui.classAssignments.filter((a) => getTeacherAssignmentState(a) === 'active');
+  const tlBadge = rootEl.querySelector('[data-teacher-rail-lessons]');
+  if (tlBadge) {
+    tlBadge.textContent = activeAssignments.length > 0 ? `${activeAssignments.length} rel` : '4 Terms';
+  }
+  const reportsBadge = rootEl.querySelector('[data-teacher-rail-reports]');
+  if (reportsBadge) {
+    const logsCount = Array.isArray(ui.lessonLogs) ? ui.lessonLogs.length : 0;
+    reportsBadge.textContent = `${logsCount} ${logsCount === 1 ? 'log' : 'logs'}`;
+  }
   const rosterBadge = rootEl.querySelector('[data-teacher-rail-roster]');
   if (rosterBadge) {
     rosterBadge.textContent = `${activeMembers.length}${pendingClassInvites.length > 0 ? ` · ${pendingClassInvites.length}` : ''}`;
@@ -796,6 +803,11 @@ function updateTeacherRailBadgesAndDesk() {
   }
 }
 
+function openTimelineReleasesDrawer() {
+  ui.teacherTab = 'timeline';
+  applyTeacherTabLayout({ userSwitch: true, openReleases: true });
+}
+
 function wireTeacherDeskActions() {
   if (!rootEl) return;
   rootEl.querySelectorAll('[data-goto-teacher-tab]').forEach((btn) => {
@@ -805,6 +817,10 @@ function wireTeacherDeskActions() {
       ui.teacherTab = target;
       applyTeacherTabLayout({ userSwitch: true });
     });
+  });
+
+  rootEl.querySelectorAll('[data-desk-open-releases]').forEach((btn) => {
+    btn.addEventListener('click', openTimelineReleasesDrawer);
   });
 
   rootEl.querySelector('[data-desk-ft-new]')?.addEventListener('click', () => {
@@ -874,12 +890,58 @@ function mountTeacherClassControllers() {
   });
 }
 
-function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefined } = {}) {
+function buildTeacherTimelineMountOpts() {
+  const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+  return {
+    classId: activeClass?.id || null,
+    className: activeClass?.name || '',
+    teacherUid: ui.ctx?.user?.uid || null,
+    assignments: ui.classAssignments,
+    rosterMemberships: ui.rosterMemberships,
+    catalog: ui.catalog,
+    lessonLogs: ui.lessonLogs,
+    onAssignResource: async ({ resource, classTitle, releaseAtDate, status = 'active' }) => {
+      if (!activeClass) return;
+      await assignResourceToClass({
+        classObj: activeClass,
+        resource,
+        classTitle,
+        releaseAtDate,
+        status,
+      });
+      await refreshTeacherAssignmentsOnly();
+      updateTeacherRailBadgesAndDesk();
+    },
+    onUpdateAssignment: async ({ assignmentId, classTitle, releaseAtDate, status }) => {
+      if (!activeClass) return;
+      await updateAssignmentSettings(activeClass.id, assignmentId, {
+        classTitle,
+        releaseAtDate,
+        status,
+      });
+      await refreshTeacherAssignmentsOnly();
+      updateTeacherRailBadgesAndDesk();
+    },
+    onWithdrawAssignment: async (assignmentId) => {
+      if (!activeClass) return;
+      await withdrawAssignment(activeClass.id, assignmentId);
+      await refreshTeacherAssignmentsOnly();
+      updateTeacherRailBadgesAndDesk();
+    },
+    onLessonLogsChanged: (nextLogs) => {
+      ui.lessonLogs = Array.isArray(nextLogs) ? nextLogs : [];
+      teacherReportsCtrl?.setLessonLogs(ui.lessonLogs);
+      updateTeacherRailBadgesAndDesk();
+    },
+  };
+}
+
+function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefined, openReleases = false } = {}) {
   if (!rootEl) return;
   const stage = rootEl.querySelector('.tcd-teacher-stage');
   if (!stage) return;
 
-  const validTabs = ['desk', 'lessons', 'tests', 'timeline', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
+  const validTabs = ['desk', 'tests', 'timeline', 'mastery', 'misconceptions', 'reports', 'roster', 'settings', 'bank'];
   const tab = validTabs.includes(ui.teacherTab) ? ui.teacherTab : 'desk';
   ui.teacherTab = tab;
 
@@ -904,41 +966,68 @@ function applyTeacherTabLayout({ userSwitch = false, inspectStudentUid = undefin
   if (emptyCard) emptyCard.hidden = tab === 'bank';
 
   const deskPanel = stage.querySelector('[data-teacher-panel="desk"]');
-  const lessonsPanel = stage.querySelector('[data-teacher-panel="lessons"]');
   const testsPanel = stage.querySelector('[data-teacher-panel="tests"]');
   const timelinePanel = stage.querySelector('[data-teacher-panel="timeline"]');
   const practiceHubPanel = stage.querySelector('[data-teacher-panel="practice-hub"]');
+  const reportsPanel = stage.querySelector('[data-teacher-panel="reports"]');
   const rosterPanel = stage.querySelector('[data-teacher-panel="roster"]');
   const bankPanel = stage.querySelector('[data-teacher-panel="bank"]');
 
   if (deskPanel) deskPanel.hidden = tab !== 'desk';
-  if (lessonsPanel) lessonsPanel.hidden = tab !== 'lessons';
   if (testsPanel) testsPanel.hidden = tab !== 'tests';
   if (timelinePanel) timelinePanel.hidden = tab !== 'timeline';
+  if (reportsPanel) reportsPanel.hidden = tab !== 'reports';
   if (rosterPanel) rosterPanel.hidden = tab !== 'roster';
   if (bankPanel) bankPanel.hidden = tab !== 'bank';
 
   if (tab === 'timeline' && timelinePanel) {
     const timelineMountEl = timelinePanel.querySelector('#teacher-timeline-mount');
-    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
     if (timelineMountEl && ui.ctx?.verified) {
-      const mountOpts = {
-        classId: activeClass?.id || null,
-        className: activeClass?.name || '',
-        teacherUid: ui.ctx.user.uid,
-        assignments: ui.classAssignments,
-      };
+      const mountOpts = buildTeacherTimelineMountOpts();
       if (teacherTimelineCtrl) {
         teacherTimelineCtrl.mount(timelineMountEl, mountOpts);
+        if (openReleases) teacherTimelineCtrl.openReleasesDrawer();
       } else {
         timelineMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading yearly timetable &amp; class timeline…</p></div>`;
         ensureTeacherTimelineCtrl()
           .then((ctrl) => {
             if (ui.teacherTab !== 'timeline' || !rootEl?.contains(timelineMountEl)) return;
             ctrl.mount(timelineMountEl, mountOpts);
+            if (openReleases) ctrl.openReleasesDrawer();
           })
           .catch((err) => {
             timelineMountEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load yearly timeline.')}</div>`;
+          });
+      }
+    }
+  }
+
+  if (tab === 'reports' && reportsPanel) {
+    const reportsMountEl = reportsPanel.querySelector('#teacher-reports-mount');
+    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
+    if (reportsMountEl && ui.ctx?.verified) {
+      const mountOpts = {
+        classId: activeClass?.id || null,
+        className: activeClass?.name || '',
+        teacherUid: ui.ctx.user.uid,
+        rosterMemberships: ui.rosterMemberships,
+        lessonLogs: ui.lessonLogs,
+        onNavigateTimeline: () => {
+          ui.teacherTab = 'timeline';
+          applyTeacherTabLayout({ userSwitch: true });
+        },
+      };
+      if (teacherReportsCtrl) {
+        teacherReportsCtrl.mount(reportsMountEl, mountOpts);
+      } else {
+        reportsMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading Mid-Semester Reports…</p></div>`;
+        ensureTeacherReportsCtrl()
+          .then((ctrl) => {
+            if (ui.teacherTab !== 'reports' || !rootEl?.contains(reportsMountEl)) return;
+            ctrl.mount(reportsMountEl, mountOpts);
+          })
+          .catch((err) => {
+            reportsMountEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load Mid-Semester Reports.')}</div>`;
           });
       }
     }
@@ -1023,22 +1112,6 @@ async function refreshTeacherAssignmentsOnly() {
   teacherTimelineCtrl?.setAssignments(ui.classAssignments);
 }
 
-function updateTeacherAssignmentsPanelInPlace() {
-  if (!rootEl) return;
-  const slot = rootEl.querySelector('#teacher-assignments-list');
-  if (slot) {
-    slot.innerHTML = renderTeacherAssignmentsListInner(ui);
-    wireTeacherAssignmentListActions();
-  }
-  const countEl = rootEl.querySelector('[data-teacher-assign-count]');
-  if (countEl) countEl.textContent = `${ui.classAssignments.length} assigned`;
-  const activeCount = ui.classAssignments.filter((a) => getTeacherAssignmentState(a) === 'active').length;
-  const railBadge = rootEl.querySelector('[data-teacher-rail-lessons]');
-  if (railBadge) railBadge.textContent = String(activeCount);
-  updateTeacherRailBadgesAndDesk();
-  updateStatusBannerInPlace();
-}
-
 async function refreshTeacherRosterOnly() {
   const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId);
   if (!activeClass || !ui.ctx) return;
@@ -1070,6 +1143,9 @@ function updateTeacherRosterPanelInPlace() {
   mountTeacherClassControllers();
   updateTeacherRailBadgesAndDesk();
   updateStatusBannerInPlace();
+  if (ui.teacherTab === 'timeline' || ui.teacherTab === 'reports') {
+    applyTeacherTabLayout({ userSwitch: false });
+  }
 }
 
 function wireTeacherRosterListActions() {
@@ -1130,82 +1206,6 @@ function wireTeacherRosterListActions() {
         setStatus(err?.message || 'Could not revoke invitation.', 'error');
       }
       updateTeacherRosterPanelInPlace();
-    });
-  });
-}
-
-function wireTeacherAssignmentListActions() {
-  const container = rootEl?.querySelector('#teacher-assignments-list');
-  if (!container) return;
-
-  container.querySelectorAll('[data-edit-assign]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.editingAssignmentId = btn.dataset.editAssign;
-      updateTeacherAssignmentsPanelInPlace();
-    });
-  });
-
-  container.querySelectorAll('[data-cancel-assign-edit]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.editingAssignmentId = null;
-      updateTeacherAssignmentsPanelInPlace();
-    });
-  });
-
-  container.querySelectorAll('[data-edit-assign-form]').forEach((form) => {
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!ui.selectedClassId) return;
-      const a = ui.classAssignments.find((item) => item.assignmentId === form.dataset.editAssignForm);
-      if (!a) return;
-      try {
-        const releaseAtDate = form.releaseAt?.value ? parseMelbourneInputValue(form.releaseAt.value) : null;
-        await updateAssignmentSettings(ui.selectedClassId, a.assignmentId, {
-          classTitle: form.classTitle.value,
-          releaseAtDate,
-          status: a.status,
-        });
-        ui.editingAssignmentId = null;
-        await refreshTeacherAssignmentsOnly();
-        setStatus('Assignment updated.', 'ok');
-      } catch (err) {
-        setStatus(err?.message || 'Could not update assignment.', 'error');
-      }
-      updateTeacherAssignmentsPanelInPlace();
-    });
-  });
-
-  container.querySelectorAll('[data-withdraw-assign]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!ui.selectedClassId) return;
-      try {
-        await withdrawAssignment(ui.selectedClassId, btn.dataset.withdrawAssign);
-        await refreshTeacherAssignmentsOnly();
-        setStatus('Assignment withdrawn from class student view.', 'ok');
-      } catch (err) {
-        setStatus(err?.message || 'Could not withdraw assignment.', 'error');
-      }
-      updateTeacherAssignmentsPanelInPlace();
-    });
-  });
-
-  container.querySelectorAll('[data-reactivate-assign]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!ui.selectedClassId) return;
-      const a = ui.classAssignments.find((item) => item.assignmentId === btn.dataset.reactivateAssign);
-      if (!a) return;
-      try {
-        await updateAssignmentSettings(ui.selectedClassId, a.assignmentId, {
-          classTitle: a.classTitle,
-          releaseAtDate: toDateValue(a.releaseAt),
-          status: 'active',
-        });
-        await refreshTeacherAssignmentsOnly();
-        setStatus('Assignment re-activated.', 'ok');
-      } catch (err) {
-        setStatus(err?.message || 'Could not re-activate assignment.', 'error');
-      }
-      updateTeacherAssignmentsPanelInPlace();
     });
   });
 }
@@ -1298,31 +1298,6 @@ function wireWorkspaceEvents(ctx) {
       btn.textContent = ui.teacherCreateFormOpen ? 'Hide new class form' : '+ Create new class';
     }
     if (formEl) formEl.hidden = !ui.teacherCreateFormOpen;
-  });
-
-  rootEl.querySelectorAll('[data-teacher-lesson-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.teacherLessonFilter = btn.dataset.teacherLessonFilter || 'all';
-      rootEl.querySelectorAll('[data-teacher-lesson-filter]').forEach((b) => {
-        const isAct = b.dataset.teacherLessonFilter === ui.teacherLessonFilter;
-        b.classList.toggle('is-active', isAct);
-        b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-      });
-      const slot = rootEl.querySelector('#teacher-assignments-list');
-      if (slot) {
-        slot.innerHTML = renderTeacherAssignmentsListInner(ui);
-        wireTeacherAssignmentListActions();
-      }
-    });
-  });
-
-  rootEl.querySelector('#teacher-lesson-search')?.addEventListener('input', (e) => {
-    ui.teacherLessonSearch = e.target.value || '';
-    const slot = rootEl.querySelector('#teacher-assignments-list');
-    if (slot) {
-      slot.innerHTML = renderTeacherAssignmentsListInner(ui);
-      wireTeacherAssignmentListActions();
-    }
   });
 
   rootEl.querySelectorAll('[data-student-tab]').forEach((btn) => {
@@ -1458,7 +1433,6 @@ function wireWorkspaceEvents(ctx) {
       ui.teacherFormativeSummary = null;
       ui.teacherPracticeSummary = null;
       ui.editingMemberId = null;
-      ui.editingAssignmentId = null;
       await refreshWorkspaceData();
       render();
     });
@@ -1490,52 +1464,6 @@ function wireWorkspaceEvents(ctx) {
   });
 
   wireTeacherRosterListActions();
-
-  rootEl.querySelector('#catalog-resource-select')?.addEventListener('change', (e) => {
-    ui.selectedResourceKey = e.target.value;
-    const res = findCatalogResource(ui.selectedResourceKey);
-    if (res) {
-      ui.assignTitleDraft = res.canonicalTitle;
-      const titleInput = rootEl.querySelector('#assign-class-title');
-      if (titleInput) titleInput.value = res.canonicalTitle;
-    }
-  });
-
-  rootEl.querySelector('#assign-schedule-mode')?.addEventListener('change', (e) => {
-    ui.assignScheduleMode = e.target.value;
-    const isSched = ui.assignScheduleMode === 'scheduled';
-    const dtField = rootEl.querySelector('#assign-release-dt-field');
-    const dtInput = rootEl.querySelector('#assign-release-dt');
-    if (dtField) dtField.hidden = !isSched;
-    if (dtInput) dtInput.required = isSched;
-  });
-
-  rootEl.querySelector('#assign-resource-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId);
-    const resource = findCatalogResource(form.resourceKey.value);
-    if (!activeClass || !resource) return;
-    try {
-      const releaseAtDate =
-        form.scheduleMode.value === 'scheduled' && form.releaseAt?.value
-          ? parseMelbourneInputValue(form.releaseAt.value)
-          : null;
-      await assignResourceToClass({
-        classObj: activeClass,
-        resource,
-        classTitle: form.classTitle.value,
-        releaseAtDate,
-      });
-      await refreshTeacherAssignmentsOnly();
-      setStatus(`Saved assignment "${form.classTitle.value.trim()}" for ${activeClass.name}.`, 'ok');
-    } catch (err) {
-      setStatus(err?.message || 'Could not save assignment.', 'error');
-    }
-    updateTeacherAssignmentsPanelInPlace();
-  });
-
-  wireTeacherAssignmentListActions();
 
   // Admin Events
   rootEl.querySelector('#admin-invite-teacher-form')?.addEventListener('submit', async (e) => {
@@ -1624,6 +1552,7 @@ function render() {
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
     teacherTimelineCtrl?.unmount();
+    teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
     renderSignedOutView();
     return;
@@ -1637,6 +1566,7 @@ function render() {
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
     teacherTimelineCtrl?.unmount();
+    teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
     renderUnverifiedView(ctx.user);
     return;
@@ -1673,6 +1603,7 @@ function render() {
     teacherSandboxCtrl?.destroy();
     questionBankCtrl?.destroy();
     teacherTimelineCtrl?.unmount();
+    teacherReportsCtrl?.destroy();
     studentTimelineCtrl?.unmount();
     applyAdminTabLayout({ userSwitch: false });
   } else if (ui.activeTab === 'teacher' && ctx.isTeacher) {
@@ -1690,6 +1621,7 @@ function render() {
     teacherPracticeCtrl?.destroy();
     questionBankCtrl?.destroy();
     teacherTimelineCtrl?.unmount();
+    teacherReportsCtrl?.destroy();
     const hasRealStudentShell =
       !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
     setStoredStudentShellMode(ctx.user.uid, hasRealStudentShell ? 'enrolled' : 'sandbox');
@@ -1803,13 +1735,12 @@ async function openWorkspace(user) {
     ui.teacherBankDirty = false;
     ui.teacherClassMenuOpen = false;
     ui.teacherCreateFormOpen = false;
-    ui.teacherLessonFilter = 'all';
-    ui.teacherLessonSearch = '';
     ui.teacherFormativeSummary = null;
     ui.teacherPracticeSummary = null;
     ui.rosterMemberships = [];
     ui.rosterInvites = [];
     ui.classAssignments = [];
+    ui.lessonLogs = [];
     ui.adminTab = 'teachers';
     ui.adminTeachers = [];
     ui.adminInvites = [];
@@ -1873,11 +1804,12 @@ async function openWorkspace(user) {
   }
 
   if (requestedTab) {
-    const validTeacherTabs = ['desk', 'lessons', 'tests', 'timeline', 'mastery', 'misconceptions', 'roster', 'settings', 'bank'];
+    const normalizedTab = requestedTab === 'lessons' ? 'timeline' : requestedTab;
+    const validTeacherTabs = ['desk', 'tests', 'timeline', 'mastery', 'misconceptions', 'reports', 'roster', 'settings', 'bank'];
     const validStudentTabs = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests'];
     const validAdminTabs = ['teachers', 'private-lessons'];
-    if (ui.activeTab === 'teacher' && validTeacherTabs.includes(requestedTab)) {
-      ui.teacherTab = requestedTab;
+    if (ui.activeTab === 'teacher' && validTeacherTabs.includes(normalizedTab)) {
+      ui.teacherTab = normalizedTab;
     } else if (ui.activeTab === 'student' && validStudentTabs.includes(requestedTab)) {
       ui.studentTab = requestedTab;
     } else if (ui.activeTab === 'admin' && validAdminTabs.includes(requestedTab)) {
