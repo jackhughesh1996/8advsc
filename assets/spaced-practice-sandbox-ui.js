@@ -82,6 +82,16 @@ function loadSandboxStorage(uid) {
                 parsed.progress.misconceptionCounts && typeof parsed.progress.misconceptionCounts === 'object'
                   ? parsed.progress.misconceptionCounts
                   : {},
+              dailyActivity:
+                parsed.progress.dailyActivity && typeof parsed.progress.dailyActivity === 'object'
+                  ? parsed.progress.dailyActivity
+                  : {},
+              progression: {
+                ...fallback.progress.progression,
+                ...(parsed.progress.progression && typeof parsed.progress.progression === 'object'
+                  ? parsed.progress.progression
+                  : {}),
+              },
               scienceStats: {
                 ...fallback.progress.scienceStats,
                 ...(parsed.progress.scienceStats || {}),
@@ -241,7 +251,7 @@ export function createTeacherStudentSandboxController() {
           progress: host.data.progress,
         };
       },
-      recordReview: async ({ item, isCorrect, misconceptionId, mode, nowMs, reviewSnapshot = null }) => {
+      recordReview: async ({ item, isCorrect, misconceptionId, mode, nowMs, reviewSnapshot = null, bank = null }) => {
         const res = applyPracticeReviewUpdate({
           classId: SANDBOX_CLASS_ID,
           studentUid: host.uid || 'sandbox-teacher',
@@ -253,11 +263,19 @@ export function createTeacherStudentSandboxController() {
           mode,
           nowMs,
           reviewSnapshot,
+          bank,
         });
         host.data.progress = res.progress;
         persistHostData();
         updateHeatmapRail();
         return res;
+      },
+      saveProgression: async ({ progress }) => {
+        if (!progress) return host.data.progress;
+        host.data.progress = progress;
+        persistHostData();
+        updateHeatmapRail();
+        return host.data.progress;
       },
       recordSessionSummary: async ({
         mode,
@@ -394,6 +412,12 @@ export function createTeacherStudentSandboxController() {
     container.querySelectorAll('[data-focus-open-arcade]').forEach((btn) => {
       btn.addEventListener('click', () => {
         navigateSandboxSection('arcade', { resetActive: true });
+      });
+    });
+    container.querySelectorAll('[data-focus-open-locker]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateSandboxSection('arcade', { resetActive: true });
+        studentCtrl.openLocker?.();
       });
     });
     container.querySelectorAll('[data-focus-start-game]').forEach((btn) => {

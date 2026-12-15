@@ -89,7 +89,16 @@ export function createArcadeHost({
 
   // Live-hosted student screens MUST remain silent; music only plays on the teacher host
   // or when a student plays solo in Spaced Practice / Sandbox.
-  const soloTrack = !isLiveMode ? getArcadeMusicTrack(gamePlugin.id) : null;
+  const initialProg = !isLiveMode && typeof getProgress === 'function' ? getProgress()?.progression : null;
+  const equippedThemeId = /^[a-zA-Z0-9_-]{1,32}$/.test(String(initialProg?.equippedThemeId || ''))
+    ? String(initialProg.equippedThemeId)
+    : 'default';
+  const equippedTrackId = /^[a-zA-Z0-9_-]{1,40}$/.test(String(initialProg?.equippedTrackId || ''))
+    ? String(initialProg.equippedTrackId)
+    : '';
+  const soloTrack = !isLiveMode
+    ? (equippedTrackId ? getArcadeMusicTrack(equippedTrackId) : null) || getArcadeMusicTrack(gamePlugin.id)
+    : null;
   let musicMuted = readSavedSoloMusicMuted();
   let musicPlayer = null;
 
@@ -117,6 +126,11 @@ export function createArcadeHost({
   let scheduledCorrect = 0;
   let freePlayAnswered = 0;
   let freePlayCorrect = 0;
+  let runCreditsEarned = 0;
+  let runRepairedCount = 0;
+  let runDailyGoalCompleted = false;
+  let runShieldEarned = false;
+  const runMasteredSkillIds = [];
   const responseTimesMs = [];
   const sessionItems = [];
 
@@ -128,7 +142,7 @@ export function createArcadeHost({
   syncBodyFocusClass(true);
 
   mountEl.innerHTML = `
-    <div class="sp-session-wrap sp-game-theme sp-arcade-shell sp-arcade-focus-shell" data-sp-arcade-shell="${escapeHtml(gamePlugin.id)}">
+    <div class="sp-session-wrap sp-game-theme sp-arcade-shell sp-arcade-focus-shell" data-sp-arcade-shell="${escapeHtml(gamePlugin.id)}" data-arcade-theme="${escapeHtml(equippedThemeId)}">
       <header class="sp-arcade-topbar">
         <div class="sp-arcade-topbar-left">
           <span class="sp-arcade-title" data-arcade-game-title>${escapeHtml(gamePlugin.title)}</span>
@@ -356,7 +370,7 @@ export function createArcadeHost({
         lastReviewNumber: entry.reviewNumber,
         lastDayKey: entry.dayKey,
       };
-      const { progress, nextCard } = await io.recordReview({
+      const { progress, nextCard, progressionDelta } = await io.recordReview({
         classId,
         studentUid,
         displayName,
@@ -367,8 +381,21 @@ export function createArcadeHost({
         mode: 'game',
         nowMs,
         reviewSnapshot,
+        bank,
       });
       setProgress(progress);
+      if (progressionDelta) {
+        runCreditsEarned += Number(progressionDelta.creditsEarned || 0);
+        if (progressionDelta.repairedLapse) runRepairedCount += 1;
+        if (progressionDelta.dailyGoalJustCompleted) runDailyGoalCompleted = true;
+        if (progressionDelta.shieldEarned) runShieldEarned = true;
+        if (
+          progressionDelta.newlyMasteredSkillId &&
+          !runMasteredSkillIds.includes(progressionDelta.newlyMasteredSkillId)
+        ) {
+          runMasteredSkillIds.push(progressionDelta.newlyMasteredSkillId);
+        }
+      }
       scheduledAnswered += 1;
       if (isCorrect) scheduledCorrect += 1;
       nextReviewLabel = formatNextReviewLabel(nextCard, nowMs);
@@ -579,6 +606,11 @@ export function createArcadeHost({
     const nowMs = typeof getNowMs === 'function' ? Number(getNowMs()) : Date.now();
     let saveError = '';
 
+    const beforeSummaryProg = getProgress()?.progression || {};
+    const creditsBeforeSummary = Number(beforeSummaryProg.labCredits || 0);
+    const shieldsBeforeSummary = Number(beforeSummaryProg.streakShields || 0);
+    const lastDailyBeforeSummary = String(beforeSummaryProg.lastDailyBonusDayKey || '');
+
     if (!liveMode?.disableSrsWrites && totalAnswered > 0 && classId && studentUid) {
       try {
         const nextProgress = await io.recordSessionSummary({
@@ -599,6 +631,18 @@ export function createArcadeHost({
           avgResponseMs,
           nowMs,
         });
+        const afterProg = nextProgress?.progression || {};
+        const summaryCredits = Math.max(0, Number(afterProg.labCredits || 0) - creditsBeforeSummary);
+        runCreditsEarned += summaryCredits;
+        if (
+          afterProg.lastDailyBonusDayKey &&
+          afterProg.lastDailyBonusDayKey !== lastDailyBeforeSummary
+        ) {
+          runDailyGoalCompleted = true;
+        }
+        if (Number(afterProg.streakShields || 0) > shieldsBeforeSummary) {
+          runShieldEarned = true;
+        }
         setProgress(nextProgress);
       } catch (err) {
         saveError = err?.message || 'Could not save session summary.';
@@ -633,6 +677,13 @@ export function createArcadeHost({
         sessionItems,
         missedItemIds,
         revisionSourceIds: [],
+        progressionDelta: {
+          creditsEarned: runCreditsEarned,
+          repairedCount: runRepairedCount,
+          dailyGoalJustCompleted: runDailyGoalCompleted,
+          shieldEarned: runShieldEarned,
+          newlyMasteredSkillIds: [...runMasteredSkillIds],
+        },
       });
     }
   }

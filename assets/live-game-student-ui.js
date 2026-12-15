@@ -21,6 +21,7 @@ import {
 } from './srs-question-terminal.js';
 import {
   LIVE_AVATARS,
+  RARE_LIVE_AVATARS,
   SHIELD_COOLDOWN_MS,
   normalizeLiveJoinCode,
   renderLiveAvatarSvg,
@@ -44,6 +45,7 @@ import {
   renderMysteryChestSvg,
   buildLiveGameStandaloneUrl,
 } from './live-game-art.js';
+import { loadStudentPracticeProgress } from './spaced-practice-service.js';
 import {
   syncLiveServerClockOffset,
   getLiveNowMs,
@@ -57,6 +59,8 @@ import {
   loadApprovedOverlaysForLiveGame,
   syncLiveSessionToSrs,
 } from './live-game-service.js';
+
+const RARE_AVATAR_ID_SET = new Set(RARE_LIVE_AVATARS.map((a) => a.id));
 
 export function createStudentLiveGameController() {
   let mountEl = null;
@@ -72,11 +76,82 @@ export function createStudentLiveGameController() {
   let pendingCode = '';
   let portalJoinedUrl = '';
   let selectedAvatarId = 'atom';
+  let unlockedRareAvatarIds = new Set();
+  let progressionLoadedKey = '';
+  let progressionLoadPromise = null;
+  let userManuallyPickedAvatar = false;
   let activeLobbies = [];
   let joinError = '';
   let joinStatusTone = 'error';
   let busy = false;
   let muted = false;
+
+  function isRareAvatarId(avatarId) {
+    return RARE_AVATAR_ID_SET.has(String(avatarId || ''));
+  }
+
+  function getSelectableAvatars() {
+    const unlockedRares = RARE_LIVE_AVATARS.filter((a) => unlockedRareAvatarIds.has(a.id));
+    return [...unlockedRares, ...LIVE_AVATARS];
+  }
+
+  function loadStudentProgressionPrefs(targetClassId = null) {
+    const cleanClassId =
+      targetClassId || classes?.[0]?.classId || classes?.[0]?.id || '';
+    if (!studentUid || !cleanClassId) return Promise.resolve();
+    const key = `${studentUid}:${cleanClassId}`;
+    if (progressionLoadedKey === key) return Promise.resolve();
+    if (progressionLoadPromise && progressionLoadPromise.key === key) {
+      return progressionLoadPromise.promise;
+    }
+
+    const promise = loadStudentPracticeProgress(cleanClassId, studentUid)
+      .then((doc) => {
+        if (destroyed) return;
+        progressionLoadedKey = key;
+        const prog = doc?.progression || null;
+        if (!prog || typeof prog !== 'object') return;
+        const unlocked = Array.isArray(prog.unlockedIds) ? prog.unlockedIds : [];
+        const nextSet = new Set();
+        for (const entry of unlocked) {
+          const str = String(entry || '');
+          if (str.startsWith('avatar:')) {
+            const avId = str.slice('avatar:'.length);
+            if (RARE_AVATAR_ID_SET.has(avId)) nextSet.add(avId);
+          }
+        }
+        const equippedId = String(prog.equippedAvatarId || '').trim();
+        if (RARE_AVATAR_ID_SET.has(equippedId)) {
+          nextSet.add(equippedId);
+        }
+        unlockedRareAvatarIds = nextSet;
+        if (!userManuallyPickedAvatar && equippedId) {
+          const isValid =
+            LIVE_AVATARS.some((a) => a.id === equippedId) || nextSet.has(equippedId);
+          if (isValid) {
+            selectedAvatarId = equippedId;
+          }
+        }
+        if (standalone && (view === 'join' || view === 'lobby')) {
+          const inputVal = mountEl?.querySelector('[data-lg-code-input]')?.value;
+          if (view === 'join' && typeof inputVal === 'string' && inputVal.length > 0) {
+            pendingCode = normalizeLiveJoinCode(inputVal);
+          }
+          render();
+        }
+      })
+      .catch(() => {
+        // Non-fatal: student can still play with starter avatars
+      })
+      .finally(() => {
+        if (progressionLoadPromise?.key === key) {
+          progressionLoadPromise = null;
+        }
+      });
+
+    progressionLoadPromise = { key, promise };
+    return promise;
+  }
 
   let game = null;
   let player = null;
@@ -354,6 +429,8 @@ export function createStudentLiveGameController() {
     try {
       const foundGame = await lookupLiveGameByCode(clean);
       if (destroyed) return;
+      await loadStudentProgressionPrefs(foundGame.classId);
+      if (destroyed) return;
       const clsMatch = classes.find((c) => (c.classId || c.id) === foundGame.classId);
       const effectiveName = clsMatch?.displayName || studentDisplayName || 'Student';
       const defaultBlitzGame =
@@ -407,6 +484,9 @@ export function createStudentLiveGameController() {
         }
 
         if (nextGame.status === 'lobby') {
+          if (nextGame.classId && progressionLoadedKey !== `${studentUid}:${nextGame.classId}`) {
+            loadStudentProgressionPrefs(nextGame.classId);
+          }
           view = 'lobby';
           render();
           return;
@@ -1433,20 +1513,23 @@ export function createStudentLiveGameController() {
             <div style="display:grid;gap:10px;">
               <span style="font-family:var(--lg-font-display);font-size:1.05rem;font-weight:700;">Choose Your Lab Avatar</span>
               <div class="lg-avatar-grid" role="radiogroup" aria-label="Lab avatar">
-                ${LIVE_AVATARS.map(
-                  (av) => `
+                ${getSelectableAvatars()
+                  .map(
+                    (av) => `
                   <button
                     type="button"
-                    class="lg-avatar-choice ${selectedAvatarId === av.id ? 'is-selected' : ''}"
+                    class="lg-avatar-choice ${av.rare ? 'is-rare ' : ''}${selectedAvatarId === av.id ? 'is-selected' : ''}"
                     data-lg-pick-avatar="${escapeHtml(av.id)}"
+                    ${av.rare ? 'data-lg-rare-avatar="true"' : ''}
                     aria-pressed="${selectedAvatarId === av.id}"
-                    title="${escapeHtml(av.label)}"
+                    title="${escapeHtml(av.label)}${av.rare ? ' (Study-Earned Rare)' : ''}"
                   >
                     ${renderLiveAvatarSvg(av.id, { size: 32 })}
                     <span>${escapeHtml(av.label)}</span>
                   </button>
                 `
-                ).join('')}
+                  )
+                  .join('')}
               </div>
             </div>
 
@@ -1467,6 +1550,7 @@ export function createStudentLiveGameController() {
     mountEl.querySelectorAll('[data-lg-pick-avatar]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextAv = btn.dataset.lgPickAvatar || 'atom';
+        userManuallyPickedAvatar = true;
         selectedAvatarId = nextAv;
         playLiveSfx('click', muted);
         mountEl.querySelectorAll('[data-lg-pick-avatar]').forEach((itemBtn) => {
@@ -1513,7 +1597,11 @@ export function createStudentLiveGameController() {
       renderedLobbyAvatarId = effectiveAvatarId;
       const badgeEl = mountEl.querySelector('[data-lg-lobby-badge]');
       if (badgeEl) {
+        const isRare = isRareAvatarId(effectiveAvatarId);
         badgeEl.innerHTML = renderLiveAvatarSvg(effectiveAvatarId, { size: 62 });
+        badgeEl.classList.toggle('is-rare', isRare);
+        if (isRare) badgeEl.setAttribute('data-lg-rare-avatar', 'true');
+        else badgeEl.removeAttribute('data-lg-rare-avatar');
         triggerAvatarPop(badgeEl);
       }
       mountEl.querySelectorAll('[data-lg-lobby-avatar]').forEach((btn) => {
@@ -1555,7 +1643,8 @@ export function createStudentLiveGameController() {
 
   function renderLobbyView() {
     const isChoice = game.mode === 'arcade-blitz' && game.arcadeGameId === 'student-choice';
-    const lobbyKey = `${game.gameId}:lobby:${isChoice ? 'choice' : 'fixed'}`;
+    const rareKey = [...unlockedRareAvatarIds].sort().join(',');
+    const lobbyKey = `${game.gameId}:lobby:${isChoice ? 'choice' : 'fixed'}:${rareKey}`;
     if (renderedViewKey === lobbyKey && mountEl?.querySelector('[data-lg-student-lobby]')) {
       patchLobbyViewInPlace();
       return;
@@ -1564,6 +1653,7 @@ export function createStudentLiveGameController() {
     renderedViewKey = lobbyKey;
     removeMcqKeyHandler();
     const currentAvatarId = resolveDisplayedLobbyAvatarId();
+    const currentIsRare = isRareAvatarId(currentAvatarId);
     const currentBlitzGame = resolveDisplayedLobbyArcadeId();
     renderedLobbyAvatarId = currentAvatarId;
     renderedLobbyArcadeId = currentBlitzGame;
@@ -1588,7 +1678,7 @@ export function createStudentLiveGameController() {
         <div class="lg-d-student-lobby-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:14px;">
-              <div class="avatar-badge lg" data-lg-lobby-badge>${renderLiveAvatarSvg(currentAvatarId, { size: 62 })}</div>
+              <div class="avatar-badge lg ${currentIsRare ? 'is-rare' : ''}" data-lg-lobby-badge ${currentIsRare ? 'data-lg-rare-avatar="true"' : ''}>${renderLiveAvatarSvg(currentAvatarId, { size: 62 })}</div>
               <div>
                 <div style="font-family:var(--lg-font-display);font-size:1.5rem;font-weight:700;" data-lg-lobby-name>${escapeHtml(player?.displayName || studentDisplayName)}</div>
                 <div style="font-weight:800;color:var(--ink-soft);">You're in! Watch the classroom screen for the countdown.</div>
@@ -1600,19 +1690,23 @@ export function createStudentLiveGameController() {
           <div style="display:grid;gap:8px;">
             <span style="font-family:var(--lg-font-display);font-weight:700;">Switch Your Avatar</span>
             <div class="lg-avatar-grid" role="radiogroup" aria-label="Change avatar">
-              ${LIVE_AVATARS.map(
-                (av) => `
+              ${getSelectableAvatars()
+                .map(
+                  (av) => `
                 <button
                   type="button"
-                  class="lg-avatar-choice ${currentAvatarId === av.id ? 'is-selected' : ''}"
+                  class="lg-avatar-choice ${av.rare ? 'is-rare ' : ''}${currentAvatarId === av.id ? 'is-selected' : ''}"
                   data-lg-lobby-avatar="${escapeHtml(av.id)}"
+                  ${av.rare ? 'data-lg-rare-avatar="true"' : ''}
                   aria-pressed="${currentAvatarId === av.id}"
+                  title="${escapeHtml(av.label)}${av.rare ? ' (Study-Earned Rare)' : ''}"
                 >
                   ${renderLiveAvatarSvg(av.id, { size: 30 })}
                   <span>${escapeHtml(av.label)}</span>
                 </button>
               `
-              ).join('')}
+                )
+                .join('')}
             </div>
           </div>
 
@@ -1662,6 +1756,7 @@ export function createStudentLiveGameController() {
     mountEl.querySelectorAll('[data-lg-lobby-avatar]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextAv = btn.dataset.lgLobbyAvatar || 'atom';
+        userManuallyPickedAvatar = true;
         selectedAvatarId = nextAv;
         pendingAvatarId = nextAv;
         pendingAvatarAt = Date.now();
@@ -2010,11 +2105,19 @@ export function createStudentLiveGameController() {
       standalone = Boolean(isStandalone);
       confetti = nextConfetti;
       summaryCallback = onSummaryChange;
+      unlockedRareAvatarIds = new Set();
+      progressionLoadedKey = '';
+      progressionLoadPromise = null;
+      userManuallyPickedAvatar = false;
+      selectedAvatarId = 'atom';
       if (initialCode) {
         pendingCode = normalizeLiveJoinCode(initialCode);
       }
       attachVisibilityRefresh();
       refreshLobbies();
+      if (standalone) {
+        loadStudentProgressionPrefs();
+      }
       render();
     },
     setPendingJoinCode(rawCode) {
@@ -2034,6 +2137,11 @@ export function createStudentLiveGameController() {
       detachVisibilityRefresh();
       clearRoom();
       resetMatchRuntimeState();
+      unlockedRareAvatarIds = new Set();
+      progressionLoadedKey = '';
+      progressionLoadPromise = null;
+      userManuallyPickedAvatar = false;
+      selectedAvatarId = 'atom';
       game = null;
       player = null;
       view = 'join';

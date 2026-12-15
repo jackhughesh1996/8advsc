@@ -7,6 +7,8 @@
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const PRACTICE_TIMEZONE = 'Australia/Melbourne';
+export const DEFAULT_DAILY_GOAL = 8;
+export const WEEKLY_ACTIVE_TARGET = 4;
 
 const DAY_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WEEKDAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -84,6 +86,22 @@ export function addDaysToDayKey(dayKey, deltaDays = 0) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+/**
+ * Monday-start week key (YYYY-MM-DD) in Australia/Melbourne calendar.
+ */
+export function getMelbourneWeekStartDayKey(dayKey) {
+  const m = DAY_KEY_RE.exec(String(dayKey || ''));
+  const cleanKey = m ? dayKey : toDayKey(Date.now());
+  const parsed = DAY_KEY_RE.exec(cleanKey);
+  if (!parsed) return cleanKey;
+  const y = Number.parseInt(parsed[1], 10);
+  const mo = Number.parseInt(parsed[2], 10);
+  const d = Number.parseInt(parsed[3], 10);
+  const dt = new Date(Date.UTC(y, mo - 1, d, 12, 0, 0));
+  const daysSinceMonday = (dt.getUTCDay() + 6) % 7;
+  return addDaysToDayKey(cleanKey, -daysSinceMonday);
+}
+
 export function weekdayInitialForDayKey(dayKey) {
   const m = DAY_KEY_RE.exec(String(dayKey || ''));
   if (!m) return 'M';
@@ -112,16 +130,30 @@ function formatDayKeyLabel(dayKey) {
 }
 
 /**
- * Compute a real N-day activity consistency heatmap and consecutive active-day streak
- * from persisted dailyActivity counts, falling back cleanly to card timestamps and session run logs.
+ * Compute a real N-day activity consistency heatmap, daily goal progress, weekly consistency,
+ * and Lab Shield-protected consecutive active-day streak from persisted dailyActivity & progression.
  */
-export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Date.now(), days = 21 } = {}) {
+export function computePracticeActivityHeatmap({
+  progressDoc = null,
+  nowMs = Date.now(),
+  days = 21,
+  dailyGoal = DEFAULT_DAILY_GOAL,
+} = {}) {
   const safeDays = Math.max(7, Math.min(42, Number.parseInt(String(days || 21), 10) || 21));
+  const safeDailyGoal = Math.max(1, Math.round(Number(dailyGoal) || DEFAULT_DAILY_GOAL));
   const countsByDay = new Map();
   const dailyActivity =
     progressDoc?.dailyActivity && typeof progressDoc.dailyActivity === 'object' ? progressDoc.dailyActivity : {};
   const cards = progressDoc?.cards && typeof progressDoc.cards === 'object' ? progressDoc.cards : {};
   const recentRuns = Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [];
+  const rawFrozen = Array.isArray(progressDoc?.progression?.frozenDayKeys)
+    ? progressDoc.progression.frozenDayKeys
+    : [];
+  const frozenSet = new Set(rawFrozen.filter((k) => DAY_KEY_RE.test(String(k || ''))));
+  const streakShields = Math.max(
+    0,
+    Math.min(2, Math.round(Number(progressDoc?.progression?.streakShields || 0)))
+  );
 
   const persistedByDay = new Map();
   for (const [key, rawCount] of Object.entries(dailyActivity)) {
@@ -167,10 +199,26 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
   }
 
   const todayKey = toDayKey(nowMs);
+  const todayCount = countsByDay.get(todayKey) || 0;
+  const dailyGoalMet = todayCount >= safeDailyGoal;
+  const dailyGoalPct = Math.min(100, Math.round((todayCount / safeDailyGoal) * 100));
+
+  const weekStartKey = getMelbourneWeekStartDayKey(todayKey);
+  let activeDaysThisWeek = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const wkKey = addDaysToDayKey(weekStartKey, i);
+    if (wkKey > todayKey) break;
+    if ((countsByDay.get(wkKey) || 0) > 0) {
+      activeDaysThisWeek += 1;
+    }
+  }
+  const weeklyGoalMet = activeDaysThisWeek >= WEEKLY_ACTIVE_TARGET;
+
   const cells = [];
   for (let offset = safeDays - 1; offset >= 0; offset -= 1) {
     const dayKey = addDaysToDayKey(todayKey, -offset);
     const count = countsByDay.get(dayKey) || 0;
+    const isFrozen = count === 0 && frozenSet.has(dayKey);
     const level = count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 10 ? 3 : 4;
     cells.push({
       dayKey,
@@ -179,19 +227,36 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
       count,
       level,
       isToday: dayKey === todayKey,
+      isFrozen,
     });
   }
 
   const weekdayHeaders = cells.slice(0, 7).map((c) => c.weekdayInitial);
 
+  const yesterdayKey = addDaysToDayKey(todayKey, -1);
+  const twoDaysAgoKey = addDaysToDayKey(todayKey, -2);
+  let shieldProtected = false;
+  let startDayKey = '';
+  if ((countsByDay.get(todayKey) || 0) > 0) {
+    startDayKey = todayKey;
+  } else if ((countsByDay.get(yesterdayKey) || 0) > 0 || frozenSet.has(yesterdayKey)) {
+    startDayKey = yesterdayKey;
+  } else if ((countsByDay.get(twoDaysAgoKey) || 0) > 0 && streakShields >= 1) {
+    startDayKey = twoDaysAgoKey;
+    shieldProtected = true;
+  }
+
   let streakDays = 0;
-  const startDayKey = (countsByDay.get(todayKey) || 0) > 0 ? todayKey : addDaysToDayKey(todayKey, -1);
-  for (let offset = 0; offset < 90; offset += 1) {
-    const key = addDaysToDayKey(startDayKey, -offset);
-    if ((countsByDay.get(key) || 0) > 0) {
-      streakDays += 1;
-    } else {
-      break;
+  if (startDayKey) {
+    for (let offset = 0; offset < 90; offset += 1) {
+      const key = addDaysToDayKey(startDayKey, -offset);
+      if ((countsByDay.get(key) || 0) > 0) {
+        streakDays += 1;
+      } else if (frozenSet.has(key)) {
+        shieldProtected = true;
+      } else {
+        break;
+      }
     }
   }
 
@@ -207,7 +272,17 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
     weekdayHeaders,
     streakDays,
     activeDaysInWindow,
-    todayActive: (countsByDay.get(todayKey) || 0) > 0,
+    todayActive: todayCount > 0,
+    todayCount,
+    dailyGoal: safeDailyGoal,
+    dailyGoalMet,
+    dailyGoalPct,
+    activeDaysThisWeek,
+    weeklyTarget: WEEKLY_ACTIVE_TARGET,
+    weeklyGoalMet,
+    streakShields,
+    frozenDayKeys: [...frozenSet],
+    shieldProtected,
     cells,
   };
 }

@@ -911,6 +911,77 @@ try {
   });
   await assertSucceeds(expRelBatch.commit());
 
+  // Spaced Practice progress: allow valid dailyActivity, perGameBest, and progression; reject tampered progression
+  const ppRefA = doc(studentA, 'classes', 'class-8a', 'practiceProgress', 'student-a');
+  const validProgression = {
+    labCredits: 120,
+    lifetimeCredits: 240,
+    dailyGoalDays: 4,
+    streakShields: 1,
+    frozenDayKeys: ['2026-06-08'],
+    lastDailyBonusDayKey: '2026-06-10',
+    freePlayCreditDayKey: '2026-06-10',
+    freePlayCreditsToday: 15,
+    equippedAvatarId: 'radioactive',
+    equippedThemeId: 'synthwave',
+    equippedTrackId: 'mountain-king',
+    unlockedIds: ['avatar:radioactive', 'theme:synthwave', 'badge:daily-goal-1'],
+  };
+  const buildPpDoc = (progOverride = validProgression) => ({
+    classId: 'class-8a',
+    studentUid: 'student-a',
+    displayName: 'Alex K.',
+    cards: {},
+    misconceptionCounts: {},
+    dailyActivity: { '2026-06-09': 8, '2026-06-10': 10 },
+    progression: progOverride,
+    scienceStats: {
+      totalAnswered: 18,
+      totalCorrect: 15,
+      plainAnswered: 12,
+      plainCorrect: 10,
+      gameAnswered: 6,
+      gameCorrect: 5,
+      activeDaysCount: 2,
+      lastActiveDayKey: '2026-06-10',
+    },
+    gameStats: {
+      gamesPlayed: 2,
+      bestScore: 950,
+      lastScore: 950,
+      bestStreak: 5,
+      totalBonusPoints: 120,
+      avgResponseMs: 3200,
+      lastGameAtMs: 1781082000000,
+      perGameBest: { soccer: { bestScore: 950, bestStreak: 5, runs: 2 } },
+    },
+    recentRuns: [],
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(setDoc(ppRefA, buildPpDoc(validProgression)));
+  await assertFails(setDoc(ppRefA, buildPpDoc({ ...validProgression, streakShields: 3 })));
+  await assertFails(setDoc(ppRefA, buildPpDoc({ ...validProgression, labCredits: 200000 })));
+  await assertFails(
+    setDoc(
+      ppRefA,
+      buildPpDoc({
+        ...validProgression,
+        unlockedIds: Array.from({ length: 61 }, (_, i) => `item-${i}`),
+      })
+    )
+  );
+  await assertFails(
+    setDoc(
+      ppRefA,
+      buildPpDoc({
+        ...validProgression,
+        frozenDayKeys: Array.from({ length: 15 }, (_, i) => `2026-06-${String(i + 1).padStart(2, '0')}`),
+      })
+    )
+  );
+  await assertFails(setDoc(ppRefA, buildPpDoc({ ...validProgression, freePlayCreditsToday: 31 })));
+  await assertFails(setDoc(ppRefA, buildPpDoc({ ...validProgression, rogueField: 'hack' })));
+
   // Remove Student A -> Student A immediately loses access to class & tests
   await assertSucceeds(
     updateDoc(doc(teacher1, 'classMemberships', 'class-8a__student-a'), {

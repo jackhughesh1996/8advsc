@@ -21,6 +21,7 @@ import {
   evaluateUnifiedItemResponse,
 } from './question-bank-core.js';
 import { renderDaylightAvatarSvg } from './live-game-art.js';
+import { RARE_AVATARS } from './gamification-catalog.js';
 
 export const LIVE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const SHIELD_COOLDOWN_MS = 15_000;
@@ -54,8 +55,18 @@ export const LIVE_AVATARS = [
   { id: 'microscope', label: 'Lab Scope', accent: '#1D70F2', bg: '#E3FAF8' },
 ];
 
+export const RARE_LIVE_AVATARS = RARE_AVATARS.map((av) => ({
+  id: av.id,
+  label: av.label,
+  accent: av.accent,
+  bg: av.bg,
+  rare: true,
+}));
+
+export const ALL_LIVE_AVATARS = [...LIVE_AVATARS, ...RARE_LIVE_AVATARS];
+
 export function getLiveAvatar(avatarId) {
-  return LIVE_AVATARS.find((a) => a.id === avatarId) || LIVE_AVATARS[0];
+  return ALL_LIVE_AVATARS.find((a) => a.id === avatarId) || LIVE_AVATARS[0];
 }
 
 export function computeLiveBlitzScore({ sciencePoints = 0, rawArcadeScore = 0 } = {}) {

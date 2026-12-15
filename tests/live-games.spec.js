@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import {
   LIVE_CODE_ALPHABET,
   LIVE_AVATARS,
+  RARE_LIVE_AVATARS,
   SHIELD_COOLDOWN_MS,
   generateLiveJoinCode,
   normalizeLiveJoinCode,
@@ -16,6 +17,10 @@ import {
   computeLiveBlitzScore,
 } from '../assets/live-game-engine.js';
 import { buildLiveGameStandaloneUrl } from '../assets/live-game-art.js';
+import {
+  createDefaultProgression,
+  createEmptyPracticeProgress,
+} from '../assets/spaced-practice-engine.js';
 import {
   classifyStimulusLayout,
   renderInteractiveStimulus,
@@ -34,6 +39,11 @@ test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars
   for (const av of LIVE_AVATARS) {
     const avSvg = renderLiveAvatarSvg(av.id, { size: 40 });
     expect(avSvg).toContain('<svg');
+  }
+  expect(RARE_LIVE_AVATARS).toHaveLength(6);
+  for (const rav of RARE_LIVE_AVATARS) {
+    const ravSvg = renderLiveAvatarSvg(rav.id, { size: 40 });
+    expect(ravSvg).toContain('<svg');
   }
 
   expect(buildLiveGameStandaloneUrl({ code })).toContain(`live-game.html?code=${code}`);
@@ -1306,6 +1316,126 @@ test('syncLiveSessionToSrs caps SRS transitions to at most 1 per unique item per
   expect(progressDoc.cards[syncResult.itemId].reps).toBe(1);
   expect(progressDoc.scienceStats.totalAnswered).toBe(1);
 });
+
+test('Live Games E2E: Study-earned rare avatar Identity Bridge auto-equips equipped rare avatar in lobby', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs: Date.UTC(2026, 5, 10, 9, 0, 0) });
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Ms Patel',
+    providerData: [],
+  };
+  const studentEmail = 'riley-bridge@pilot.test';
+  const studentUid = `uid-${shaHex(studentEmail).slice(0, 12)}`;
+  const studentUser = {
+    uid: studentUid,
+    email: studentEmail,
+    emailVerified: true,
+    displayName: 'Riley R.',
+    providerData: [],
+  };
+
+  const progDoc = createEmptyPracticeProgress({
+    classId: 'cls-bridge',
+    studentUid,
+    displayName: 'Riley R.',
+  });
+  progDoc.progression = {
+    ...createDefaultProgression(),
+    labCredits: 60,
+    lifetimeCredits: 180,
+    equippedAvatarId: 'radioactive',
+    unlockedIds: ['avatar:radioactive'],
+  };
+
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-bridge',
+      data: {
+        classId: 'cls-bridge',
+        name: '8A Identity Bridge',
+        teacherUid: 'owner-uid',
+        unitId: 'elements-and-compounds',
+      },
+    },
+    {
+      type: 'update',
+      path: 'classMemberships/cls-bridge__' + studentUid,
+      data: {
+        classId: 'cls-bridge',
+        studentUid,
+        role: 'student',
+        status: 'active',
+        displayName: 'Riley R.',
+      },
+    },
+  ]);
+  harness.applyOps(studentUser, [
+    {
+      type: 'set',
+      path: `classes/cls-bridge/practiceProgress/${studentUid}`,
+      data: progDoc,
+    },
+  ]);
+
+  const teacherCtx = await browser.newContext({ baseURL });
+  const studentCtx = await browser.newContext({ baseURL });
+  await Promise.all([
+    mountVirtualFirebaseContext(teacherCtx, harness, ownerUser),
+    mountVirtualFirebaseContext(studentCtx, harness, studentUser),
+  ]);
+  const teacherPage = await teacherCtx.newPage();
+  const studentPage = await studentCtx.newPage();
+
+  try {
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('[data-teacher-tab="live-games"]').click();
+    await expect(teacherPage.locator('[data-lg-launch-lobby]')).toBeVisible();
+
+    const popupPromise = teacherCtx.waitForEvent('page');
+    await teacherPage.locator('[data-lg-launch-lobby]').click();
+    const roomPage = await popupPromise;
+    await roomPage.waitForLoadState('domcontentloaded');
+    const joinCode = (await roomPage.locator('[data-lg-hero-code]').innerText()).trim();
+    expect(joinCode).toHaveLength(6);
+
+    await studentPage.goto(`/live-game.html?code=${joinCode}`);
+    await expect(studentPage.locator('[data-lg-pick-avatar="radioactive"]')).toHaveAttribute(
+      'data-lg-rare-avatar',
+      'true'
+    );
+    await expect(studentPage.locator('[data-lg-pick-avatar="radioactive"]')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    await studentPage.locator('[data-lg-join-submit]').click();
+    await expect(studentPage.locator('[data-lg-student-lobby]')).toBeVisible();
+    await expect(studentPage.locator('[data-lg-lobby-badge]')).toHaveAttribute(
+      'data-lg-rare-avatar',
+      'true'
+    );
+    await expect(studentPage.locator('[data-lg-lobby-avatar="radioactive"]')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await expect(studentPage.locator('[data-lg-lobby-avatar="radioactive"]')).toHaveAttribute(
+      'data-lg-rare-avatar',
+      'true'
+    );
+  } finally {
+    await Promise.all([teacherCtx.close(), studentCtx.close()].map((p) => p.catch(() => {})));
+  }
+});
+
 
 
 

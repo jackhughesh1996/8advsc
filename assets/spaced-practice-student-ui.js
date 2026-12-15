@@ -20,13 +20,19 @@ import {
   summarizeStudentPractice,
   computeScProgression,
   formatNextReviewLabel,
+  applyRevisionRepairCredits,
+  applyProgressionUnlock,
+  applyProgressionEquip,
+  syncEarnedMilestoneUnlocks,
 } from './spaced-practice-engine.js';
 import {
   getPracticeNowMs,
   loadPracticeWorkspaceForStudent,
   recordPracticeReview,
   recordPracticeSessionSummary,
+  saveStudentPracticeProgression,
 } from './spaced-practice-service.js';
+import { evaluateGamificationState } from './gamification-catalog.js';
 import { wireStimulusFallbacks } from './question-stimulus-renderer.js';
 import { openPeriodicTableModal } from './periodic-table-modal.js';
 import { DEFAULT_GAME_ID, getArcadeGame, loadArcadeGamePlugin } from './games/registry.js';
@@ -43,7 +49,77 @@ import {
   renderOverview,
   renderActiveSession,
   renderSummary,
+  renderLockerDialogBody,
 } from './spaced-practice-student-practice-views.js';
+
+const SFX_MUTED_STORAGE_KEY = 'soc_practice_sfx_muted';
+
+function readSfxMutedPref() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SFX_MUTED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSfxMutedPref(muted) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SFX_MUTED_STORAGE_KEY, muted ? '1' : '0');
+    }
+  } catch {
+    // Ignore storage restriction errors in sandboxed frames
+  }
+}
+
+function playPracticeChime(kind, muted) {
+  if (muted || typeof window === 'undefined') return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (typeof AudioCtx !== 'function') return;
+  let ctx;
+  try {
+    ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const playTone = (freq, startOffset, duration, gainPeak = 0.045, type = 'triangle') => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.0001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + startOffset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    };
+
+    if (kind === 'celebrate') {
+      playTone(523.25, 0, 0.09, 0.045, 'triangle');
+      playTone(659.25, 0.07, 0.09, 0.045, 'triangle');
+      playTone(783.99, 0.14, 0.09, 0.045, 'triangle');
+      playTone(1046.5, 0.21, 0.16, 0.05, 'triangle');
+    } else if (kind === 'correct') {
+      playTone(523.25, 0, 0.075, 0.04, 'triangle');
+      playTone(659.25, 0.065, 0.1, 0.045, 'triangle');
+    } else if (kind === 'subtleMiss') {
+      playTone(233.08, 0, 0.11, 0.03, 'sine');
+    }
+    window.setTimeout(() => {
+      try {
+        ctx.close?.();
+      } catch {
+        // Ignore close errors
+      }
+    }, 550);
+  } catch {
+    try {
+      ctx?.close?.();
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
 
 const DEFAULT_ADAPTER = {
   isSandbox: false,
@@ -51,16 +127,25 @@ const DEFAULT_ADAPTER = {
   loadWorkspace: (classId, uid) => loadPracticeWorkspaceForStudent(classId, uid),
   recordReview: (args) => recordPracticeReview(args),
   recordSessionSummary: (args) => recordPracticeSessionSummary(args),
+  saveProgression: (args) => saveStudentPracticeProgression(args),
   onStateChange: null,
   onNavigateSection: null,
 };
 
 export function createStudentSpacedPracticeController({ adapter = null } = {}) {
-  const io = { ...DEFAULT_ADAPTER, ...(adapter || {}) };
+  const io = {
+    ...DEFAULT_ADAPTER,
+    ...(adapter || {}),
+    ...(adapter?.recordReview && !adapter?.saveProgression
+      ? { saveProgression: ({ progress }) => Promise.resolve(progress || null) }
+      : {}),
+  };
   let mountEl = null;
   let loadToken = 0;
   let arcadeLoadSeq = 0;
   let activeArcadeHost = null;
+  let lockerDialogEl = null;
+  let pointerDownOutsideLocker = false;
 
   const state = {
     uid: null,
@@ -85,6 +170,10 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     reviewLessonFilter: '',
     reviewSearch: '',
     expandedReviewIds: new Set(),
+    sfxMuted: readSfxMutedPref(),
+    lockerTab: 'avatars', // 'avatars' | 'themes' | 'tracks' | 'badges'
+    lockerNotice: '',
+    lockerNoticeTone: 'ok',
   };
 
   function teardownArcade() {
@@ -97,6 +186,15 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
 
   function destroy() {
     teardownArcade();
+    if (lockerDialogEl) {
+      try {
+        if (lockerDialogEl.open) lockerDialogEl.close();
+      } catch {
+        // Ignore dialog close error
+      }
+      lockerDialogEl.remove();
+      lockerDialogEl = null;
+    }
     loadToken += 1;
     mountEl = null;
   }
@@ -260,6 +358,236 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   function notifyHost() {
     if (typeof io.onStateChange === 'function') {
       io.onStateChange(buildSnapshot());
+    }
+  }
+
+  let lockerBusy = false;
+
+  async function syncMilestonesForCurrentState() {
+    const cls = currentClassObj();
+    const classId = getClassId(cls);
+    if (!cls || !classId || !state.uid || !state.progress || !state.bank) {
+      return { newlyUnlockedBadgeIds: [], newlyUnlockedAvatarIds: [] };
+    }
+    const scLessons = computeScProgression({
+      bank: state.bank,
+      progressDoc: state.progress,
+      nowMs: state.nowMs,
+    });
+    const gam = evaluateGamificationState({
+      progressDoc: state.progress,
+      scLessons,
+      nowMs: state.nowMs,
+    });
+    if (!gam.earnedMilestoneIds.length) {
+      return { newlyUnlockedBadgeIds: [], newlyUnlockedAvatarIds: [] };
+    }
+    const syncRes = syncEarnedMilestoneUnlocks({
+      classId,
+      studentUid: state.uid,
+      displayName: cls.displayName,
+      existingProgress: state.progress,
+      earnedIds: gam.earnedMilestoneIds,
+    });
+    if (syncRes.newlyUnlockedIds.length === 0) {
+      return { newlyUnlockedBadgeIds: [], newlyUnlockedAvatarIds: [] };
+    }
+    try {
+      const saved = await io.saveProgression({
+        classId,
+        studentUid: state.uid,
+        displayName: cls.displayName,
+        progress: syncRes.progress,
+      });
+      state.progress = saved || syncRes.progress;
+      notifyHost();
+    } catch (err) {
+      state.error = err?.message || 'Could not sync unlocked milestones.';
+    }
+    return {
+      newlyUnlockedBadgeIds: syncRes.newlyUnlockedIds.filter((id) => id.startsWith('badge:')),
+      newlyUnlockedAvatarIds: syncRes.newlyUnlockedIds.filter((id) => id.startsWith('avatar:')),
+    };
+  }
+
+  function refreshLockerDialog() {
+    if (!lockerDialogEl) return;
+    lockerDialogEl.innerHTML = renderLockerDialogBody({
+      state,
+      snap: buildSnapshot(),
+    });
+  }
+
+  async function handleLockerUnlock({ unlockId, costCredits, equipSlot, equipValue }) {
+    if (lockerBusy) return;
+    const cls = currentClassObj();
+    const classId = getClassId(cls);
+    if (!cls || !classId || !state.uid || !unlockId) return;
+    const res = applyProgressionUnlock({
+      classId,
+      studentUid: state.uid,
+      displayName: cls.displayName,
+      existingProgress: state.progress,
+      unlockId,
+      costCredits,
+      equipSlot,
+      equipValue,
+    });
+    if (!res.ok) {
+      state.lockerNotice = res.error || 'Could not unlock item.';
+      state.lockerNoticeTone = 'error';
+      refreshLockerDialog();
+      return;
+    }
+    lockerBusy = true;
+    try {
+      const saved = await io.saveProgression({
+        classId,
+        studentUid: state.uid,
+        displayName: cls.displayName,
+        progress: res.progress,
+      });
+      state.progress = saved || res.progress;
+      state.lockerNotice = 'Unlocked and equipped!';
+      state.lockerNoticeTone = 'ok';
+      playPracticeChime('correct', state.sfxMuted);
+      notifyHost();
+      render();
+      refreshLockerDialog();
+    } catch (err) {
+      state.lockerNotice = err?.message || 'Could not save unlock. Try again.';
+      state.lockerNoticeTone = 'error';
+      refreshLockerDialog();
+    } finally {
+      lockerBusy = false;
+    }
+  }
+
+  async function handleLockerEquip(slot, value) {
+    if (lockerBusy) return;
+    const cls = currentClassObj();
+    const classId = getClassId(cls);
+    if (!cls || !classId || !state.uid) return;
+    const res = applyProgressionEquip({
+      classId,
+      studentUid: state.uid,
+      displayName: cls.displayName,
+      existingProgress: state.progress,
+      slot,
+      value,
+    });
+    if (!res.ok) {
+      state.lockerNotice = res.error || 'Could not equip option.';
+      state.lockerNoticeTone = 'error';
+      refreshLockerDialog();
+      return;
+    }
+    lockerBusy = true;
+    try {
+      const saved = await io.saveProgression({
+        classId,
+        studentUid: state.uid,
+        displayName: cls.displayName,
+        progress: res.progress,
+      });
+      state.progress = saved || res.progress;
+      state.lockerNotice = slot === 'avatar' ? 'Lab avatar equipped! Shows in Friday Live Games too.' : 'Equipped!';
+      state.lockerNoticeTone = 'ok';
+      playPracticeChime('correct', state.sfxMuted);
+      notifyHost();
+      render();
+      refreshLockerDialog();
+    } catch (err) {
+      state.lockerNotice = err?.message || 'Could not save selection. Try again.';
+      state.lockerNoticeTone = 'error';
+      refreshLockerDialog();
+    } finally {
+      lockerBusy = false;
+    }
+  }
+
+  function getOrCreateLockerDialog() {
+    if (lockerDialogEl && document.body.contains(lockerDialogEl)) return lockerDialogEl;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'sp-locker-dialog';
+    dlg.setAttribute('aria-labelledby', 'sp-locker-title');
+    dlg.setAttribute('closedby', 'any');
+
+    if (typeof HTMLDialogElement === 'undefined' || !('closedBy' in HTMLDialogElement.prototype)) {
+      dlg.addEventListener('pointerdown', (e) => {
+        pointerDownOutsideLocker = e.target === dlg;
+      });
+      dlg.addEventListener('pointerup', (e) => {
+        if (pointerDownOutsideLocker && e.target === dlg) {
+          dlg.close();
+        }
+        pointerDownOutsideLocker = false;
+      });
+    }
+
+    dlg.addEventListener('close', () => {
+      state.lockerNotice = '';
+      render();
+    });
+
+    dlg.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      const tabBtn = target.closest('[data-sp-locker-tab]');
+      if (tabBtn) {
+        const nextTab = tabBtn.dataset.spLockerTab;
+        if (['avatars', 'themes', 'tracks', 'badges'].includes(nextTab)) {
+          state.lockerTab = nextTab;
+          state.lockerNotice = '';
+          refreshLockerDialog();
+        }
+        return;
+      }
+      const unlockBtn = target.closest('[data-sp-unlock-item]');
+      if (unlockBtn) {
+        handleLockerUnlock({
+          unlockId: unlockBtn.dataset.spUnlockItem,
+          costCredits: Number(unlockBtn.dataset.spUnlockCost || 0),
+          equipSlot: unlockBtn.dataset.spEquipSlot || null,
+          equipValue: unlockBtn.dataset.spEquipValue ?? null,
+        });
+        return;
+      }
+      const equipAvatarBtn = target.closest('[data-sp-equip-avatar]');
+      if (equipAvatarBtn) {
+        handleLockerEquip('avatar', equipAvatarBtn.dataset.spEquipAvatar);
+        return;
+      }
+      const equipThemeBtn = target.closest('[data-sp-equip-theme]');
+      if (equipThemeBtn) {
+        handleLockerEquip('theme', equipThemeBtn.dataset.spEquipTheme);
+        return;
+      }
+      const equipTrackBtn = target.closest('[data-sp-equip-track]');
+      if (equipTrackBtn) {
+        handleLockerEquip('track', equipTrackBtn.dataset.spEquipTrack ?? '');
+      }
+    });
+
+    document.body.appendChild(dlg);
+    lockerDialogEl = dlg;
+    return dlg;
+  }
+
+  function openLocker(tab = null) {
+    if (!state.uid) return;
+    if (tab && ['avatars', 'themes', 'tracks', 'badges'].includes(tab)) {
+      state.lockerTab = tab;
+    }
+    state.lockerNotice = '';
+    const dlg = getOrCreateLockerDialog();
+    refreshLockerDialog();
+    if (!dlg.open) {
+      if (typeof dlg.showModal === 'function') {
+        dlg.showModal();
+      } else {
+        dlg.setAttribute('open', '');
+      }
     }
   }
 
@@ -450,6 +778,11 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       bestStreak: 0,
       responseTimesMs: [],
       questionStartedPerf: startedPerf,
+      sessionCreditsEarned: 0,
+      repairedCount: 0,
+      dailyGoalJustCompleted: false,
+      shieldEarned: false,
+      newlyMasteredSkillIds: [],
     };
     state.view = 'plain';
     state.error = '';
@@ -513,12 +846,28 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       isSandbox: io.isSandbox,
       showPeriodicTable: true,
       onOpenPeriodicTable: () => openPeriodicTableModal({ showTimerButton: false }),
-      onComplete: (summary) => {
+      onComplete: async (summary) => {
         teardownArcade();
         if (summary?.saveError) {
           state.error = summary.saveError;
         }
-        state.lastSummary = summary;
+        const milestoneSync = await syncMilestonesForCurrentState();
+        const baseDelta = summary?.progressionDelta || {};
+        const mergedDelta = {
+          ...baseDelta,
+          newlyUnlockedBadgeIds: milestoneSync.newlyUnlockedBadgeIds,
+          newlyUnlockedAvatarIds: milestoneSync.newlyUnlockedAvatarIds,
+        };
+        state.lastSummary = summary ? { ...summary, progressionDelta: mergedDelta } : summary;
+        if (
+          mergedDelta.dailyGoalJustCompleted ||
+          mergedDelta.shieldEarned ||
+          mergedDelta.newlyMasteredSkillIds?.length > 0 ||
+          mergedDelta.newlyUnlockedBadgeIds.length > 0 ||
+          mergedDelta.newlyUnlockedAvatarIds.length > 0
+        ) {
+          playPracticeChime('celebrate', state.sfxMuted);
+        }
         state.view = 'summary';
         render();
       },
@@ -569,6 +918,11 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       bestStreak: 0,
       responseTimesMs: [],
       questionStartedPerf: startedPerf,
+      sessionCreditsEarned: 0,
+      repairedCount: 0,
+      dailyGoalJustCompleted: false,
+      shieldEarned: false,
+      newlyMasteredSkillIds: [],
     };
     state.view = 'revision';
     state.error = '';
@@ -654,7 +1008,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
           lastReviewNumber: current.reviewNumber,
           lastDayKey: current.dayKey,
         };
-        const { progress, nextCard } = await io.recordReview({
+        const { progress, nextCard, progressionDelta } = await io.recordReview({
           classId: getClassId(cls),
           studentUid: state.uid,
           displayName: cls.displayName,
@@ -665,8 +1019,28 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
           mode: 'plain',
           nowMs: state.nowMs,
           reviewSnapshot,
+          bank: state.bank,
         });
         state.progress = progress;
+        if (progressionDelta) {
+          sess.sessionCreditsEarned =
+            Number(sess.sessionCreditsEarned || 0) + Number(progressionDelta.creditsEarned || 0);
+          if (progressionDelta.repairedLapse) {
+            sess.repairedCount = Number(sess.repairedCount || 0) + 1;
+          }
+          if (progressionDelta.dailyGoalJustCompleted) {
+            sess.dailyGoalJustCompleted = true;
+          }
+          if (progressionDelta.shieldEarned) {
+            sess.shieldEarned = true;
+          }
+          if (
+            progressionDelta.newlyMasteredSkillId &&
+            !sess.newlyMasteredSkillIds.includes(progressionDelta.newlyMasteredSkillId)
+          ) {
+            sess.newlyMasteredSkillIds.push(progressionDelta.newlyMasteredSkillId);
+          }
+        }
         notifyHost();
         sess.scienceAnswered += 1;
         if (isCorrect) sess.scienceCorrect += 1;
@@ -678,6 +1052,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         sess.freePlayAnswered += 1;
         if (isCorrect) sess.freePlayCorrect += 1;
       }
+      playPracticeChime(isCorrect ? 'correct' : 'subtleMiss', state.sfxMuted);
 
       sess.sessionItems.push({
         item: current.item,
@@ -749,6 +1124,10 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
 
     const totalAnswered = sess.scienceAnswered + (sess.freePlayAnswered || 0);
     if (sess.mode !== 'revision' && totalAnswered > 0) {
+      const beforeProg = state.progress?.progression || {};
+      const creditsBefore = Number(beforeProg.labCredits || 0);
+      const shieldsBefore = Number(beforeProg.streakShields || 0);
+      const lastDailyBefore = String(beforeProg.lastDailyBonusDayKey || '');
       try {
         state.progress = await io.recordSessionSummary({
           classId: getClassId(cls),
@@ -766,10 +1145,73 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
           avgResponseMs,
           nowMs: state.nowMs,
         });
+        const afterProg = state.progress?.progression || {};
+        const summaryCredits = Math.max(0, Number(afterProg.labCredits || 0) - creditsBefore);
+        sess.sessionCreditsEarned = Number(sess.sessionCreditsEarned || 0) + summaryCredits;
+        if (afterProg.lastDailyBonusDayKey && afterProg.lastDailyBonusDayKey !== lastDailyBefore) {
+          sess.dailyGoalJustCompleted = true;
+        }
+        if (Number(afterProg.streakShields || 0) > shieldsBefore) {
+          sess.shieldEarned = true;
+        }
         notifyHost();
       } catch (err) {
         state.error = err?.message || 'Could not save session summary.';
       }
+    } else if (sess.mode === 'revision' && sess.scienceCorrect > 0) {
+      try {
+        const revRes = applyRevisionRepairCredits({
+          classId: getClassId(cls),
+          studentUid: state.uid,
+          displayName: cls.displayName,
+          existingProgress: state.progress,
+          repairedCorrectCount: sess.scienceCorrect,
+          nowMs: state.nowMs,
+        });
+        if (revRes.creditsEarned > 0) {
+          const saved = await io.saveProgression({
+            classId: getClassId(cls),
+            studentUid: state.uid,
+            displayName: cls.displayName,
+            progress: revRes.progress,
+          });
+          state.progress = saved || revRes.progress;
+          sess.sessionCreditsEarned =
+            Number(sess.sessionCreditsEarned || 0) + revRes.creditsEarned;
+          sess.repairedCount = Math.max(
+            Number(sess.repairedCount || 0),
+            Math.min(10, Number(sess.scienceCorrect || 0))
+          );
+          notifyHost();
+        }
+      } catch (err) {
+        state.error = err?.message || 'Could not save revision repair credits.';
+      }
+    }
+
+    const milestoneSync =
+      totalAnswered > 0
+        ? await syncMilestonesForCurrentState()
+        : { newlyUnlockedBadgeIds: [], newlyUnlockedAvatarIds: [] };
+
+    const progressionDelta = {
+      creditsEarned: Number(sess.sessionCreditsEarned || 0),
+      repairedCount: Number(sess.repairedCount || 0),
+      dailyGoalJustCompleted: Boolean(sess.dailyGoalJustCompleted),
+      shieldEarned: Boolean(sess.shieldEarned),
+      newlyMasteredSkillIds: [...(sess.newlyMasteredSkillIds || [])],
+      newlyUnlockedBadgeIds: milestoneSync.newlyUnlockedBadgeIds,
+      newlyUnlockedAvatarIds: milestoneSync.newlyUnlockedAvatarIds,
+    };
+
+    if (
+      progressionDelta.dailyGoalJustCompleted ||
+      progressionDelta.shieldEarned ||
+      progressionDelta.newlyMasteredSkillIds.length > 0 ||
+      progressionDelta.newlyUnlockedBadgeIds.length > 0 ||
+      progressionDelta.newlyUnlockedAvatarIds.length > 0
+    ) {
+      playPracticeChime('celebrate', state.sfxMuted);
     }
 
     const missedItemIds = sess.sessionItems.filter((x) => !x.isCorrect).map((x) => x.item.itemId);
@@ -792,6 +1234,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       sessionItems: sess.sessionItems,
       missedItemIds,
       revisionSourceIds: sess.revisionSourceIds || [],
+      progressionDelta,
     };
     state.session = null;
     state.view = 'summary';
@@ -1033,6 +1476,48 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       });
     });
 
+    mountEl.querySelectorAll('[data-sp-open-locker]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openLocker();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sp-toggle-sfx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.sfxMuted = !state.sfxMuted;
+        writeSfxMutedPref(state.sfxMuted);
+        if (!state.sfxMuted) {
+          playPracticeChime('correct', false);
+        }
+        render();
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sp-tile-sc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = String(btn.dataset.spTileSc || '');
+        const [lessonId] = val.split('::');
+        if (!lessonId || !val) return;
+        if (!(state.scOpenLessonIds instanceof Set)) state.scOpenLessonIds = new Set();
+        state.scOpenLessonIds.add(lessonId);
+        if (state.scLessonFilter !== 'all' && state.scLessonFilter !== lessonId) {
+          state.scLessonFilter = 'all';
+        }
+        render();
+        const escapedVal = val.replace(/"/g, '\\"');
+        mountEl
+          ?.querySelectorAll('.sn-sc-group.is-highlighted')
+          .forEach((el) => el.classList.remove('is-highlighted'));
+        const cardEl = mountEl?.querySelector(`[data-sp-sc-card="${escapedVal}"]`);
+        if (cardEl) {
+          cardEl.classList.add('is-highlighted');
+          cardEl.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+          const practiseBtn = cardEl.querySelector('[data-sp-practice-sc]');
+          practiseBtn?.focus?.({ preventScroll: true });
+        }
+      });
+    });
+
     mountEl.querySelector('[data-sp-open-pt]')?.addEventListener('click', () => {
       openPeriodicTableModal({ showTimerButton: false });
     });
@@ -1107,6 +1592,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     startPlain,
     startGame,
     startRevision,
+    openLocker,
     getSnapshot: buildSnapshot,
   };
 }

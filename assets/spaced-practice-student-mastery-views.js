@@ -294,6 +294,80 @@ export function renderReviewedQuestionsSection({ state }) {
   `;
 }
 
+export function renderElementSynthesisGrid({ scLessons }) {
+  const tiles = [];
+  let atomicNum = 1;
+  for (const lesson of scLessons || []) {
+    for (const sc of lesson.criteria || []) {
+      const total = Number(sc.totalSubSkills || 0);
+      const mastered = Number(sc.masteredSubSkills || 0);
+      const building = Number(sc.buildingSubSkills || 0);
+      const due = Number(sc.dueSubSkills || 0);
+      const anyAttempts = (sc.subSkills || []).some((sk) => Number(sk.attempts || 0) > 0);
+      let tileState = 'locked';
+      if (total > 0 && mastered === total) {
+        tileState = 'mastered';
+      } else if (sc.attainedLevel > 0 || mastered > 0 || building > 0) {
+        tileState = 'building';
+      } else if (due > 0 || anyAttempts) {
+        tileState = 'practising';
+      }
+      const scShort = String(sc.scId || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      tiles.push({
+        atomicNum: atomicNum++,
+        lessonId: lesson.lessonId,
+        lessonNumber: lesson.lessonNumber,
+        scId: sc.scId,
+        scShort: scShort || `SC${tiles.length + 1}`,
+        label: sc.label || sc.text || sc.scId,
+        mastered,
+        total,
+        tileState,
+      });
+    }
+  }
+  if (tiles.length === 0) return '';
+
+  const masteredTiles = tiles.filter((t) => t.tileState === 'mastered').length;
+  return `
+    <section class="sp-element-grid-wrap" data-sp-element-grid aria-label="Element Synthesis Mastery Grid">
+      <div class="sp-element-grid-head">
+        <div>
+          <span class="kicker is-green">Unit Collector · Element Synthesis Grid</span>
+          <h2 class="sp-element-grid-title">Synthesise All ${tiles.length} Unit Criteria</h2>
+        </div>
+        <div class="sp-element-grid-meta tabular-nums">
+          <span class="sn-tag sn-tag-green">${masteredTiles} / ${tiles.length} mastered</span>
+          <span class="kicker">Click a tile to jump &amp; practise</span>
+        </div>
+      </div>
+      <div class="sp-element-grid">
+        ${tiles
+          .map(
+            (t) => `
+          <button
+            type="button"
+            class="sp-el-tile is-${t.tileState}"
+            data-tile-state="${t.tileState}"
+            data-sp-tile-sc="${escapeHtml(t.lessonId)}::${escapeHtml(t.scId)}"
+            title="Lesson ${t.lessonNumber} ${escapeHtml(String(t.scId).toUpperCase())} — ${escapeHtml(t.label)} (${t.mastered}/${t.total} mastered)"
+          >
+            <span class="sp-el-top tabular-nums">
+              <span>${String(t.atomicNum).padStart(2, '0')}</span>
+              <span>L${t.lessonNumber}</span>
+            </span>
+            <strong class="sp-el-sym">${escapeHtml(t.scShort)}</strong>
+            <span class="sp-el-name">${escapeHtml(t.label)}</span>
+            <span class="sp-el-foot tabular-nums">${t.mastered}/${t.total}</span>
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
 export function renderScProgressionChecklist({ state, scLessons }) {
   if (!scLessons.length) {
     return `<p class="sn-card-desc">No Success Criteria sub-skills are enabled for this class yet.</p>`;
@@ -316,6 +390,8 @@ export function renderScProgressionChecklist({ state, scLessons }) {
 
   return `
     <section class="sp-sc-checklist" data-sp-sc-checklist aria-label="Success Criteria Sub-Skill Progress">
+      ${renderElementSynthesisGrid({ scLessons })}
+
       <div class="sn-filter-toolbar">
         <div class="sn-filter-group" role="group" aria-label="Filter Success Criteria by lesson">
           <button type="button" class="sn-filter-btn ${state.scLessonFilter === 'all' ? 'is-active' : ''}" data-sp-sc-lesson-filter="all">All Lessons</button>
@@ -422,6 +498,7 @@ export function renderMasterySection({ state, io, snap }) {
   const { summary, scLessons, totalSubSkills, masteredSubSkills, needsRevisionCount } = snap;
   const accText = summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`;
   const tips = (summary.science.topMisconceptions || []).slice(0, 2);
+  const labCredits = Number(summary.progression?.labCredits || state.progress?.progression?.labCredits || 0);
 
   return `
     <div class="sn-page-header">
@@ -430,7 +507,10 @@ export function renderMasterySection({ state, io, snap }) {
         <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Mastery &amp; Review</h1>
         <p class="sn-page-subtitle">Success Criteria sub-skill progress, reviewed question history, and recurring misconceptions.</p>
       </div>
-      <div class="mono sn-header-stat tabular-nums" data-sp-science-accuracy>${masteredSubSkills} / ${totalSubSkills} mastered · ${escapeHtml(accText)} accuracy</div>
+      <div class="sp-header-actions">
+        <div class="mono sn-header-stat tabular-nums" data-sp-science-accuracy>${masteredSubSkills} / ${totalSubSkills} mastered · ${escapeHtml(accText)} accuracy</div>
+        <button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-open-locker>&#10022; ${labCredits} Credits · Lab Locker</button>
+      </div>
     </div>
 
     ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 18px;">${escapeHtml(state.error)}</p>` : ''}

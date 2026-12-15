@@ -98,6 +98,36 @@ const AVATAR_SVGS = {
     <path d="M29 19a9 9 0 0 1 3 17H19" fill="none" stroke="#1B1F3B" stroke-width="3.4" stroke-linecap="round"/>
     <rect x="20" y="9" width="8" height="17" rx="3" transform="rotate(28 24 17)" fill="#1D70F2" stroke="#1B1F3B" stroke-width="2.5"/>
     <rect x="14" y="29" width="12" height="3.5" rx="1.5" fill="#10B968" stroke="#1B1F3B" stroke-width="2"/>`,
+  radioactive: `<rect width="48" height="48" fill="#E4FFE8"/>
+    <circle cx="24" cy="24" r="16" fill="#10B968" stroke="#1B1F3B" stroke-width="2.6"/>
+    <path d="M24 24L17 12A14 14 0 0 1 31 12Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M24 24L37.5 24A14 14 0 0 1 30.5 36Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M24 24L17.5 36A14 14 0 0 1 10.5 24Z" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="4.2" fill="#1B1F3B"/>`,
+  supernova: `<rect width="48" height="48" fill="#FFF0D6"/>
+    <polygon points="24,4 28,16 40,10 32,21 44,24 32,28 39,39 28,32 24,44 20,32 9,39 16,28 4,24 16,21 8,10 20,16" fill="#FF6B2B" stroke="#1B1F3B" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="7" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.2"/>
+    <circle cx="24" cy="24" r="2.8" fill="#FFFFFF"/>`,
+  'gold-atom': `<rect width="48" height="48" fill="#FEF9C3"/>
+    <ellipse cx="24" cy="24" rx="18" ry="7.5" fill="none" stroke="#CA8A04" stroke-width="2.8" transform="rotate(32 24 24)"/>
+    <ellipse cx="24" cy="24" rx="18" ry="7.5" fill="none" stroke="#EAB308" stroke-width="2.8" transform="rotate(-32 24 24)"/>
+    <ellipse cx="24" cy="24" rx="18" ry="7.5" fill="none" stroke="#1B1F3B" stroke-width="1.8" transform="rotate(90 24 24)"/>
+    <circle cx="24" cy="24" r="6" fill="#FFC700" stroke="#1B1F3B" stroke-width="2.4"/>
+    <circle cx="38" cy="11" r="2.5" fill="#FFFFFF" stroke="#1B1F3B" stroke-width="1.6"/>`,
+  'fusion-star': `<rect width="48" height="48" fill="#EDE9FE"/>
+    <polygon points="24,6 29,18 42,19 32,28 35,41 24,34 13,41 16,28 6,19 19,18" fill="#3F37C9" stroke="#1B1F3B" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="20" cy="23" r="4.5" fill="#FF4D5A" stroke="#1B1F3B" stroke-width="2"/>
+    <circle cx="28" cy="25" r="4.5" fill="#FFC700" stroke="#1B1F3B" stroke-width="2"/>`,
+  'crystal-crown': `<rect width="48" height="48" fill="#CFFAFE"/>
+    <path d="M8 33L6 15L17 22L24 9L31 22L42 15L40 33Z" fill="#06B6D4" stroke="#1B1F3B" stroke-width="2.6" stroke-linejoin="round"/>
+    <rect x="8" y="33" width="32" height="6" rx="2.5" fill="#7C3AED" stroke="#1B1F3B" stroke-width="2.4"/>
+    <polygon points="24,14 27,22 24,27 21,22" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.8"/>`,
+  'quantum-cat': `<rect width="48" height="48" fill="#FCE7F3"/>
+    <path d="M12 19L15 10L21 16H27L33 10L36 19A13 13 0 1 1 12 19Z" fill="#EC4899" stroke="#1B1F3B" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="19" cy="25" r="2.4" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.4"/>
+    <circle cx="29" cy="25" r="2.4" fill="#FFC700" stroke="#1B1F3B" stroke-width="1.4"/>
+    <path d="M22 30l2 2 2-2" stroke="#1B1F3B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="38" cy="11" r="2.6" fill="#1D70F2" stroke="#1B1F3B" stroke-width="1.6"/>`,
 };
 
 export function renderDaylightAvatarSvg(avatarId, { size = 44, className = '', label = 'Science avatar' } = {}) {

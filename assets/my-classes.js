@@ -718,6 +718,13 @@ function wireFocusCardActions(scopeEl = rootEl) {
       applyStudentTabLayout({ userSwitch: true });
     });
   });
+  scopeEl.querySelectorAll('[data-focus-open-locker]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'arcade';
+      applyStudentTabLayout({ userSwitch: true });
+      studentPracticeCtrl?.openLocker?.();
+    });
+  });
   scopeEl.querySelectorAll('[data-focus-start-game]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'arcade';

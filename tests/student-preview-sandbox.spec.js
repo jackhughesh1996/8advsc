@@ -325,6 +325,25 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandbox.locator('#sp-exit-session-btn').click();
     await sandbox.locator('#sp-back-overview-btn').click();
 
+    // 6b-bis. Phase 3 Sandbox: Element Synthesis Grid, Desk Habit Bar & Lab Locker stay 100% local
+    await expect(sandbox.locator('[data-sp-element-grid]')).toBeVisible();
+    const l2Tile = sandbox.locator('[data-sp-tile-sc="lesson-2::sc-1"]');
+    await l2Tile.click();
+    await expect(sandbox.locator('[data-sp-lesson-group="lesson-2"]')).toHaveAttribute('open', '');
+    await expect(sandbox.locator('[data-sp-sc-card="lesson-2::sc-1"]')).toHaveClass(/is-highlighted/);
+
+    await sandbox.locator('[data-sandbox-section="overview"]').click();
+    await expect(sandbox.locator('[data-desk-habit-bar]')).toBeVisible();
+    await sandbox.locator('[data-focus-open-locker]').click();
+    const sandboxLocker = teacherPage.locator('dialog.sp-locker-dialog');
+    await expect(sandboxLocker).toHaveJSProperty('open', true);
+    await sandboxLocker.locator('[data-sp-equip-avatar="flask"]').click();
+    await expect(sandboxLocker.locator('[data-sp-equip-avatar="flask"]')).toHaveAttribute('aria-pressed', 'true');
+    await sandboxLocker.getByRole('button', { name: 'Close' }).click();
+    await expect(sandboxLocker).toHaveJSProperty('open', false);
+    expect([...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'))).toEqual([]);
+    await sandbox.locator('[data-sandbox-section="mastery"]').click();
+
     // 6c. Answer pure table item partially wrong, inspect in Summary & Hub Review Log, and practise in Revision mode
     await sandbox.locator('[data-sandbox-reset-all]').click();
     const l6RevDetails = sandbox.locator('[data-sp-lesson-group="lesson-6"]');

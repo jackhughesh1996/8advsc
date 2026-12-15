@@ -5,6 +5,12 @@
 
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import { ARCADE_GAMES } from './games/registry.js';
+import { ALL_LIVE_AVATARS, renderLiveAvatarSvg } from './live-game-engine.js';
+import {
+  evaluateGamificationState,
+  MILESTONE_BADGES,
+  RARE_AVATARS,
+} from './gamification-catalog.js';
 import {
   getReasonBadgeMeta,
   renderQuestionCardBody,
@@ -15,6 +21,212 @@ import {
 } from './spaced-practice-student-mastery-views.js';
 
 export const PLAIN_SESSION_LIMIT = 8;
+
+export function renderLockerDialogBody({ state, snap }) {
+  const gam = evaluateGamificationState({
+    progressDoc: state.progress,
+    scLessons: snap?.scLessons || [],
+    nowMs: snap?.nowMs || state.nowMs,
+  });
+  const prog = gam.progression;
+  const rank = gam.rank;
+  const tab = ['avatars', 'themes', 'tracks', 'badges'].includes(state.lockerTab)
+    ? state.lockerTab
+    : 'avatars';
+  const unlockedBadgeCount = gam.badges.filter((b) => b.unlocked).length;
+  const standardAvatars = ALL_LIVE_AVATARS.filter((a) => !a.rare);
+
+  let panelHtml = '';
+  if (tab === 'avatars') {
+    panelHtml = `
+      <div class="sp-locker-panel" data-sp-locker-panel="avatars">
+        <div class="kicker" style="margin-bottom: 8px;">Rare Study-Earned Avatars (Carry into Live Games)</div>
+        <div class="sp-locker-grid">
+          ${gam.avatars
+            .map(
+              (av) => `
+            <div class="sp-locker-card ${av.unlocked ? 'is-unlocked' : 'is-locked'} ${av.equipped ? 'is-equipped' : ''}" data-sp-locker-item="${escapeHtml(av.id)}">
+              <div class="sp-locker-card-top">
+                <div class="sp-locker-avatar-box ${av.unlocked ? 'is-rare' : ''}">${renderLiveAvatarSvg(av.id, { size: 42 })}</div>
+                <div>
+                  <div class="sp-locker-item-title">${escapeHtml(av.label)}</div>
+                  <div class="pilot-muted sp-locker-item-desc">${escapeHtml(av.milestoneDesc)}</div>
+                </div>
+              </div>
+              <div class="sp-locker-card-actions">
+                ${
+                  av.equipped
+                    ? '<span class="sn-tag sn-tag-green">Equipped</span>'
+                    : av.unlocked
+                      ? `<button type="button" class="btn btn-green btn-sm" data-sp-equip-avatar="${escapeHtml(av.id)}">Equip</button>`
+                      : `<button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-unlock-item="${escapeHtml(av.unlockId)}" data-sp-unlock-cost="${av.costCredits}" data-sp-equip-slot="avatar" data-sp-equip-value="${escapeHtml(av.id)}" ${prog.labCredits < av.costCredits ? 'disabled' : ''}>Unlock &#10022; ${av.costCredits}</button>`
+                }
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div class="kicker" style="margin: 16px 0 8px;">Starter Lab Avatars (Always Unlocked)</div>
+        <div class="sp-locker-starter-grid">
+          ${standardAvatars
+            .map((av) => {
+              const isEq = prog.equippedAvatarId === av.id;
+              return `
+                <button
+                  type="button"
+                  class="sp-locker-mini-avatar ${isEq ? 'is-equipped' : ''}"
+                  data-sp-equip-avatar="${escapeHtml(av.id)}"
+                  aria-pressed="${isEq ? 'true' : 'false'}"
+                >
+                  ${renderLiveAvatarSvg(av.id, { size: 30 })}
+                  <span>${escapeHtml(av.label)}</span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+    `;
+  } else if (tab === 'themes') {
+    panelHtml = `
+      <div class="sp-locker-panel" data-sp-locker-panel="themes">
+        <div class="kicker" style="margin-bottom: 8px;">Arcade Visual Palettes</div>
+        <div class="sp-locker-grid">
+          ${gam.themes
+            .map(
+              (th) => `
+            <div class="sp-locker-card ${th.unlocked ? 'is-unlocked' : 'is-locked'} ${th.equipped ? 'is-equipped' : ''}" data-sp-locker-item="${escapeHtml(th.id)}">
+              <div class="sp-locker-card-top">
+                <div class="sp-theme-swatches" aria-hidden="true">
+                  ${th.swatches.map((hex) => `<span class="sp-swatch" style="background: ${escapeHtml(hex)};"></span>`).join('')}
+                </div>
+                <div>
+                  <div class="sp-locker-item-title">${escapeHtml(th.label)}</div>
+                  <div class="pilot-muted sp-locker-item-desc">${escapeHtml(th.desc)}</div>
+                </div>
+              </div>
+              <div class="sp-locker-card-actions">
+                ${
+                  th.equipped
+                    ? '<span class="sn-tag sn-tag-green">Equipped</span>'
+                    : th.unlocked
+                      ? `<button type="button" class="btn btn-green btn-sm" data-sp-equip-theme="${escapeHtml(th.id)}">Equip</button>`
+                      : `<button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-unlock-item="${escapeHtml(th.unlockId)}" data-sp-unlock-cost="${th.costCredits}" data-sp-equip-slot="theme" data-sp-equip-value="${escapeHtml(th.id)}" ${prog.labCredits < th.costCredits ? 'disabled' : ''}>Unlock &#10022; ${th.costCredits}</button>`
+                }
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  } else if (tab === 'tracks') {
+    panelHtml = `
+      <div class="sp-locker-panel" data-sp-locker-panel="tracks">
+        <div class="kicker" style="margin-bottom: 8px;">Bonus Solo Arcade Chiptune Soundtracks</div>
+        <div class="sp-locker-grid">
+          ${gam.tracks
+            .map(
+              (tr) => `
+            <div class="sp-locker-card ${tr.unlocked ? 'is-unlocked' : 'is-locked'} ${tr.equipped ? 'is-equipped' : ''}" data-sp-locker-item="${escapeHtml(tr.id || 'default')}">
+              <div class="sp-locker-card-top">
+                <div class="sp-track-icon" aria-hidden="true">&#9835;</div>
+                <div>
+                  <div class="sp-locker-item-title">${escapeHtml(tr.label)}</div>
+                  <div class="pilot-muted sp-locker-item-desc">${escapeHtml(tr.composer)}</div>
+                </div>
+              </div>
+              <div class="sp-locker-card-actions">
+                ${
+                  tr.equipped
+                    ? '<span class="sn-tag sn-tag-green">Equipped</span>'
+                    : tr.unlocked
+                      ? `<button type="button" class="btn btn-green btn-sm" data-sp-equip-track="${escapeHtml(tr.id)}">Equip</button>`
+                      : `<button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-unlock-item="${escapeHtml(tr.unlockId)}" data-sp-unlock-cost="${tr.costCredits}" data-sp-equip-slot="track" data-sp-equip-value="${escapeHtml(tr.id)}" ${prog.labCredits < tr.costCredits ? 'disabled' : ''}>Unlock &#10022; ${tr.costCredits}</button>`
+                }
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    panelHtml = `
+      <div class="sp-locker-panel" data-sp-locker-panel="badges">
+        <div class="kicker" style="margin-bottom: 8px;">Milestone Badges (${unlockedBadgeCount} / ${gam.badges.length} Earned)</div>
+        <div class="sp-locker-grid">
+          ${gam.badges
+            .map(
+              (b) => `
+            <div class="sp-locker-card ${b.unlocked ? 'is-unlocked' : 'is-locked'}" data-sp-badge-card="${escapeHtml(b.id)}">
+              <div class="sp-locker-card-top">
+                <div class="sp-badge-medal ${b.unlocked ? 'is-unlocked' : ''}" aria-hidden="true">${escapeHtml(b.icon)}</div>
+                <div>
+                  <div class="sp-locker-item-title">${escapeHtml(b.title)}</div>
+                  <div class="pilot-muted sp-locker-item-desc">${escapeHtml(b.desc)}</div>
+                </div>
+              </div>
+              <div class="sp-locker-card-actions">
+                <span class="sn-tag ${b.unlocked ? 'sn-tag-green' : ''}">${b.unlocked ? 'Unlocked' : 'Locked'}</span>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="sp-locker-inner">
+      <div class="sp-locker-head">
+        <div>
+          <span class="kicker is-green">Study-Earned Progression</span>
+          <h1 id="sp-locker-title" class="sp-locker-title">Lab Locker &amp; Rewards</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="btn btn-outline btn-sm" autofocus>Close</button>
+        </form>
+      </div>
+
+      <div class="sp-locker-wallet tabular-nums">
+        <div>
+          <span class="kicker">Spendable Credits</span>
+          <strong class="sp-locker-balance" data-sp-locker-credits>&#10022; ${prog.labCredits} Credits</strong>
+        </div>
+        <div>
+          <span class="kicker">Science Rank</span>
+          <strong>Lv.${rank.level} ${escapeHtml(rank.title)} (${rank.lifetimeCredits} lifetime)</strong>
+        </div>
+        <div>
+          <span class="kicker">Lab Shields</span>
+          <strong>&#128737; ${prog.streakShields} / 2</strong>
+        </div>
+      </div>
+
+      ${
+        state.lockerNotice
+          ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.lockerNoticeTone || 'ok')}" data-sp-locker-notice>${escapeHtml(state.lockerNotice)}</p>`
+          : ''
+      }
+
+      <div class="sn-editorial-tabs" role="tablist" aria-label="Lab Locker categories">
+        <button type="button" class="sn-editorial-tab ${tab === 'avatars' ? 'is-active' : ''}" role="tab" aria-selected="${tab === 'avatars' ? 'true' : 'false'}" data-sp-locker-tab="avatars">Avatars</button>
+        <button type="button" class="sn-editorial-tab ${tab === 'themes' ? 'is-active' : ''}" role="tab" aria-selected="${tab === 'themes' ? 'true' : 'false'}" data-sp-locker-tab="themes">Themes</button>
+        <button type="button" class="sn-editorial-tab ${tab === 'tracks' ? 'is-active' : ''}" role="tab" aria-selected="${tab === 'tracks' ? 'true' : 'false'}" data-sp-locker-tab="tracks">Soundtracks</button>
+        <button type="button" class="sn-editorial-tab ${tab === 'badges' ? 'is-active' : ''}" role="tab" aria-selected="${tab === 'badges' ? 'true' : 'false'}" data-sp-locker-tab="badges">Badges (${unlockedBadgeCount}/${gam.badges.length})</button>
+      </div>
+
+      ${panelHtml}
+    </div>
+  `;
+}
 
 export function parseControlKeycaps(hint = '') {
   const raw = String(hint || '').trim();
@@ -127,9 +339,12 @@ export function renderPracticeSection({ state, io, snap }) {
             : 'Due questions return right when you are about to forget them. Both study modes clear your due queue first, then switch to schedule-safe Free Play.'
         }</p>
       </div>
-      <button type="button" class="btn btn-green" id="sp-start-plain-btn">
-        ${readyCount > 0 ? `Start Plain Practice (${Math.min(PLAIN_SESSION_LIMIT, readyCount)}) &rarr;` : 'Start Free Play &rarr;'}
-      </button>
+      <div class="sp-header-actions">
+        <button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-open-locker>&#10022; ${Number(summary.progression?.labCredits || state.progress?.progression?.labCredits || 0)} Credits · Lab Locker</button>
+        <button type="button" class="btn btn-green" id="sp-start-plain-btn">
+          ${readyCount > 0 ? `Start Plain Practice (${Math.min(PLAIN_SESSION_LIMIT, readyCount)}) &rarr;` : 'Start Free Play &rarr;'}
+        </button>
+      </div>
     </div>
 
     ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 18px;">${escapeHtml(state.error)}</p>` : ''}
@@ -334,7 +549,10 @@ export function renderArcadeSection({ state, io, snap }) {
             : 'All due items caught up — every title runs on schedule-safe Free Play without changing your review dates.'
         }</p>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" data-sp-goto-section="practice">&larr; Back to Plain Practice</button>
+      <div class="sp-header-actions">
+        <button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-open-locker>&#10022; ${Number(summary.progression?.labCredits || state.progress?.progression?.labCredits || 0)} Credits · Lab Locker</button>
+        <button type="button" class="btn btn-outline btn-sm" data-sp-goto-section="practice">&larr; Back to Plain Practice</button>
+      </div>
     </div>
 
     ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 18px;">${escapeHtml(state.error)}</p>` : ''}
@@ -504,6 +722,8 @@ export function renderActiveSession({ state, io, fallbackOverview }) {
         : 'Finish session'
       : 'Next question →';
 
+  const progressDone = sess.feedback ? sess.index + 1 : sess.index;
+
   return `
     <div class="sp-session-wrap ${isRevision ? 'sp-revision-theme' : ''}" data-sp-active-mode="${escapeHtml(sess.mode)}" data-sp-item-id="${escapeHtml(current.item.itemId)}" data-sp-review-status="${escapeHtml(current.item.reviewStatus || 'approved')}">
       <div class="pilot-header-row">
@@ -518,9 +738,21 @@ export function renderActiveSession({ state, io, fallbackOverview }) {
         </div>
         <div class="pilot-btn-row">
           <span class="pilot-badge ft-tabular">${escapeHtml(counterLabel)}</span>
+          <button type="button" class="pilot-btn pilot-btn-sm" data-sp-toggle-sfx aria-pressed="${!state.sfxMuted ? 'true' : 'false'}">${state.sfxMuted ? '&#9834; Muted' : '&#9834; Sound On'}</button>
           <button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>
           <button type="button" class="pilot-btn pilot-btn-sm" id="sp-exit-session-btn">${isRevision ? 'End revision' : 'End session'}</button>
         </div>
+      </div>
+
+      <div class="sp-session-progress-bar" data-sp-session-progress>
+        <span class="sp-session-progress-label tabular-nums" data-sp-session-progress-label>Question ${sess.index + 1} of ${sess.items.length}</span>
+        <progress
+          class="sp-session-progress"
+          value="${progressDone}"
+          max="${sess.items.length}"
+          aria-label="Session progress"
+          aria-valuetext="Question ${sess.index + 1} of ${sess.items.length}"
+        ></progress>
       </div>
 
       ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>` : ''}
@@ -554,6 +786,60 @@ export function renderSummary({ state, io, fallbackOverview }) {
   const correctEntries = sessionItems.filter((x) => x.isCorrect);
   const orderedEntries = [...missedEntries, ...correctEntries];
   const skillsById = new Map((state.bank?.microSkills || []).map((sk) => [sk.skillId, sk]));
+
+  const delta = s.progressionDelta || {};
+  const badgeMap = new Map(MILESTONE_BADGES.map((b) => [b.id, b.title]));
+  const rareAvatarMap = new Map(RARE_AVATARS.map((a) => [a.unlockId, a.label]));
+  const celebrationItems = [];
+  if (delta.dailyGoalJustCompleted) {
+    celebrationItems.push({
+      tone: 'goal',
+      title: 'Daily Study Goal Complete!',
+      desc: delta.shieldEarned ? '+40 Lab Credits + 1 Lab Shield earned!' : '+40 Lab Credits bonus earned!',
+    });
+  } else if (delta.shieldEarned) {
+    celebrationItems.push({
+      tone: 'shield',
+      title: 'Lab Shield Earned!',
+      desc: 'Protects your study streak across 1 missed day.',
+    });
+  }
+  if (Number(delta.repairedCount || 0) > 0) {
+    celebrationItems.push({
+      tone: 'comeback',
+      title: 'Comeback!',
+      desc: `${delta.repairedCount} missed/lapsed ${delta.repairedCount === 1 ? 'item' : 'items'} repaired cleanly.`,
+    });
+  }
+  const masteredSkills = Array.isArray(delta.newlyMasteredSkillIds) ? delta.newlyMasteredSkillIds : [];
+  if (masteredSkills.length > 0) {
+    const names = masteredSkills.map((sid) => skillsById.get(sid)?.label || sid).join(', ');
+    celebrationItems.push({
+      tone: 'mastery',
+      title: 'Sub-Skill Mastered!',
+      desc: `${names} · +25 Lab Credits`,
+    });
+  }
+  const newBadges = Array.isArray(delta.newlyUnlockedBadgeIds) ? delta.newlyUnlockedBadgeIds : [];
+  const newAvatars = Array.isArray(delta.newlyUnlockedAvatarIds) ? delta.newlyUnlockedAvatarIds : [];
+  if (newBadges.length > 0 || newAvatars.length > 0) {
+    const names = [
+      ...newBadges.map((id) => badgeMap.get(id) || id),
+      ...newAvatars.map((id) => rareAvatarMap.get(id) || id),
+    ];
+    celebrationItems.push({
+      tone: 'badge',
+      title: 'New Milestone Unlocked!',
+      desc: names.join(' · '),
+    });
+  }
+  if (Number(delta.creditsEarned || 0) > 0) {
+    celebrationItems.push({
+      tone: 'credits',
+      title: `+${delta.creditsEarned} Lab Credits`,
+      desc: 'Ready to spend in your Lab Locker.',
+    });
+  }
 
   const badgeText = isRevision
     ? 'Practice-Only Revision Complete'
@@ -600,6 +886,11 @@ export function renderSummary({ state, io, fallbackOverview }) {
         </div>
         <div class="pilot-btn-row">
           ${
+            Number(delta.creditsEarned || 0) > 0
+              ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-locker>Open Lab Locker &rarr;</button>'
+              : ''
+          }
+          ${
             isRevision && s.revisionSourceIds?.length > 0
               ? `<button type="button" class="pilot-btn" id="sp-summary-revise-again-btn">Revise again (${s.revisionSourceIds.length})</button>`
               : !isRevision && missedEntries.length > 0
@@ -609,6 +900,22 @@ export function renderSummary({ state, io, fallbackOverview }) {
           <button type="button" class="pilot-btn ${(!isRevision && missedEntries.length > 0) ? '' : 'pilot-btn-primary'}" id="sp-back-overview-btn">Back to practice hub</button>
         </div>
       </div>
+
+      ${
+        celebrationItems.length > 0
+          ? `<div class="sp-celebrations" data-sp-celebrations role="status" aria-live="polite">
+              ${celebrationItems
+                .map(
+                  (c) => `
+                <div class="sp-celebration-pill is-${escapeHtml(c.tone)}" data-sp-celebration-tone="${escapeHtml(c.tone)}">
+                  <strong>${escapeHtml(c.title)}</strong>
+                  <span>${escapeHtml(c.desc)}</span>
+                </div>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
 
       <div class="sp-kpi-grid" style="margin-top: 14px;">
         <div class="sp-kpi-card">
