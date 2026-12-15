@@ -11,6 +11,8 @@
 
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import { ARCADE_GAMES, getArcadeGame } from './games/registry.js';
+import { createArcadeMusicPlayer } from './games/music-engine.js';
+import { getArcadeMusicTrack } from './games/music-tracks.js';
 import { renderStimulusHtml, wireStimulusFallbacks } from './question-stimulus-renderer.js';
 import {
   LIVE_GAME_FORMATS,
@@ -104,6 +106,58 @@ export function createTeacherLiveGameController() {
   let loadingSlow = false;
   let visibilityHandler = null;
   let autoEnding = false;
+
+  const musicPlayer = createArcadeMusicPlayer({
+    volume: 0.55,
+    muted: false,
+    onStateChange: () => {
+      syncSoundButtonLabel();
+    },
+  });
+
+  function resolveDesiredRoomTrack() {
+    if (!standalone || view !== 'room' || !activeGame) return null;
+    if (activeGame.status === 'lobby') {
+      return getArcadeMusicTrack('lobby');
+    }
+    if (activeGame.status === 'live') {
+      const trackKey =
+        activeGame.mode === 'arcade-blitz' ? activeGame.arcadeGameId : 'gold-quest';
+      return getArcadeMusicTrack(trackKey);
+    }
+    return null;
+  }
+
+  function syncSoundButtonLabel() {
+    const muteBtn = mountEl?.querySelector('[data-lg-toggle-mute]');
+    if (!muteBtn || !activeGame) return;
+    const isLobby = activeGame.status === 'lobby';
+    const waiting = !muted && musicPlayer.isPlaying() && musicPlayer.isWaitingForGesture();
+    if (waiting) {
+      muteBtn.textContent = 'Play Music';
+      muteBtn.classList.remove('btn-cream');
+      muteBtn.classList.add('btn-gold');
+      return;
+    }
+    muteBtn.classList.remove('btn-gold');
+    muteBtn.classList.add('btn-cream');
+    if (isLobby) {
+      muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
+    } else {
+      muteBtn.textContent = muted ? 'Muted' : musicPlayer.isPlaying() ? 'Sound On' : 'SFX';
+    }
+  }
+
+  function syncRoomMusic() {
+    const track = resolveDesiredRoomTrack();
+    musicPlayer.setMuted(muted);
+    if (track) {
+      musicPlayer.play(track);
+    } else {
+      musicPlayer.stop({ fadeMs: 260 });
+    }
+    syncSoundButtonLabel();
+  }
 
   function clearLoadingSlowTimer() {
     if (loadingSlowTimer) {
@@ -219,6 +273,7 @@ export function createTeacherLiveGameController() {
     }
     stopClockTimer();
     clearLoadingSlowTimer();
+    musicPlayer.stop({ fadeMs: 200 });
     renderedRoomKey = '';
     lobbyChipNodes.clear();
     raceRowNodes.clear();
@@ -349,6 +404,7 @@ export function createTeacherLiveGameController() {
           } else {
             render();
           }
+          syncRoomMusic();
           startClockTicker();
         }
       },
@@ -362,6 +418,7 @@ export function createTeacherLiveGameController() {
   }
 
   async function openReportForGame(game, preloadedPlayers = null) {
+    musicPlayer.stop({ fadeMs: 240 });
     view = 'report';
     activeGame = game;
     const players = Array.isArray(preloadedPlayers)
@@ -826,6 +883,7 @@ export function createTeacherLiveGameController() {
     if (!activeGame || !classObj?.id || busy) return;
     busy = true;
     try {
+      musicPlayer.stop({ fadeMs: 240 });
       confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.45, 70);
       playLiveSfx('join', muted);
       await startLiveGame({
@@ -1395,9 +1453,16 @@ export function createTeacherLiveGameController() {
     }
 
     const muteBtn = mountEl.querySelector('[data-lg-toggle-mute]');
+    syncSoundButtonLabel();
     muteBtn?.addEventListener('click', () => {
+      if (!muted && musicPlayer.isPlaying() && musicPlayer.isWaitingForGesture()) {
+        musicPlayer.unlock();
+        syncSoundButtonLabel();
+        return;
+      }
       muted = !muted;
-      muteBtn.textContent = isLobby ? (muted ? 'Sound Off' : 'Sound On') : muted ? 'Muted' : 'SFX';
+      musicPlayer.setMuted(muted);
+      syncSoundButtonLabel();
     });
 
     mountEl.querySelector('[data-lg-fullscreen]')?.addEventListener('click', async () => {
@@ -1840,6 +1905,7 @@ export function createTeacherLiveGameController() {
       destroyed = true;
       detachVisibilityRefresh();
       clearRoomSub();
+      musicPlayer.destroy();
       if (copyAckTimer) {
         window.clearTimeout(copyAckTimer);
         copyAckTimer = null;
