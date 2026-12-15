@@ -117,14 +117,20 @@ export function createTeacherLiveGameController() {
   });
 
   function resolveDesiredRoomTrack() {
-    if (!standalone || view !== 'room' || !activeGame) return null;
-    if (activeGame.status === 'lobby') {
-      return getArcadeMusicTrack('lobby');
+    if (!standalone || !activeGame) return null;
+    if (view === 'room') {
+      if (activeGame.status === 'lobby') {
+        return getArcadeMusicTrack('lobby');
+      }
+      if (activeGame.status === 'live') {
+        const trackKey =
+          activeGame.mode === 'arcade-blitz' ? activeGame.arcadeGameId : 'gold-quest';
+        return getArcadeMusicTrack(trackKey);
+      }
+      return null;
     }
-    if (activeGame.status === 'live') {
-      const trackKey =
-        activeGame.mode === 'arcade-blitz' ? activeGame.arcadeGameId : 'gold-quest';
-      return getArcadeMusicTrack(trackKey);
+    if (view === 'report' && activeGame.status === 'ended') {
+      return getArcadeMusicTrack('podium');
     }
     return null;
   }
@@ -184,6 +190,29 @@ export function createTeacherLiveGameController() {
       musicPlayer.stop({ fadeMs: 260 });
     }
     syncSoundButtonLabel();
+  }
+
+  function wireMusicToggleControl() {
+    const musicBtn = mountEl?.querySelector('[data-lg-toggle-music]');
+    syncSoundButtonLabel();
+    musicBtn?.addEventListener('click', () => {
+      const track = resolveDesiredRoomTrack();
+      if (!track) return;
+      if (muted || musicMuted) {
+        muted = false;
+        musicMuted = false;
+        musicPlayer.setMuted(false);
+        musicPlayer.play(track);
+        musicPlayer.unlock();
+      } else if (!musicPlayer.isPlaying() || musicPlayer.isWaitingForGesture()) {
+        musicPlayer.play(track);
+        musicPlayer.unlock();
+      } else {
+        musicMuted = true;
+        musicPlayer.setMuted(true);
+      }
+      syncSoundButtonLabel();
+    });
   }
 
   function clearLoadingSlowTimer() {
@@ -445,9 +474,13 @@ export function createTeacherLiveGameController() {
   }
 
   async function openReportForGame(game, preloadedPlayers = null) {
-    musicPlayer.stop({ fadeMs: 240 });
     view = 'report';
     activeGame = game;
+    if (standalone) {
+      syncRoomMusic();
+    } else {
+      musicPlayer.stop({ fadeMs: 240 });
+    }
     const players = Array.isArray(preloadedPlayers)
       ? preloadedPlayers
       : await loadLiveGamePlayers(classObj.id, game.gameId);
@@ -473,6 +506,7 @@ export function createTeacherLiveGameController() {
       skillsById: pool.skillsById,
     });
     render();
+    if (standalone) syncRoomMusic();
   }
 
   function renderEmptyRosterHtml() {
@@ -1481,27 +1515,8 @@ export function createTeacherLiveGameController() {
       patchLeaderboardRaceTrack();
     }
 
-    const musicBtn = mountEl.querySelector('[data-lg-toggle-music]');
     const muteBtn = mountEl.querySelector('[data-lg-toggle-mute]');
-    syncSoundButtonLabel();
-    musicBtn?.addEventListener('click', () => {
-      const track = resolveDesiredRoomTrack();
-      if (!track) return;
-      if (muted || musicMuted) {
-        muted = false;
-        musicMuted = false;
-        musicPlayer.setMuted(false);
-        musicPlayer.play(track);
-        musicPlayer.unlock();
-      } else if (!musicPlayer.isPlaying() || musicPlayer.isWaitingForGesture()) {
-        musicPlayer.play(track);
-        musicPlayer.unlock();
-      } else {
-        musicMuted = true;
-        musicPlayer.setMuted(true);
-      }
-      syncSoundButtonLabel();
-    });
+    wireMusicToggleControl();
 
     muteBtn?.addEventListener('click', () => {
       muted = !muted;
@@ -1689,6 +1704,7 @@ export function createTeacherLiveGameController() {
               </div>
             </div>
             <div class="lobby-top-actions">
+              <button type="button" class="lg-d-btn btn-gold btn-sm" data-lg-toggle-music hidden>♪ Play Music</button>
               <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-replay-podium>Replay Fanfare</button>
               <a class="lg-d-btn btn-gold" href="./my-classes.html?view=teacher&tab=live-games" data-lg-new-match>Host New Match &rarr;</a>
             </div>
@@ -1828,10 +1844,17 @@ export function createTeacherLiveGameController() {
     `;
 
     wireStimulusFallbacks(mountEl);
+    wireMusicToggleControl();
 
     mountEl.querySelector('[data-lg-replay-podium]')?.addEventListener('click', () => {
       playLiveSfx('victory', muted);
       confetti?.shower?.(110);
+      const track = resolveDesiredRoomTrack();
+      if (track && !muted && !musicMuted) {
+        musicPlayer.play(track);
+        musicPlayer.unlock();
+        syncSoundButtonLabel();
+      }
     });
   }
 
