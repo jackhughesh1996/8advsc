@@ -86,7 +86,33 @@ export function validateDraftAnswer({ turn, draftChoice, draftText, draftBlanks 
   return { ok: true, response: { text: draftText } };
 }
 
-export function renderQuestionCardBody({
+function cleanTerminalSubtitle(subtitle, queueReason, fallbackText = '') {
+  let raw = String(subtitle || '').trim();
+  if (queueReason === 'free_play' && raw) {
+    raw = raw
+      .replace(/\s*All caught up\s*[—-]\s*random Free Play question \(schedule unchanged\)\.?/gi, '')
+      .replace(/\s*Free Play active \(schedule unchanged\)\.?/gi, '')
+      .replace(/\s*·\s*$/, '')
+      .trim();
+  }
+  return raw || String(fallbackText || '').trim();
+}
+
+function getEffectiveRewardHint(rewardHint, reasonBadgeLabel) {
+  const hint = String(rewardHint || '').trim();
+  if (!hint) return '';
+  const hintLower = hint.toLowerCase();
+  const reasonLower = String(reasonBadgeLabel || '').toLowerCase();
+  const bothFreePlay =
+    (hintLower.includes('free play') || hintLower.includes('schedule unchanged')) &&
+    (reasonLower.includes('free play') || reasonLower.includes('schedule unchanged'));
+  if (bothFreePlay || hintLower === reasonLower) {
+    return '';
+  }
+  return hint;
+}
+
+function renderQuestionCardPayload({
   turn,
   draftChoice = null,
   draftText = '',
@@ -96,6 +122,7 @@ export function renderQuestionCardBody({
   continueLabel = 'Next question →',
   checkLabel = 'Check answer',
   showRewardLine = false,
+  terminalLayout = false,
 } = {}) {
   const tableOpts =
     turn.renderedKind === 'multi_blank'
@@ -133,114 +160,193 @@ export function renderQuestionCardBody({
       ? (turn.fields || []).filter((f) => !stimRendered.renderedKeys.has(f.key))
       : [];
 
-  return `
-    <article class="ft-question-card" style="margin-top: 14px;">
-      ${stimRendered.html}
-      <p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>
-      ${
-        turn.renderedKind === 'mcq'
-          ? `<div class="ft-mcq-options" role="radiogroup" aria-label="Practice question options">
-              ${(turn.renderedOptions || [])
-                .map((opt, idx) => {
-                  const checked = draftChoice === idx;
-                  const locked = Boolean(feedback);
-                  const isCorrectOpt = locked && turn.evalMeta?.correctIndex === idx;
-                  const isWrongChosen = locked && checked && !isCorrectOpt;
+  const hasStimulus = Boolean(stimRendered.html);
+  const allInputsInTable = Boolean(
+    hasStimulus &&
+      ((turn.renderedKind === 'multi_blank' && remainingFields.length === 0) ||
+        (turn.renderedKind === 'structured' && stimRendered.usedStructuredInput))
+  );
+  const terminalMode = !terminalLayout
+    ? 'inline'
+    : !hasStimulus
+      ? 'compact'
+      : allInputsInTable
+        ? 'full-table'
+        : 'split';
+  const isTerminalSplit = terminalMode === 'split';
+
+  const renderedOptions = Array.isArray(turn.renderedOptions) ? turn.renderedOptions : [];
+  const maxOptionLen = renderedOptions.reduce(
+    (max, opt) => Math.max(max, String(opt || '').length),
+    0
+  );
+  const useTwoColMcq = Boolean(
+    terminalLayout &&
+      turn.renderedKind === 'mcq' &&
+      renderedOptions.length >= 3 &&
+      (isTerminalSplit ? maxOptionLen <= 46 : maxOptionLen <= 95)
+  );
+
+  const controlsHtml =
+    turn.renderedKind === 'mcq'
+      ? `<div class="ft-mcq-options ${useTwoColMcq ? 'is-mcq-grid-2col' : ''}" role="radiogroup" aria-label="Practice question options">
+          ${renderedOptions
+            .map((opt, idx) => {
+              const checked = draftChoice === idx;
+              const locked = Boolean(feedback);
+              const isCorrectOpt = locked && turn.evalMeta?.correctIndex === idx;
+              const isWrongChosen = locked && checked && !isCorrectOpt;
+              return `
+                <label class="ft-mcq-option ${checked ? 'is-chosen' : ''} ${isCorrectOpt ? 'sp-opt-correct' : ''} ${isWrongChosen ? 'sp-opt-wrong' : ''}">
+                  <input type="radio" name="sp-mcq" value="${idx}" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''} data-sp-mcq="${idx}" />
+                  <span>${escapeHtml(opt)}</span>
+                </label>
+              `;
+            })
+            .join('')}
+        </div>`
+      : turn.renderedKind === 'multi_blank'
+        ? remainingFields.length > 0
+          ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
+              ${remainingFields
+                .map((f, fIdx) => {
+                  const val = draftBlanks?.[f.key] ?? '';
+                  const fRes = feedback?.fieldResults?.[f.key] || null;
+                  const stateCls = fRes ? (fRes.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
                   return `
-                    <label class="ft-mcq-option ${checked ? 'is-chosen' : ''} ${isCorrectOpt ? 'sp-opt-correct' : ''} ${isWrongChosen ? 'sp-opt-wrong' : ''}">
-                      <input type="radio" name="sp-mcq" value="${idx}" ${checked ? 'checked' : ''} ${locked ? 'disabled' : ''} data-sp-mcq="${idx}" />
-                      <span>${escapeHtml(opt)}</span>
-                    </label>
+                    <div class="pilot-field sp-blank-field ${stateCls}">
+                      <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
+                      <input
+                        id="sp-blank-${escapeHtml(f.key)}"
+                        ${nextNoAutofillAttrs('sp-blank')}
+                        type="text"
+                        class="ft-structured-input"
+                        maxlength="120"
+                        data-sp-blank-key="${escapeHtml(f.key)}"
+                        data-sp-blank-index="${fIdx}"
+                        value="${escapeHtml(val)}"
+                        placeholder="${escapeHtml(f.placeholder || 'Enter answer')}"
+                        ${feedback ? 'disabled' : ''}
+                      />
+                      ${
+                        fRes
+                          ? `<span class="sp-blank-result ${fRes.isCorrect ? 'is-ok' : 'is-err'}">${fRes.isCorrect ? '✓ Correct' : `✗ Expected: ${escapeHtml(fRes.expectedDisplay || '')}`}</span>`
+                          : ''
+                      }
+                    </div>
                   `;
                 })
                 .join('')}
             </div>`
-          : turn.renderedKind === 'multi_blank'
-            ? remainingFields.length > 0
-              ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
-                  ${remainingFields
-                    .map((f, fIdx) => {
-                      const val = draftBlanks?.[f.key] ?? '';
-                      const fRes = feedback?.fieldResults?.[f.key] || null;
-                      const stateCls = fRes ? (fRes.isCorrect ? 'is-blank-correct' : 'is-blank-wrong') : '';
-                      return `
-                        <div class="pilot-field sp-blank-field ${stateCls}">
-                          <label for="sp-blank-${escapeHtml(f.key)}">${escapeHtml(f.label || f.key)}</label>
-                          <input
-                            id="sp-blank-${escapeHtml(f.key)}"
-                            ${nextNoAutofillAttrs('sp-blank')}
-                            type="text"
-                            class="ft-structured-input"
-                            maxlength="120"
-                            data-sp-blank-key="${escapeHtml(f.key)}"
-                            data-sp-blank-index="${fIdx}"
-                            value="${escapeHtml(val)}"
-                            placeholder="${escapeHtml(f.placeholder || 'Enter answer')}"
-                            ${feedback ? 'disabled' : ''}
-                          />
-                          ${
-                            fRes
-                              ? `<span class="sp-blank-result ${fRes.isCorrect ? 'is-ok' : 'is-err'}">${fRes.isCorrect ? '✓ Correct' : `✗ Expected: ${escapeHtml(fRes.expectedDisplay || '')}`}</span>`
-                              : ''
-                          }
-                        </div>
-                      `;
-                    })
-                    .join('')}
-                </div>`
-              : ''
-            : stimRendered.usedStructuredInput
-              ? turn.inputHint
-                ? `<p class="pilot-muted qb-table-structured-hint">${escapeHtml(turn.inputHint)}</p>`
-                : ''
-              : `<div class="pilot-field" style="margin-top: 8px;">
-                  <label for="sp-structured-input">Your answer</label>
-                  <input id="sp-structured-input" ${nextNoAutofillAttrs('sp-struct')} type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${feedback ? 'disabled' : ''} />
-                  ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
-                </div>`
-      }
+          : ''
+        : stimRendered.usedStructuredInput
+          ? turn.inputHint
+            ? `<p class="pilot-muted qb-table-structured-hint">${escapeHtml(turn.inputHint)}</p>`
+            : ''
+          : `<div class="pilot-field" style="margin-top: 8px;">
+              <label for="sp-structured-input">Your answer</label>
+              <input id="sp-structured-input" ${nextNoAutofillAttrs('sp-struct')} type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${feedback ? 'disabled' : ''} />
+              ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
+            </div>`;
 
+  const feedbackHtml = feedback
+    ? `<div class="sp-feedback-box ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}" role="status" data-sp-feedback>
+        <div class="pilot-header-row">
+          <strong>${feedback.isCorrect ? 'Correct!' : 'Not quite yet'}</strong>
+          <span class="pilot-badge">${escapeHtml(feedback.nextReviewLabel)}</span>
+        </div>
+        ${
+          showRewardLine && feedback.isCorrect && Number(feedback.pointsAwarded || 0) > 0
+            ? `<p class="pilot-muted" style="margin-top: 4px;">Arcade reward: +${feedback.pointsAwarded} pts (${feedback.multiplier}× streak${feedback.complexityWeight > 1 ? `, ${feedback.complexityWeight}× item complexity` : ''})</p>`
+            : ''
+        }
+        ${
+          !feedback.isCorrect && feedback.expectedDisplay
+            ? `<p style="margin-top: 6px;"><strong>Expected answer:</strong> ${escapeHtml(feedback.expectedDisplay)}</p>`
+            : ''
+        }
+        ${
+          feedback.explanation
+            ? `<p style="margin-top: 6px;">${escapeHtml(feedback.explanation)}</p>`
+            : ''
+        }
+        ${
+          feedback.misconception
+            ? `<p style="margin-top: 6px;"><strong>${escapeHtml(feedback.misconception.title)}:</strong> ${escapeHtml(feedback.misconception.explanation)}</p>
+               ${feedback.misconception.tip ? `<p class="pilot-muted" style="margin-top: 4px;"><strong>Tip:</strong> ${escapeHtml(feedback.misconception.tip)}</p>` : ''}`
+            : ''
+        }
+      </div>`
+    : '';
+
+  const actionsHtml = `
+    <div class="pilot-btn-row sp-terminal-actions" ${terminalLayout ? '' : 'style="margin-top: 14px; justify-content: flex-end;"'}>
       ${
         feedback
-          ? `<div class="sp-feedback-box ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}" role="status" data-sp-feedback>
-              <div class="pilot-header-row">
-                <strong>${feedback.isCorrect ? 'Correct!' : 'Not quite yet'}</strong>
-                <span class="pilot-badge">${escapeHtml(feedback.nextReviewLabel)}</span>
-              </div>
-              ${
-                showRewardLine && feedback.isCorrect && Number(feedback.pointsAwarded || 0) > 0
-                  ? `<p class="pilot-muted" style="margin-top: 4px;">Arcade reward: +${feedback.pointsAwarded} pts (${feedback.multiplier}× streak${feedback.complexityWeight > 1 ? `, ${feedback.complexityWeight}× item complexity` : ''})</p>`
-                  : ''
-              }
-              ${
-                !feedback.isCorrect && feedback.expectedDisplay
-                  ? `<p style="margin-top: 6px;"><strong>Expected answer:</strong> ${escapeHtml(feedback.expectedDisplay)}</p>`
-                  : ''
-              }
-              ${
-                feedback.explanation
-                  ? `<p style="margin-top: 6px;">${escapeHtml(feedback.explanation)}</p>`
-                  : ''
-              }
-              ${
-                feedback.misconception
-                  ? `<p style="margin-top: 6px;"><strong>${escapeHtml(feedback.misconception.title)}:</strong> ${escapeHtml(feedback.misconception.explanation)}</p>
-                     ${feedback.misconception.tip ? `<p class="pilot-muted" style="margin-top: 4px;"><strong>Tip:</strong> ${escapeHtml(feedback.misconception.tip)}</p>` : ''}`
-                  : ''
-              }
-            </div>`
-          : ''
+          ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn" data-sp-terminal-continue>${escapeHtml(continueLabel)}</button>`
+          : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${saving ? 'disabled' : ''}>${saving ? 'Checking…' : escapeHtml(checkLabel)}</button>`
       }
-
-      <div class="pilot-btn-row" style="margin-top: 14px; justify-content: flex-end;">
-        ${
-          feedback
-            ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn" data-sp-terminal-continue>${escapeHtml(continueLabel)}</button>`
-            : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${saving ? 'disabled' : ''}>${saving ? 'Checking…' : escapeHtml(checkLabel)}</button>`
-        }
-      </div>
-    </article>
+    </div>
   `;
+
+  const promptHtml = `<p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>`;
+
+  let html;
+  if (terminalMode === 'split') {
+    html = `
+      <article class="ft-question-card is-terminal-card is-terminal-split" data-terminal-card-layout="split">
+        <div class="sp-terminal-body-split">
+          <div class="sp-terminal-stim-pane">${stimRendered.html}</div>
+          <div class="sp-terminal-qa-pane">
+            ${promptHtml}
+            ${controlsHtml}
+            ${feedbackHtml}
+            ${actionsHtml}
+          </div>
+        </div>
+      </article>
+    `;
+  } else if (terminalMode === 'full-table') {
+    html = `
+      <article class="ft-question-card is-terminal-card is-terminal-full-table" data-terminal-card-layout="full-table">
+        ${promptHtml}
+        <div class="sp-terminal-stim-full">${stimRendered.html}</div>
+        ${controlsHtml}
+        ${feedbackHtml}
+        ${actionsHtml}
+      </article>
+    `;
+  } else if (terminalMode === 'compact') {
+    html = `
+      <article class="ft-question-card is-terminal-card is-terminal-compact" data-terminal-card-layout="compact">
+        ${promptHtml}
+        ${controlsHtml}
+        ${feedbackHtml}
+        ${actionsHtml}
+      </article>
+    `;
+  } else {
+    html = `
+      <article class="ft-question-card" style="margin-top: 14px;">
+        ${stimRendered.html}
+        ${promptHtml}
+        ${controlsHtml}
+        ${feedbackHtml}
+        ${actionsHtml}
+      </article>
+    `;
+  }
+
+  return {
+    html,
+    terminalMode,
+    dialogSizeClass: hasStimulus ? 'is-terminal-wide' : 'is-terminal-medium',
+    useTwoColMcq,
+  };
+}
+
+export function renderQuestionCardBody(options = {}) {
+  return renderQuestionCardPayload(options).html;
 }
 
 export function wireQuestionCardInputs({
@@ -440,18 +546,46 @@ export function createQuestionTerminalModal({
       isSandbox && entry.item.reviewStatus && entry.item.reviewStatus !== 'approved'
     );
     const isCorrectCelebration = Boolean(feedback && feedback.isCorrect);
+    const titleText = title || skillObj?.label || entry.item.skillId;
+    const effectiveRewardHint = getEffectiveRewardHint(rewardHint, reasonBadge.label);
+    const cleanedSubtitle = cleanTerminalSubtitle(
+      subtitle,
+      entry.queueReason,
+      titleText === skillObj?.label ? '' : skillObj?.label || ''
+    );
+    const showSubtitle = Boolean(cleanedSubtitle && cleanedSubtitle !== titleText);
+
+    const cardPayload = isCorrectCelebration
+      ? null
+      : renderQuestionCardPayload({
+          turn,
+          draftChoice,
+          draftText,
+          draftBlanks,
+          feedback,
+          saving,
+          continueLabel: continueLabel || 'Continue →',
+          checkLabel: 'Check answer',
+          showRewardLine: true,
+          terminalLayout: true,
+        });
+
+    const dialogClasses = isCorrectCelebration
+      ? 'sp-terminal-dialog is-correct-celebration'
+      : `sp-terminal-dialog ${cardPayload.dialogSizeClass}`;
 
     overlayEl.hidden = false;
     overlayEl.innerHTML = `
       <div class="sp-terminal-backdrop">
         <div
-          class="sp-terminal-dialog ${isCorrectCelebration ? 'is-correct-celebration' : ''}"
+          class="${dialogClasses}"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sp-terminal-title"
           data-sp-active-mode="game"
           data-sp-item-id="${escapeHtml(entry.item.itemId)}"
           data-sp-review-status="${escapeHtml(entry.item.reviewStatus || 'approved')}"
+          ${cardPayload ? `data-terminal-layout="${escapeHtml(cardPayload.terminalMode)}"` : ''}
         >
           ${
             isCorrectCelebration
@@ -461,16 +595,16 @@ export function createQuestionTerminalModal({
               `
               : `
                 <div class="pilot-header-row sp-terminal-head">
-                  <div>
-                    <div class="pilot-role-row">
+                  <div class="sp-terminal-head-main">
+                    <div class="sp-terminal-title-row">
+                      <h3 id="sp-terminal-title">${escapeHtml(titleText)}</h3>
                       <span class="pilot-badge ${reasonBadge.cls}" data-sp-queue-reason="${escapeHtml(entry.queueReason)}">${escapeHtml(reasonBadge.label)}</span>
-                      ${rewardHint ? `<span class="pilot-badge">${escapeHtml(rewardHint)}</span>` : ''}
+                      ${effectiveRewardHint ? `<span class="pilot-badge sp-terminal-reward-badge">${escapeHtml(effectiveRewardHint)}</span>` : ''}
                       ${isDraftPreviewItem ? '<span class="sp-sandbox-draft-inline" data-sp-draft-indicator>· Draft (unapproved)</span>' : ''}
                     </div>
-                    <h3 id="sp-terminal-title" style="margin-top: 6px;">${escapeHtml(title || skillObj?.label || entry.item.skillId)}</h3>
-                    <p class="pilot-muted">${escapeHtml(subtitle || skillObj?.label || '')}</p>
+                    ${showSubtitle ? `<p class="pilot-muted sp-terminal-sub">${escapeHtml(cleanedSubtitle)}</p>` : ''}
                   </div>
-                  <div class="pilot-btn-row">
+                  <div class="pilot-btn-row sp-terminal-head-actions">
                     ${
                       showPeriodicTable && typeof onOpenPeriodicTable === 'function'
                         ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>'
@@ -484,19 +618,9 @@ export function createQuestionTerminalModal({
                   </div>
                 </div>
 
-                ${error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(error)}</p>` : ''}
+                ${error ? `<p class="pilot-status-msg sp-terminal-error" role="alert" data-tone="error">${escapeHtml(error)}</p>` : ''}
 
-                ${renderQuestionCardBody({
-                  turn,
-                  draftChoice,
-                  draftText,
-                  draftBlanks,
-                  feedback,
-                  saving,
-                  continueLabel: continueLabel || 'Continue →',
-                  checkLabel: 'Check answer',
-                  showRewardLine: true,
-                })}
+                ${cardPayload.html}
               `
           }
         </div>

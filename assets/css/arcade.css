@@ -393,13 +393,13 @@ body.my-classes-page .sp-terminal-backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 12px 16px;
   overscroll-behavior: contain;
 }
 
 body.my-classes-page .sp-terminal-dialog {
-  width: min(720px, 100%);
-  max-height: 90dvh;
+  width: min(860px, 95vw);
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #ffffff;
@@ -407,12 +407,197 @@ body.my-classes-page .sp-terminal-dialog {
   border: 1px solid var(--ink-obsidian, #11151a);
   border-radius: var(--radius-lg, 10px);
   box-shadow: var(--shadow-modal, 0 20px 50px rgba(15, 23, 42, 0.25));
-  padding: 18px 20px;
+  padding: 14px 18px 16px;
+  box-sizing: border-box;
+}
+
+body.my-classes-page .sp-terminal-dialog.is-terminal-wide {
+  width: min(1080px, 95vw);
+}
+
+body.my-classes-page .sp-terminal-dialog.is-terminal-medium {
+  width: min(860px, 95vw);
 }
 
 body.my-classes-page .sp-terminal-head {
+  display: flex;
   align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline, #e2e8f0);
+}
+
+body.my-classes-page .sp-terminal-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+body.my-classes-page .sp-terminal-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+body.my-classes-page .sp-terminal-head #sp-terminal-title {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+body.my-classes-page .sp-terminal-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.32;
+}
+
+body.my-classes-page .sp-terminal-head-actions {
+  flex: 0 0 auto;
+  gap: 6px;
+  margin: 0;
+}
+
+body.my-classes-page .sp-terminal-error {
+  margin: 8px 0 0;
+}
+
+body.my-classes-page .sp-terminal-dialog .ft-question-card.is-terminal-card {
+  margin: 12px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  display: grid;
   gap: 10px;
+  min-width: 0;
+}
+
+body.my-classes-page .sp-terminal-dialog .sp-terminal-body-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  min-width: 0;
+}
+
+body.my-classes-page .sp-terminal-dialog .sp-terminal-stim-pane,
+body.my-classes-page .sp-terminal-dialog .sp-terminal-stim-full {
+  min-width: 0;
+}
+
+body.my-classes-page .sp-terminal-dialog .sp-terminal-qa-pane {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+body.my-classes-page .sp-terminal-dialog .ft-question-prompt {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.42;
+  font-weight: 700;
+}
+
+body.my-classes-page .sp-terminal-dialog .ft-mcq-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin: 0;
+}
+
+body.my-classes-page .sp-terminal-dialog .ft-mcq-options.is-mcq-grid-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.my-classes-page .sp-terminal-dialog .ft-mcq-option {
+  padding: 8px 11px;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.34;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+body.my-classes-page .sp-terminal-dialog .ft-mcq-option input {
+  margin-top: 2px;
+}
+
+body.my-classes-page .sp-terminal-dialog .sp-multi-blank-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+body.my-classes-page .sp-terminal-dialog .sp-terminal-actions {
+  margin-top: 4px;
+  justify-content: flex-end;
+}
+
+body.my-classes-page .sp-terminal-dialog .sp-feedback-box {
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  line-height: 1.38;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stimulus {
+  margin: 0;
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-title {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-caption {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.32;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-table {
+  font-size: 0.86rem;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-table th,
+body.my-classes-page .sp-terminal-dialog .qb-stim-table td {
+  padding: 6px 8px;
+  line-height: 1.32;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-svg-wrap {
+  padding: 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-svg {
+  max-height: 270px;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-img-frame img {
+  max-height: 270px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+body.my-classes-page .sp-terminal-dialog .qb-stim-legend {
+  gap: 6px 10px;
+  font-size: 0.78rem;
 }
 
 body.my-classes-page .sp-terminal-dialog.is-correct-celebration {
@@ -588,6 +773,18 @@ body.my-classes-page #periodic-table-modal.modal-backdrop {
   z-index: 1400;
 }
 
+@media (max-width: 860px) {
+  body.my-classes-page .sp-terminal-dialog.is-terminal-wide,
+  body.my-classes-page .sp-terminal-dialog.is-terminal-medium {
+    width: min(720px, 100%);
+  }
+
+  body.my-classes-page .sp-terminal-dialog .sp-terminal-body-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
 @media (max-width: 720px) {
   body.my-classes-page .sp-arcade-topbar {
     padding: 0 10px;
@@ -619,6 +816,12 @@ body.my-classes-page #periodic-table-modal.modal-backdrop {
 
   body.my-classes-page .sp-terminal-dialog {
     padding: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  body.my-classes-page .sp-terminal-dialog .ft-mcq-options.is-mcq-grid-2col {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

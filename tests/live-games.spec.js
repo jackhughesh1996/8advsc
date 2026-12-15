@@ -935,4 +935,290 @@ test('Arcade Blitz viewport fit: all 8 arcade games fit 100% inside 1280x680 lap
   }
 });
 
+test('Arcade question popup zero-scroll layout: all question archetypes fit inside 1280x680 without vertical scroll in Live Arcade Blitz and solo Spaced Practice', async ({
+  page,
+}) => {
+  const sourceBase = 'http://127.0.0.1:4174';
+  await page.route('https://www.gstatic.com/**', (route) => route.abort());
+  await page.route('**/assets/live-game-app.js', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+  );
+  await page.route('**/assets/my-classes.js', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+  );
+
+  const testCases = [
+    {
+      name: 'fusion-table-long-mcq',
+      expectedLayout: 'split',
+      expectTwoColMcq: false,
+      queueReason: 'free_play',
+      rewardHint: 'Random Free Play · Schedule unchanged',
+      title: 'Level 2 Gate (Lock 1 of 2) — Icy Tower',
+      subtitle: 'Break lock 1 of 2 to enter Level 3. Free Play active (schedule unchanged).',
+      turn: {
+        renderedKind: 'mcq',
+        renderedPrompt:
+          'Refer to the atomic masses measured before and after deuterium–tritium fusion in the table below. Total nucleon count (A = 5) stays equal, yet products have 0.0188 u less mass. What happened to that missing mass?',
+        renderedOptions: [
+          'The missing nuclear mass escaped as outer valence electrons moving into nearby chemical bonds',
+          'It was converted into a huge release of energy according to Einstein’s equation E = mc²',
+          'One neutron vanished completely from the universe without releasing any radiation or heat',
+          'The protons shrank in diameter because the helium nucleus sits at a lower temperature',
+        ],
+        stimulus: {
+          kind: 'data_table',
+          headers: ['Reaction side', 'Nuclei present', 'Total mass (u)'],
+          rows: [
+            ['Before reaction (Reactants)', '²₁H (2.0141 u) + ³₁H (3.0160 u) — 5 nucleons', '5.0301 u'],
+            ['After reaction (Products)', '⁴₂He (4.0026 u) + ¹₀n (1.0087 u) — 5 nucleons', '5.0113 u'],
+            ['Mass difference (Δm)', 'Total nucleons conserved (5 = 5)', '0.0188 u missing (mass defect)'],
+          ],
+          caption: 'Nuclear mass balance for deuterium–tritium fusion (u = atomic mass units)',
+        },
+      },
+    },
+    {
+      name: 'compact-ion-short-mcq',
+      expectedLayout: 'split',
+      expectTwoColMcq: true,
+      queueReason: 'due',
+      rewardHint: 'Reward: up to +150 pts',
+      title: 'Earn Flag — Minesweeper',
+      subtitle: 'Answer correctly to place a safe flag.',
+      turn: {
+        renderedKind: 'mcq',
+        renderedPrompt: 'Use the table to identify the proton, neutron, and electron counts for a lithium ion (⁷₃Li⁺).',
+        renderedOptions: [
+          'p = 3, n = 4, e = 2',
+          'p = 3, n = 4, e = 3',
+          'p = 3, n = 7, e = 2',
+          'p = 4, n = 3, e = 2',
+        ],
+        stimulus: {
+          kind: 'data_table',
+          title: 'Lithium Ion Data',
+          headers: ['Species', 'Z', 'A', 'Charge'],
+          rows: [['Li⁺', '3', '7', '+1']],
+        },
+      },
+    },
+    {
+      name: 'interactive-5col-cloze-table',
+      expectedLayout: 'full-table',
+      expectTwoColMcq: false,
+      queueReason: 'free_play',
+      rewardHint: 'Random Free Play · Schedule unchanged',
+      title: 'Super Shot Boost — Neon Soccer',
+      subtitle: 'Complete the table to power up your shot. Free Play active (schedule unchanged).',
+      turn: {
+        renderedKind: 'multi_blank',
+        renderedPrompt:
+          'Use the nuclide data in the table to calculate the neutron count for Carbon-14 and state whether its N:Z ratio is equal to 1 or greater than 1.',
+        fields: [
+          { key: 'neutrons', label: 'Neutrons', placeholder: 'Whole number' },
+          { key: 'nz_state', label: 'N:Z comparison', placeholder: 'equal to 1 or greater than 1' },
+        ],
+        stimulus: {
+          kind: 'data_table',
+          title: 'Carbon-14 Neutron-to-Proton Balance',
+          headers: ['Isotope', 'Mass number (A)', 'Protons (Z)', 'Neutrons (N = A − Z)', 'N:Z compared to 1'],
+          rows: [['Carbon-14', '14', '6', '?', '?']],
+        },
+      },
+    },
+    {
+      name: 'periodic-snippet-mcq',
+      expectedLayout: 'split',
+      expectTwoColMcq: true,
+      queueReason: 'due',
+      rewardHint: '',
+      title: 'Power Pellet Charge — Pac-Man',
+      subtitle: 'Answer correctly to energise the maze.',
+      turn: {
+        renderedKind: 'mcq',
+        renderedPrompt: 'Which highlighted element in this Periodic Table snippet is a noble gas with a full outer shell?',
+        renderedOptions: ['Fluorine (F)', 'Neon (Ne)', 'Sodium (Na)', 'Oxygen (O)'],
+        stimulus: {
+          kind: 'periodic_snippet',
+          title: 'Periods 2–3 Extract',
+          highlightSymbols: ['O', 'F', 'Ne', 'Na'],
+        },
+      },
+    },
+    {
+      name: 'svg-graph-mcq',
+      expectedLayout: 'split',
+      expectTwoColMcq: true,
+      queueReason: 'due',
+      rewardHint: '',
+      title: 'Threat Check — Space Invaders',
+      subtitle: 'Lock on to clear the incoming wave.',
+      turn: {
+        renderedKind: 'mcq',
+        renderedPrompt: 'Use the radioactive decay curve to determine the mass remaining after two half-lives.',
+        renderedOptions: ['40 g', '20 g', '10 g', '5 g'],
+        stimulus: {
+          kind: 'svg_graph',
+          graphType: 'decay_curve',
+          title: 'Radioactive Decay Curve',
+          initialValue: 80,
+          unit: 'g',
+          halfLife: 4,
+          timeUnit: 'h',
+          caption: 'Half-life = 4 hours',
+        },
+      },
+    },
+    {
+      name: 'text-only-mcq',
+      expectedLayout: 'compact',
+      expectTwoColMcq: true,
+      queueReason: 'free_play',
+      rewardHint: 'Random Free Play · Schedule unchanged',
+      title: 'FIRE MODE — Neon Hoops',
+      subtitle: 'Sink a streak question to ignite the rim. Free Play active (schedule unchanged).',
+      turn: {
+        renderedKind: 'mcq',
+        renderedPrompt: 'Which subatomic particle determines the identity (atomic number) of an element?',
+        renderedOptions: [
+          'Protons in the nucleus',
+          'Neutrons in the nucleus',
+          'Valence electrons in the outer shell',
+          'Total nucleons (protons + neutrons)',
+        ],
+        stimulus: null,
+      },
+    },
+  ];
+
+  for (const surface of [
+    { name: 'live-game', url: `${sourceBase}/live-game.html`, mountSelector: '#live-game-app' },
+    { name: 'my-classes', url: `${sourceBase}/my-classes.html`, mountSelector: '#my-classes-app' },
+  ]) {
+    await page.setViewportSize({ width: 1280, height: 680 });
+    await page.goto(surface.url, { waitUntil: 'domcontentloaded' });
+
+    for (const tc of testCases) {
+      const metrics = await page.evaluate(async ({ tc }) => {
+        const { createQuestionTerminalModal } = await import('/assets/srs-question-terminal.js');
+        let overlay = document.getElementById('test-terminal-overlay');
+        if (!overlay) {
+          overlay = document.createElement('div');
+          overlay.id = 'test-terminal-overlay';
+          overlay.className = 'sp-terminal-host';
+          document.body.appendChild(overlay);
+        }
+
+        const modal = createQuestionTerminalModal({
+          overlayEl: overlay,
+          bank: { microSkills: [{ skillId: 'sk-test', label: 'Test Skill' }] },
+          showPeriodicTable: true,
+          onOpenPeriodicTable: () => {},
+          onEndRun: () => {},
+        });
+
+        modal.ask({
+          entry: {
+            item: { itemId: `item-${tc.name}`, skillId: 'sk-test', reviewStatus: 'approved' },
+            queueReason: tc.queueReason,
+            turn: tc.turn,
+          },
+          title: tc.title,
+          subtitle: tc.subtitle,
+          rewardHint: tc.rewardHint,
+          onSubmitResponse: async () => ({ isCorrect: true, feedback: { isCorrect: true } }),
+        });
+
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const dialog = overlay.querySelector('.sp-terminal-dialog');
+        const checkBtn = overlay.querySelector('#sp-check-btn');
+        const stimPane = overlay.querySelector('.sp-terminal-stim-pane');
+        const qaPane = overlay.querySelector('.sp-terminal-qa-pane');
+        const mcqGrid = overlay.querySelector('.ft-mcq-options');
+        const mcqOpts = Array.from(overlay.querySelectorAll('.ft-mcq-option'));
+        const headBadges = Array.from(overlay.querySelectorAll('.sp-terminal-head .pilot-badge')).map((el) =>
+          el.textContent.trim()
+        );
+        const subEl = overlay.querySelector('.sp-terminal-sub');
+        const tableScroll = overlay.querySelector('.qb-stim-table-scroll');
+
+        const dialogRect = dialog.getBoundingClientRect();
+        const btnRect = checkBtn.getBoundingClientRect();
+        const stimRect = stimPane ? stimPane.getBoundingClientRect() : null;
+        const qaRect = qaPane ? qaPane.getBoundingClientRect() : null;
+        const opt0 = mcqOpts[0] ? mcqOpts[0].getBoundingClientRect() : null;
+        const opt1 = mcqOpts[1] ? mcqOpts[1].getBoundingClientRect() : null;
+
+        const out = {
+          layoutAttr: dialog.dataset.terminalLayout,
+          scrollOverflowY: dialog.scrollHeight - dialog.clientHeight,
+          dialogBottom: dialogRect.bottom,
+          dialogWidth: dialogRect.width,
+          btnBottom: btnRect.bottom,
+          btnInsideDialog: btnRect.bottom <= dialogRect.bottom + 1,
+          sideBySide: Boolean(stimRect && qaRect && qaRect.left > stimRect.left + 200),
+          hasTwoColClass: Boolean(mcqGrid && mcqGrid.classList.contains('is-mcq-grid-2col')),
+          optionsSideBySide: Boolean(opt0 && opt1 && Math.abs(opt0.top - opt1.top) <= 4 && opt1.left > opt0.right - 2),
+          headBadges,
+          subtitleText: subEl ? subEl.textContent.trim() : '',
+          tableScrollDeltaPx: tableScroll ? tableScroll.scrollWidth - tableScroll.clientWidth : 0,
+        };
+
+        modal.destroy();
+        return out;
+      }, { tc });
+
+      expect(metrics.layoutAttr, `${surface.name}/${tc.name} layout mode`).toBe(tc.expectedLayout);
+      expect(metrics.scrollOverflowY, `${surface.name}/${tc.name} zero vertical scroll`).toBeLessThanOrEqual(2);
+      expect(metrics.dialogBottom, `${surface.name}/${tc.name} dialog fits 680px viewport`).toBeLessThanOrEqual(680);
+      expect(metrics.btnInsideDialog, `${surface.name}/${tc.name} Check answer visible without scroll`).toBe(true);
+      expect(metrics.btnBottom, `${surface.name}/${tc.name} Check answer above fold`).toBeLessThanOrEqual(680);
+
+      if (tc.expectedLayout === 'split') {
+        expect(metrics.sideBySide, `${surface.name}/${tc.name} split side-by-side`).toBe(true);
+      }
+      if (tc.expectedLayout === 'full-table') {
+        expect(metrics.tableScrollDeltaPx, `${surface.name}/${tc.name} full-width table no x-scroll`).toBeLessThanOrEqual(2);
+      }
+      expect(metrics.hasTwoColClass, `${surface.name}/${tc.name} 2x2 class`).toBe(tc.expectTwoColMcq);
+      if (tc.expectTwoColMcq) {
+        expect(metrics.optionsSideBySide, `${surface.name}/${tc.name} 2x2 options side-by-side`).toBe(true);
+      }
+      if (tc.queueReason === 'free_play') {
+        expect(metrics.headBadges.length, `${surface.name}/${tc.name} no duplicate Free Play badge`).toBe(1);
+        expect(metrics.subtitleText.toLowerCase()).not.toContain('schedule unchanged');
+      }
+    }
+
+    // Verify responsive single-column collapse on narrow tablet viewport (760px)
+    await page.setViewportSize({ width: 760, height: 720 });
+    const narrowMetrics = await page.evaluate(async (tc) => {
+      const { createQuestionTerminalModal } = await import('/assets/srs-question-terminal.js');
+      const overlay = document.getElementById('test-terminal-overlay');
+      const modal = createQuestionTerminalModal({
+        overlayEl: overlay,
+        bank: { microSkills: [] },
+        onEndRun: () => {},
+      });
+      modal.ask({
+        entry: { item: { itemId: 'narrow-1', skillId: 'sk-1' }, queueReason: 'due', turn: tc.turn },
+        title: tc.title,
+        subtitle: tc.subtitle,
+        onSubmitResponse: async () => ({ isCorrect: true, feedback: { isCorrect: true } }),
+      });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const stimRect = overlay.querySelector('.sp-terminal-stim-pane').getBoundingClientRect();
+      const qaRect = overlay.querySelector('.sp-terminal-qa-pane').getBoundingClientRect();
+      const docOverflowX = document.documentElement.scrollWidth - window.innerWidth;
+      modal.destroy();
+      return { stacked: qaRect.top >= stimRect.bottom - 2, docOverflowX };
+    }, testCases[0]);
+    expect(narrowMetrics.stacked, `${surface.name} narrow viewport stacks split panes`).toBe(true);
+    expect(narrowMetrics.docOverflowX, `${surface.name} narrow viewport no x overflow`).toBeLessThanOrEqual(1);
+  }
+});
+
+
 
