@@ -18,11 +18,13 @@ import {
   ARENA_HEIGHT,
   COURT_TOP,
   DEFAULT_ORB_SPAWN_SEC,
+  DEFAULT_COURT_CHECK_SEC,
   createPongGame,
   stepPong,
   resolvePowerUpOutcome,
   resolveConcedeSaveOutcome,
   resolveSetClearOutcome,
+  resolveCourtCheckOutcome,
 } from './pong-engine.js';
 import { createPongRenderer } from './pong-renderer.js';
 
@@ -39,6 +41,21 @@ function resolveOrbSpawnSec() {
     // Ignore invalid query strings
   }
   return DEFAULT_ORB_SPAWN_SEC;
+}
+
+function resolveCourtCheckSec() {
+  if (typeof window === 'undefined') return DEFAULT_COURT_CHECK_SEC;
+  try {
+    const raw = new URLSearchParams(window.location.search).get('pgCheckSec');
+    if (!raw) return DEFAULT_COURT_CHECK_SEC;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 120) {
+      return parsed;
+    }
+  } catch {
+    // Ignore invalid query strings
+  }
+  return DEFAULT_COURT_CHECK_SEC;
 }
 
 function createSoundPlayer() {
@@ -148,13 +165,14 @@ export const pongPlugin = {
 
   create({ stageEl, host }) {
     const orbSpawnSec = resolveOrbSpawnSec();
+    const courtCheckSec = resolveCourtCheckSec();
     let destroyed = false;
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
     let muted = false;
 
-    let game = createPongGame({ orbSpawnSec });
+    let game = createPongGame({ orbSpawnSec, courtCheckSec });
 
     let score = 0;
     let bonusPoints = 0;
@@ -516,6 +534,7 @@ export const pongPlugin = {
             'Correct activates the power-up; wrong triggers a 4s AI Surge.'
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;
@@ -553,6 +572,68 @@ export const pongPlugin = {
             timer: 2.0,
           };
           setSrStatus('Power-Up Orb fizzled! AI surging for 4 seconds.');
+        }
+
+        renderAll(performance.now());
+      } finally {
+        asking = false;
+        clearHeldInputs();
+        lastFrameMs = performance.now();
+      }
+    }
+
+    async function handleCourtCheck() {
+      if (destroyed || asking || game.status !== 'court_check_pending') return;
+      asking = true;
+      clearHeldInputs();
+      setSrStatus('Court Surge Check! Answer correctly for Overdrive power-up and bonus points.');
+      renderAll();
+
+      try {
+        const outcomes = await host.requestQuestion({
+          title: `Court Surge Check — Pong Set ${game.setNumber}`,
+          subtitle: buildQueueSubtitle(
+            'Correct awards +75 pts and 6s Overdrive; wrong triggers a 4s AI Surge.'
+          ),
+          count: 1,
+          preferFastInput: true,
+        });
+
+        if (destroyed) return;
+        const outcome = Array.isArray(outcomes) ? outcomes[0] : null;
+        if (outcome) recordQuestionReward(outcome);
+
+        const res = resolveCourtCheckOutcome(game, outcome || false);
+
+        if (res.boosted) {
+          sound.play('orb_on', muted);
+          spawnParticles(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 18, '#facc15', 165);
+          bannerFlash = {
+            title: 'OVERDRIVE SURGE!',
+            subtitle: `+${res.bonusPoints} Bonus · +6s Overdrive Power!`,
+            color: '#facc15',
+            timer: 1.9,
+          };
+          setSrStatus(`Court check cleared! +${res.bonusPoints} pts and Overdrive active.`);
+        } else if (res.salvaged) {
+          sound.play('orb_on', muted);
+          bannerFlash = {
+            title: 'PARTIAL CREDIT · STEADY PLAY',
+            subtitle: 'Good effort — AI Surge avoided!',
+            color: '#38bdf8',
+            timer: 1.8,
+          };
+          setSrStatus('Partial credit earned. Play resumes without AI surge.');
+        } else {
+          sound.play('surge', muted);
+          screenShakeSec = 0.2;
+          bannerFlash = {
+            title: 'COURT CHECK MISSED · AI SURGE',
+            subtitle: 'AI tracking boosted to 1.18× speed for 4.0s',
+            color: '#fb7185',
+            timer: 1.9,
+          };
+          setSrStatus('Court check missed! AI surging for 4 seconds.');
         }
 
         renderAll(performance.now());
@@ -809,6 +890,11 @@ export const pongPlugin = {
         if (stepRes.status === 'set_clear_pending') {
           renderAll(nowMs);
           handleSetClear();
+          return;
+        }
+        if (stepRes.status === 'court_check_pending') {
+          renderAll(nowMs);
+          handleCourtCheck();
           return;
         }
         if (stepRes.status === 'gameover') {

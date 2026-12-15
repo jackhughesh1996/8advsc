@@ -35,6 +35,7 @@ import {
   hardDropPiece,
   stepGravity,
   resolvePendingRows,
+  shatterBottomBrickedRow,
   advanceDroughtClock,
   resolveDroughtQuestion,
   getDroughtStatus,
@@ -914,8 +915,20 @@ export const tetrisPlugin = {
           return;
         }
 
+        let shatteredInfo = null;
         for (const o of outcomes) {
           recordQuestionReward(o);
+          if (o?.isCorrect && streak > 0 && streak % 3 === 0) {
+            const shatterRes = shatterBottomBrickedRow(game);
+            if (shatterRes.shattered) {
+              score += shatterRes.bonusPoints;
+              bonusPoints += shatterRes.bonusPoints;
+              shatteredInfo = shatterRes;
+            }
+          }
+        }
+        if (shatteredInfo) {
+          syncHostHud();
         }
 
         const pendingSnapshot = game.pendingRowIndices.slice();
@@ -928,6 +941,9 @@ export const tetrisPlugin = {
           bonusPoints += res.linePoints;
         }
 
+        const shatterSuffix = shatteredInfo
+          ? ` 3× streak shattered a bottom brick row (+${shatteredInfo.bonusPoints} pts)!`
+          : '';
         const now = performance.now();
         if (res.kind === 'gameover') {
           sound.play('gameover', muted);
@@ -935,13 +951,20 @@ export const tetrisPlugin = {
             `Board topped out after resolving rows (${res.clearedCount} cleared, ${res.brickedCount} bricked).`,
             'err'
           );
-        } else if (res.clearedCount > 0 && res.brickedCount === 0) {
+        } else if (res.clearedCount > 0 && res.brickedCount === 0 && res.salvagedCount === 0) {
           sound.play('clear', muted);
           effectFlash = { kind: 'clear', durationMs: 360, expiresAt: now + 360 };
           const label = CLEAR_LABELS[Math.min(4, res.clearedCount)] || `${res.clearedCount} rows`;
           setStatus(
-            `${label} cleared! +${res.linePoints} line bonus pts. Row drought timer reset.`,
+            `${label} cleared! +${res.linePoints} line bonus pts. Row drought timer reset.${shatterSuffix}`,
             'ok'
+          );
+        } else if (res.salvagedCount > 0 && res.brickedCount === 0) {
+          sound.play('clear', muted);
+          effectFlash = { kind: 'clear', durationMs: 320, expiresAt: now + 320 };
+          setStatus(
+            `Partial credit saved ${res.salvagedCount === 1 ? 'a row' : `${res.salvagedCount} rows`} from bricking!${res.clearedCount > 0 ? ` +${res.linePoints} line pts.` : ''}${shatterSuffix}`,
+            'warn'
           );
         } else if (res.clearedCount === 0 && res.brickedCount > 0) {
           sound.play('brick', muted);
@@ -952,7 +975,7 @@ export const tetrisPlugin = {
             expiresAt: now + 520,
           };
           setStatus(
-            `${res.brickedCount === 1 ? 'Row bricked!' : `${res.brickedCount} rows bricked!`} Bricked rows turn to solid stone and cannot be cleared.`,
+            `${res.brickedCount === 1 ? 'Row bricked!' : `${res.brickedCount} rows bricked!`} Bricked rows turn to solid stone and cannot be cleared.${shatterSuffix}`,
             'err'
           );
         } else {
@@ -964,7 +987,7 @@ export const tetrisPlugin = {
             expiresAt: now + 480,
           };
           setStatus(
-            `${res.clearedCount} ${res.clearedCount === 1 ? 'row' : 'rows'} cleared (+${res.linePoints} pts), and ${res.brickedCount} ${res.brickedCount === 1 ? 'row' : 'rows'} bricked into stone.`,
+            `${res.clearedCount} ${res.clearedCount === 1 ? 'row' : 'rows'} cleared (+${res.linePoints} pts), and ${res.brickedCount} ${res.brickedCount === 1 ? 'row' : 'rows'} bricked into stone.${shatterSuffix}`,
             'warn'
           );
         }
@@ -998,6 +1021,7 @@ export const tetrisPlugin = {
             'You went a while without clearing a row. Answer correctly to keep your falling piece, or a wrong answer drops it unrotated into the middle.'
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;

@@ -18,6 +18,7 @@ import {
   resolveSuperShotOutcome,
   resolveVarOutcome,
   resolveHalftimeOutcome,
+  resolveStaminaCheckOutcome,
   stepSoccerGame,
 } from '../assets/games/soccer-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
@@ -133,6 +134,28 @@ test('Neon Soccer engine: dribble, Super Shot boost, VAR saves, Halftime review,
   expect(winStep.status).toBe('full_time');
   expect(htGame.matchEndReason).toBe('golden_goal');
   expect(htGame.playerGoals).toBe(1);
+
+  // 7. 30s study-density stamina check ceiling + boost / fatigue / salvaged outcomes
+  const scCheckGame = createSoccerGame({ halfDurationSec: 40, staminaCheckSec: 5, rng: fixedRng });
+  startSoccerMatch(scCheckGame);
+  for (let i = 0; i < 110 && scCheckGame.status === 'playing'; i += 1) {
+    stepSoccerGame(scCheckGame, 0.05, {});
+  }
+  expect(scCheckGame.status).toBe('stamina_check_pending');
+  const scBoost = resolveStaminaCheckOutcome(scCheckGame, { isCorrect: true, salvaged: false });
+  expect(scBoost).toMatchObject({ boosted: true, salvaged: false, bonusPoints: 50 });
+  expect(scCheckGame.staminaBoostSec).toBe(6);
+  expect(scCheckGame.status).toBe('playing');
+
+  scCheckGame.status = 'stamina_check_pending';
+  const scSalvaged = resolveStaminaCheckOutcome(scCheckGame, { isCorrect: false, salvaged: true });
+  expect(scSalvaged).toMatchObject({ boosted: false, salvaged: true, bonusPoints: 0 });
+  expect(scCheckGame.staminaFatigueSec).toBe(0);
+
+  scCheckGame.status = 'stamina_check_pending';
+  const scMiss = resolveStaminaCheckOutcome(scCheckGame, false);
+  expect(scMiss).toMatchObject({ boosted: false, salvaged: false, bonusPoints: 0 });
+  expect(scCheckGame.staminaFatigueSec).toBe(4);
 });
 
 test('Neon Soccer E2E: Stick Cricket removed, Floodlit Stadium launch, Super Shot & Halftime SRS, Pause & End Run', async ({

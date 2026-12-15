@@ -17,13 +17,30 @@
 import {
   ARENA_WIDTH,
   ARENA_HEIGHT,
+  DEFAULT_RADAR_CHECK_SEC,
   createPacmanGame,
   stepPacman,
   resolvePowerPelletOutcome,
   resolveGhostRescueOutcome,
   resolveLevelClearOutcome,
+  resolveRadarCheckOutcome,
 } from './pacman-engine.js';
 import { createPacmanRenderer } from './pacman-renderer.js';
+
+function resolveRadarCheckSec() {
+  if (typeof window === 'undefined') return DEFAULT_RADAR_CHECK_SEC;
+  try {
+    const raw = new URLSearchParams(window.location.search).get('pmCheckSec');
+    if (!raw) return DEFAULT_RADAR_CHECK_SEC;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 120) {
+      return parsed;
+    }
+  } catch {
+    // Ignore malformed query strings
+  }
+  return DEFAULT_RADAR_CHECK_SEC;
+}
 
 function createSoundPlayer() {
   let audioCtx = null;
@@ -128,13 +145,14 @@ export const pacmanPlugin = {
   controlsHint: 'Arrows / WASD move · Swipe',
 
   create({ stageEl, host }) {
+    const radarCheckSec = resolveRadarCheckSec();
     let destroyed = false;
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
     let muted = false;
 
-    let game = createPacmanGame();
+    let game = createPacmanGame({ radarCheckSec });
 
     let score = 0;
     let bonusPoints = 0;
@@ -481,6 +499,7 @@ export const pacmanPlugin = {
             'Correct activates Frightened Mode; wrong triggers a 4s ghost Surge.'
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;
@@ -510,6 +529,67 @@ export const pacmanPlugin = {
             timer: 2.0,
           };
           setSrStatus('Power Pellet fizzled! Ghosts surging for 4 seconds.');
+        }
+
+        renderAll(performance.now());
+      } finally {
+        asking = false;
+        lastFrameMs = performance.now();
+      }
+    }
+
+    async function handleRadarCheck() {
+      if (destroyed || asking || game.status !== 'radar_check_pending') return;
+      asking = true;
+      sound.play('power_pellet', muted);
+      setSrStatus('Maze Radar Check! Answer correctly to frighten ghosts and score bonus points.');
+      renderAll();
+
+      try {
+        const outcomes = await host.requestQuestion({
+          title: `Maze Radar Check — Pac-Man Level ${game.level}`,
+          subtitle: buildQueueSubtitle(
+            'Correct awards +75 pts and 5s Frightened Mode; wrong triggers a 4s ghost Surge.'
+          ),
+          count: 1,
+          preferFastInput: true,
+        });
+
+        if (destroyed) return;
+        const outcome = Array.isArray(outcomes) ? outcomes[0] : null;
+        if (outcome) recordQuestionReward(outcome);
+
+        const res = resolveRadarCheckOutcome(game, outcome || false);
+
+        if (res.boosted) {
+          sound.play('frightened_on', muted);
+          spawnParticles(game.player.x * 24, game.player.y * 24, 16, '#38bdf8', 150);
+          bannerFlash = {
+            title: `RADAR OVERCHARGE · +${res.bonusPoints}`,
+            subtitle: `Ghosts frightened for ${res.frightenedSec.toFixed(1)}s!`,
+            color: '#38bdf8',
+            timer: 1.9,
+          };
+          setSrStatus(`Radar Check cleared! +${res.bonusPoints} pts and ghosts frightened.`);
+        } else if (res.salvaged) {
+          sound.play('frightened_on', muted);
+          bannerFlash = {
+            title: 'PARTIAL CREDIT · GHOSTS STEADY',
+            subtitle: 'Good effort — ghost Surge avoided!',
+            color: '#facc15',
+            timer: 1.8,
+          };
+          setSrStatus('Partial credit earned. Play resumes without ghost surge.');
+        } else {
+          sound.play('surge', muted);
+          screenShakeSec = 0.18;
+          bannerFlash = {
+            title: 'RADAR MISSED · GHOST SURGE',
+            subtitle: 'Ghosts boosted to 1.16× speed for 4.0s',
+            color: '#fb7185',
+            timer: 1.9,
+          };
+          setSrStatus('Radar Check missed! Ghosts surging for 4 seconds.');
         }
 
         renderAll(performance.now());
@@ -719,6 +799,11 @@ export const pacmanPlugin = {
         if (stepRes.status === 'power_pellet_pending') {
           renderAll(nowMs);
           handlePowerPellet();
+          return;
+        }
+        if (stepRes.status === 'radar_check_pending') {
+          renderAll(nowMs);
+          handleRadarCheck();
           return;
         }
         if (stepRes.status === 'ghost_rescue_pending') {

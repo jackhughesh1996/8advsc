@@ -145,6 +145,22 @@ test('Space Invaders engine: formation, Live Threat Meter speed/fire scaling, wr
   const breachRes = resolveQuestionOutcomes(breachGame, [{ isCorrect: false }], { kind: 'mid_wave' });
   expect(breachRes.kind).toBe('breach_gameover');
   expect(breachGame.status).toBe('gameover');
+
+  // 10. Salvaged partial credit adds +10 threat without surge or weapon downgrade, and full miss steps down 1 tier
+  const stepDownGame = createSpaceInvadersGame({ checkIntervalSec: 30, rng: fixedRng });
+  stepDownGame.streak = 4;
+  stepDownGame.weaponTier = 'spread';
+  const startY = stepDownGame.invaders[0].y;
+  const salvageRes = resolveQuestionOutcomes(stepDownGame, [{ isCorrect: false, salvaged: true }], { kind: 'mid_wave' });
+  expect(salvageRes.salvagedCount).toBe(1);
+  expect(salvageRes.surgeDrops).toBe(0);
+  expect(stepDownGame.threat).toBe(40);
+  expect(stepDownGame.weaponTier).toBe('spread');
+  expect(stepDownGame.invaders[0].y).toBe(startY);
+
+  const oneStepMiss = resolveQuestionOutcomes(stepDownGame, [{ isCorrect: false }], { kind: 'mid_wave' });
+  expect(oneStepMiss.surgeDrops).toBe(1);
+  expect(stepDownGame.weaponTier).toBe('rapid');
 });
 
 test('Space Invaders E2E: Neon CRT arena, Threat Meter scaling on right/wrong answers, weapon upgrade & clean exit', async ({

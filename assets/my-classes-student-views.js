@@ -715,7 +715,7 @@ function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, 
   const sci = snap?.summary?.science || {};
   const game = snap?.summary?.game || {};
   const plainPct = sci.plainAccuracyPct === null || sci.plainAccuracyPct === undefined ? '—' : `${sci.plainAccuracyPct}%`;
-  const gamePct = sci.gameSciAccuracyPct === null || sci.gameSciAccuracyPct === undefined ? '—' : `${sci.gameSciAccuracyPct}%`;
+  const gamePct = sci.gameScienceAccuracyPct === null || sci.gameScienceAccuracyPct === undefined ? '—' : `${sci.gameScienceAccuracyPct}%`;
   const streakDays = Number(heatmap?.streakDays || 0);
   const activeDays = Number(heatmap?.activeDaysInWindow || 0);
   const gamesPlayed = Number(game.gamesPlayed || 0);
@@ -829,7 +829,7 @@ export function renderStudentDeskInner({
       <section class="tcd-panel-box" aria-label="My retrieval snapshot and study focus">
         <div class="stage-section-header tcd-panel-header">
           <div class="tcd-panel-header-copy">
-            <div class="kicker">Retrieval Diagnostics · Personal Progress</div>
+            <div class="kicker">Your Progress · Personal Snapshot</div>
             <h2 class="section-title">My Retrieval Snapshot</h2>
           </div>
           <button type="button" class="text-action tcd-panel-action" data-goto-student-tab="mastery">Mastery &amp; Review &rarr;</button>

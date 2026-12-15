@@ -703,24 +703,29 @@ export function stepGravity(state) {
  */
 export function resolvePendingRows(state, outcomes = []) {
   if (state.status !== 'pending_rows' || state.pendingRowIndices.length === 0) {
-    return { kind: 'noop', clearedCount: 0, brickedCount: 0, linePoints: 0 };
+    return { kind: 'noop', clearedCount: 0, salvagedCount: 0, brickedCount: 0, linePoints: 0 };
   }
 
   const rowIndices = state.pendingRowIndices.slice();
   const rowsToClear = new Set();
+  const rowsToSalvage = new Set();
   const rowsToBrick = [];
 
   for (let i = 0; i < rowIndices.length; i += 1) {
     const rowIdx = rowIndices[i];
-    const isCorrect = Boolean(outcomes[i]?.isCorrect ?? outcomes[i]);
+    const outcome = outcomes[i];
+    const isCorrect = Boolean(outcome?.isCorrect ?? outcome);
+    const isSalvaged = !isCorrect && Boolean(typeof outcome === 'object' && outcome?.salvaged);
     if (isCorrect) {
       rowsToClear.add(rowIdx);
+    } else if (isSalvaged) {
+      rowsToSalvage.add(rowIdx);
     } else {
       rowsToBrick.push(rowIdx);
     }
   }
 
-  // First convert any wrong-answer rows into permanent brick rows
+  // First convert any full-miss rows into permanent brick rows
   for (const r of rowsToBrick) {
     if (r >= 0 && r < state.rows) {
       for (let c = 0; c < state.cols; c += 1) {
@@ -729,13 +734,15 @@ export function resolvePendingRows(state, outcomes = []) {
     }
   }
 
-  // Then remove cleared rows and shift everything above (including any bricked rows above) downward
+  // Remove cleared and salvaged rows and shift everything above downward
   const clearedCount = rowsToClear.size;
+  const salvagedCount = rowsToSalvage.size;
+  const removedCount = clearedCount + salvagedCount;
   const brickedCount = rowsToBrick.length;
 
-  if (clearedCount > 0) {
-    const remainingRows = state.grid.filter((_, idx) => !rowsToClear.has(idx));
-    const freshTopRows = Array.from({ length: clearedCount }, () =>
+  if (removedCount > 0) {
+    const remainingRows = state.grid.filter((_, idx) => !rowsToClear.has(idx) && !rowsToSalvage.has(idx));
+    const freshTopRows = Array.from({ length: removedCount }, () =>
       Array.from({ length: state.cols }, () => null)
     );
     state.grid = [...freshTopRows, ...remainingRows];
@@ -766,6 +773,7 @@ export function resolvePendingRows(state, outcomes = []) {
     return {
       kind: 'gameover',
       clearedCount,
+      salvagedCount,
       brickedCount,
       linePoints,
     };
@@ -774,9 +782,27 @@ export function resolvePendingRows(state, outcomes = []) {
   return {
     kind: 'resolved',
     clearedCount,
+    salvagedCount,
     brickedCount,
     linePoints,
   };
+}
+
+export function shatterBottomBrickedRow(state) {
+  if (!state || !Array.isArray(state.grid)) {
+    return { shattered: false, rowIndex: -1, bonusPoints: 0 };
+  }
+  for (let r = state.grid.length - 1; r >= 0; r -= 1) {
+    const row = state.grid[r];
+    if (Array.isArray(row) && row.some((cell) => cell?.kind === 'brick' || cell?.type === 'BRICK')) {
+      state.grid.splice(r, 1);
+      state.grid.unshift(Array.from({ length: state.cols || row.length }, () => null));
+      state.gamePoints = (state.gamePoints || 0) + 75;
+      state.brickedRowsShattered = (state.brickedRowsShattered || 0) + 1;
+      return { shattered: true, rowIndex: r, bonusPoints: 75 };
+    }
+  }
+  return { shattered: false, rowIndex: -1, bonusPoints: 0 };
 }
 
 export function resetDroughtTracker(state) {

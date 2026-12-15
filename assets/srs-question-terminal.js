@@ -14,6 +14,7 @@ import {
   renderInteractiveStimulus,
   wireStimulusFallbacks,
 } from './question-stimulus-renderer.js';
+import { detectNearSpellingMiss } from './spaced-practice-engine.js';
 
 let terminalInputNonceSeq = 0;
 
@@ -258,7 +259,9 @@ function renderQuestionCardPayload({
         ${
           showRewardLine && feedback.isCorrect && Number(feedback.pointsAwarded || 0) > 0
             ? `<p class="pilot-muted" style="margin-top: 4px;">Arcade reward: +${feedback.pointsAwarded} pts (${feedback.multiplier}× streak${feedback.complexityWeight > 1 ? `, ${feedback.complexityWeight}× item complexity` : ''})</p>`
-            : ''
+            : !feedback.isCorrect && feedback.salvaged
+              ? `<p class="pilot-muted" style="margin-top: 4px;" data-sp-salvaged-note>Partial credit (${Math.round(Number(feedback.partialRatio || 0) * 100)}%) — arcade penalty softened!</p>`
+              : ''
         }
         ${
           !feedback.isCorrect && feedback.expectedDisplay
@@ -537,6 +540,7 @@ export function createQuestionTerminalModal({
       feedback,
       saving,
       error,
+      spellingWarning,
       continueLabel,
     } = activePrompt;
     const turn = entry.turn;
@@ -619,6 +623,7 @@ export function createQuestionTerminalModal({
                 </div>
 
                 ${error ? `<p class="pilot-status-msg sp-terminal-error" role="alert" data-tone="error">${escapeHtml(error)}</p>` : ''}
+                ${spellingWarning ? `<p class="pilot-status-msg sp-spelling-nudge" role="status" data-tone="warn" data-sp-spelling-nudge>${escapeHtml(spellingWarning)}</p>` : ''}
 
                 ${cardPayload.html}
               `
@@ -663,11 +668,21 @@ export function createQuestionTerminalModal({
         if (activePrompt) activePrompt.draftChoice = choice;
       },
       onInputStructured: (val) => {
-        if (activePrompt) activePrompt.draftText = val;
+        if (activePrompt) {
+          activePrompt.draftText = val;
+          if (activePrompt.spellingWarning) {
+            activePrompt.spellingWarning = '';
+            overlayEl?.querySelector('[data-sp-spelling-nudge]')?.remove();
+          }
+        }
       },
       onInputBlank: (key, val) => {
         if (activePrompt) {
           activePrompt.draftBlanks = { ...(activePrompt.draftBlanks || {}), [key]: val };
+          if (activePrompt.spellingWarning) {
+            activePrompt.spellingWarning = '';
+            overlayEl?.querySelector('[data-sp-spelling-nudge]')?.remove();
+          }
         }
       },
       onCheck: () => handleCheck(),
@@ -694,7 +709,31 @@ export function createQuestionTerminalModal({
       return;
     }
 
+    if (!activePrompt.spellingNudgeUsed) {
+      const spellingRes = detectNearSpellingMiss({
+        turn: entry.turn,
+        response: check.response,
+      });
+      if (spellingRes.isNearMiss) {
+        activePrompt.error = '';
+        activePrompt.spellingNudgeUsed = true;
+        activePrompt.spellingWarning = 'Close! Check your spelling and try once more.';
+        renderDialog();
+        const flaggedKey = spellingRes.fieldKeys?.[0];
+        const flaggedEl = flaggedKey
+          ? overlayEl?.querySelector(`[data-sp-blank-key="${flaggedKey.replace(/"/g, '\\"')}"]`)
+          : null;
+        if (flaggedEl) {
+          flaggedEl.focus({ preventScroll: true });
+        } else {
+          focusFirstControl();
+        }
+        return;
+      }
+    }
+
     activePrompt.error = '';
+    activePrompt.spellingWarning = '';
     activePrompt.saving = true;
     renderDialog();
 
@@ -767,6 +806,8 @@ export function createQuestionTerminalModal({
         outcome: null,
         saving: false,
         error: '',
+        spellingNudgeUsed: false,
+        spellingWarning: '',
         openedPerf: performance.now(),
       };
       renderDialog();

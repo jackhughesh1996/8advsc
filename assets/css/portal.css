@@ -623,6 +623,14 @@ body.my-classes-page .pilot-status-msg[data-tone='ok'] {
   color: #065f46;
 }
 
+body.my-classes-page .pilot-status-msg[data-tone='warn'],
+body.my-classes-page .sp-spelling-nudge {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 600;
+}
+
 body.my-classes-page .pilot-tabs {
   display: flex;
   gap: 8px;
@@ -2123,6 +2131,14 @@ body.portal-shell-page.my-classes-page .pilot-status-msg[data-tone='ok'] {
   border-color: var(--accent-border);
   background: var(--soc-green-soft);
   color: var(--soc-green);
+}
+
+body.portal-shell-page.my-classes-page .pilot-status-msg[data-tone='warn'],
+body.portal-shell-page.my-classes-page .sp-spelling-nudge {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 600;
 }
 
 body.portal-shell-page.my-classes-page .pilot-field input,

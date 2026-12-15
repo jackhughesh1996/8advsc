@@ -15,6 +15,7 @@ import {
   ARENA_HEIGHT,
   DEFAULT_HALF_SEC,
   OVERTIME_HALF_SEC,
+  DEFAULT_ENERGY_CHECK_SEC,
   HALFTIME_BONUS_POINTS,
   MONEY_BALL_BONUS_POINTS,
   CLUTCH_SAVE_BONUS_POINTS,
@@ -27,6 +28,7 @@ import {
   resolveMoneyBallOutcome,
   resolveHalftimeOutcome,
   resolveClutchOutcome,
+  resolveEnergyCheckOutcome,
   stepBasketballGame,
 } from './basketball-engine.js';
 import { createBasketballRenderer } from './basketball-renderer.js';
@@ -35,6 +37,7 @@ function resolveQueryOverrides() {
   const result = {
     halfDurationSec: DEFAULT_HALF_SEC,
     overtimeSec: OVERTIME_HALF_SEC,
+    energyCheckSec: DEFAULT_ENERGY_CHECK_SEC,
   };
   if (typeof window === 'undefined') return result;
   try {
@@ -46,6 +49,10 @@ function resolveQueryOverrides() {
     const rawOt = Number(params.get('bkOvertimeSec'));
     if (Number.isFinite(rawOt) && rawOt >= 3 && rawOt <= 120) {
       result.overtimeSec = rawOt;
+    }
+    const rawCheck = Number(params.get('bkCheckSec'));
+    if (Number.isFinite(rawCheck) && rawCheck >= 1 && rawCheck <= 120) {
+      result.energyCheckSec = rawCheck;
     }
   } catch {
     // Ignore malformed query string
@@ -161,6 +168,7 @@ export const basketballPlugin = {
     let game = createBasketballGame({
       halfDurationSec: overrides.halfDurationSec,
       overtimeSec: overrides.overtimeSec,
+      energyCheckSec: overrides.energyCheckSec,
     });
 
     let score = 0;
@@ -544,6 +552,7 @@ export const basketballPlugin = {
             `Correct arms a Gold Money Ball (2× basket points) + ${MONEY_BALL_BONUS_POINTS} bonus pts.`
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;
@@ -619,6 +628,60 @@ export const basketballPlugin = {
           isCorrect
             ? `Second half underway with +${res.bonusPoints} bonus points and a Gold Money Ball!`
             : 'Second half underway.'
+        );
+        renderAll(performance.now());
+      } finally {
+        asking = false;
+        lastFrameMs = performance.now();
+      }
+    }
+
+    async function handleEnergyCheck() {
+      if (destroyed || asking || game.status !== 'energy_check_pending') return;
+      asking = true;
+      clearInputs();
+      sound.play('buzzer', muted);
+      setSrStatus('Energy Check! Answer correctly for a shot sweet-spot boost and bonus points.');
+      renderAll();
+
+      try {
+        const outcomes = await host.requestQuestion({
+          title: `Court Energy Check — ${formatHalfLabel(game.half)}`,
+          subtitle: buildQueueSubtitle(
+            'Correct gives +50 pts and a 6s Energy Boost (wider sweet spot + speed); wrong narrows sweet spot briefly.'
+          ),
+          count: 1,
+          preferFastInput: true,
+        });
+
+        if (destroyed) return;
+        const outcome = Array.isArray(outcomes) ? outcomes[0] : null;
+        if (outcome) recordQuestionReward(outcome);
+
+        const res = resolveEnergyCheckOutcome(game, outcome || false);
+        syncGamePointsIntoScore();
+
+        sound.play(res.boosted ? 'fire' : 'buzzer', muted);
+        bannerFlash = {
+          title: res.boosted
+            ? 'ENERGY BOOST · 6 SECONDS!'
+            : res.salvaged
+              ? 'PARTIAL CREDIT · STEADY SHOT'
+              : 'COLD HAND · 4 SECONDS',
+          subtitle: res.boosted
+            ? `+${res.bonusPoints} Bonus · Wider Sweet Spot + Speed Boost!`
+            : res.salvaged
+              ? 'Good effort — no shooting penalty applied.'
+              : 'Sweet spot narrowed briefly — lock back in!',
+          color: res.boosted ? '#34d399' : res.salvaged ? '#38bdf8' : '#f59e0b',
+          timer: 1.9,
+        };
+        setSrStatus(
+          res.boosted
+            ? `Energy Boost active with +${res.bonusPoints} bonus points!`
+            : res.salvaged
+              ? 'Partial credit earned. Play resumes normally.'
+              : 'Energy check missed; brief cold hand applied.'
         );
         renderAll(performance.now());
       } finally {
@@ -714,6 +777,7 @@ export const basketballPlugin = {
             'Correct ignites 14s ON FIRE! (speed, leap, wider sweet spot, 1.5× score); wrong triggers Rival Lockdown.'
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;
@@ -938,6 +1002,11 @@ export const basketballPlugin = {
         if (stepRes.status === 'clutch_pending') {
           renderAll(nowMs);
           handleClutchMoment();
+          return;
+        }
+        if (stepRes.status === 'energy_check_pending') {
+          renderAll(nowMs);
+          handleEnergyCheck();
           return;
         }
         if (stepRes.status === 'full_time') {

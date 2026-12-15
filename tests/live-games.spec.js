@@ -13,13 +13,14 @@ import {
   buildQrMatrix,
   renderJoinQrSvg,
   renderLiveAvatarSvg,
+  computeLiveBlitzScore,
 } from '../assets/live-game-engine.js';
 import { buildLiveGameStandaloneUrl } from '../assets/live-game-art.js';
 import {
   classifyStimulusLayout,
   renderInteractiveStimulus,
 } from '../assets/question-stimulus-renderer.js';
-import { createVirtualFirebaseHarness, mountVirtualFirebaseContext, shaHex } from './helpers/virtual-firebase.mjs';
+import { createVirtualFirebaseHarness, mountVirtualFirebase, mountVirtualFirebaseContext, shaHex } from './helpers/virtual-firebase.mjs';
 
 test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars, Gold Quest vaults, shield/cooldown, report & offline QR', () => {
   const code = generateLiveJoinCode();
@@ -165,6 +166,11 @@ test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars
   const svg = renderJoinQrSvg(url);
   expect(svg).toContain('<svg');
   expect(svg).toContain('viewBox=');
+
+  // Fair unified Student Choice scoring caps arcade skill bonus at +30% of science points
+  expect(computeLiveBlitzScore({ sciencePoints: 200, rawArcadeScore: 5000 })).toBe(260);
+  expect(computeLiveBlitzScore({ sciencePoints: 200, rawArcadeScore: 250 })).toBe(218);
+  expect(computeLiveBlitzScore({ sciencePoints: 0, rawArcadeScore: 1000 })).toBe(0);
 });
 
 async function setupAdminTeacherAndStudents(teacherPage, studentAPage, studentBPage, studentCPage) {
@@ -436,10 +442,13 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     await expect(studentAPage.locator('[data-lg-student-play]')).toBeVisible();
     await expect(studentBRoomPage.locator('[data-lg-student-play]')).toBeVisible();
 
-    // 6. Student B answers incorrectly once so Hardest Questions captures a real miss
+    // 6. Student B answers incorrectly once -> 2.5s explanation pause disables Next briefly before re-enabling
     await answerStaticMcqInGoldQuest(studentBRoomPage, mcqPool.items, { wantCorrect: false });
     await expect(studentBRoomPage.locator('.feedback-bar.is-wrong')).toBeVisible();
-    await studentBRoomPage.locator('[data-lg-next-question]').click();
+    const studentBNextBtn = studentBRoomPage.locator('[data-lg-next-question]');
+    await expect(studentBNextBtn).toBeDisabled();
+    await expect(studentBNextBtn).toBeEnabled({ timeout: 5000 });
+    await studentBNextBtn.click();
 
     // 7. Student A answers 2 questions correctly, clicks Open Mystery Chest, picks chest 0 (handling target modal if Steal/Swap rolls)
     for (let round = 0; round < 2; round += 1) {
@@ -508,6 +517,9 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     await studentAPage.locator('[data-lg-code-input]').fill(blitzCode);
     await studentAPage.locator('[data-lg-join-submit]').click();
     await expect(studentAPage.locator('[data-lg-student-lobby]')).toBeVisible();
+    await expect(studentAPage.locator('[data-lg-choice-scoring-note]')).toContainText(
+      'Science points + up to 30% arcade skill bonus'
+    );
     await expect(studentAPage.locator('[data-lg-choose-arcade="quick-drill"]')).toBeVisible();
     await studentAPage.locator('[data-lg-choose-arcade="minesweeper"]').click();
 
@@ -1218,6 +1230,81 @@ test('Arcade question popup zero-scroll layout: all question archetypes fit insi
     expect(narrowMetrics.stacked, `${surface.name} narrow viewport stacks split panes`).toBe(true);
     expect(narrowMetrics.docOverflowX, `${surface.name} narrow viewport no x overflow`).toBeLessThanOrEqual(1);
   }
+});
+
+test('syncLiveSessionToSrs caps SRS transitions to at most 1 per unique item per live match @core', async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4174'), 'Imports unbundled ESM service module on raw dev server');
+  const harness = createVirtualFirebaseHarness({ initialNowMs: Date.UTC(2026, 5, 10, 9, 0, 0) });
+  harness.applyOps(
+    { uid: 'owner-uid', email: 'jackhughes.h@gmail.com', emailVerified: true },
+    [
+      {
+        type: 'set',
+        path: 'classes/cls-cap',
+        data: {
+          classId: 'cls-cap',
+          name: '8 Sci Cap',
+          teacherUid: 'owner-uid',
+          unitId: 'elements-and-compounds',
+        },
+      },
+      {
+        type: 'update',
+        path: 'classMemberships/cls-cap__stu-cap',
+        data: {
+          classId: 'cls-cap',
+          studentUid: 'stu-cap',
+          role: 'student',
+          status: 'active',
+          displayName: 'Sam Cap',
+        },
+      },
+    ]
+  );
+
+  const studentUser = {
+    uid: 'stu-cap',
+    email: 'cap@pilot.test',
+    emailVerified: true,
+    displayName: 'Sam Cap',
+    providerData: [],
+  };
+  await mountVirtualFirebase(page, harness, studentUser);
+  await page.goto('/live-game.html');
+
+  const syncResult = await page.evaluate(async () => {
+    const { syncLiveSessionToSrs } = await import('/assets/live-game-service.js');
+    const { createSharedPracticeBank } = await import('/assets/spaced-practice-engine.js');
+    const bank = createSharedPracticeBank();
+    const targetItem = bank.items.find((it) => it.kind !== 'written_synthesis');
+    const itemsById = new Map([[targetItem.itemId, targetItem]]);
+    const res = await syncLiveSessionToSrs({
+      classId: 'cls-cap',
+      gameId: '',
+      studentUid: 'stu-cap',
+      displayName: 'Sam Cap',
+      gameTitle: 'Live Cap Check',
+      itemOutcomes: {
+        [targetItem.itemId]: { attempts: 5, correct: 5, lastCorrect: true },
+      },
+      itemsById,
+      score: 1200,
+      bestStreak: 5,
+      nowMs: Date.UTC(2026, 5, 10, 9, 5, 0),
+    });
+    return { res, itemId: targetItem.itemId };
+  });
+
+  expect(syncResult.res.synced).toBe(true);
+  expect(syncResult.res.itemsUpdated).toBe(1);
+  const progressDoc = harness.getState().subDocs.get('classes/cls-cap/practiceProgress/stu-cap');
+  expect(progressDoc).toBeTruthy();
+  expect(progressDoc.cards[syncResult.itemId].totalAttempts).toBe(1);
+  expect(progressDoc.cards[syncResult.itemId].reps).toBe(1);
+  expect(progressDoc.scienceStats.totalAnswered).toBe(1);
 });
 
 

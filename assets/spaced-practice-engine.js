@@ -16,9 +16,15 @@ import {
   computeScLevelAttainment,
   getDefaultLevelLabel,
 } from './lesson-criteria.js';
-import { DAY_MS, toDayKey, computePracticeActivityHeatmap } from './practice-heatmap.js';
+import {
+  DAY_MS,
+  PRACTICE_TIMEZONE,
+  toDayKey,
+  addDaysToDayKey,
+  computePracticeActivityHeatmap,
+} from './practice-heatmap.js';
 
-export { DAY_MS, toDayKey, computePracticeActivityHeatmap };
+export { DAY_MS, PRACTICE_TIMEZONE, toDayKey, addDaysToDayKey, computePracticeActivityHeatmap };
 export const LAPSE_RETRY_MS = 10 * 60 * 1000;
 export const MAX_INTERVAL_DAYS = 90;
 export const MIN_EASE = 1.3;
@@ -502,7 +508,23 @@ export function createPracticeFeeder({
     };
   }
 
-  function next({ allowFreePlay = true, excludeItemIds = null } = {}) {
+  function isFastInputItem(item) {
+    if (!item || typeof item !== 'object') return false;
+    if (item.kind === 'short_clozes') return false;
+    if (Array.isArray(item.fields) && item.fields.length > 2) return false;
+    return true;
+  }
+
+  function pickEntryFromBucket(bucket, preferFastInput) {
+    if (!Array.isArray(bucket) || bucket.length === 0) return null;
+    if (preferFastInput && bucket.length > 1) {
+      const fast = bucket.find((e) => isFastInputItem(e.item));
+      if (fast) return fast;
+    }
+    return bucket[0];
+  }
+
+  function next({ allowFreePlay = true, excludeItemIds = null, preferFastInput = false } = {}) {
     if (eligibleItems.length === 0) return null;
     const excludeSet =
       excludeItemIds instanceof Set
@@ -513,7 +535,11 @@ export function createPracticeFeeder({
 
     const { nowMs, cards, lapses, dues, unseen } = classifyLivePool(excludeSet);
     const dayKey = toDayKey(nowMs);
-    const chosen = lapses[0] || dues[0] || unseen[0] || null;
+    const chosen =
+      pickEntryFromBucket(lapses, preferFastInput) ||
+      pickEntryFromBucket(dues, preferFastInput) ||
+      pickEntryFromBucket(unseen, preferFastInput) ||
+      null;
 
     if (chosen) {
       const reviewNumber = Number(chosen.card?.totalAttempts || 0) + 1;
@@ -545,10 +571,24 @@ export function createPracticeFeeder({
     if (freePlayBag.length === 0) {
       freePlayBag = shuffleBag(candidatePool);
     }
-    let nextItem = freePlayBag.shift();
+    let nextItem = null;
+    if (preferFastInput) {
+      const fastIdx = freePlayBag.findIndex((it) => isFastInputItem(it) && (!excludeSet || !excludeSet.has(it.itemId)));
+      if (fastIdx >= 0) {
+        nextItem = freePlayBag.splice(fastIdx, 1)[0];
+      }
+    }
+    if (!nextItem) {
+      nextItem = freePlayBag.shift();
+    }
     if (excludeSet && nextItem && excludeSet.has(nextItem.itemId)) {
       freePlayBag = shuffleBag(candidatePool);
-      nextItem = freePlayBag.shift();
+      if (preferFastInput) {
+        const fastIdx = freePlayBag.findIndex((it) => isFastInputItem(it));
+        nextItem = fastIdx >= 0 ? freePlayBag.splice(fastIdx, 1)[0] : freePlayBag.shift();
+      } else {
+        nextItem = freePlayBag.shift();
+      }
     }
     if (!nextItem) return null;
 
@@ -592,6 +632,102 @@ export function materializePracticePrompt({ item, studentUid, reviewNumber = 1, 
     dayKey: dayKey || 'session',
     seedSalt,
   });
+}
+
+function normalizeProseText(raw) {
+  return String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function isProseAlphaTarget(raw) {
+  const s = String(raw || '').trim();
+  if (s.length < 5) return false;
+  if (!/^[a-zA-Z]+(?:[\s'-][a-zA-Z]+)*$/.test(s)) return false;
+  if (/[a-z][A-Z]/.test(s)) return false;
+  if (/^[A-Z]{2,}$/.test(s)) return false;
+  return true;
+}
+
+function damerauLevenshtein(a, b) {
+  const n = a.length;
+  const m = b.length;
+  if (Math.abs(n - m) > 1) return 99;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 0; i <= n; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= m; j += 1) dp[0][j] = j;
+  for (let i = 1; i <= n; i += 1) {
+    for (let j = 1; j <= m; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let best = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        best = Math.min(best, dp[i - 2][j - 2] + 1);
+      }
+      dp[i][j] = best;
+    }
+  }
+  return dp[n][m];
+}
+
+/**
+ * Detect a 1-edit spelling typo on alphabetic prose targets (>= 5 chars) in Spaced Practice / Arcade.
+ * Strictly ignores formulas (H2O, NaCl), ions, element symbols, numbers, and case-sensitive fields.
+ */
+export function detectNearSpellingMiss({ turn, response } = {}) {
+  const empty = { isNearMiss: false, fieldKeys: [] };
+  if (!turn || !response) return empty;
+  const meta = turn.evalMeta || {};
+  const mode = meta.mode || '';
+  const isMultiBlank = turn.renderedKind === 'multi_blank' || mode === 'multi_blank';
+
+  if (isMultiBlank) {
+    const fields = Array.isArray(meta.fields)
+      ? meta.fields
+      : Array.isArray(turn.fields)
+        ? turn.fields
+        : [];
+    const submitted =
+      response?.fields && typeof response.fields === 'object'
+        ? response.fields
+        : response?.blanks && typeof response.blanks === 'object'
+          ? response.blanks
+          : {};
+    const fieldKeys = [];
+    for (const f of fields) {
+      if (!f || f.caseSensitive || f.numericAnswer != null) continue;
+      const rawUser = String(submitted[f.key] ?? '').trim();
+      if (!rawUser || !/^[a-zA-Z]+(?:[\s'-][a-zA-Z]+)*$/.test(rawUser)) continue;
+      const normUser = normalizeProseText(rawUser);
+      const accepted = Array.isArray(f.acceptedAnswers) ? f.acceptedAnswers : [];
+      if (accepted.some((ans) => normalizeProseText(ans) === normUser)) continue;
+      const nearMatch = accepted.some(
+        (ans) => isProseAlphaTarget(ans) && damerauLevenshtein(normUser, normalizeProseText(ans)) === 1
+      );
+      if (nearMatch && f.key) fieldKeys.push(f.key);
+    }
+    return { isNearMiss: fieldKeys.length > 0, fieldKeys };
+  }
+
+  const isStructuredSingle =
+    mode === 'short_auto' ||
+    mode === 'short-text' ||
+    (turn.renderedKind === 'structured' &&
+      (Array.isArray(meta.acceptedAnswers) || Array.isArray(turn.acceptedAnswers)));
+  if (!isStructuredSingle || meta.caseSensitive || meta.numericAnswer != null) {
+    return empty;
+  }
+
+  const rawUser = String(response?.text ?? '').trim();
+  if (!rawUser || !/^[a-zA-Z]+(?:[\s'-][a-zA-Z]+)*$/.test(rawUser)) return empty;
+  const normUser = normalizeProseText(rawUser);
+  const accepted = Array.isArray(meta.acceptedAnswers)
+    ? meta.acceptedAnswers
+    : Array.isArray(turn.acceptedAnswers)
+      ? turn.acceptedAnswers
+      : [];
+  if (accepted.some((ans) => normalizeProseText(ans) === normUser)) return empty;
+  const hasNearMiss = accepted.some(
+    (ans) => isProseAlphaTarget(ans) && damerauLevenshtein(normUser, normalizeProseText(ans)) === 1
+  );
+  return { isNearMiss: hasNearMiss, fieldKeys: [] };
 }
 
 /**
@@ -727,6 +863,10 @@ export function summarizeStudentPractice({ bank, progressDoc = null, nowMs = Dat
       totalBonusPoints: Number(rawGame.totalBonusPoints || 0),
       avgResponseMs: Number(rawGame.avgResponseMs || 0),
       lastGameAtMs: rawGame.lastGameAtMs ? Number(rawGame.lastGameAtMs) : null,
+      perGameBest:
+        rawGame.perGameBest && typeof rawGame.perGameBest === 'object' && !Array.isArray(rawGame.perGameBest)
+          ? rawGame.perGameBest
+          : {},
     },
     recentRuns: Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [],
   };
@@ -944,6 +1084,51 @@ export function computeScProgression({ bank, slideIndex = null, progressDoc = nu
   }).filter((l) => l.totalSubSkills > 0);
 }
 
+const VALID_DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_DAILY_ACTIVITY_DAYS = 60;
+const MAX_PER_GAME_BEST = 16;
+
+function sanitizeDailyActivityMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const keys = Object.keys(raw)
+    .filter((k) => VALID_DAY_KEY_RE.test(k) && Math.round(Number(raw[k] || 0)) > 0)
+    .sort()
+    .slice(-MAX_DAILY_ACTIVITY_DAYS);
+  for (const k of keys) {
+    out[k] = Math.min(500, Math.max(1, Math.round(Number(raw[k] || 0))));
+  }
+  return out;
+}
+
+function sanitizePerGameBestMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [gid, entry] of Object.entries(raw).slice(0, MAX_PER_GAME_BEST)) {
+    if (!/^[a-zA-Z0-9_-]{1,48}$/.test(gid) || !entry || typeof entry !== 'object') continue;
+    out[gid] = {
+      bestScore: Math.max(0, Math.min(100000, Math.round(Number(entry.bestScore || 0)))),
+      bestStreak: Math.max(0, Math.min(200, Math.round(Number(entry.bestStreak || 0)))),
+      runs: Math.max(0, Math.min(10000, Math.round(Number(entry.runs || 0)))),
+    };
+  }
+  return out;
+}
+
+function bumpDailyActivity(dailyActivity, dayKey, delta = 1) {
+  if (!dailyActivity || !VALID_DAY_KEY_RE.test(String(dayKey || ''))) return;
+  const amount = Math.max(0, Math.round(Number(delta || 0)));
+  if (amount <= 0) return;
+  const prev = Math.max(0, Math.round(Number(dailyActivity[dayKey] || 0)));
+  dailyActivity[dayKey] = Math.min(500, prev + amount);
+  const keys = Object.keys(dailyActivity).filter((k) => VALID_DAY_KEY_RE.test(k)).sort();
+  if (keys.length > MAX_DAILY_ACTIVITY_DAYS) {
+    for (const oldKey of keys.slice(0, keys.length - MAX_DAILY_ACTIVITY_DAYS)) {
+      delete dailyActivity[oldKey];
+    }
+  }
+}
+
 /**
  * Create a clean empty student practice progress document shape.
  * Shared by Firestore student persistence and the local Teacher Student Preview Sandbox.
@@ -955,6 +1140,7 @@ export function createEmptyPracticeProgress({ classId, studentUid, displayName =
     displayName: String(displayName || 'Student').trim().slice(0, 120) || 'Student',
     cards: {},
     misconceptionCounts: {},
+    dailyActivity: {},
     scienceStats: {
       totalAnswered: 0,
       totalCorrect: 0,
@@ -973,6 +1159,7 @@ export function createEmptyPracticeProgress({ classId, studentUid, displayName =
       totalBonusPoints: 0,
       avgResponseMs: 0,
       lastGameAtMs: null,
+      perGameBest: {},
     },
     recentRuns: [],
   };
@@ -981,6 +1168,8 @@ export function createEmptyPracticeProgress({ classId, studentUid, displayName =
 function clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress }) {
   const empty = createEmptyPracticeProgress({ classId, studentUid, displayName });
   if (!existingProgress || typeof existingProgress !== 'object') return empty;
+  const mergedGameStats = { ...empty.gameStats, ...(existingProgress.gameStats || {}) };
+  mergedGameStats.perGameBest = sanitizePerGameBestMap(existingProgress.gameStats?.perGameBest);
   return {
     ...empty,
     ...existingProgress,
@@ -989,8 +1178,9 @@ function clonePracticeProgressBase({ classId, studentUid, displayName, existingP
     displayName: String(displayName || existingProgress.displayName || 'Student').trim().slice(0, 120) || 'Student',
     cards: { ...(existingProgress.cards || {}) },
     misconceptionCounts: { ...(existingProgress.misconceptionCounts || {}) },
+    dailyActivity: sanitizeDailyActivityMap(existingProgress.dailyActivity),
     scienceStats: { ...empty.scienceStats, ...(existingProgress.scienceStats || {}) },
-    gameStats: { ...empty.gameStats, ...(existingProgress.gameStats || {}) },
+    gameStats: mergedGameStats,
     recentRuns: Array.isArray(existingProgress.recentRuns) ? [...existingProgress.recentRuns] : [],
   };
 }
@@ -1060,6 +1250,7 @@ export function applyPracticeReviewUpdate({
     sci.activeDaysCount = Number(sci.activeDaysCount || 0) + 1;
     sci.lastActiveDayKey = dayKey;
   }
+  bumpDailyActivity(base.dailyActivity, dayKey, 1);
 
   return {
     progress: {
@@ -1068,6 +1259,7 @@ export function applyPracticeReviewUpdate({
       displayName: base.displayName,
       cards: base.cards,
       misconceptionCounts: base.misconceptionCounts,
+      dailyActivity: base.dailyActivity,
       scienceStats: sci,
       gameStats: base.gameStats,
       recentRuns: base.recentRuns.slice(0, 15),
@@ -1099,6 +1291,8 @@ export function applyPracticeSessionSummaryUpdate({
 }) {
   const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
   const cleanMode = mode === 'game' ? 'game' : 'plain';
+  const cleanScienceAnswered = Math.max(0, Math.min(200, Math.round(Number(scienceAnswered || 0))));
+  const cleanScienceCorrect = Math.max(0, Math.min(200, Math.round(Number(scienceCorrect || 0))));
   const cleanScore = Math.max(0, Math.min(100000, Math.round(Number(gameScore || 0))));
   const cleanBonus = Math.max(0, Math.min(100000, Math.round(Number(bonusPoints || 0))));
   const cleanStreak = Math.max(0, Math.min(200, Math.round(Number(bestStreak || 0))));
@@ -1108,6 +1302,14 @@ export function applyPracticeSessionSummaryUpdate({
   const rawGameId = String(gameId || '').trim();
   const cleanGameId = /^[a-zA-Z0-9_-]{1,48}$/.test(rawGameId) ? rawGameId : '';
   const cleanGameTitle = String(gameTitle || '').trim().slice(0, 80);
+  const dayKey = toDayKey(nowMs);
+
+  if (cleanFreeAnswered > 0) {
+    bumpDailyActivity(base.dailyActivity, dayKey, cleanFreeAnswered);
+  }
+  if (cleanScienceAnswered > 0 && !base.dailyActivity[dayKey]) {
+    bumpDailyActivity(base.dailyActivity, dayKey, cleanScienceAnswered);
+  }
 
   if (cleanMode === 'game') {
     const g = base.gameStats;
@@ -1120,14 +1322,31 @@ export function applyPracticeSessionSummaryUpdate({
     g.totalBonusPoints = Number(g.totalBonusPoints || 0) + cleanBonus;
     g.avgResponseMs = cleanAvgMs > 0 ? Math.round((prevAvg * prevGames + cleanAvgMs) / (prevGames + 1)) : prevAvg;
     g.lastGameAtMs = nowMs;
+
+    if (cleanGameId) {
+      const curMap = g.perGameBest && typeof g.perGameBest === 'object' ? { ...g.perGameBest } : {};
+      const prevBest = curMap[cleanGameId] || { bestScore: 0, bestStreak: 0, runs: 0 };
+      curMap[cleanGameId] = {
+        bestScore: Math.max(Number(prevBest.bestScore || 0), cleanScore),
+        bestStreak: Math.max(Number(prevBest.bestStreak || 0), cleanStreak),
+        runs: Math.min(10000, Math.max(0, Number(prevBest.runs || 0)) + 1),
+      };
+      const gidKeys = Object.keys(curMap);
+      if (gidKeys.length > MAX_PER_GAME_BEST) {
+        for (const dropKey of gidKeys.slice(0, gidKeys.length - MAX_PER_GAME_BEST)) {
+          delete curMap[dropKey];
+        }
+      }
+      g.perGameBest = curMap;
+    }
   }
 
   const runEntry = {
     runId: `run_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
     mode: cleanMode,
     finishedAtMs: nowMs,
-    scienceAnswered: Math.max(0, Math.min(200, Math.round(Number(scienceAnswered || 0)))),
-    scienceCorrect: Math.max(0, Math.min(200, Math.round(Number(scienceCorrect || 0)))),
+    scienceAnswered: cleanScienceAnswered,
+    scienceCorrect: cleanScienceCorrect,
     freePlayAnswered: cleanFreeAnswered,
     freePlayCorrect: cleanFreeCorrect,
     gameScore: cleanMode === 'game' ? cleanScore : 0,
@@ -1149,6 +1368,7 @@ export function applyPracticeSessionSummaryUpdate({
     displayName: base.displayName,
     cards: base.cards,
     misconceptionCounts: base.misconceptionCounts,
+    dailyActivity: base.dailyActivity,
     scienceStats: base.scienceStats,
     gameStats: base.gameStats,
     recentRuns: base.recentRuns,

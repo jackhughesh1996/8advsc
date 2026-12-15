@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test';
 import {
   DAY_MS,
+  toDayKey,
   createSharedPracticeBank,
   scheduleCardReview,
   applyPracticeReviewUpdate,
   applyPracticeSessionSummaryUpdate,
   buildDueQueue,
   createPracticeFeeder,
+  detectNearSpellingMiss,
   summarizeStudentPractice,
   computeScProgression,
   calculateGamePoints,
@@ -451,8 +453,15 @@ test('Phase 5 feeder serves lapse -> due -> skill-interleaved new -> schedule-sa
     'gamesPlayed',
     'lastGameAtMs',
     'lastScore',
+    'perGameBest',
     'totalBonusPoints',
   ]);
+  expect(summaryDoc.gameStats.perGameBest['quick-drill']).toMatchObject({
+    bestScore: 325,
+    bestStreak: 3,
+    runs: 1,
+  });
+  expect(Object.keys(summaryDoc.dailyActivity || {}).length).toBeLessThanOrEqual(60);
   expect(summaryDoc.scienceStats.totalAnswered).toBe(0);
   expect(summaryDoc.recentRuns[0]).toMatchObject({
     mode: 'game',
@@ -468,6 +477,161 @@ test('Phase 5 feeder serves lapse -> due -> skill-interleaved new -> schedule-sa
   const freePlayHeatmap = computePracticeActivityHeatmap({ progressDoc: summaryDoc, nowMs, days: 7 });
   expect(freePlayHeatmap.streakDays).toBe(1);
   expect(freePlayHeatmap.todayActive).toBe(true);
+  expect(freePlayHeatmap.weekdayHeaders).toEqual(
+    freePlayHeatmap.cells.slice(0, 7).map((c) => c.weekdayInitial)
+  );
+});
+
+test('Phase 1 & 2 gamification mechanics: Melbourne day keys, persistent dailyActivity/perGameBest, near-miss spelling nudge, and preferFastInput routing', () => {
+  // 1. Australia/Melbourne day-key boundaries (AEST = UTC+10 in June)
+  expect(toDayKey(Date.UTC(2026, 5, 14, 15, 0, 0))).toBe('2026-06-15'); // 01:00 AEST
+  expect(toDayKey(Date.UTC(2026, 5, 15, 13, 30, 0))).toBe('2026-06-15'); // 23:30 AEST
+  expect(toDayKey(Date.UTC(2026, 5, 15, 14, 30, 0))).toBe('2026-06-16'); // 00:30 AEST next day
+
+  // 2. Dynamic weekdayHeaders track the actual starting weekday of the 21-day grid
+  const sunMap = computePracticeActivityHeatmap({ progressDoc: null, nowMs: Date.UTC(2026, 5, 20, 9, 0, 0), days: 21 });
+  expect(sunMap.weekdayHeaders).toHaveLength(7);
+  expect(sunMap.weekdayHeaders).toEqual(sunMap.cells.slice(0, 7).map((c) => c.weekdayInitial));
+  const monMap = computePracticeActivityHeatmap({ progressDoc: null, nowMs: Date.UTC(2026, 5, 21, 9, 0, 0), days: 21 });
+  expect(monMap.weekdayHeaders).toEqual(monMap.cells.slice(0, 7).map((c) => c.weekdayInitial));
+  expect(monMap.weekdayHeaders[0]).not.toBe(sunMap.weekdayHeaders[0]);
+
+  // 3. Persistent dailyActivity & perGameBest survive >15 runs pushing old recentRuns out
+  let prog = null;
+  const earlyMs = Date.UTC(2026, 5, 1, 9, 0, 0);
+  prog = applyPracticeSessionSummaryUpdate({
+    classId: 'c1',
+    studentUid: 'stu-p1',
+    displayName: 'Maya',
+    existingProgress: prog,
+    mode: 'game',
+    gameId: 'soccer',
+    gameTitle: 'Neon Soccer',
+    scienceAnswered: 2,
+    scienceCorrect: 2,
+    freePlayAnswered: 0,
+    freePlayCorrect: 0,
+    gameScore: 910,
+    bonusPoints: 150,
+    bestStreak: 2,
+    nowMs: earlyMs,
+  });
+  for (let i = 0; i < 16; i += 1) {
+    prog = applyPracticeSessionSummaryUpdate({
+      classId: 'c1',
+      studentUid: 'stu-p1',
+      displayName: 'Maya',
+      existingProgress: prog,
+      mode: 'game',
+      gameId: 'quick-drill',
+      gameTitle: 'Quick Drill',
+      scienceAnswered: 0,
+      scienceCorrect: 0,
+      freePlayAnswered: 1,
+      freePlayCorrect: 1,
+      gameScore: 100 + i,
+      bonusPoints: 0,
+      bestStreak: 1,
+      nowMs: Date.UTC(2026, 5, 2 + Math.floor(i / 2), 9, 0, 0),
+    });
+  }
+  expect(prog.recentRuns).toHaveLength(15);
+  expect(prog.recentRuns.some((r) => r.gameId === 'soccer')).toBe(false);
+  expect(prog.gameStats.perGameBest.soccer).toMatchObject({ bestScore: 910, runs: 1 });
+  expect(prog.dailyActivity['2026-06-01']).toBe(2);
+  const laterHeatmap = computePracticeActivityHeatmap({
+    progressDoc: prog,
+    nowMs: Date.UTC(2026, 5, 10, 9, 0, 0),
+    days: 21,
+  });
+  expect(laterHeatmap.cells.find((c) => c.dayKey === '2026-06-01')?.count).toBe(2);
+
+  // 4. detectNearSpellingMiss: 1-edit prose >=5 chars triggers; formulas, symbols & short words ignored
+  const proseTurn = {
+    renderedKind: 'structured',
+    evalMeta: { mode: 'short_auto', acceptedAnswers: ['photosynthesis'] },
+  };
+  expect(detectNearSpellingMiss({ turn: proseTurn, response: { text: 'photosyntheis' } })).toEqual({
+    isNearMiss: true,
+    fieldKeys: [],
+  });
+  expect(detectNearSpellingMiss({ turn: proseTurn, response: { text: 'photosynthesis' } }).isNearMiss).toBe(false);
+  expect(detectNearSpellingMiss({ turn: proseTurn, response: { text: 'cellular' } }).isNearMiss).toBe(false);
+
+  const formulaTurn = {
+    renderedKind: 'structured',
+    evalMeta: { mode: 'short_auto', acceptedAnswers: ['H2O', 'NaCl', 'Mg2+', 'Fe', 'atom'] },
+  };
+  expect(detectNearSpellingMiss({ turn: formulaTurn, response: { text: 'NaCll' } }).isNearMiss).toBe(false);
+  expect(detectNearSpellingMiss({ turn: formulaTurn, response: { text: 'Fe2' } }).isNearMiss).toBe(false);
+  expect(detectNearSpellingMiss({ turn: formulaTurn, response: { text: 'atmo' } }).isNearMiss).toBe(false);
+
+  const clozeTurn = {
+    renderedKind: 'multi_blank',
+    fields: [
+      { key: 'shells', numericAnswer: 2, acceptedAnswers: ['2'] },
+      { key: 'bond', acceptedAnswers: ['covalent'] },
+    ],
+  };
+  expect(
+    detectNearSpellingMiss({ turn: clozeTurn, response: { fields: { shells: '2', bond: 'covlent' } } })
+  ).toEqual({ isNearMiss: true, fieldKeys: ['bond'] });
+
+  // 5. preferFastInput selects fast input within same SRS priority bucket without bypassing lapses/dues
+  const baseBank = createSharedPracticeBank();
+  const clozeItem = baseBank.items.find((it) => it.kind === 'short_clozes') || {
+    itemId: 'u_cloze',
+    skillId: 'l1-atoms',
+    kind: 'short_clozes',
+    tier: 1,
+    prompt: 'Cloze',
+    enabled: true,
+    reviewStatus: 'approved',
+    fields: [{ key: 'a', label: 'A', acceptedAnswers: ['covalent'] }, { key: 'b', label: 'B', acceptedAnswers: ['ionic'] }],
+  };
+  const mcqItem = baseBank.items.find((it) => it.kind === 'static_mcq') || {
+    itemId: 'u_mcq',
+    skillId: 'l2-ions',
+    kind: 'static_mcq',
+    tier: 1,
+    prompt: 'MCQ',
+    enabled: true,
+    reviewStatus: 'approved',
+    options: ['A', 'B'],
+    correctIndex: 0,
+  };
+  const tempoNow = Date.UTC(2026, 5, 10, 9, 0, 0);
+  const tempoCards = {
+    [clozeItem.itemId]: {
+      itemId: clozeItem.itemId,
+      skillId: clozeItem.skillId,
+      dueAtMs: tempoNow - 10_000,
+      lastCorrect: true,
+      lapses: 0,
+      totalAttempts: 1,
+    },
+    [mcqItem.itemId]: {
+      itemId: mcqItem.itemId,
+      skillId: mcqItem.skillId,
+      dueAtMs: tempoNow - 5_000,
+      lastCorrect: true,
+      lapses: 0,
+      totalAttempts: 1,
+    },
+  };
+  const fastFeeder = createPracticeFeeder({
+    bank: { ...baseBank, items: [clozeItem, mcqItem] },
+    getCards: () => tempoCards,
+    getNowMs: () => tempoNow,
+    studentUid: 'stu-tempo',
+  });
+  expect(fastFeeder.next({ preferFastInput: false }).item.itemId).toBe(clozeItem.itemId);
+  expect(fastFeeder.next({ preferFastInput: true }).item.itemId).toBe(mcqItem.itemId);
+
+  // Even with preferFastInput, a lapse cloze NEVER yields to a non-lapse due MCQ
+  tempoCards[clozeItem.itemId].lastCorrect = false;
+  tempoCards[clozeItem.itemId].lapses = 1;
+  expect(fastFeeder.next({ preferFastInput: true }).item.itemId).toBe(clozeItem.itemId);
 });
 
 test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shares SRS + Free Play overflow, and teachers separate science vs game performance', async ({ browser, baseURL }) => {
@@ -664,6 +828,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('50%');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('+1/1 free play');
     await expect(device2Page.locator('[data-sp-session-summary="game"]')).toContainText('Game Performance (separate)');
+    await expect(device2Page.locator('[data-sp-new-best]')).toContainText('New Personal Best!');
 
     // Post-session summary shows all 3 items (missed first) and practice-only revision CTA
     const summaryCards = device2Page.locator('[data-sp-summary-review-list] [data-sp-summary-item]');
@@ -683,6 +848,7 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(device2Page.locator('[data-sp-session-summary="revision"]')).toContainText('Due dates & stats unchanged');
 
     await device2Page.locator('#sp-back-overview-btn').click();
+    await expect(device2Page.locator('.tcd-ledger-list')).toContainText('100% / 50%');
     await device2Page.locator('[data-student-tab="practice"]').click();
     // Return to Spaced Practice: 1 due, science accuracy stays 75% (Free Play did not inflate 3/4!), consecutive streak is now 2 Days
     await expect(device2Page.locator('[data-sp-due-count]')).toContainText('1');

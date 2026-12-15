@@ -164,6 +164,13 @@ export function renderStreakHeatmapWidget(
     safe.firstDayLabel && safe.lastDayLabel
       ? `${safe.firstDayLabel} — ${safe.lastDayLabel}`
       : `Last ${totalDays} days`;
+  const weekdayHeaders =
+    Array.isArray(safe.weekdayHeaders) && safe.weekdayHeaders.length === 7
+      ? safe.weekdayHeaders
+      : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const weekdayHeadersHtml = weekdayHeaders
+    .map((wd) => `<span class="heatmap-wd">${escapeHtml(wd)}</span>`)
+    .join('');
 
   if (compact) {
     return `
@@ -178,13 +185,7 @@ export function renderStreakHeatmapWidget(
         </div>
 
         <div class="heatmap-weekdays" aria-hidden="true">
-          <span class="heatmap-wd">M</span>
-          <span class="heatmap-wd">T</span>
-          <span class="heatmap-wd">W</span>
-          <span class="heatmap-wd">T</span>
-          <span class="heatmap-wd">F</span>
-          <span class="heatmap-wd">S</span>
-          <span class="heatmap-wd">S</span>
+          ${weekdayHeadersHtml}
         </div>
 
         <div
@@ -242,13 +243,7 @@ export function renderStreakHeatmapWidget(
       </div>
 
       <div class="heatmap-weekdays" aria-hidden="true">
-        <span class="heatmap-wd">M</span>
-        <span class="heatmap-wd">T</span>
-        <span class="heatmap-wd">W</span>
-        <span class="heatmap-wd">T</span>
-        <span class="heatmap-wd">F</span>
-        <span class="heatmap-wd">S</span>
-        <span class="heatmap-wd">S</span>
+        ${weekdayHeadersHtml}
       </div>
 
       <div

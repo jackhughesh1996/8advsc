@@ -28,18 +28,52 @@ export function parseControlKeycaps(hint = '') {
 
 export function computePerGameBestMap(progressDoc) {
   const map = new Map();
+  const persisted = progressDoc?.gameStats?.perGameBest;
+  if (persisted && typeof persisted === 'object' && !Array.isArray(persisted)) {
+    for (const [gid, entry] of Object.entries(persisted)) {
+      if (!entry || typeof entry !== 'object') continue;
+      map.set(gid, {
+        bestScore: Math.max(0, Number(entry.bestScore || 0)),
+        runs: Math.max(0, Number(entry.runs || 0)),
+        bestStreak: Math.max(0, Number(entry.bestStreak || 0)),
+      });
+    }
+  }
   const runs = Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [];
+  const runCounts = new Map();
+  const runScores = new Map();
+  const runStreaks = new Map();
   for (const run of runs) {
     if (!run || run.mode !== 'game') continue;
     const gid = run.gameId || 'quick-drill';
+    runCounts.set(gid, (runCounts.get(gid) || 0) + 1);
+    runScores.set(gid, Math.max(runScores.get(gid) || 0, Number(run.gameScore || 0)));
+    runStreaks.set(gid, Math.max(runStreaks.get(gid) || 0, Number(run.bestStreak || 0)));
+  }
+  const allGids = new Set([...map.keys(), ...runCounts.keys()]);
+  for (const gid of allGids) {
     const prev = map.get(gid) || { bestScore: 0, runs: 0, bestStreak: 0 };
     map.set(gid, {
-      bestScore: Math.max(prev.bestScore, Number(run.gameScore || 0)),
-      runs: prev.runs + 1,
-      bestStreak: Math.max(prev.bestStreak, Number(run.bestStreak || 0)),
+      bestScore: Math.max(prev.bestScore, runScores.get(gid) || 0),
+      runs: Math.max(prev.runs, runCounts.get(gid) || 0),
+      bestStreak: Math.max(prev.bestStreak, runStreaks.get(gid) || 0),
     });
   }
   return map;
+}
+
+export function pickFeaturedArcadeGame(progressDoc = null, nowMs = Date.now()) {
+  const playable = ARCADE_GAMES.filter((g) => g.id !== 'quick-drill');
+  if (playable.length === 0) return ARCADE_GAMES[0];
+  const runs = Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [];
+  for (const run of runs) {
+    if (run?.mode === 'game' && run.gameId && run.gameId !== 'quick-drill') {
+      const match = playable.find((g) => g.id === run.gameId);
+      if (match) return match;
+    }
+  }
+  const weekIndex = Math.max(0, Math.floor(Number(nowMs || Date.now()) / (7 * 86_400_000)));
+  return playable[weekIndex % playable.length];
 }
 
 export function renderEmptyOrLoadingHeader({ io, title, subtitle }) {
@@ -85,12 +119,12 @@ export function renderPracticeSection({ state, io, snap }) {
   return `
     <div class="sn-page-header">
       <div class="sn-page-header-left">
-        <span class="kicker">${io.isSandbox ? 'Student Preview Sandbox · Local Mode' : 'Retrieval Engine · Elements &amp; Compounds'}</span>
+        <span class="kicker">${io.isSandbox ? 'Student Preview Sandbox · Local Mode' : 'Daily Study Hub · Elements &amp; Compounds'}</span>
         <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Spaced Practice</h1>
         <p class="sn-page-subtitle">${
           io.isSandbox
-            ? 'Exact student retrieval queue, visual stimuli, and fill-in-the-blank grading. Progress stays in this browser only.'
-            : 'Due questions recur automatically across days and devices. Both modes clear your study queue first, then switch to schedule-safe Free Play.'
+            ? 'Exact student study queue, visual stimuli, and fill-in-the-blank grading. Progress stays in this browser only.'
+            : 'Due questions return right when you are about to forget them. Both study modes clear your due queue first, then switch to schedule-safe Free Play.'
         }</p>
       </div>
       <button type="button" class="btn btn-green" id="sp-start-plain-btn">
@@ -141,7 +175,7 @@ export function renderPracticeSection({ state, io, snap }) {
         <span class="sn-sep-note">Updates your Success Criteria progress and spaced repetition intervals.</span>
       </div>
       <div class="sn-sep-col" data-sp-game-best>
-        <span class="kicker">Science Arcade Score (Separate Telemetry)</span>
+        <span class="kicker">Arcade High Score (Separate from Mastery)</span>
         <div class="sn-sep-val-row">
           <strong class="sn-sep-val tabular-nums">${summary.game.bestScore} pts</strong>
           <span class="mono sn-sep-ratio tabular-nums">${summary.game.gamesPlayed} ${summary.game.gamesPlayed === 1 ? 'run' : 'runs'} · Best streak ${summary.game.bestStreak}×</span>
@@ -222,7 +256,7 @@ export function renderPracticeSection({ state, io, snap }) {
       <h2 class="sn-section-title">Today's Scheduled Queue</h2>
       <span class="kicker">${
         dueQueueEntries.length > 0
-          ? `Next ${dueQueueEntries.length} ${dueQueueEntries.length === 1 ? 'item' : 'items'} in retrieval order`
+          ? `Next ${dueQueueEntries.length} ${dueQueueEntries.length === 1 ? 'item' : 'items'} in priority order`
           : 'All due items caught up'
       }</span>
     </div>
@@ -284,14 +318,15 @@ export function renderPracticeSection({ state, io, snap }) {
 export function renderArcadeSection({ state, io, snap }) {
   const { summary, readyCount, perGameBest } = snap;
   const accText = summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`;
-  const featured = ARCADE_GAMES[0];
+  const featured = pickFeaturedArcadeGame(snap.progress || state.progress, snap.nowMs || state.nowMs);
+  const featuredIdx = Math.max(0, ARCADE_GAMES.findIndex((g) => g.id === featured.id));
   const featuredBest = perGameBest.get(featured.id);
   const featuredKeycaps = parseControlKeycaps(featured.controlsHint);
 
   return `
     <div class="sn-page-header">
       <div class="sn-page-header-left">
-        <span class="kicker">Exhibition Catalogue · ${ARCADE_GAMES.length} Study-Need-First Games</span>
+        <span class="kicker">Science Arcade · ${ARCADE_GAMES.length} Study-Powered Games</span>
         <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Science Arcade</h1>
         <p class="sn-page-subtitle">${
           readyCount > 0
@@ -331,8 +366,8 @@ export function renderArcadeSection({ state, io, snap }) {
     <div class="sn-arcade-featured">
       <div>
         <div class="sn-card-meta-top" style="margin-bottom: 6px;">
-          <span class="sn-tag sn-tag-green">Featured · Quick Launch</span>
-          <span class="kicker">01 / ${String(ARCADE_GAMES.length).padStart(2, '0')} · ${escapeHtml(featured.genre)}</span>
+          <span class="sn-tag sn-tag-green">Featured Game</span>
+          <span class="kicker">${String(featuredIdx + 1).padStart(2, '0')} / ${String(ARCADE_GAMES.length).padStart(2, '0')} · ${escapeHtml(featured.genre)}</span>
         </div>
         <h2 class="sn-featured-title">${escapeHtml(featured.title)}</h2>
         <p class="sn-card-desc" style="max-width: 56ch;">${escapeHtml(featured.tagline)}</p>
@@ -353,8 +388,8 @@ export function renderArcadeSection({ state, io, snap }) {
         <button
           type="button"
           class="btn btn-green"
-          id="sp-start-game-btn"
-          data-sp-launch-game="${escapeHtml(featured.id)}"
+          id="sp-featured-game-btn"
+          data-sp-featured-game="${escapeHtml(featured.id)}"
           style="width: 100%;"
         >Launch ${escapeHtml(featured.title)} &rarr;</button>
       </div>
@@ -391,6 +426,7 @@ export function renderArcadeSection({ state, io, snap }) {
               <button
                 type="button"
                 class="text-action"
+                ${g.id === 'quick-drill' ? 'id="sp-start-game-btn"' : ''}
                 data-sp-launch-game="${escapeHtml(g.id)}"
               >Play &rarr;</button>
             </div>
@@ -488,6 +524,7 @@ export function renderActiveSession({ state, io, fallbackOverview }) {
       </div>
 
       ${state.error ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>` : ''}
+      ${sess.spellingWarning ? `<p class="pilot-status-msg sp-spelling-nudge" role="status" data-tone="warn" style="margin-top: 10px;" data-sp-spelling-nudge>${escapeHtml(sess.spellingWarning)}</p>` : ''}
 
       ${renderQuestionCardBody({
         turn,
@@ -582,9 +619,9 @@ export function renderSummary({ state, io, fallbackOverview }) {
         ${
           isGame
             ? `<div class="sp-kpi-card sp-kpi-game">
-                <span class="sp-kpi-label">Game Performance (separate)</span>
+                <span class="sp-kpi-label">Game Performance (separate)${s.isNewPersonalBest ? ' <span class="pilot-badge pilot-badge-public" data-sp-new-best>New Personal Best!</span>' : ''}</span>
                 <strong class="sp-kpi-val ft-tabular">${s.gameScore} pts</strong>
-                <span class="pilot-muted">Best streak ${s.bestStreak}× · Bonus +${s.bonusPoints} · Avg ${(s.avgResponseMs / 1000).toFixed(1)}s</span>
+                <span class="pilot-muted">Best streak ${s.bestStreak}× · Bonus +${s.bonusPoints} · Avg ${(s.avgResponseMs / 1000).toFixed(1)}s${s.isNewPersonalBest && s.previousBestScore > 0 ? ` · Up from ${s.previousBestScore} pts` : ''}</span>
               </div>`
             : `<div class="sp-kpi-card">
                 <span class="sp-kpi-label">Average pace</span>

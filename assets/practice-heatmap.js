@@ -6,12 +6,62 @@
  */
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
+export const PRACTICE_TIMEZONE = 'Australia/Melbourne';
+
+const DAY_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const WEEKDAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+let melbourneDayKeyFormatter = null;
+let utcDayLabelFormatter = null;
+
+try {
+  melbourneDayKeyFormatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: PRACTICE_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+} catch {
+  melbourneDayKeyFormatter = null;
+}
+
+try {
+  utcDayLabelFormatter = new Intl.DateTimeFormat('en-AU', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+} catch {
+  utcDayLabelFormatter = null;
+}
 
 /**
- * Day key in YYYY-MM-DD (local / UTC-safe) for active-day tracking.
+ * Day key in YYYY-MM-DD in Australia/Melbourne timezone for consistent school-day streak tracking.
  */
 export function toDayKey(nowMs) {
-  const d = new Date(Number(nowMs || Date.now()));
+  const d = new Date(Number(nowMs ?? Date.now()));
+  if (Number.isNaN(d.getTime())) {
+    return toDayKey(Date.now());
+  }
+  if (melbourneDayKeyFormatter) {
+    try {
+      const formatted = melbourneDayKeyFormatter.format(d);
+      if (DAY_KEY_RE.test(formatted)) {
+        return formatted;
+      }
+      const parts = melbourneDayKeyFormatter.formatToParts(d);
+      const map = {};
+      for (const p of parts) {
+        if (p.type !== 'literal') map[p.type] = p.value;
+      }
+      if (map.year && map.month && map.day) {
+        return `${String(map.year).padStart(4, '0')}-${String(map.month).padStart(2, '0')}-${String(map.day).padStart(2, '0')}`;
+      }
+    } catch {
+      // Fallback to UTC below
+    }
+  }
   const yyyy = d.getUTCFullYear();
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
   const dd = String(d.getUTCDate()).padStart(2, '0');
@@ -19,20 +69,74 @@ export function toDayKey(nowMs) {
 }
 
 /**
+ * Calendar-safe date arithmetic on YYYY-MM-DD day keys (immune to 23h/25h DST transitions).
+ */
+export function addDaysToDayKey(dayKey, deltaDays = 0) {
+  const m = DAY_KEY_RE.exec(String(dayKey || ''));
+  if (!m) return toDayKey(Date.now() + Number(deltaDays || 0) * DAY_MS);
+  const y = Number.parseInt(m[1], 10);
+  const mo = Number.parseInt(m[2], 10);
+  const d = Number.parseInt(m[3], 10);
+  const shifted = new Date(Date.UTC(y, mo - 1, d + Number(deltaDays || 0), 12, 0, 0));
+  const yyyy = shifted.getUTCFullYear();
+  const mm = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function weekdayInitialForDayKey(dayKey) {
+  const m = DAY_KEY_RE.exec(String(dayKey || ''));
+  if (!m) return 'M';
+  const y = Number.parseInt(m[1], 10);
+  const mo = Number.parseInt(m[2], 10);
+  const d = Number.parseInt(m[3], 10);
+  const dt = new Date(Date.UTC(y, mo - 1, d, 12, 0, 0));
+  return WEEKDAY_INITIALS[dt.getUTCDay()] || 'M';
+}
+
+function formatDayKeyLabel(dayKey) {
+  const m = DAY_KEY_RE.exec(String(dayKey || ''));
+  if (!m) return String(dayKey || '');
+  const y = Number.parseInt(m[1], 10);
+  const mo = Number.parseInt(m[2], 10);
+  const d = Number.parseInt(m[3], 10);
+  const dt = new Date(Date.UTC(y, mo - 1, d, 12, 0, 0));
+  if (utcDayLabelFormatter) {
+    try {
+      return utcDayLabelFormatter.format(dt);
+    } catch {
+      return dayKey;
+    }
+  }
+  return dayKey;
+}
+
+/**
  * Compute a real N-day activity consistency heatmap and consecutive active-day streak
- * strictly from persisted practiceProgress card timestamps and session run logs.
+ * from persisted dailyActivity counts, falling back cleanly to card timestamps and session run logs.
  */
 export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Date.now(), days = 21 } = {}) {
   const safeDays = Math.max(7, Math.min(42, Number.parseInt(String(days || 21), 10) || 21));
   const countsByDay = new Map();
+  const dailyActivity =
+    progressDoc?.dailyActivity && typeof progressDoc.dailyActivity === 'object' ? progressDoc.dailyActivity : {};
   const cards = progressDoc?.cards && typeof progressDoc.cards === 'object' ? progressDoc.cards : {};
   const recentRuns = Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [];
+
+  const persistedByDay = new Map();
+  for (const [key, rawCount] of Object.entries(dailyActivity)) {
+    if (!DAY_KEY_RE.test(key)) continue;
+    const count = Math.round(Number(rawCount || 0));
+    if (count > 0) {
+      persistedByDay.set(key, count);
+    }
+  }
 
   const cardHitsByDay = new Map();
   for (const card of Object.values(cards)) {
     if (!card || typeof card !== 'object') continue;
     const key =
-      (typeof card.lastDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(card.lastDayKey) && card.lastDayKey) ||
+      (typeof card.lastDayKey === 'string' && DAY_KEY_RE.test(card.lastDayKey) && card.lastDayKey) ||
       (card.lastReviewedAtMs ? toDayKey(card.lastReviewedAtMs) : '');
     if (!key) continue;
     cardHitsByDay.set(key, (cardHitsByDay.get(key) || 0) + 1);
@@ -42,53 +146,48 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
   for (const run of recentRuns) {
     if (!run || !run.finishedAtMs) continue;
     const key = toDayKey(run.finishedAtMs);
-    const weight = Math.max(1, (Number(run.scienceAnswered || 0) + Number(run.freePlayAnswered || 0)) || 1);
+    const weight = Math.max(1, Number(run.scienceAnswered || 0) + Number(run.freePlayAnswered || 0) || 1);
     runHitsByDay.set(key, (runHitsByDay.get(key) || 0) + weight);
   }
 
-  const allKeys = new Set([...cardHitsByDay.keys(), ...runHitsByDay.keys()]);
+  const allKeys = new Set([...persistedByDay.keys(), ...cardHitsByDay.keys(), ...runHitsByDay.keys()]);
   const lastActiveDayKey = progressDoc?.scienceStats?.lastActiveDayKey;
-  if (typeof lastActiveDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastActiveDayKey)) {
+  if (typeof lastActiveDayKey === 'string' && DAY_KEY_RE.test(lastActiveDayKey)) {
     allKeys.add(lastActiveDayKey);
   }
 
   for (const key of allKeys) {
-    const count = Math.max(cardHitsByDay.get(key) || 0, runHitsByDay.get(key) || 0, 1);
+    const count = Math.max(
+      persistedByDay.get(key) || 0,
+      cardHitsByDay.get(key) || 0,
+      runHitsByDay.get(key) || 0,
+      1
+    );
     countsByDay.set(key, count);
   }
 
   const todayKey = toDayKey(nowMs);
   const cells = [];
-  const fmtDayLabel = (ms) => {
-    try {
-      return new Intl.DateTimeFormat('en-AU', {
-        timeZone: 'UTC',
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      }).format(new Date(ms));
-    } catch {
-      return toDayKey(ms);
-    }
-  };
   for (let offset = safeDays - 1; offset >= 0; offset -= 1) {
-    const cellMs = Number(nowMs) - offset * DAY_MS;
-    const dayKey = toDayKey(cellMs);
+    const dayKey = addDaysToDayKey(todayKey, -offset);
     const count = countsByDay.get(dayKey) || 0;
     const level = count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 10 ? 3 : 4;
     cells.push({
       dayKey,
-      dayLabel: fmtDayLabel(cellMs),
+      dayLabel: formatDayKeyLabel(dayKey),
+      weekdayInitial: weekdayInitialForDayKey(dayKey),
       count,
       level,
       isToday: dayKey === todayKey,
     });
   }
 
+  const weekdayHeaders = cells.slice(0, 7).map((c) => c.weekdayInitial);
+
   let streakDays = 0;
-  const startOffset = (countsByDay.get(todayKey) || 0) > 0 ? 0 : 1;
-  for (let offset = startOffset; offset < 90; offset += 1) {
-    const key = toDayKey(Number(nowMs) - offset * DAY_MS);
+  const startDayKey = (countsByDay.get(todayKey) || 0) > 0 ? todayKey : addDaysToDayKey(todayKey, -1);
+  for (let offset = 0; offset < 90; offset += 1) {
+    const key = addDaysToDayKey(startDayKey, -offset);
     if ((countsByDay.get(key) || 0) > 0) {
       streakDays += 1;
     } else {
@@ -105,6 +204,7 @@ export function computePracticeActivityHeatmap({ progressDoc = null, nowMs = Dat
     todayKey,
     firstDayLabel,
     lastDayLabel,
+    weekdayHeaders,
     streakDays,
     activeDaysInWindow,
     todayActive: (countsByDay.get(todayKey) || 0) > 0,

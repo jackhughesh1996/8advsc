@@ -22,6 +22,9 @@ import {
 } from './srs-question-terminal.js';
 import { createArcadeMusicPlayer } from './games/music-engine.js';
 import { getArcadeMusicTrack } from './games/music-tracks.js';
+import { computeLiveBlitzScore } from './live-game-engine.js';
+
+export { computeLiveBlitzScore };
 
 const SOLO_MUSIC_MUTE_STORAGE_KEY = 'soc_arcade_music_muted';
 const SOLO_MUSIC_VOLUME = 0.58;
@@ -89,6 +92,21 @@ export function createArcadeHost({
   const soloTrack = !isLiveMode ? getArcadeMusicTrack(gamePlugin.id) : null;
   let musicMuted = readSavedSoloMusicMuted();
   let musicPlayer = null;
+
+  function readPreviousGameBestScore() {
+    const prog = typeof getProgress === 'function' ? getProgress() : null;
+    const persisted = Number(prog?.gameStats?.perGameBest?.[gamePlugin.id]?.bestScore || 0);
+    let fromRuns = 0;
+    const runs = Array.isArray(prog?.recentRuns) ? prog.recentRuns : [];
+    for (const run of runs) {
+      if (run?.mode === 'game' && (run.gameId || 'quick-drill') === gamePlugin.id) {
+        fromRuns = Math.max(fromRuns, Number(run.gameScore || 0));
+      }
+    }
+    return Math.max(persisted, fromRuns, 0);
+  }
+
+  const previousBestScore = !isLiveMode ? readPreviousGameBestScore() : 0;
 
   let gameScore = 0;
   let latestHudScore = 0;
@@ -234,7 +252,21 @@ export function createArcadeHost({
     syncFullscreenButton();
   }
 
-  function syncTopbar({ score = Math.max(gameScore, latestHudScore), currentStreak = streak, statusText = '' } = {}) {
+  function resolveEffectiveScore(scoreCandidate = null) {
+    const raw = Math.max(
+      gameScore,
+      latestHudScore,
+      typeof scoreCandidate === 'number' && Number.isFinite(scoreCandidate) ? scoreCandidate : 0
+    );
+    if (liveMode?.unifiedScoring) {
+      return computeLiveBlitzScore({ sciencePoints: gameScore, rawArcadeScore: raw });
+    }
+    return typeof scoreCandidate === 'number' && Number.isFinite(scoreCandidate)
+      ? scoreCandidate
+      : Math.max(gameScore, latestHudScore);
+  }
+
+  function syncTopbar({ score = resolveEffectiveScore(), currentStreak = streak, statusText = '' } = {}) {
     const status = feeder.getQueueStatus();
     const liveStatusText =
       typeof liveMode?.statusTextGetter === 'function' ? liveMode.statusTextGetter() : '';
@@ -285,6 +317,22 @@ export function createArcadeHost({
     responseTimesMs.push(responseMs);
 
     const fieldResultsMap = normalizeFieldResultsMap(evalResult.fieldResults);
+    const totalMultiFields =
+      entry.turn.renderedKind === 'multi_blank'
+        ? Math.max(1, entry.turn.fields?.length || Object.keys(fieldResultsMap).length || 1)
+        : 1;
+    const correctMultiFields =
+      entry.turn.renderedKind === 'multi_blank'
+        ? Object.values(fieldResultsMap).filter((r) => Boolean(r?.isCorrect)).length
+        : isCorrect
+          ? 1
+          : 0;
+    const partialRatio = isCorrect
+      ? 1
+      : entry.turn.renderedKind === 'multi_blank'
+        ? Number((correctMultiFields / totalMultiFields).toFixed(4))
+        : 0;
+    const salvaged = !isCorrect && entry.turn.renderedKind === 'multi_blank' && partialRatio >= 0.5;
     const answerFields =
       entry.turn.renderedKind === 'multi_blank' ? { ...(response?.fields || {}) } : null;
     const fieldResultsBool =
@@ -333,6 +381,8 @@ export function createArcadeHost({
       item: entry.item,
       turn: entry.turn,
       isCorrect,
+      partialRatio,
+      salvaged,
       queueReason: entry.queueReason,
       affectsSchedule: entry.affectsSchedule,
       studentAnswerDisplay: evalResult.studentAnswerDisplay || '',
@@ -345,34 +395,41 @@ export function createArcadeHost({
         entry.turn.renderedKind === 'structured' ? String(response?.text || '') : '',
     });
 
+    const effectiveScore = resolveEffectiveScore();
     if (typeof liveMode?.onQuestionResult === 'function') {
       liveMode.onQuestionResult({
         item: entry.item,
         turn: entry.turn,
         isCorrect,
+        partialRatio,
+        salvaged,
         responseMs,
         pointsAwarded: reward.points,
       });
     }
     if (typeof liveMode?.onScoreChange === 'function') {
       liveMode.onScoreChange({
-        score: Math.max(gameScore, latestHudScore),
+        score: effectiveScore,
         bestStreak,
         answered: scheduledAnswered + freePlayAnswered,
         correct: scheduledCorrect + freePlayCorrect,
       });
     }
 
-    syncTopbar({ score: Math.max(gameScore, latestHudScore), currentStreak: streak });
+    syncTopbar({ score: effectiveScore, currentStreak: streak });
 
     return {
       isCorrect,
+      partialRatio,
+      salvaged,
       affectsSchedule: entry.affectsSchedule,
       queueReason: entry.queueReason,
       reward,
       item: entry.item,
       feedback: {
         isCorrect,
+        partialRatio,
+        salvaged,
         expectedDisplay: evalResult.expectedDisplay || '',
         explanation: evalResult.explanation || '',
         fieldResults: fieldResultsMap,
@@ -425,21 +482,27 @@ export function createArcadeHost({
       if (typeof nextBest === 'number' && Number.isFinite(nextBest)) {
         bestStreak = Math.max(bestStreak, nextBest);
       }
+      const effectiveScore = resolveEffectiveScore(score);
       if (typeof liveMode?.onScoreChange === 'function') {
         liveMode.onScoreChange({
-          score: Math.max(gameScore, latestHudScore),
+          score: effectiveScore,
           bestStreak,
           answered: scheduledAnswered + freePlayAnswered,
           correct: scheduledCorrect + freePlayCorrect,
         });
       }
       syncTopbar({
-        score: typeof score === 'number' ? score : Math.max(gameScore, latestHudScore),
+        score: effectiveScore,
         currentStreak: typeof nextStreak === 'number' ? nextStreak : streak,
         statusText,
       });
     },
-    async requestQuestion({ title = gamePlugin.title, subtitle = '', count = 1 } = {}) {
+    async requestQuestion({
+      title = gamePlugin.title,
+      subtitle = '',
+      count = 1,
+      preferFastInput = false,
+    } = {}) {
       if (destroyed || finished) return [];
       const totalWanted = Math.max(1, Math.min(5, Number(count || 1)));
       const outcomes = [];
@@ -448,7 +511,7 @@ export function createArcadeHost({
       try {
         for (let i = 0; i < totalWanted; i += 1) {
           if (destroyed || finished) break;
-          const entry = feeder.next({ allowFreePlay: true });
+          const entry = feeder.next({ allowFreePlay: true, preferFastInput });
           if (!entry) break;
           const tier = Math.max(1, Math.min(3, Number(entry.item.tier || 1)));
           const rewardHint = entry.affectsSchedule
@@ -499,7 +562,10 @@ export function createArcadeHost({
       explicitBonus !== null && explicitBonus !== undefined
         ? explicitBonus
         : Math.max(bonusPoints, Number(endSnapshot?.bonusPoints || 0));
-    const finalScore = Math.max(0, Math.round(Number(rawScore || 0)));
+    const resolvedScore = liveMode?.unifiedScoring
+      ? resolveEffectiveScore(Math.max(gameScore, latestHudScore, Number(rawScore || 0)))
+      : rawScore;
+    const finalScore = Math.max(0, Math.round(Number(resolvedScore || 0)));
     const finalBonus = Math.max(0, Math.round(Number(rawBonus || 0)));
     const finalBestStreak = Math.max(bestStreak, Number(endSnapshot?.bestStreak || 0));
 
@@ -540,6 +606,7 @@ export function createArcadeHost({
     }
 
     const missedItemIds = sessionItems.filter((x) => !x.isCorrect).map((x) => x.item.itemId);
+    const isNewPersonalBest = !isLiveMode && finalScore > 0 && finalScore > previousBestScore;
     if (typeof onComplete === 'function') {
       onComplete({
         mode: 'game',
@@ -556,6 +623,8 @@ export function createArcadeHost({
         freePlayAnswered,
         freePlayCorrect,
         gameScore: finalScore,
+        previousBestScore,
+        isNewPersonalBest,
         bonusPoints: finalBonus,
         bestStreak: finalBestStreak,
         avgResponseMs,

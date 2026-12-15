@@ -506,6 +506,7 @@ export const spaceInvadersPlugin = {
             'Correct lowers Threat & upgrades weapons; wrong spikes Threat and surges aliens down.'
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;
@@ -548,13 +549,26 @@ export const spaceInvadersPlugin = {
           setSrStatus(
             `Threat reduced to ${profile.threat}% (${profile.label}, ${profile.speedMultiplier.toFixed(2)}x speed). Weapon: ${weapon.label}.`
           );
+        } else if (res.salvagedCount > 0) {
+          sound.play('threat_surge', muted);
+          spawnPopup(ARENA_WIDTH / 2, 120, `SALVAGED +${res.threatDelta} THREAT`, '#facc15');
+          bannerFlash = {
+            title: `PARTIAL CREDIT · WEAPON HELD (${weapon.label.toUpperCase()})`,
+            subtitle: `Minor Threat drift (+${res.threatDelta}) — no alien drop and weapon preserved!`,
+            color: '#facc15',
+            timer: 2.0,
+            maxTimer: 2.0,
+          };
+          setSrStatus(
+            `Partial credit salvaged. Weapon held at ${weapon.label}; threat is ${profile.threat}%.`
+          );
         } else {
           sound.play('threat_surge', muted);
           screenShakeSec = 0.22;
           spawnPopup(ARENA_WIDTH / 2, 120, `THREAT SURGE +${res.threatDelta}!`, '#fb7185');
           bannerFlash = {
             title: `THREAT SURGE · ${profile.label.toUpperCase()} (${profile.speedMultiplier.toFixed(2)}×)`,
-            subtitle: 'Fleet accelerated and surged downward · Weapon reset to Pulse',
+            subtitle: `Fleet accelerated and surged downward · Weapon at ${weapon.label}`,
             color: '#fb7185',
             timer: 2.2,
             maxTimer: 2.2,

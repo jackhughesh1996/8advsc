@@ -24,6 +24,8 @@ import {
   resolveMoneyBallOutcome,
   resolveHalftimeOutcome,
   resolveClutchOutcome,
+  resolveEnergyCheckOutcome,
+  getSweetSpotBounds,
   launchPlayerShot,
   stepBasketballGame,
 } from '../assets/games/basketball-engine.js';
@@ -192,6 +194,36 @@ test('Neon Hoops engine: 2pt/3pt/dunk scoring, Money Ball 2x, Fire Mode, Halftim
   expect(otWin.status).toBe('full_time');
   expect(htGame.matchEndReason).toBe('sudden_death');
   expect(htGame.playerPoints).toBe(9);
+
+  // 8. 30s study-density energy check ceiling + sweet-spot boost / cold hand / salvaged outcomes
+  const bkCheckGame = createBasketballGame({
+    halfDurationSec: 40,
+    energyCheckSec: 2,
+    clutchSaves: 0,
+    rng: fixedRng,
+  });
+  startBasketballMatch(bkCheckGame);
+  bkCheckGame.ai.stunSec = 5;
+  const baseBounds = getSweetSpotBounds(bkCheckGame);
+  for (let i = 0; i < 100 && (bkCheckGame.status === 'playing' || bkCheckGame.status === 'score_pause'); i += 1) {
+    stepBasketballGame(bkCheckGame, 0.05, {});
+  }
+  expect(bkCheckGame.status).toBe('energy_check_pending');
+  const bkBoost = resolveEnergyCheckOutcome(bkCheckGame, { isCorrect: true, salvaged: false });
+  expect(bkBoost).toMatchObject({ boosted: true, salvaged: false, bonusPoints: 50 });
+  expect(getSweetSpotBounds(bkCheckGame).halfWidth).toBeGreaterThan(baseBounds.halfWidth);
+
+  bkCheckGame.energyBoostSec = 0;
+  bkCheckGame.status = 'energy_check_pending';
+  const bkSalvage = resolveEnergyCheckOutcome(bkCheckGame, { isCorrect: false, salvaged: true });
+  expect(bkSalvage).toMatchObject({ boosted: false, salvaged: true, bonusPoints: 0 });
+  expect(bkCheckGame.coldHandSec).toBe(0);
+
+  bkCheckGame.status = 'energy_check_pending';
+  const bkMiss = resolveEnergyCheckOutcome(bkCheckGame, false);
+  expect(bkMiss).toMatchObject({ boosted: false, salvaged: false, bonusPoints: 0 });
+  expect(bkCheckGame.coldHandSec).toBe(4);
+  expect(getSweetSpotBounds(bkCheckGame).halfWidth).toBeLessThan(baseBounds.halfWidth);
 });
 
 test('Neon Hoops E2E: Midnight Street Court launch, Fire Mode & Halftime SRS, Pause & End Run', async ({

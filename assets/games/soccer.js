@@ -17,6 +17,7 @@ import {
   ARENA_HEIGHT,
   DEFAULT_HALF_SEC,
   OVERTIME_HALF_SEC,
+  DEFAULT_STAMINA_CHECK_SEC,
   HALFTIME_BONUS_POINTS,
   VAR_SAVE_BONUS_POINTS,
   createSoccerGame,
@@ -26,6 +27,7 @@ import {
   resolveSuperShotOutcome,
   resolveVarOutcome,
   resolveHalftimeOutcome,
+  resolveStaminaCheckOutcome,
   stepSoccerGame,
 } from './soccer-engine.js';
 import { createSoccerRenderer } from './soccer-renderer.js';
@@ -34,6 +36,7 @@ function resolveQueryOverrides() {
   const result = {
     halfDurationSec: DEFAULT_HALF_SEC,
     overtimeSec: OVERTIME_HALF_SEC,
+    staminaCheckSec: DEFAULT_STAMINA_CHECK_SEC,
   };
   if (typeof window === 'undefined') return result;
   try {
@@ -45,6 +48,10 @@ function resolveQueryOverrides() {
     const rawOt = Number(params.get('scOvertimeSec'));
     if (Number.isFinite(rawOt) && rawOt >= 3 && rawOt <= 120) {
       result.overtimeSec = rawOt;
+    }
+    const rawCheck = Number(params.get('scCheckSec'));
+    if (Number.isFinite(rawCheck) && rawCheck >= 1 && rawCheck <= 120) {
+      result.staminaCheckSec = rawCheck;
     }
   } catch {
     // Ignore malformed query string
@@ -162,6 +169,7 @@ export const soccerPlugin = {
     let game = createSoccerGame({
       halfDurationSec: overrides.halfDurationSec,
       overtimeSec: overrides.overtimeSec,
+      staminaCheckSec: overrides.staminaCheckSec,
     });
 
     let score = 0;
@@ -630,6 +638,60 @@ export const soccerPlugin = {
       }
     }
 
+    async function handleStaminaCheck() {
+      if (destroyed || asking || game.status !== 'stamina_check_pending') return;
+      asking = true;
+      clearInputs();
+      sound.play('whistle', muted);
+      setSrStatus('Mid-Match Stamina Check! Answer correctly for a speed surge and bonus points.');
+      renderAll();
+
+      try {
+        const outcomes = await host.requestQuestion({
+          title: `Mid-Match Stamina Check — ${formatHalfLabel(game.half)}`,
+          subtitle: buildQueueSubtitle(
+            'Correct gives +50 pts and a 6s Sprint Boost; wrong causes brief fatigue.'
+          ),
+          count: 1,
+          preferFastInput: true,
+        });
+
+        if (destroyed) return;
+        const outcome = Array.isArray(outcomes) ? outcomes[0] : null;
+        if (outcome) recordQuestionReward(outcome);
+
+        const res = resolveStaminaCheckOutcome(game, outcome || false);
+        syncGamePointsIntoScore();
+
+        sound.play(res.boosted ? 'super_armed' : 'whistle', muted);
+        bannerFlash = {
+          title: res.boosted
+            ? 'SPRINT BOOST ACTIVE!'
+            : res.salvaged
+              ? 'PARTIAL CREDIT · STEADY PACE'
+              : 'SHORT BREATHER · FATIGUE',
+          subtitle: res.boosted
+            ? `+${res.bonusPoints} Stamina Bonus · 6s Sprint Speed!`
+            : res.salvaged
+              ? 'Good effort — no stamina penalty applied.'
+              : '4s slight fatigue — regain momentum!',
+          color: res.boosted ? '#34d399' : res.salvaged ? '#38bdf8' : '#f59e0b',
+          timer: 1.9,
+        };
+        setSrStatus(
+          res.boosted
+            ? `Sprint Boost active with +${res.bonusPoints} bonus points!`
+            : res.salvaged
+              ? 'Partial credit earned. Play resumes at steady pace.'
+              : 'Stamina check missed; brief fatigue applied.'
+        );
+        renderAll(performance.now());
+      } finally {
+        asking = false;
+        lastFrameMs = performance.now();
+      }
+    }
+
     async function triggerSuperShot() {
       if (!canTriggerSuperShotNow()) return;
       if (!requestSuperShot(game)) return;
@@ -645,6 +707,7 @@ export const soccerPlugin = {
             'Correct arms a 12s blazing Super Shot (2× goal points); wrong triggers an Opponent Counter-Press.'
           ),
           count: 1,
+          preferFastInput: true,
         });
 
         if (destroyed) return;
@@ -856,6 +919,11 @@ export const soccerPlugin = {
         if (stepRes.status === 'halftime_pending') {
           renderAll(nowMs);
           handleHalftime();
+          return;
+        }
+        if (stepRes.status === 'stamina_check_pending') {
+          renderAll(nowMs);
+          handleStaminaCheck();
           return;
         }
         if (stepRes.status === 'full_time') {
