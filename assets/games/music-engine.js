@@ -19,7 +19,7 @@ const NOTE_SEMITONES = {
 
 const LOOKAHEAD_SEC = 0.14;
 const SCHEDULER_INTERVAL_MS = 25;
-const DEFAULT_MUSIC_VOLUME = 0.55;
+const DEFAULT_MUSIC_VOLUME = 0.72;
 
 export function noteNameToFreq(note) {
   if (typeof note !== 'string') return null;
@@ -188,6 +188,19 @@ export function createArcadeMusicPlayer({
       masterGain.connect(ctx.destination);
 
       noiseBuffer = createNoiseBuffer(ctx);
+
+      if (typeof ctx.addEventListener === 'function') {
+        ctx.addEventListener('statechange', () => {
+          if (destroyed || !ctx || !playing) return;
+          if (ctx.state === 'running' && !isMutedState) {
+            beginRunningPlayback();
+          } else if (ctx.state !== 'running' && !isMutedState) {
+            waitingForGesture = true;
+            attachGestureUnlock();
+            emitState();
+          }
+        });
+      }
     }
 
     return ctx;
@@ -205,6 +218,10 @@ export function createArcadeMusicPlayer({
     const now = ctx.currentTime;
     const dest = isMutedState ? 0.0001 : Math.max(0.0001, targetVolume);
     masterGain.gain.cancelScheduledValues(now);
+    const currentVal = Number.isFinite(masterGain.gain.value)
+      ? Math.max(0.0001, masterGain.gain.value)
+      : dest;
+    masterGain.gain.setValueAtTime(currentVal, now);
     masterGain.gain.setTargetAtTime(dest, now, Math.max(0.008, rampSec));
   }
 
@@ -238,7 +255,9 @@ export function createArcadeMusicPlayer({
     env.gain.linearRampToValueAtTime(peakGain, time + attack);
     const decayTargetTime = Math.min(time + attack + decay, time + noteOnSec);
     env.gain.exponentialRampToValueAtTime(sustainGain, decayTargetTime);
-    env.gain.setValueAtTime(sustainGain, time + noteOnSec);
+    if (time + noteOnSec > decayTargetTime + 0.0005) {
+      env.gain.setValueAtTime(sustainGain, time + noteOnSec);
+    }
     env.gain.exponentialRampToValueAtTime(0.0001, time + noteOnSec + release);
 
     filter.connect(env);
@@ -464,13 +483,18 @@ export function createArcadeMusicPlayer({
   function detachGestureUnlock() {
     if (!gestureListenerAttached || typeof window === 'undefined') return;
     gestureListenerAttached = false;
+    window.removeEventListener('pointerdown', handleGestureUnlock, false);
+    window.removeEventListener('touchstart', handleGestureUnlock, false);
     window.removeEventListener('keydown', handleGestureUnlock, false);
     window.removeEventListener('click', handleGestureUnlock, false);
   }
 
-  function handleGestureUnlock() {
+  function handleGestureUnlock(ev) {
     if (destroyed || !playing || isMutedState) {
       detachGestureUnlock();
+      return;
+    }
+    if (ev?.target?.closest?.('[data-lg-toggle-music], [data-lg-toggle-mute]')) {
       return;
     }
     unlock();
@@ -479,6 +503,8 @@ export function createArcadeMusicPlayer({
   function attachGestureUnlock() {
     if (gestureListenerAttached || typeof window === 'undefined') return;
     gestureListenerAttached = true;
+    window.addEventListener('pointerdown', handleGestureUnlock, false);
+    window.addEventListener('touchstart', handleGestureUnlock, false);
     window.addEventListener('keydown', handleGestureUnlock, false);
     window.addEventListener('click', handleGestureUnlock, false);
   }

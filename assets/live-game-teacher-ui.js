@@ -84,6 +84,7 @@ export function createTeacherLiveGameController() {
   let statusTone = 'error';
   let busy = false;
   let muted = false;
+  let musicMuted = false;
   let copyAckTimer = null;
   let renderedRoomKey = '';
   let podiumCelebrated = false;
@@ -108,7 +109,7 @@ export function createTeacherLiveGameController() {
   let autoEnding = false;
 
   const musicPlayer = createArcadeMusicPlayer({
-    volume: 0.55,
+    volume: 0.72,
     muted: false,
     onStateChange: () => {
       syncSoundButtonLabel();
@@ -130,27 +131,53 @@ export function createTeacherLiveGameController() {
 
   function syncSoundButtonLabel() {
     const muteBtn = mountEl?.querySelector('[data-lg-toggle-mute]');
-    if (!muteBtn || !activeGame) return;
+    const musicBtn = mountEl?.querySelector('[data-lg-toggle-music]');
+    if (!activeGame) return;
     const isLobby = activeGame.status === 'lobby';
-    const waiting = !muted && musicPlayer.isPlaying() && musicPlayer.isWaitingForGesture();
-    if (waiting) {
-      muteBtn.textContent = 'Play Music';
-      muteBtn.classList.remove('btn-cream');
-      muteBtn.classList.add('btn-gold');
-      return;
+    const track = resolveDesiredRoomTrack();
+    const effectiveMusicMuted = muted || musicMuted;
+    const waiting =
+      Boolean(track) &&
+      !effectiveMusicMuted &&
+      (!musicPlayer.isPlaying() || musicPlayer.isWaitingForGesture());
+
+    if (musicBtn) {
+      if (!track) {
+        musicBtn.hidden = true;
+      } else {
+        musicBtn.hidden = false;
+        const trackMeta = track.composer ? `${track.title} — ${track.composer}` : track.title;
+        musicBtn.classList.remove('btn-gold', 'btn-emerald', 'btn-cream');
+        if (effectiveMusicMuted) {
+          musicBtn.textContent = '♪ Music Off';
+          musicBtn.classList.add('btn-cream');
+          musicBtn.title = `Unmute ${trackMeta}`;
+        } else if (waiting) {
+          musicBtn.textContent = '♪ Play Music';
+          musicBtn.classList.add('btn-gold');
+          musicBtn.title = `Click to start ${trackMeta}`;
+        } else {
+          musicBtn.textContent = '♪ Music On';
+          musicBtn.classList.add('btn-emerald');
+          musicBtn.title = `Now playing: ${trackMeta} (Click to mute music)`;
+        }
+      }
     }
-    muteBtn.classList.remove('btn-gold');
-    muteBtn.classList.add('btn-cream');
-    if (isLobby) {
-      muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-    } else {
-      muteBtn.textContent = muted ? 'Muted' : musicPlayer.isPlaying() ? 'Sound On' : 'SFX';
+
+    if (muteBtn) {
+      muteBtn.classList.remove('btn-gold');
+      muteBtn.classList.add('btn-cream');
+      if (isLobby) {
+        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
+      } else {
+        muteBtn.textContent = muted ? 'Muted' : 'SFX';
+      }
     }
   }
 
   function syncRoomMusic() {
     const track = resolveDesiredRoomTrack();
-    musicPlayer.setMuted(muted);
+    musicPlayer.setMuted(muted || musicMuted);
     if (track) {
       musicPlayer.play(track);
     } else {
@@ -1331,6 +1358,7 @@ export function createTeacherLiveGameController() {
                 </div>
                 <div class="lobby-top-actions">
                   <span class="lg-d-pill pill-gold tabular" data-lg-player-count>${activeCount} ${activeCount === 1 ? 'student' : 'students'} joined</span>
+                  <button type="button" class="lg-d-btn btn-gold btn-sm" data-lg-toggle-music>♪ Play Music</button>
                   <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-toggle-mute>${muted ? 'Sound Off' : 'Sound On'}</button>
                   <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-fullscreen>Fullscreen</button>
                   <button type="button" class="lg-d-btn btn-coral btn-sm" data-lg-cancel-lobby>Cancel Lobby</button>
@@ -1409,6 +1437,7 @@ export function createTeacherLiveGameController() {
                 </div>
 
                 <div class="stage-right-meta">
+                  <button type="button" class="lg-d-btn btn-gold btn-sm" data-lg-toggle-music hidden>♪ Play Music</button>
                   <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-toggle-mute>${muted ? 'Muted' : 'SFX'}</button>
                   <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-fullscreen>Fullscreen</button>
                   <div class="vault-total-pill">
@@ -1452,16 +1481,31 @@ export function createTeacherLiveGameController() {
       patchLeaderboardRaceTrack();
     }
 
+    const musicBtn = mountEl.querySelector('[data-lg-toggle-music]');
     const muteBtn = mountEl.querySelector('[data-lg-toggle-mute]');
     syncSoundButtonLabel();
-    muteBtn?.addEventListener('click', () => {
-      if (!muted && musicPlayer.isPlaying() && musicPlayer.isWaitingForGesture()) {
+    musicBtn?.addEventListener('click', () => {
+      const track = resolveDesiredRoomTrack();
+      if (!track) return;
+      if (muted || musicMuted) {
+        muted = false;
+        musicMuted = false;
+        musicPlayer.setMuted(false);
+        musicPlayer.play(track);
         musicPlayer.unlock();
-        syncSoundButtonLabel();
-        return;
+      } else if (!musicPlayer.isPlaying() || musicPlayer.isWaitingForGesture()) {
+        musicPlayer.play(track);
+        musicPlayer.unlock();
+      } else {
+        musicMuted = true;
+        musicPlayer.setMuted(true);
       }
+      syncSoundButtonLabel();
+    });
+
+    muteBtn?.addEventListener('click', () => {
       muted = !muted;
-      musicPlayer.setMuted(muted);
+      musicPlayer.setMuted(muted || musicMuted);
       syncSoundButtonLabel();
     });
 
