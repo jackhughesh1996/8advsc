@@ -403,6 +403,7 @@ body.my-classes-page .sp-terminal-dialog {
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #ffffff;
+  color: var(--ink-obsidian, #0f172a);
   border: 1px solid var(--ink-obsidian, #11151a);
   border-radius: var(--radius-lg, 10px);
   box-shadow: var(--shadow-modal, 0 20px 50px rgba(15, 23, 42, 0.25));
@@ -864,7 +865,7 @@ body.my-classes-page .ms-grid {
   border: 1px solid #334155;
   border-radius: 10px;
   box-shadow: 0 18px 40px rgba(2, 6, 23, 0.42);
-  width: var(--ms-board-size, min(calc(100dvh - 180px), calc(100vw - 40px), 520px));
+  width: var(--ms-board-size, min(calc(100dvh - var(--arcade-chrome-h, 180px)), calc(100vw - 40px), 520px));
   max-width: 100%;
   aspect-ratio: 1 / 1;
   user-select: none;
@@ -1230,7 +1231,7 @@ body.my-classes-page .tt-board-frame {
 
 body.my-classes-page .tt-board-canvas {
   display: block;
-  height: var(--tt-board-h, min(calc(100dvh - 180px), 740px));
+  height: var(--tt-board-h, min(calc(100dvh - var(--arcade-chrome-h, 190px)), 740px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 1 / 2;
@@ -1541,7 +1542,7 @@ body.my-classes-page .it-board-frame {
 
 body.my-classes-page .it-board-canvas {
   display: block;
-  height: var(--it-board-h, min(calc(100dvh - 140px), 780px));
+  height: var(--it-board-h, min(calc(100dvh - var(--arcade-chrome-h, 150px)), 780px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 16 / 10;
@@ -1727,7 +1728,7 @@ body.my-classes-page .it-ctrl-btn.is-held {
 
 .si-board-canvas {
   display: block;
-  height: var(--si-board-h, min(calc(100dvh - 140px), 780px));
+  height: var(--si-board-h, min(calc(100dvh - var(--arcade-chrome-h, 150px)), 780px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 16 / 10;
@@ -1894,7 +1895,7 @@ body.my-classes-page .it-ctrl-btn.is-held {
 
 .pm-board-canvas {
   display: block;
-  height: var(--pm-board-h, min(calc(100dvh - 140px), 744px));
+  height: var(--pm-board-h, min(calc(100dvh - var(--arcade-chrome-h, 150px)), 744px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 28 / 31;
@@ -2063,7 +2064,7 @@ body.my-classes-page .it-ctrl-btn.is-held {
 
 .pg-board-canvas {
   display: block;
-  height: var(--pg-board-h, min(calc(100dvh - 140px), 780px));
+  height: var(--pg-board-h, min(calc(100dvh - var(--arcade-chrome-h, 150px)), 780px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 16 / 10;
@@ -2237,7 +2238,7 @@ body.my-classes-page .it-ctrl-btn.is-held {
 
 .sc-board-canvas {
   display: block;
-  height: var(--sc-board-h, min(calc(100dvh - 140px), 780px));
+  height: var(--sc-board-h, min(calc(100dvh - var(--arcade-chrome-h, 150px)), 780px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 16 / 10;
@@ -2411,7 +2412,7 @@ body.my-classes-page .it-ctrl-btn.is-held {
 
 .bk-board-canvas {
   display: block;
-  height: var(--bk-board-h, min(calc(100dvh - 140px), 780px));
+  height: var(--bk-board-h, min(calc(100dvh - var(--arcade-chrome-h, 150px)), 780px));
   width: auto;
   max-width: 100%;
   aspect-ratio: 16 / 10;

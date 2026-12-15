@@ -228,14 +228,17 @@ export const minesweeperPlugin = {
 
     function fitBoardToViewport() {
       if (!gridEl || !stageEl) return;
-      const stageH = stageEl.clientHeight || window.innerHeight - 64;
-      const stageW = stageEl.clientWidth || window.innerWidth - 32;
+      const cs = window.getComputedStyle(stageEl);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const stageH = Math.max(200, (stageEl.clientHeight || window.innerHeight - 64) - padY);
+      const stageW = Math.max(220, (stageEl.clientWidth || window.innerWidth - 32) - padX);
       const toolbarH = toolbarEl?.offsetHeight || 44;
       const statusH = statusBarEl?.offsetHeight || 34;
       const outcomeH = outcomeBannerEl && !outcomeBannerEl.hidden ? outcomeBannerEl.offsetHeight + 10 : 0;
       const rulesH = rulesPanelEl && !rulesPanelEl.hidden ? rulesPanelEl.offsetHeight + 10 : 0;
-      const availH = Math.max(220, stageH - toolbarH - statusH - outcomeH - rulesH - 52);
-      const availW = Math.max(220, stageW - 36);
+      const availH = Math.max(200, stageH - toolbarH - statusH - outcomeH - rulesH - 42);
+      const availW = Math.max(200, stageW - 24);
       const presetMax = board.presetKey === 'large' ? 760 : board.presetKey === 'medium' ? 620 : 520;
       const boardPx = Math.floor(Math.min(availH, availW, presetMax));
       gridEl.style.setProperty('--ms-board-size', `${boardPx}px`);

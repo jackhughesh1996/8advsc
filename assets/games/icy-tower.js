@@ -285,15 +285,18 @@ export const icyTowerPlugin = {
 
     function fitTowerToViewport() {
       if (!boardCanvas || !stageEl) return;
-      const stageH = stageEl.clientHeight || window.innerHeight - 64;
-      const stageW = stageEl.clientWidth || window.innerWidth - 32;
+      const cs = window.getComputedStyle(stageEl);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const stageH = Math.max(200, (stageEl.clientHeight || window.innerHeight - 64) - padY);
+      const stageW = Math.max(240, (stageEl.clientWidth || window.innerWidth - 32) - padX);
       const toolbarH = toolbarEl?.offsetHeight || 46;
       const touchH =
         touchControlsEl && window.getComputedStyle(touchControlsEl).display !== 'none'
           ? (touchControlsEl.offsetHeight || 48) + 12
           : 0;
-      const availH = Math.max(280, stageH - toolbarH - touchH - 34);
-      const maxBoardW = Math.max(320, Math.min(stageW - 28, 1340));
+      const availH = Math.max(200, stageH - toolbarH - touchH - 28);
+      const maxBoardW = Math.max(240, Math.min(stageW - 20, 1340));
       const boardH = Math.floor(Math.min(availH, (maxBoardW * TOWER_HEIGHT) / TOWER_WIDTH));
       boardCanvas.style.setProperty('--it-board-h', `${boardH}px`);
     }

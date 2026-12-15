@@ -534,8 +534,11 @@ export const tetrisPlugin = {
 
     function fitBoardToViewport() {
       if (!boardCanvas || !stageEl) return;
-      const stageH = stageEl.clientHeight || window.innerHeight - 64;
-      const stageW = stageEl.clientWidth || window.innerWidth - 32;
+      const cs = window.getComputedStyle(stageEl);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const stageH = Math.max(200, (stageEl.clientHeight || window.innerHeight - 64) - padY);
+      const stageW = Math.max(240, (stageEl.clientWidth || window.innerWidth - 32) - padX);
       const toolbarH = toolbarEl?.offsetHeight || 44;
       const statusH = statusBarEl?.offsetHeight || 34;
       const outcomeH = outcomeBannerEl && !outcomeBannerEl.hidden ? outcomeBannerEl.offsetHeight + 10 : 0;
@@ -544,9 +547,9 @@ export const tetrisPlugin = {
         touchControlsEl && window.getComputedStyle(touchControlsEl).display !== 'none'
           ? (touchControlsEl.offsetHeight || 86) + 12
           : 0;
-      const availH = Math.max(300, stageH - toolbarH - statusH - outcomeH - rulesH - touchH - 44);
+      const availH = Math.max(200, stageH - toolbarH - statusH - outcomeH - rulesH - touchH - 38);
       const isStacked = stageW <= 720;
-      const maxBoardW = isStacked ? Math.max(200, stageW - 36) : Math.max(200, stageW - 280);
+      const maxBoardW = isStacked ? Math.max(180, stageW - 24) : Math.max(180, stageW - 270);
       const boardH = Math.floor(Math.min(availH, maxBoardW * 2, 780));
       boardCanvas.style.setProperty('--tt-board-h', `${boardH}px`);
     }

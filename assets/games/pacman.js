@@ -259,14 +259,17 @@ export const pacmanPlugin = {
 
     function fitArenaToViewport() {
       if (!boardCanvas || !stageEl) return;
-      const stageH = stageEl.clientHeight || window.innerHeight - 64;
-      const stageW = stageEl.clientWidth || window.innerWidth - 32;
+      const cs = window.getComputedStyle(stageEl);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const stageH = Math.max(200, (stageEl.clientHeight || window.innerHeight - 64) - padY);
+      const stageW = Math.max(240, (stageEl.clientWidth || window.innerWidth - 32) - padX);
       const toolbarH = toolbarEl?.offsetHeight || 46;
       const touchVisible =
         touchControlsEl && window.getComputedStyle(touchControlsEl).display !== 'none';
       const touchH = touchVisible ? (touchControlsEl.offsetHeight || 96) + 12 : 0;
-      const availH = Math.max(260, stageH - toolbarH - touchH - 32);
-      const maxBoardW = Math.max(260, Math.min(stageW - 28, 720));
+      const availH = Math.max(200, stageH - toolbarH - touchH - 28);
+      const maxBoardW = Math.max(220, Math.min(stageW - 20, 720));
       const boardH = Math.floor(Math.min(availH, (maxBoardW * ARENA_HEIGHT) / ARENA_WIDTH));
       boardCanvas.style.setProperty('--pm-board-h', `${boardH}px`);
     }

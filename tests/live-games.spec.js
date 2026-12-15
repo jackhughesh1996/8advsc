@@ -825,3 +825,114 @@ test('Question card layout & overflow regression: wide vs compact stimuli, zero 
   expect(blitzModalAudit.btnBorderWidth).toBeGreaterThanOrEqual(2);
 });
 
+test('Arcade Blitz viewport fit: all 8 arcade games fit 100% inside 1280x680 laptop viewport at 100% zoom without clipping or scroll', async ({
+  page,
+}) => {
+  const sourceBase = 'http://127.0.0.1:4174';
+  await page.setViewportSize({ width: 1280, height: 680 });
+  await page.route('https://www.gstatic.com/**', (route) => route.abort());
+  await page.route('**/assets/live-game-app.js', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+  );
+  await page.goto(`${sourceBase}/live-game.html`, { waitUntil: 'domcontentloaded' });
+
+  const gameSpecs = [
+    { id: 'minesweeper', selector: '[data-ms-grid]' },
+    { id: 'tetris', selector: '[data-tt-canvas]' },
+    { id: 'icy-tower', selector: '[data-it-canvas]' },
+    { id: 'space-invaders', selector: '[data-si-canvas]' },
+    { id: 'pacman', selector: '[data-pm-canvas]' },
+    { id: 'pong', selector: '[data-pg-canvas]' },
+    { id: 'soccer', selector: '[data-sc-canvas]' },
+    { id: 'basketball', selector: '[data-bk-canvas]' },
+  ];
+
+  for (const spec of gameSpecs) {
+    const metrics = await page.evaluate(async ({ gameId, selector }) => {
+      const { loadArcadeGamePlugin } = await import('/assets/games/registry.js');
+      const { createArcadeHost } = await import('/assets/srs-arcade-host.js');
+
+      const root = document.getElementById('live-game-app');
+      root.innerHTML = `
+        <div class="lg-d-shell" data-lg-student-play="arcade-blitz">
+          <header class="student-hud">
+            <div class="hud-group">
+              <div class="avatar-badge sm"></div>
+              <span class="hud-player-name">JH</span>
+              <span class="lg-d-pill pill-cream tabular">Rank <strong>#1</strong></span>
+            </div>
+            <div class="hud-group">
+              <button type="button" class="lg-d-btn btn-cream btn-sm">SFX</button>
+              <span class="lg-d-pill pill-cobalt tabular">2:58</span>
+              <button type="button" class="lg-d-btn btn-coral btn-sm">Leave</button>
+            </div>
+          </header>
+          <div id="lg-arcade-host-mount"></div>
+        </div>
+      `;
+
+      const mountEl = document.getElementById('lg-arcade-host-mount');
+      const plugin = await loadArcadeGamePlugin(gameId);
+      const dummyFeeder = {
+        getQueueStatus: () => ({ dueCount: 0, mode: 'free_play' }),
+        hasNext: () => false,
+        nextTurn: () => null,
+      };
+      const host = createArcadeHost({
+        mountEl,
+        gamePlugin: plugin,
+        bank: { items: [], skills: [] },
+        studentUid: 'student-test',
+        cls: { id: 'cls-1', displayName: 'JH' },
+        getProgress: () => null,
+        setProgress: () => {},
+        getNowMs: () => Date.now(),
+        io: {},
+        liveMode: {
+          customFeeder: dummyFeeder,
+          disableSrsWrites: true,
+          exitLabel: 'Leave Match',
+          statusTextGetter: () => 'Live Code TEST01 · Leaderboard Active',
+        },
+      });
+
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      const boardEl = mountEl.querySelector(selector);
+      const stageEl = mountEl.querySelector('.sp-arcade-stage');
+      const boardRect = boardEl ? boardEl.getBoundingClientRect() : null;
+      const stageRect = stageEl ? stageEl.getBoundingClientRect() : null;
+      const droughtEl = mountEl.querySelector('[data-tt-drought-box]');
+      const droughtRect = droughtEl ? droughtEl.getBoundingClientRect() : null;
+
+      const out = {
+        viewportH: window.innerHeight,
+        viewportW: window.innerWidth,
+        docScrollH: document.documentElement.scrollHeight,
+        docScrollW: document.documentElement.scrollWidth,
+        stageScrollOverflowY: stageEl ? stageEl.scrollHeight - stageEl.clientHeight : 0,
+        boardHeight: boardRect ? boardRect.height : 0,
+        boardBottom: boardRect ? boardRect.bottom : Infinity,
+        boardRight: boardRect ? boardRect.right : Infinity,
+        stageBottom: stageRect ? stageRect.bottom : 0,
+        droughtBottom: droughtRect ? droughtRect.bottom : null,
+      };
+
+      host.destroy();
+      return out;
+    }, { gameId: spec.id, selector: spec.selector });
+
+    expect(metrics.boardHeight, `${spec.id} visible height`).toBeGreaterThanOrEqual(200);
+    expect(metrics.boardBottom, `${spec.id} canvas bottom fits viewport`).toBeLessThanOrEqual(metrics.viewportH + 1);
+    expect(metrics.boardBottom, `${spec.id} canvas bottom fits stage`).toBeLessThanOrEqual(metrics.stageBottom + 1);
+    expect(metrics.boardRight, `${spec.id} canvas right fits viewport`).toBeLessThanOrEqual(metrics.viewportW + 1);
+    expect(metrics.docScrollH, `${spec.id} zero vertical page scroll`).toBeLessThanOrEqual(metrics.viewportH + 2);
+    expect(metrics.docScrollW, `${spec.id} zero horizontal page scroll`).toBeLessThanOrEqual(metrics.viewportW + 2);
+    expect(metrics.stageScrollOverflowY, `${spec.id} zero internal stage scroll`).toBeLessThanOrEqual(2);
+    if (spec.id === 'tetris') {
+      expect(metrics.droughtBottom, 'tetris Row Drought fits viewport').toBeLessThanOrEqual(metrics.viewportH + 1);
+    }
+  }
+});
+
+

@@ -2452,23 +2452,75 @@ body.live-game-page .lg-d-report-card .lg-hardest-exp {
 /* ==========================================================================
    ARCADE BLITZ INSIDE STANDALONE DAYLIGHT ARENA & PAUSE OVERLAY
    ========================================================================== */
+body.live-game-page .lg-d-shell[data-lg-student-play="arcade-blitz"] {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: 10px 16px 12px;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+body.live-game-page .lg-d-shell[data-lg-student-play="arcade-blitz"] .student-hud {
+  padding: 6px 14px;
+}
+
 body.live-game-page #lg-arcade-host-mount {
-  flex: 1;
-  min-height: 540px;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 body.live-game-page .sp-arcade-shell.sp-arcade-focus-shell {
   position: relative;
   inset: auto;
   z-index: 1;
-  flex: 1;
-  height: auto;
-  min-height: 540px;
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
   border: 3.5px solid var(--ink);
   border-radius: 24px;
   box-shadow: 0 8px 0 var(--ink);
+  overflow: hidden;
+  --arcade-chrome-h: 250px;
+}
+
+body.live-game-page .sp-arcade-shell.sp-arcade-focus-shell:fullscreen {
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  --arcade-chrome-h: 150px;
+}
+
+body.live-game-page .sp-arcade-shell.sp-arcade-focus-shell .sp-arcade-stage {
+  padding: 8px 14px 10px;
+}
+
+@media (max-height: 780px) {
+  body.live-game-page .sp-arcade-shell .tt-sidebar {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  body.live-game-page .sp-arcade-shell .tt-side-section {
+    gap: 4px;
+    padding-bottom: 8px;
+  }
+
+  body.live-game-page .sp-arcade-shell .tt-mini-canvas {
+    height: 54px;
+    width: auto;
+    aspect-ratio: 112 / 68;
+  }
+
+  body.live-game-page .sp-arcade-shell .tt-next-canvas {
+    height: 152px;
+    width: auto;
+    aspect-ratio: 112 / 196;
+  }
 }
 
 body.live-game-page .sp-terminal-dialog {
