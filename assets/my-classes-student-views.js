@@ -2,6 +2,7 @@ import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import { formatMelbourneDateTime } from './pilot-time.js';
 import { publicLessonHref } from './pilot-service.js';
 import { computePracticeActivityHeatmap } from './practice-heatmap.js';
+import { getStudentRank } from './gamification-catalog.js';
 import {
   renderStreakHeatmapWidget,
   renderWorkspaceNavGroups,
@@ -801,6 +802,70 @@ function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, 
   `;
 }
 
+function renderDeskHabitBar({ mode, hasClass, snap, heatmap }) {
+  if (mode !== 'sandbox' && !hasClass) return '';
+  const safeMap = heatmap || {};
+  const todayCount = Number(safeMap.todayCount || 0);
+  const dailyGoal = Math.max(1, Number(safeMap.dailyGoal || 8));
+  const dailyGoalPct = Math.min(100, Math.max(0, Math.round(Number(safeMap.dailyGoalPct ?? (todayCount / dailyGoal) * 100))));
+  const dailyGoalMet = Boolean(safeMap.dailyGoalMet ?? todayCount >= dailyGoal);
+  const remaining = Math.max(0, dailyGoal - todayCount);
+  const activeWeek = Number(safeMap.activeDaysThisWeek || 0);
+  const weeklyTarget = Math.max(1, Number(safeMap.weeklyTarget || 4));
+  const weeklyMet = Boolean(safeMap.weeklyGoalMet ?? activeWeek >= weeklyTarget);
+  const shields = Math.max(0, Math.min(2, Number(safeMap.streakShields || 0)));
+  const shieldProtected = Boolean(safeMap.shieldProtected);
+  const prog = snap?.summary?.progression || snap?.progress?.progression || {};
+  const labCredits = Number(prog.labCredits || 0);
+  const rank = getStudentRank(prog.lifetimeCredits || 0);
+
+  return `
+    <section class="sp-desk-habit-bar" data-desk-habit-bar aria-label="Daily study goal and Lab Credits">
+      <div class="sp-desk-habit-main">
+        <div class="sp-goal-ring-wrap">
+          <progress
+            class="sp-goal-ring ${dailyGoalMet ? 'is-met' : ''}"
+            value="${dailyGoalPct}"
+            max="100"
+            style="--value: ${dailyGoalPct};"
+            aria-label="Daily study goal"
+            aria-valuetext="${todayCount} of ${dailyGoal} today"
+          ></progress>
+          <span class="sp-goal-ring-content tabular-nums" aria-hidden="true">${todayCount}/${dailyGoal}</span>
+        </div>
+        <div class="sp-desk-habit-copy">
+          <div class="kicker">Daily Study Goal · 4-Min Finish Line</div>
+          <div class="sp-desk-habit-title tabular-nums">${
+            dailyGoalMet
+              ? 'Goal complete (+40 Lab Credits earned today!)'
+              : `${todayCount} / ${dailyGoal} today · ${remaining} left for +40 Lab Credits`
+          }</div>
+        </div>
+      </div>
+
+      <div class="sp-desk-habit-metrics tabular-nums">
+        <div class="sp-desk-metric">
+          <span class="kicker">Weekly Consistency</span>
+          <strong class="${weeklyMet ? 'is-green' : ''}">${activeWeek} / ${weeklyTarget} days</strong>
+        </div>
+        <div class="sp-desk-metric" data-desk-shields>
+          <span class="kicker">Lab Shields</span>
+          <strong>&#128737; ${shields} / 2${shieldProtected ? ' (Active)' : ''}</strong>
+        </div>
+        <div class="sp-desk-metric" data-desk-credits>
+          <span class="kicker">Lv.${rank.level} ${escapeHtml(rank.title)}</span>
+          <strong>&#10022; ${labCredits} Credits</strong>
+        </div>
+        ${
+          snap?.bankEnabled
+            ? `<button type="button" class="btn btn-outline btn-sm" data-focus-open-locker>Lab Locker &rarr;</button>`
+            : ''
+        }
+      </div>
+    </section>
+  `;
+}
+
 export function renderStudentDeskInner({
   mode = 'enrolled',
   hasClass = false,
@@ -819,6 +884,8 @@ export function renderStudentDeskInner({
   });
 
   return `
+    ${renderDeskHabitBar({ mode, hasClass, snap, heatmap })}
+
     <div class="tcd-command-strip" aria-label="Study priority actions">
       ${renderDeskLessonCard({ mode, assignments })}
       ${renderDeskPracticeCard({ hasClass, snap })}

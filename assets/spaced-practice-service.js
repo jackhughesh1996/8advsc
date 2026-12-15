@@ -163,10 +163,11 @@ export async function recordPracticeReview({
   mode = 'plain',
   nowMs = Date.now(),
   reviewSnapshot = null,
+  bank = null,
 }) {
   const store = await getPilotStore();
   const path = `classes/${classId}/practiceProgress/${studentUid}`;
-  const { progress, nextCard } = applyPracticeReviewUpdate({
+  const { progress, nextCard, progressionDelta } = applyPracticeReviewUpdate({
     classId,
     studentUid,
     displayName,
@@ -177,6 +178,7 @@ export async function recordPracticeReview({
     mode,
     nowMs,
     reviewSnapshot,
+    bank,
   });
 
   const cleanPayload = {
@@ -193,7 +195,39 @@ export async function recordPracticeReview({
     store.handleFirestoreError(err, store.OperationType.WRITE, path);
   }
 
-  return { progress: cleanPayload, nextCard };
+  return { progress: cleanPayload, nextCard, progressionDelta };
+}
+
+/**
+ * Persist updated student progression (credits, unlocks, equipped items, badges) to Firestore.
+ */
+export async function saveStudentPracticeProgression({
+  classId,
+  studentUid,
+  displayName,
+  progress,
+}) {
+  if (!classId || !studentUid || !progress) return progress || null;
+  const store = await getPilotStore();
+  const path = `classes/${classId}/practiceProgress/${studentUid}`;
+  const cleanPayload = {
+    ...progress,
+    classId,
+    studentUid,
+    displayName: String(displayName || progress.displayName || 'Student').trim().slice(0, 120) || 'Student',
+    updatedAt: store.serverTimestamp(),
+  };
+
+  try {
+    await store.setDoc(
+      store.doc(store.db, 'classes', classId, 'practiceProgress', studentUid),
+      cleanPayload
+    );
+  } catch (err) {
+    store.handleFirestoreError(err, store.OperationType.WRITE, path);
+  }
+
+  return cleanPayload;
 }
 
 /**

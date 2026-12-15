@@ -139,6 +139,15 @@ export function renderStreakHeatmapWidget(
     streakDays: 0,
     activeDaysInWindow: 0,
     todayActive: false,
+    todayCount: 0,
+    dailyGoal: 8,
+    dailyGoalMet: false,
+    dailyGoalPct: 0,
+    activeDaysThisWeek: 0,
+    weeklyTarget: 4,
+    weeklyGoalMet: false,
+    streakShields: 0,
+    shieldProtected: false,
     firstDayLabel: '',
     lastDayLabel: '',
     cells: [],
@@ -147,14 +156,23 @@ export function renderStreakHeatmapWidget(
   const streakLabel = `${streakNum} ${streakNum === 1 ? 'Day' : 'Days'}`;
   const activeCount = Number(safe.activeDaysInWindow || 0);
   const totalDays = safe.days || 21;
+  const todayCount = Number(safe.todayCount || 0);
+  const dailyGoal = Math.max(1, Number(safe.dailyGoal || 8));
+  const dailyGoalPct = Math.min(100, Math.max(0, Math.round(Number(safe.dailyGoalPct ?? (todayCount / dailyGoal) * 100))));
+  const dailyGoalMet = Boolean(safe.dailyGoalMet ?? todayCount >= dailyGoal);
+  const activeWeek = Number(safe.activeDaysThisWeek || 0);
+  const weeklyTarget = Math.max(1, Number(safe.weeklyTarget || 4));
+  const shields = Math.max(0, Math.min(2, Number(safe.streakShields || 0)));
+  const shieldProtected = Boolean(safe.shieldProtected);
   const cells = Array.isArray(safe.cells) ? safe.cells : [];
   const defaultCell = cells.find((c) => c.isToday) || cells[cells.length - 1] || null;
   const formatCellDetail = (cell) => {
     if (!cell) return 'No practice activity recorded yet.';
     const label = cell.dayLabel || cell.dayKey || 'Day';
     const suffix = cell.isToday ? ' (Today)' : '';
-    const countLabel =
-      cell.count === 0
+    const countLabel = cell.isFrozen
+      ? 'Saved by Lab Shield · Streak intact'
+      : cell.count === 0
         ? 'Rest day · 0 reviews'
         : `${cell.count} ${cell.count === 1 ? 'review' : 'reviews'}`;
     return `${label}${suffix} · ${countLabel}`;
@@ -172,6 +190,31 @@ export function renderStreakHeatmapWidget(
     .map((wd) => `<span class="heatmap-wd">${escapeHtml(wd)}</span>`)
     .join('');
 
+  const habitStripHtml = `
+    <div class="sp-habit-strip" data-portal-habit-strip>
+      <div class="sp-goal-ring-wrap sp-goal-ring-sm">
+        <progress
+          class="sp-goal-ring ${dailyGoalMet ? 'is-met' : ''}"
+          value="${dailyGoalPct}"
+          max="100"
+          style="--value: ${dailyGoalPct};"
+          aria-label="Daily study goal"
+          aria-valuetext="${todayCount} of ${dailyGoal} today"
+        ></progress>
+        <span class="sp-goal-ring-content tabular-nums" aria-hidden="true">${todayCount}/${dailyGoal}</span>
+      </div>
+      <div class="sp-habit-strip-copy">
+        <div class="sp-habit-strip-row tabular-nums">
+          <strong>${dailyGoalMet ? 'Daily goal met!' : `Today: ${todayCount}/${dailyGoal}`}</strong>
+          <span class="sp-habit-shield" data-portal-shields title="Earned every 4 daily goals (max 2)">&#128737; ${shields}/2</span>
+        </div>
+        <div class="sp-habit-strip-sub tabular-nums">
+          <span>Week: ${activeWeek}/${weeklyTarget} days</span>${shieldProtected ? ' · <span class="sp-shield-note">Shield active</span>' : ''}
+        </div>
+      </div>
+    </div>
+  `;
+
   if (compact) {
     return `
       <div class="sn-rail-heatmap sp-streak-card" data-portal-streak-widget>
@@ -179,6 +222,7 @@ export function renderStreakHeatmapWidget(
           <span class="kicker">${escapeHtml(title)}</span>
           <span class="mono sn-heatmap-hint">Click day</span>
         </div>
+        ${habitStripHtml}
         <div class="sn-heatmap-stats tabular-nums">
           <span class="sn-heatmap-streak ${streakNum > 0 ? 'is-green' : ''}">${escapeHtml(streakLabel)} streak</span>
           <span>${activeCount} / ${totalDays} active</span>
@@ -200,9 +244,10 @@ export function renderStreakHeatmapWidget(
               return `
                 <button
                   type="button"
-                  class="heatmap-cell ${cell.isToday ? 'is-selected' : ''}"
+                  class="heatmap-cell ${cell.isToday ? 'is-selected' : ''}${cell.isFrozen ? ' is-frozen' : ''}"
                   data-level="${lvl}"
                   data-streak-today="${cell.isToday ? 'true' : 'false'}"
+                  data-streak-frozen="${cell.isFrozen ? 'true' : 'false'}"
                   data-heatmap-detail="${escapeHtml(detail)}"
                   title="${escapeHtml(detail)}"
                   aria-label="${escapeHtml(detail)}"
@@ -231,6 +276,7 @@ export function renderStreakHeatmapWidget(
   return `
     <div class="rail-section sp-streak-card" data-portal-streak-widget>
       <div class="kicker">${escapeHtml(title)}</div>
+      ${habitStripHtml}
       <div class="streak-stats">
         <div>
           <div class="streak-big ${streakNum > 0 ? 'is-green' : ''} tabular-nums">${escapeHtml(streakLabel)}</div>
@@ -258,9 +304,10 @@ export function renderStreakHeatmapWidget(
             return `
               <button
                 type="button"
-                class="heatmap-cell ${cell.isToday ? 'is-selected' : ''}"
+                class="heatmap-cell ${cell.isToday ? 'is-selected' : ''}${cell.isFrozen ? ' is-frozen' : ''}"
                 data-level="${lvl}"
                 data-streak-today="${cell.isToday ? 'true' : 'false'}"
+                data-streak-frozen="${cell.isFrozen ? 'true' : 'false'}"
                 data-heatmap-detail="${escapeHtml(detail)}"
                 title="${escapeHtml(detail)}"
                 aria-label="${escapeHtml(detail)}"

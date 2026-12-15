@@ -1,11 +1,26 @@
 import { test, expect } from '@playwright/test';
 import {
   DAY_MS,
+  DEFAULT_DAILY_GOAL,
+  WEEKLY_ACTIVE_TARGET,
+  CREDIT_SCHEDULED_CORRECT,
+  CREDIT_SCHEDULED_EFFORT,
+  CREDIT_REPAIR_BONUS_CORRECT,
+  CREDIT_DAILY_GOAL_BONUS,
+  CREDIT_SUBSKILL_MASTERED,
+  FREE_PLAY_DAILY_CREDIT_CAP,
+  MAX_STREAK_SHIELDS,
   toDayKey,
   createSharedPracticeBank,
+  createEmptyPracticeProgress,
+  createDefaultProgression,
   scheduleCardReview,
   applyPracticeReviewUpdate,
   applyPracticeSessionSummaryUpdate,
+  applyRevisionRepairCredits,
+  applyProgressionUnlock,
+  applyProgressionEquip,
+  syncEarnedMilestoneUnlocks,
   buildDueQueue,
   createPracticeFeeder,
   detectNearSpellingMiss,
@@ -18,7 +33,15 @@ import {
   buildMissedRevisionQueue,
   computePracticeActivityHeatmap,
 } from '../assets/spaced-practice-engine.js';
-import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
+import {
+  RARE_AVATARS,
+  ARCADE_THEMES,
+  BONUS_ARCADE_TRACKS,
+  MILESTONE_BADGES,
+  getStudentRank,
+  evaluateGamificationState,
+} from '../assets/gamification-catalog.js';
+import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
 
 test('Phase 5 scheduler progresses intervals across days, resets lapses, and separates science vs game summaries', () => {
   const bank = createSharedPracticeBank();
@@ -938,3 +961,535 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await Promise.all([teacherCtx, device1Ctx, device2Ctx].map((c) => c.close().catch(() => {})));
   }
 });
+
+test('Phase 3 progression unit logic: daily goal 8/8 bonus, Lab Shields & 1-day bridging, 30/day Free Play cap, repair & mastery credits, and Lab Locker unlocks', () => {
+  const bank = createSharedPracticeBank();
+  expect(DEFAULT_DAILY_GOAL).toBe(8);
+  expect(WEEKLY_ACTIVE_TARGET).toBe(4);
+  expect(RARE_AVATARS).toHaveLength(6);
+  expect(ARCADE_THEMES).toHaveLength(4);
+  expect(BONUS_ARCADE_TRACKS).toHaveLength(6);
+  expect(MILESTONE_BADGES).toHaveLength(10);
+  expect(getStudentRank(0).level).toBe(1);
+  expect(getStudentRank(500).title).toBe('Bond Architect');
+
+  // 1. Daily Goal (8/8) awards +40 bonus once per day, grants +1 Lab Shield every 4 goals (capped at 2)
+  const day1 = Date.UTC(2026, 4, 4, 2, 0, 0); // Mon 2026-05-04 12:00 AEST
+  let progDoc = createEmptyPracticeProgress({
+    classId: 'cls-p3',
+    studentUid: 'stu-p3',
+    displayName: 'Sam',
+  });
+
+  for (let i = 0; i < 7; i += 1) {
+    const res = applyPracticeReviewUpdate({
+      classId: 'cls-p3',
+      studentUid: 'stu-p3',
+      displayName: 'Sam',
+      existingProgress: progDoc,
+      item: { itemId: `u_goal_1_${i}`, skillId: 'sk-a' },
+      isCorrect: true,
+      nowMs: day1 + i * 1000,
+    });
+    progDoc = res.progress;
+    expect(res.progressionDelta.dailyGoalJustCompleted).toBe(false);
+    expect(res.progressionDelta.creditsEarned).toBe(CREDIT_SCHEDULED_CORRECT);
+  }
+  expect(progDoc.progression.labCredits).toBe(70);
+
+  const eighthRes = applyPracticeReviewUpdate({
+    classId: 'cls-p3',
+    studentUid: 'stu-p3',
+    displayName: 'Sam',
+    existingProgress: progDoc,
+    item: { itemId: 'u_goal_1_7', skillId: 'sk-a' },
+    isCorrect: true,
+    nowMs: day1 + 8000,
+  });
+  progDoc = eighthRes.progress;
+  expect(eighthRes.progressionDelta.dailyGoalJustCompleted).toBe(true);
+  expect(eighthRes.progressionDelta.creditsEarned).toBe(CREDIT_SCHEDULED_CORRECT + CREDIT_DAILY_GOAL_BONUS);
+  expect(progDoc.progression.labCredits).toBe(120);
+  expect(progDoc.progression.dailyGoalDays).toBe(1);
+  expect(progDoc.progression.streakShields).toBe(0);
+
+  // 9th review same day does not double-award Daily Goal bonus; effort on miss awards +3
+  const ninthRes = applyPracticeReviewUpdate({
+    classId: 'cls-p3',
+    studentUid: 'stu-p3',
+    displayName: 'Sam',
+    existingProgress: progDoc,
+    item: { itemId: 'u_goal_1_8', skillId: 'sk-a' },
+    isCorrect: false,
+    nowMs: day1 + 9000,
+  });
+  progDoc = ninthRes.progress;
+  expect(ninthRes.progressionDelta.dailyGoalJustCompleted).toBe(false);
+  expect(ninthRes.progressionDelta.creditsEarned).toBe(CREDIT_SCHEDULED_EFFORT);
+
+  // Complete 11 more daily goals (days 2..12) -> shield at 4th goal, 2nd shield at 8th goal, capped at MAX_STREAK_SHIELDS (2)
+  for (let d = 1; d < 12; d += 1) {
+    const dMs = day1 + d * DAY_MS;
+    let lastDelta = null;
+    for (let q = 0; q < DEFAULT_DAILY_GOAL; q += 1) {
+      const r = applyPracticeReviewUpdate({
+        classId: 'cls-p3',
+        studentUid: 'stu-p3',
+        displayName: 'Sam',
+        existingProgress: progDoc,
+        item: { itemId: `u_goal_${d}_${q}`, skillId: 'sk-a' },
+        isCorrect: true,
+        nowMs: dMs + q * 1000,
+      });
+      progDoc = r.progress;
+      lastDelta = r.progressionDelta;
+    }
+    if (d === 3) {
+      expect(progDoc.progression.dailyGoalDays).toBe(4);
+      expect(progDoc.progression.streakShields).toBe(1);
+      expect(lastDelta.shieldEarned).toBe(true);
+    }
+    if (d === 7) {
+      expect(progDoc.progression.dailyGoalDays).toBe(8);
+      expect(progDoc.progression.streakShields).toBe(MAX_STREAK_SHIELDS);
+      expect(lastDelta.shieldEarned).toBe(true);
+    }
+    if (d === 11) {
+      expect(progDoc.progression.dailyGoalDays).toBe(12);
+      expect(progDoc.progression.streakShields).toBe(MAX_STREAK_SHIELDS);
+      expect(lastDelta.shieldEarned).toBe(false);
+    }
+  }
+
+  // 2. Lab Shield auto-consumes across a 1-day gap, preserving streak & frozenDayKeys; 2-day gap does NOT consume shield
+  const may1 = Date.UTC(2026, 4, 1, 2, 0, 0);
+  const may3 = Date.UTC(2026, 4, 3, 2, 0, 0);
+  const may4 = Date.UTC(2026, 4, 4, 2, 0, 0);
+  let gapDoc = createEmptyPracticeProgress({
+    classId: 'cls-gap',
+    studentUid: 'stu-gap',
+    displayName: 'Gap',
+  });
+  gapDoc.progression.streakShields = 1;
+  gapDoc = applyPracticeReviewUpdate({
+    classId: 'cls-gap',
+    studentUid: 'stu-gap',
+    displayName: 'Gap',
+    existingProgress: gapDoc,
+    item: { itemId: 'g1', skillId: 'sk-a' },
+    isCorrect: true,
+    nowMs: may1,
+  }).progress;
+
+  const bridged = applyPracticeReviewUpdate({
+    classId: 'cls-gap',
+    studentUid: 'stu-gap',
+    displayName: 'Gap',
+    existingProgress: gapDoc,
+    item: { itemId: 'g2', skillId: 'sk-a' },
+    isCorrect: true,
+    nowMs: may3,
+  });
+  expect(bridged.progressionDelta.shieldConsumedDayKey).toBe('2026-05-02');
+  expect(bridged.progress.progression.streakShields).toBe(0);
+  expect(bridged.progress.progression.frozenDayKeys).toEqual(['2026-05-02']);
+  const bridgedMap = computePracticeActivityHeatmap({ progressDoc: bridged.progress, nowMs: may3 });
+  expect(bridgedMap.streakDays).toBe(2);
+  expect(bridgedMap.shieldProtected).toBe(true);
+  expect(bridgedMap.cells.find((c) => c.dayKey === '2026-05-02')?.isFrozen).toBe(true);
+
+  let twoGapDoc = createEmptyPracticeProgress({
+    classId: 'cls-gap2',
+    studentUid: 'stu-gap2',
+    displayName: 'Gap2',
+  });
+  twoGapDoc.progression.streakShields = 1;
+  twoGapDoc = applyPracticeReviewUpdate({
+    classId: 'cls-gap2',
+    studentUid: 'stu-gap2',
+    displayName: 'Gap2',
+    existingProgress: twoGapDoc,
+    item: { itemId: 'g1', skillId: 'sk-a' },
+    isCorrect: true,
+    nowMs: may1,
+  }).progress;
+  const unbridged = applyPracticeReviewUpdate({
+    classId: 'cls-gap2',
+    studentUid: 'stu-gap2',
+    displayName: 'Gap2',
+    existingProgress: twoGapDoc,
+    item: { itemId: 'g2', skillId: 'sk-a' },
+    isCorrect: true,
+    nowMs: may4,
+  });
+  expect(unbridged.progressionDelta.shieldConsumedDayKey).toBe('');
+  expect(unbridged.progress.progression.streakShields).toBe(1);
+  expect(
+    computePracticeActivityHeatmap({ progressDoc: unbridged.progress, nowMs: may4 }).streakDays
+  ).toBe(1);
+
+  // 3. Free Play credits hard-cap at 30/day
+  let freeDoc = createEmptyPracticeProgress({ classId: 'cls-fp', studentUid: 'stu-fp', displayName: 'FP' });
+  freeDoc = applyPracticeSessionSummaryUpdate({
+    classId: 'cls-fp',
+    studentUid: 'stu-fp',
+    displayName: 'FP',
+    existingProgress: freeDoc,
+    mode: 'game',
+    gameId: 'quick-drill',
+    freePlayAnswered: 15,
+    freePlayCorrect: 15,
+    nowMs: may1,
+  });
+  expect(freeDoc.progression.freePlayCreditsToday).toBe(FREE_PLAY_DAILY_CREDIT_CAP);
+  // 15 questions also satisfies the 8/8 Daily Goal (+40) once on that day -> 30 + 40 = 70
+  expect(freeDoc.progression.labCredits).toBe(
+    FREE_PLAY_DAILY_CREDIT_CAP + CREDIT_DAILY_GOAL_BONUS
+  );
+  freeDoc = applyPracticeSessionSummaryUpdate({
+    classId: 'cls-fp',
+    studentUid: 'stu-fp',
+    displayName: 'FP',
+    existingProgress: freeDoc,
+    mode: 'plain',
+    freePlayAnswered: 5,
+    freePlayCorrect: 5,
+    nowMs: may1 + 60_000,
+  });
+  expect(freeDoc.progression.labCredits).toBe(
+    FREE_PLAY_DAILY_CREDIT_CAP + CREDIT_DAILY_GOAL_BONUS
+  );
+
+  // 4. Lapse repair (1.5x = +15), Sub-skill Mastery (+25), & Practice-Only Revision repair credits
+  const skillItem = bank.items.find((it) => it.skillId);
+  const siblingItems = bank.items.filter((it) => it.skillId === skillItem.skillId);
+  let bonusDoc = createEmptyPracticeProgress({ classId: 'cls-bon', studentUid: 'stu-bon', displayName: 'Bon' });
+  for (const sib of siblingItems) {
+    bonusDoc.cards[sib.itemId] = {
+      itemId: sib.itemId,
+      skillId: sib.skillId,
+      reps: sib.itemId === skillItem.itemId ? 1 : 2,
+      intervalDays: sib.itemId === skillItem.itemId ? 1 : 5,
+      ease: 2.3,
+      dueAtMs: sib.itemId === skillItem.itemId ? may1 - 1000 : may1 + 5 * DAY_MS,
+      lastReviewedAtMs: may1 - DAY_MS,
+      lastCorrect: sib.itemId === skillItem.itemId ? false : true,
+      lapses: sib.itemId === skillItem.itemId ? 1 : 0,
+      totalAttempts: 1,
+      totalCorrect: sib.itemId === skillItem.itemId ? 0 : 1,
+    };
+  }
+  // Repair the lapsed sibling; reps 1 + correct schedules >= 1 day, or master when reps>=2 & interval>=3
+  const repairRes = applyPracticeReviewUpdate({
+    classId: 'cls-bon',
+    studentUid: 'stu-bon',
+    displayName: 'Bon',
+    existingProgress: bonusDoc,
+    item: skillItem,
+    isCorrect: true,
+    nowMs: may1,
+    bank,
+  });
+  expect(repairRes.progressionDelta.repairedLapse).toBe(true);
+  expect(repairRes.progressionDelta.creditsEarned).toBeGreaterThanOrEqual(CREDIT_REPAIR_BONUS_CORRECT);
+
+  // Now set skillItem to reps=1, interval=1, due now, clean (not lapsed), answer correctly -> reaches reps=2, interval=3 -> Mastered (+25)
+  const masteryDoc = createEmptyPracticeProgress({ classId: 'cls-mast', studentUid: 'stu-mast', displayName: 'Mast' });
+  for (const sib of siblingItems) {
+    masteryDoc.cards[sib.itemId] = {
+      itemId: sib.itemId,
+      skillId: sib.skillId,
+      reps: sib.itemId === skillItem.itemId ? 1 : 2,
+      intervalDays: sib.itemId === skillItem.itemId ? 1 : 5,
+      ease: 2.3,
+      dueAtMs: sib.itemId === skillItem.itemId ? may1 - 1000 : may1 + 5 * DAY_MS,
+      lastReviewedAtMs: may1 - DAY_MS,
+      lastCorrect: true,
+      lapses: 0,
+      totalAttempts: 1,
+      totalCorrect: 1,
+    };
+  }
+  const mastRes = applyPracticeReviewUpdate({
+    classId: 'cls-mast',
+    studentUid: 'stu-mast',
+    displayName: 'Mast',
+    existingProgress: masteryDoc,
+    item: skillItem,
+    isCorrect: true,
+    nowMs: may1,
+    bank,
+  });
+  expect(mastRes.progressionDelta.newlyMasteredSkillId).toBe(skillItem.skillId);
+  expect(mastRes.progressionDelta.creditsEarned).toBe(CREDIT_SCHEDULED_CORRECT + CREDIT_SUBSKILL_MASTERED);
+
+  const revCreditsRes = applyRevisionRepairCredits({
+    classId: 'cls-mast',
+    studentUid: 'stu-mast',
+    displayName: 'Mast',
+    existingProgress: mastRes.progress,
+    repairedCorrectCount: 3,
+    nowMs: may1,
+  });
+  expect(revCreditsRes.creditsEarned).toBe(3 * CREDIT_REPAIR_BONUS_CORRECT);
+  expect(revCreditsRes.progress.scienceStats.totalAnswered).toBe(mastRes.progress.scienceStats.totalAnswered);
+
+  // 5. Unlock, Equip & Catalog Milestone Evaluator
+  const failUnlock = applyProgressionUnlock({
+    classId: 'cls-mast',
+    studentUid: 'stu-mast',
+    displayName: 'Mast',
+    existingProgress: revCreditsRes.progress,
+    unlockId: 'avatar:quantum-cat',
+    costCredits: 200,
+    equipSlot: 'avatar',
+    equipValue: 'quantum-cat',
+  });
+  expect(failUnlock.ok).toBe(false);
+
+  const richProg = {
+    ...revCreditsRes.progress,
+    progression: { ...revCreditsRes.progress.progression, labCredits: 220, lifetimeCredits: 220 },
+  };
+  const okUnlock = applyProgressionUnlock({
+    classId: 'cls-mast',
+    studentUid: 'stu-mast',
+    displayName: 'Mast',
+    existingProgress: richProg,
+    unlockId: 'theme:synthwave',
+    costCredits: 60,
+    equipSlot: 'theme',
+    equipValue: 'synthwave',
+  });
+  expect(okUnlock.ok).toBe(true);
+  expect(okUnlock.progress.progression.labCredits).toBe(160);
+  expect(okUnlock.progress.progression.lifetimeCredits).toBe(220);
+  expect(okUnlock.progress.progression.equippedThemeId).toBe('synthwave');
+  expect(okUnlock.progress.progression.unlockedIds).toContain('theme:synthwave');
+
+  const equippedTrack = applyProgressionEquip({
+    classId: 'cls-mast',
+    studentUid: 'stu-mast',
+    displayName: 'Mast',
+    existingProgress: okUnlock.progress,
+    slot: 'track',
+    value: 'quick-drill',
+  });
+  expect(equippedTrack.ok).toBe(true);
+  expect(equippedTrack.progress.progression.equippedTrackId).toBe('quick-drill');
+
+  const mockScLessons = [
+    { lessonNumber: 4, totalSubSkills: 2, masteredSubSkills: 2 },
+  ];
+  const gamEval = evaluateGamificationState({
+    progressDoc: equippedTrack.progress,
+    scLessons: mockScLessons,
+    nowMs: may1,
+  });
+  expect(gamEval.earnedMilestoneIds).toContain('avatar:radioactive');
+  expect(gamEval.earnedMilestoneIds).toContain('badge:lesson-ace');
+  const synced = syncEarnedMilestoneUnlocks({
+    classId: 'cls-mast',
+    studentUid: 'stu-mast',
+    displayName: 'Mast',
+    existingProgress: equippedTrack.progress,
+    earnedIds: gamEval.earnedMilestoneIds,
+  });
+  expect(synced.newlyUnlockedIds).toContain('avatar:radioactive');
+  expect(synced.progress.progression.unlockedIds).toContain('avatar:radioactive');
+});
+
+test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celebrations, Lab Locker unlock/equip, and Element Synthesis Grid jump', async ({ page, baseURL }) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+
+  const bank = createSharedPracticeBank();
+  const targetMcq = {
+    itemId: 'custom_p3_mcq',
+    skillId: bank.microSkills[0].skillId,
+    tier: 1,
+    kind: 'static_mcq',
+    prompt: 'Which subatomic particle carries a positive charge?',
+    options: ['Proton', 'Neutron', 'Electron'],
+    correctOptionIndex: 0,
+  };
+
+  const initialNowMs = Date.UTC(2026, 4, 4, 2, 0, 0); // Mon 2026-05-04 12:00 AEST
+  const todayKey = toDayKey(initialNowMs);
+  const yesterdayKey = toDayKey(initialNowMs - DAY_MS);
+  const studentEmail = 'noah-p3@pilot.test';
+  const studentUid = `uid-${shaHex(studentEmail).slice(0, 12)}`;
+  const studentUser = {
+    uid: studentUid,
+    email: studentEmail,
+    emailVerified: true,
+    displayName: 'Noah K.',
+    providerData: [],
+  };
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Mr Hughes',
+    providerData: [],
+  };
+
+  const seededProgress = createEmptyPracticeProgress({
+    classId: 'cls-p3',
+    studentUid,
+    displayName: 'Noah K.',
+  });
+  seededProgress.dailyActivity = { [yesterdayKey]: 8, [todayKey]: 7 };
+  seededProgress.scienceStats = {
+    totalAnswered: 15,
+    totalCorrect: 13,
+    plainAnswered: 15,
+    plainCorrect: 13,
+    gameAnswered: 0,
+    gameCorrect: 0,
+    activeDaysCount: 2,
+    lastActiveDayKey: todayKey,
+  };
+  seededProgress.progression = {
+    ...createDefaultProgression(),
+    labCredits: 95,
+    lifetimeCredits: 195,
+    dailyGoalDays: 1,
+    streakShields: 1,
+    lastDailyBonusDayKey: yesterdayKey,
+  };
+  // Seed a lapsed MCQ item so it is guaranteed to queue first for repair + hitting 8/8 goal
+  seededProgress.cards[targetMcq.itemId] = {
+    itemId: targetMcq.itemId,
+    skillId: targetMcq.skillId,
+    reps: 0,
+    intervalDays: 0,
+    ease: 2.3,
+    dueAtMs: initialNowMs - 5_000,
+    lastReviewedAtMs: initialNowMs - DAY_MS,
+    lastDayKey: yesterdayKey,
+    lastCorrect: false,
+    lapses: 1,
+    totalAttempts: 1,
+    totalCorrect: 0,
+    plainAttempts: 1,
+    plainCorrect: 0,
+    gameAttempts: 0,
+    gameCorrect: 0,
+    lastPrompt: targetMcq.prompt,
+    lastAnswerDisplay: 'Neutron',
+    lastExpectedDisplay: 'Proton',
+  };
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs });
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-p3',
+      data: {
+        classId: 'cls-p3',
+        name: '8C Phase 3',
+        teacherUid: 'owner-uid',
+        unitId: 'elements-and-compounds',
+      },
+    },
+    {
+      type: 'update',
+      path: 'classMemberships/cls-p3__' + studentUid,
+      data: {
+        classId: 'cls-p3',
+        studentUid,
+        role: 'student',
+        status: 'active',
+        displayName: 'Noah K.',
+      },
+    },
+    {
+      type: 'set',
+      path: 'classes/cls-p3/practiceConfig/settings',
+      data: {
+        classId: 'cls-p3',
+        enabled: true,
+        enabledSkillIds: bank.microSkills.map((s) => s.skillId),
+        customItems: [targetMcq],
+        updatedByUid: 'owner-uid',
+      },
+    },
+  ]);
+  harness.applyOps(studentUser, [
+    {
+      type: 'set',
+      path: `classes/cls-p3/practiceProgress/${studentUid}`,
+      data: seededProgress,
+    },
+  ]);
+
+  await mountVirtualFirebase(page, harness, studentUser);
+  await page.goto('/my-classes.html');
+
+  // 1. Desk & left-rail habit indicators show 7/8 daily goal, shield & credits
+  const deskHabit = page.locator('[data-desk-habit-bar]');
+  await expect(deskHabit).toBeVisible();
+  await expect(deskHabit).toContainText('7 / 8 today');
+  await expect(deskHabit).toContainText('95 Credits');
+  await expect(deskHabit.locator('[data-desk-shields]')).toContainText('1 / 2');
+  await expect(page.locator('[data-portal-habit-strip]')).toContainText('Today: 7/8');
+  await expect(page.locator('[data-portal-shields]')).toContainText('1/2');
+
+  // 2. Start Plain Practice, verify session progress bar + sound mute toggle + answer lapsed card to hit 8/8 goal
+  await page.locator('[data-focus-start-plain]').click();
+  await expect(page.locator('[data-sp-active-mode="plain"]')).toBeVisible();
+  await expect(page.locator('[data-sp-session-progress]')).toBeVisible();
+  await expect(page.locator('[data-sp-session-progress-label]')).toContainText('Question 1 of');
+
+  const sfxBtn = page.locator('[data-sp-toggle-sfx]');
+  await expect(sfxBtn).toHaveAttribute('aria-pressed', 'true');
+  await sfxBtn.click();
+  await expect(sfxBtn).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('soc_practice_sfx_muted'))).toBe('1');
+  await sfxBtn.click();
+  await expect(sfxBtn).toHaveAttribute('aria-pressed', 'true');
+
+  const correctLabel = targetMcq.options[targetMcq.correctOptionIndex];
+  await page.locator('.ft-mcq-option', { hasText: correctLabel }).first().click();
+  await page.locator('#sp-check-btn').click();
+  await expect(page.locator('[data-sp-feedback]')).toContainText('Correct!');
+
+  await page.locator('#sp-exit-session-btn').click();
+  const celebrations = page.locator('[data-sp-celebrations]');
+  await expect(celebrations).toBeVisible();
+  await expect(celebrations).toContainText('Daily Study Goal Complete!');
+  await expect(celebrations).toContainText('Comeback!');
+  await expect(celebrations).toContainText('+55 Lab Credits');
+
+  // 3. Open Lab Locker from Summary, verify credits (95 + 55 = 150), unlock Synthwave theme (60), close
+  await page.locator('[data-sp-open-locker]').first().click();
+  const lockerDlg = page.locator('dialog.sp-locker-dialog');
+  await expect(lockerDlg).toHaveJSProperty('open', true);
+  await expect(lockerDlg.locator('[data-sp-locker-credits]')).toContainText('150 Credits');
+
+  await lockerDlg.locator('[data-sp-locker-tab="themes"]').click();
+  await lockerDlg.locator('[data-sp-unlock-item="theme:synthwave"]').click();
+  await expect(lockerDlg.locator('[data-sp-locker-credits]')).toContainText('90 Credits');
+  await expect(lockerDlg.locator('[data-sp-locker-item="synthwave"]')).toContainText('Equipped');
+  await lockerDlg.getByRole('button', { name: 'Close' }).click();
+  await expect(lockerDlg).toHaveJSProperty('open', false);
+
+  // 4. Mastery & Review -> Element Synthesis Grid click expands closed lesson and highlights target SC card
+  await page.locator('[data-student-tab="mastery"]').click();
+  await expect(page.locator('[data-sp-element-grid]')).toBeVisible();
+  const l6Group = page.locator('[data-sp-lesson-group="lesson-6"]');
+  if ((await l6Group.getAttribute('open')) !== null) {
+    await l6Group.locator('summary').click();
+  }
+  await expect(l6Group).not.toHaveAttribute('open', '');
+  await page.locator('[data-sp-tile-sc="lesson-6::sc-1"]').click();
+  await expect(l6Group).toHaveAttribute('open', '');
+  await expect(page.locator('[data-sp-sc-card="lesson-6::sc-1"]')).toHaveClass(/is-highlighted/);
+
+  // 5. Reload Desk -> Daily Goal 8/8 & updated Lab Credits (90) persisted cleanly
+  await page.reload();
+  await expect(page.locator('[data-desk-habit-bar]')).toContainText('Goal complete');
+  await expect(page.locator('[data-desk-habit-bar]')).toContainText('90 Credits');
+});
+

@@ -567,9 +567,56 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidPracticeProgression(prog) {
+      return prog is map
+        && prog.keys().hasAll([
+          'labCredits', 'lifetimeCredits', 'dailyGoalDays', 'streakShields',
+          'frozenDayKeys', 'lastDailyBonusDayKey', 'freePlayCreditDayKey',
+          'freePlayCreditsToday', 'equippedAvatarId', 'equippedThemeId', 'unlockedIds'
+        ])
+        && prog.keys().hasOnly([
+          'labCredits', 'lifetimeCredits', 'dailyGoalDays', 'streakShields',
+          'frozenDayKeys', 'lastDailyBonusDayKey', 'freePlayCreditDayKey',
+          'freePlayCreditsToday', 'equippedAvatarId', 'equippedThemeId',
+          'equippedTrackId', 'unlockedIds'
+        ])
+        && prog.labCredits is int
+        && prog.labCredits >= 0
+        && prog.labCredits <= 100000
+        && prog.lifetimeCredits is int
+        && prog.lifetimeCredits >= 0
+        && prog.lifetimeCredits <= 1000000
+        && prog.dailyGoalDays is int
+        && prog.dailyGoalDays >= 0
+        && prog.dailyGoalDays <= 5000
+        && prog.streakShields is int
+        && prog.streakShields >= 0
+        && prog.streakShields <= 2
+        && prog.frozenDayKeys is list
+        && prog.frozenDayKeys.size() <= 14
+        && (prog.frozenDayKeys.size() == 0 || (prog.frozenDayKeys[0] is string && prog.frozenDayKeys[0].size() <= 16))
+        && prog.lastDailyBonusDayKey is string
+        && prog.lastDailyBonusDayKey.size() <= 16
+        && prog.freePlayCreditDayKey is string
+        && prog.freePlayCreditDayKey.size() <= 16
+        && prog.freePlayCreditsToday is int
+        && prog.freePlayCreditsToday >= 0
+        && prog.freePlayCreditsToday <= 30
+        && prog.equippedAvatarId is string
+        && prog.equippedAvatarId.size() >= 1
+        && prog.equippedAvatarId.size() <= 32
+        && prog.equippedThemeId is string
+        && prog.equippedThemeId.size() >= 1
+        && prog.equippedThemeId.size() <= 32
+        && (!('equippedTrackId' in prog) || (prog.equippedTrackId is string && prog.equippedTrackId.size() <= 40))
+        && prog.unlockedIds is list
+        && prog.unlockedIds.size() <= 60
+        && (prog.unlockedIds.size() == 0 || (prog.unlockedIds[0] is string && prog.unlockedIds[0].size() <= 64));
+    }
+
     function isValidPracticeProgress(data, classId, studentUid) {
       return data.keys().hasAll(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
-        && data.keys().hasOnly(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'dailyActivity', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'dailyActivity', 'progression', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
         && isValidId(data.classId)
         && data.classId == classId
         && isValidId(data.studentUid)
@@ -582,6 +629,7 @@ service cloud.firestore {
         && data.misconceptionCounts is map
         && data.misconceptionCounts.size() <= 60
         && (!('dailyActivity' in data) || (data.dailyActivity is map && data.dailyActivity.size() <= 60))
+        && (!('progression' in data) || isValidPracticeProgression(data.progression))
         && data.scienceStats is map
         && data.scienceStats.keys().hasOnly(['totalAnswered', 'totalCorrect', 'plainAnswered', 'plainCorrect', 'gameAnswered', 'gameCorrect', 'activeDaysCount', 'lastActiveDayKey'])
         && data.gameStats is map

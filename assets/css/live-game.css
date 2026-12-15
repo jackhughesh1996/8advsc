@@ -2868,3 +2868,36 @@ body.live-game-page .lg-pause-box p {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Phase 3: Study-Earned Rare Avatars (Identity Bridge)
+   ========================================================================== */
+
+body.live-game-page .lg-avatar-choice.is-rare,
+body.live-game-page .avatar-badge.is-rare {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef08a 52%, #fde047 100%);
+  border-color: #b45309;
+  box-shadow: 0 0 0 2px #fde047, 0 4px 0 #b45309;
+}
+
+body.live-game-page .lg-avatar-choice.is-rare.is-selected {
+  box-shadow: 0 0 0 3px var(--cobalt), 0 0 0 5px #fde047, 0 4px 0 var(--ink);
+}
+
+@keyframes lgRareGoldGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #fde047, 0 4px 0 #b45309;
+  }
+  50% {
+    box-shadow: 0 0 0 3px #f59e0b, 0 0 14px rgba(250, 204, 21, 0.65), 0 4px 0 #b45309;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.live-game-page .lg-avatar-choice.is-rare:not(.is-selected),
+  body.live-game-page .avatar-badge.is-rare {
+    animation: lgRareGoldGlow 2.4s ease-in-out infinite;
+  }
+}
+

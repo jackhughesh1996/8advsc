@@ -695,6 +695,10 @@
           "type": "object",
           "description": "Optional map of up to 60 recent Australia/Melbourne YYYY-MM-DD day keys to review/activity counts."
         },
+        "progression": {
+          "type": "object",
+          "description": "Optional student gamification state (labCredits, lifetimeCredits, dailyGoalDays, streakShields, frozenDayKeys, lastDailyBonusDayKey, freePlayCreditDayKey, freePlayCreditsToday, equippedAvatarId, equippedThemeId, equippedTrackId, unlockedIds)."
+        },
         "scienceStats": { "type": "object" },
         "gameStats": {
           "type": "object",

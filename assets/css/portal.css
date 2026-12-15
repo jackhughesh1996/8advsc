@@ -5156,6 +5156,654 @@ body.portal-shell-page .rep-finalise-check {
   }
 }
 
+/* ==========================================================================
+   Phase 3: Habit Loop, Lab Locker Dialog & Element Synthesis Collector
+   ========================================================================== */
+
+@property --value {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+body.portal-shell-page .sp-goal-ring-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .sp-goal-ring-wrap.sp-goal-ring-sm {
+  inline-size: 46px;
+  block-size: 46px;
+}
+
+body.portal-shell-page progress.sp-goal-ring {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  --ring-width: 6px;
+  --ring-fill: var(--soc-green, #0f6644);
+  --ring-track: #e2e8f0;
+  border-radius: 50%;
+  border: var(--ring-width) solid transparent;
+  background-color: transparent;
+  background-image: conic-gradient(var(--ring-fill) calc(var(--value, 0) * 1%), var(--ring-track) 0);
+  background-origin: border-box;
+  background-clip: border-area;
+}
+
+body.portal-shell-page progress.sp-goal-ring.is-met {
+  --ring-fill: #10b968;
+}
+
+body.portal-shell-page progress.sp-goal-ring::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+body.portal-shell-page progress.sp-goal-ring::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+body.portal-shell-page progress.sp-goal-ring::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+@supports not (background-clip: border-area) {
+  body.portal-shell-page progress.sp-goal-ring {
+    padding: var(--ring-width);
+    background-clip: border-box;
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--ring-width) - 0.5px),
+      #000 calc(100% - var(--ring-width))
+    );
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--ring-width) - 0.5px),
+      #000 calc(100% - var(--ring-width))
+    );
+  }
+}
+
+@media (forced-colors: active) {
+  body.portal-shell-page progress.sp-goal-ring {
+    --ring-fill: Highlight;
+    --ring-track: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.portal-shell-page progress.sp-goal-ring {
+    transition: --value 0.35s ease;
+  }
+}
+
+body.portal-shell-page .sp-goal-ring-content {
+  grid-area: 1 / 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-obsidian, #141618);
+  pointer-events: none;
+  line-height: 1;
+}
+
+body.portal-shell-page .sp-goal-ring-sm .sp-goal-ring-content {
+  font-size: 10px;
+}
+
+body.portal-shell-page .sp-habit-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-radius: 8px;
+}
+
+body.portal-shell-page .sp-habit-strip-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+body.portal-shell-page .sp-habit-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-habit-shield {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .sp-habit-strip-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted, #5c636c);
+}
+
+body.portal-shell-page .sp-shield-note {
+  color: #0369a1;
+  font-weight: 700;
+}
+
+body.portal-shell-page .sp-desk-habit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1.5px solid var(--ink-obsidian, #141618);
+  border-radius: 10px;
+}
+
+body.portal-shell-page .sp-desk-habit-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+body.portal-shell-page .sp-desk-habit-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+body.portal-shell-page .sp-desk-habit-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-desk-habit-metrics {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .sp-desk-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+body.portal-shell-page .sp-desk-metric strong.is-green {
+  color: var(--soc-green, #0f6644);
+}
+
+body.portal-shell-page .heatmap-cell.is-frozen {
+  background: #cffafe;
+  border: 1.5px solid #0284c7;
+  box-shadow: inset 0 0 0 1px #bae6fd;
+}
+
+body.portal-shell-page .sp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .sp-session-progress-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+
+body.portal-shell-page .sp-session-progress-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted, #5c636c);
+  white-space: nowrap;
+}
+
+body.portal-shell-page progress.sp-session-progress {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 9px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  border: 0 solid;
+  border-radius: 999px;
+  overflow: clip;
+  background: #e2e8f0;
+}
+
+body.portal-shell-page progress.sp-session-progress::-webkit-progress-bar {
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+
+body.portal-shell-page progress.sp-session-progress::-webkit-progress-value {
+  background: var(--soc-green, #0f6644);
+  border-radius: 999px;
+}
+
+body.portal-shell-page progress.sp-session-progress::-moz-progress-bar {
+  background: var(--soc-green, #0f6644);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.portal-shell-page progress.sp-session-progress::-webkit-progress-value {
+    transition: width 0.25s ease;
+  }
+}
+
+body.portal-shell-page .sp-celebrations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+body.portal-shell-page .sp-celebration-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  font-size: 12.5px;
+}
+
+body.portal-shell-page .sp-celebration-pill strong {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-celebration-pill.is-goal {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+body.portal-shell-page .sp-celebration-pill.is-shield {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+body.portal-shell-page .sp-celebration-pill.is-comeback {
+  background: #fff7ed;
+  border-color: #f97316;
+}
+
+body.portal-shell-page .sp-celebration-pill.is-mastery,
+body.portal-shell-page .sp-celebration-pill.is-badge {
+  background: #fef9c3;
+  border-color: #eab308;
+}
+
+body.portal-shell-page .sp-celebration-pill.is-credits {
+  background: #eef2ff;
+  border-color: #6366f1;
+}
+
+body.portal-shell-page .sp-element-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #ffffff;
+  border: 1.5px solid var(--ink-obsidian, #141618);
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+
+body.portal-shell-page .sp-element-grid-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .sp-element-grid-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-element-grid-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.portal-shell-page .sp-element-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(114px, 1fr));
+  gap: 8px;
+}
+
+body.portal-shell-page .sp-el-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 92px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1.5px solid var(--rule-hairline, #d8dce2);
+  background: #f8fafc;
+  color: var(--ink-body, #2a2e33);
+  text-align: left;
+  cursor: pointer;
+}
+
+body.portal-shell-page .sp-el-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-el-tile.is-locked {
+  background: #f8fafc;
+  border-color: #d8dce2;
+  color: var(--ink-muted, #5c636c);
+}
+
+body.portal-shell-page .sp-el-tile.is-practising {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+body.portal-shell-page .sp-el-tile.is-building {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  color: #1e3a8a;
+}
+
+body.portal-shell-page .sp-el-tile.is-mastered {
+  background: linear-gradient(135deg, #fef9c3 0%, #fde68a 100%);
+  border-color: #d97706;
+  color: #78350f;
+  box-shadow: 0 2px 0 #d97706;
+}
+
+body.portal-shell-page .sp-el-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+body.portal-shell-page .sp-el-sym {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+body.portal-shell-page .sp-el-name {
+  font-size: 11px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body.portal-shell-page .sp-el-foot {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+body.portal-shell-page .sn-sc-group.is-highlighted {
+  outline: 2px solid var(--soc-green, #0f6644);
+  outline-offset: 2px;
+  background: #f0fdf4;
+  border-radius: 8px;
+}
+
+dialog.sp-locker-dialog {
+  max-width: min(860px, calc(100vw - 24px));
+  width: 100%;
+  max-height: min(86dvh, 780px);
+  margin: auto;
+  padding: 0;
+  border: 2px solid var(--ink-obsidian, #141618);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--ink-obsidian, #141618);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  overflow: auto;
+}
+
+dialog.sp-locker-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sp-locker-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.58);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.sp-locker-inner {
+  padding: 20px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-locker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-locker-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.sp-locker-wallet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-radius: 8px;
+}
+
+.sp-locker-wallet > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.sp-locker-balance {
+  color: var(--soc-green, #0f6644);
+  font-size: 15px;
+}
+
+.sp-locker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-locker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.sp-locker-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1.5px solid var(--rule-hairline, #d8dce2);
+  background: #ffffff;
+}
+
+.sp-locker-card.is-locked {
+  background: #f8fafc;
+}
+
+.sp-locker-card.is-equipped {
+  border-color: var(--soc-green, #0f6644);
+  background: #f0fdf4;
+}
+
+.sp-locker-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sp-locker-avatar-box {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 1.5px solid var(--rule-hairline, #d8dce2);
+  background: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sp-locker-avatar-box.is-rare {
+  border-color: #eab308;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef08a 100%);
+}
+
+.sp-locker-item-title {
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.sp-locker-item-desc {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.sp-locker-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sp-locker-starter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.sp-locker-mini-avatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sp-locker-mini-avatar.is-equipped {
+  border-color: var(--soc-green, #0f6644);
+  background: #ecfdf5;
+}
+
+.sp-theme-swatches {
+  display: flex;
+  gap: 4px;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.sp-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+}
+
+.sp-track-icon,
+.sp-badge-medal {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  background: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.sp-badge-medal.is-unlocked {
+  background: #fef9c3;
+  border-color: #eab308;
+}
+
+@media (max-width: 640px) {
+  .sp-locker-wallet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
 
 
 

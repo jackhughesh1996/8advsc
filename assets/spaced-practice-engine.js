@@ -19,17 +19,41 @@ import {
 import {
   DAY_MS,
   PRACTICE_TIMEZONE,
+  DEFAULT_DAILY_GOAL,
+  WEEKLY_ACTIVE_TARGET,
   toDayKey,
   addDaysToDayKey,
+  getMelbourneWeekStartDayKey,
   computePracticeActivityHeatmap,
 } from './practice-heatmap.js';
 
-export { DAY_MS, PRACTICE_TIMEZONE, toDayKey, addDaysToDayKey, computePracticeActivityHeatmap };
+export {
+  DAY_MS,
+  PRACTICE_TIMEZONE,
+  DEFAULT_DAILY_GOAL,
+  WEEKLY_ACTIVE_TARGET,
+  toDayKey,
+  addDaysToDayKey,
+  getMelbourneWeekStartDayKey,
+  computePracticeActivityHeatmap,
+};
 export const LAPSE_RETRY_MS = 10 * 60 * 1000;
 export const MAX_INTERVAL_DAYS = 90;
 export const MIN_EASE = 1.3;
 export const MAX_EASE = 2.8;
 export const DEFAULT_EASE = 2.3;
+
+export const CREDIT_SCHEDULED_CORRECT = 10;
+export const CREDIT_SCHEDULED_EFFORT = 3;
+export const CREDIT_REPAIR_BONUS_CORRECT = 15;
+export const CREDIT_DAILY_GOAL_BONUS = 40;
+export const CREDIT_SUBSKILL_MASTERED = 25;
+export const CREDIT_FREE_PLAY_CORRECT = 3;
+export const FREE_PLAY_DAILY_CREDIT_CAP = 30;
+export const DAILY_GOALS_PER_SHIELD = 4;
+export const MAX_STREAK_SHIELDS = 2;
+export const MAX_FROZEN_DAY_KEYS = 14;
+export const MAX_UNLOCKED_IDS = 60;
 
 /**
  * Shared course-level practice question bank for Elements & Compounds.
@@ -868,6 +892,7 @@ export function summarizeStudentPractice({ bank, progressDoc = null, nowMs = Dat
           ? rawGame.perGameBest
           : {},
     },
+    progression: sanitizeProgression(progressDoc?.progression),
     recentRuns: Array.isArray(progressDoc?.recentRuns) ? progressDoc.recentRuns : [],
   };
 }
@@ -1088,6 +1113,70 @@ const VALID_DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAILY_ACTIVITY_DAYS = 60;
 const MAX_PER_GAME_BEST = 16;
 
+function clampInt(raw, min, max, fallback = 0) {
+  const n = Math.round(Number(raw ?? fallback));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+export function createDefaultProgression() {
+  return {
+    labCredits: 0,
+    lifetimeCredits: 0,
+    dailyGoalDays: 0,
+    streakShields: 0,
+    frozenDayKeys: [],
+    lastDailyBonusDayKey: '',
+    freePlayCreditDayKey: '',
+    freePlayCreditsToday: 0,
+    equippedAvatarId: 'atom',
+    equippedThemeId: 'default',
+    equippedTrackId: '',
+    unlockedIds: [],
+  };
+}
+
+export function sanitizeProgression(raw) {
+  const base = createDefaultProgression();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const rawFrozen = Array.isArray(raw.frozenDayKeys) ? raw.frozenDayKeys : [];
+  const frozenDayKeys = [
+    ...new Set(rawFrozen.map((k) => String(k || '').trim()).filter((k) => VALID_DAY_KEY_RE.test(k))),
+  ]
+    .sort()
+    .slice(-MAX_FROZEN_DAY_KEYS);
+
+  const rawUnlocked = Array.isArray(raw.unlockedIds) ? raw.unlockedIds : [];
+  const unlockedIds = [
+    ...new Set(
+      rawUnlocked
+        .map((id) => String(id || '').trim())
+        .filter((id) => /^[a-zA-Z0-9:_-]{1,48}$/.test(id))
+    ),
+  ].slice(0, MAX_UNLOCKED_IDS);
+
+  const lastDaily = String(raw.lastDailyBonusDayKey || '').trim();
+  const freeDay = String(raw.freePlayCreditDayKey || '').trim();
+  const avatarId = String(raw.equippedAvatarId || '').trim();
+  const themeId = String(raw.equippedThemeId || '').trim();
+  const trackId = String(raw.equippedTrackId || '').trim();
+
+  return {
+    labCredits: clampInt(raw.labCredits, 0, 100000, 0),
+    lifetimeCredits: clampInt(raw.lifetimeCredits, 0, 1000000, 0),
+    dailyGoalDays: clampInt(raw.dailyGoalDays, 0, 5000, 0),
+    streakShields: clampInt(raw.streakShields, 0, MAX_STREAK_SHIELDS, 0),
+    frozenDayKeys,
+    lastDailyBonusDayKey: VALID_DAY_KEY_RE.test(lastDaily) ? lastDaily : '',
+    freePlayCreditDayKey: VALID_DAY_KEY_RE.test(freeDay) ? freeDay : '',
+    freePlayCreditsToday: clampInt(raw.freePlayCreditsToday, 0, FREE_PLAY_DAILY_CREDIT_CAP, 0),
+    equippedAvatarId: /^[a-zA-Z0-9_-]{1,32}$/.test(avatarId) ? avatarId : 'atom',
+    equippedThemeId: /^[a-zA-Z0-9_-]{1,32}$/.test(themeId) ? themeId : 'default',
+    equippedTrackId: /^[a-zA-Z0-9_-]{1,40}$/.test(trackId) ? trackId : '',
+    unlockedIds,
+  };
+}
+
 function sanitizeDailyActivityMap(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -1129,6 +1218,85 @@ function bumpDailyActivity(dailyActivity, dayKey, delta = 1) {
   }
 }
 
+function hasActivityOnDay(base, targetDayKey) {
+  if (!base || !VALID_DAY_KEY_RE.test(String(targetDayKey || ''))) return false;
+  if (Number(base.dailyActivity?.[targetDayKey] || 0) > 0) return true;
+  if (base.scienceStats?.lastActiveDayKey === targetDayKey) return true;
+  for (const card of Object.values(base.cards || {})) {
+    if (!card || typeof card !== 'object') continue;
+    const key =
+      (typeof card.lastDayKey === 'string' && VALID_DAY_KEY_RE.test(card.lastDayKey) && card.lastDayKey) ||
+      (card.lastReviewedAtMs ? toDayKey(card.lastReviewedAtMs) : '');
+    if (key === targetDayKey) return true;
+  }
+  for (const run of Array.isArray(base.recentRuns) ? base.recentRuns : []) {
+    if (run?.finishedAtMs && toDayKey(run.finishedAtMs) === targetDayKey) return true;
+  }
+  return false;
+}
+
+function applyAutoStreakShield(base, dayKey) {
+  const prog = base?.progression;
+  if (!prog || !VALID_DAY_KEY_RE.test(String(dayKey || '')) || prog.streakShields < 1) {
+    return '';
+  }
+  const yesterday = addDaysToDayKey(dayKey, -1);
+  if (hasActivityOnDay(base, yesterday) || prog.frozenDayKeys.includes(yesterday)) {
+    return '';
+  }
+  const twoDaysAgo = addDaysToDayKey(dayKey, -2);
+  if (!hasActivityOnDay(base, twoDaysAgo)) {
+    return '';
+  }
+  prog.streakShields = Math.max(0, prog.streakShields - 1);
+  prog.frozenDayKeys = [...new Set([...prog.frozenDayKeys, yesterday])]
+    .sort()
+    .slice(-MAX_FROZEN_DAY_KEYS);
+  return yesterday;
+}
+
+function addLabCredits(prog, amount) {
+  const delta = Math.max(0, Math.round(Number(amount || 0)));
+  if (!prog || delta <= 0) return 0;
+  prog.labCredits = Math.min(100000, Number(prog.labCredits || 0) + delta);
+  prog.lifetimeCredits = Math.min(1000000, Number(prog.lifetimeCredits || 0) + delta);
+  return delta;
+}
+
+function maybeAwardDailyGoal(base, dayKey) {
+  const prog = base?.progression;
+  if (!prog || !VALID_DAY_KEY_RE.test(String(dayKey || ''))) {
+    return { dailyGoalJustCompleted: false, bonusCredits: 0, shieldEarned: false };
+  }
+  const countToday = Number(base.dailyActivity?.[dayKey] || 0);
+  if (countToday < DEFAULT_DAILY_GOAL || prog.lastDailyBonusDayKey === dayKey) {
+    return { dailyGoalJustCompleted: false, bonusCredits: 0, shieldEarned: false };
+  }
+  prog.lastDailyBonusDayKey = dayKey;
+  prog.dailyGoalDays = Math.min(5000, Number(prog.dailyGoalDays || 0) + 1);
+  const bonusCredits = addLabCredits(prog, CREDIT_DAILY_GOAL_BONUS);
+  let shieldEarned = false;
+  if (prog.dailyGoalDays % DAILY_GOALS_PER_SHIELD === 0 && prog.streakShields < MAX_STREAK_SHIELDS) {
+    prog.streakShields += 1;
+    shieldEarned = true;
+  }
+  return { dailyGoalJustCompleted: true, bonusCredits, shieldEarned };
+}
+
+function isSkillMasteredWithCards({ bank, skillId, cards, nowMs }) {
+  if (!bank || !Array.isArray(bank.items) || !skillId) return false;
+  const skillItems = bank.items.filter((it) => it && it.skillId === skillId);
+  if (skillItems.length === 0) return false;
+  for (const it of skillItems) {
+    const c = cards?.[it.itemId] || null;
+    if (!c) return false;
+    const isDue = Number(c.dueAtMs || 0) <= nowMs;
+    const isMastered = Number(c.reps || 0) >= 2 && Number(c.intervalDays || 0) >= 3 && !isDue;
+    if (!isMastered) return false;
+  }
+  return true;
+}
+
 /**
  * Create a clean empty student practice progress document shape.
  * Shared by Firestore student persistence and the local Teacher Student Preview Sandbox.
@@ -1141,6 +1309,7 @@ export function createEmptyPracticeProgress({ classId, studentUid, displayName =
     cards: {},
     misconceptionCounts: {},
     dailyActivity: {},
+    progression: createDefaultProgression(),
     scienceStats: {
       totalAnswered: 0,
       totalCorrect: 0,
@@ -1171,17 +1340,18 @@ function clonePracticeProgressBase({ classId, studentUid, displayName, existingP
   const mergedGameStats = { ...empty.gameStats, ...(existingProgress.gameStats || {}) };
   mergedGameStats.perGameBest = sanitizePerGameBestMap(existingProgress.gameStats?.perGameBest);
   return {
-    ...empty,
-    ...existingProgress,
     classId,
     studentUid,
     displayName: String(displayName || existingProgress.displayName || 'Student').trim().slice(0, 120) || 'Student',
     cards: { ...(existingProgress.cards || {}) },
     misconceptionCounts: { ...(existingProgress.misconceptionCounts || {}) },
     dailyActivity: sanitizeDailyActivityMap(existingProgress.dailyActivity),
+    progression: sanitizeProgression(existingProgress.progression),
     scienceStats: { ...empty.scienceStats, ...(existingProgress.scienceStats || {}) },
     gameStats: mergedGameStats,
-    recentRuns: Array.isArray(existingProgress.recentRuns) ? [...existingProgress.recentRuns] : [],
+    recentRuns: Array.isArray(existingProgress.recentRuns)
+      ? existingProgress.recentRuns.slice(0, 15)
+      : [],
   };
 }
 
@@ -1199,10 +1369,16 @@ export function applyPracticeReviewUpdate({
   mode = 'plain',
   nowMs = Date.now(),
   reviewSnapshot = null,
+  bank = null,
 }) {
   const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
   const cleanMode = mode === 'game' ? 'game' : 'plain';
   const prevCard = base.cards[item.itemId] || null;
+  const wasLapsed = Boolean(prevCard && prevCard.lastCorrect === false);
+  const wasSkillMastered = bank
+    ? isSkillMasteredWithCards({ bank, skillId: item.skillId, cards: base.cards, nowMs })
+    : false;
+
   const dayKey = toDayKey(nowMs);
   const enrichedSnapshot = reviewSnapshot
     ? {
@@ -1229,12 +1405,20 @@ export function applyPracticeReviewUpdate({
     for (const k of oldest) delete base.cards[k];
   }
 
+  const isSkillNowMastered =
+    bank && isCorrect
+      ? isSkillMasteredWithCards({ bank, skillId: item.skillId, cards: base.cards, nowMs })
+      : false;
+  const newlyMasteredSkillId = !wasSkillMastered && isSkillNowMastered ? item.skillId : null;
+
   if (!isCorrect && misconceptionId && /^[a-zA-Z0-9_-]{1,64}$/.test(misconceptionId)) {
     const cur = Number(base.misconceptionCounts[misconceptionId] || 0);
     if (Object.keys(base.misconceptionCounts).length < 60 || misconceptionId in base.misconceptionCounts) {
       base.misconceptionCounts[misconceptionId] = Math.min(1000, cur + 1);
     }
   }
+
+  const shieldConsumedDayKey = applyAutoStreakShield(base, dayKey);
 
   const sci = base.scienceStats;
   sci.totalAnswered = Number(sci.totalAnswered || 0) + 1;
@@ -1252,6 +1436,19 @@ export function applyPracticeReviewUpdate({
   }
   bumpDailyActivity(base.dailyActivity, dayKey, 1);
 
+  const repairedLapse = Boolean(isCorrect && wasLapsed);
+  let reviewCredits = isCorrect
+    ? repairedLapse
+      ? CREDIT_REPAIR_BONUS_CORRECT
+      : CREDIT_SCHEDULED_CORRECT
+    : CREDIT_SCHEDULED_EFFORT;
+  if (newlyMasteredSkillId) {
+    reviewCredits += CREDIT_SUBSKILL_MASTERED;
+  }
+  addLabCredits(base.progression, reviewCredits);
+  const dailyRes = maybeAwardDailyGoal(base, dayKey);
+  const creditsEarned = reviewCredits + dailyRes.bonusCredits;
+
   return {
     progress: {
       classId,
@@ -1260,11 +1457,20 @@ export function applyPracticeReviewUpdate({
       cards: base.cards,
       misconceptionCounts: base.misconceptionCounts,
       dailyActivity: base.dailyActivity,
+      progression: base.progression,
       scienceStats: sci,
       gameStats: base.gameStats,
       recentRuns: base.recentRuns.slice(0, 15),
     },
     nextCard,
+    progressionDelta: {
+      creditsEarned,
+      repairedLapse,
+      newlyMasteredSkillId,
+      dailyGoalJustCompleted: dailyRes.dailyGoalJustCompleted,
+      shieldEarned: dailyRes.shieldEarned,
+      shieldConsumedDayKey,
+    },
   };
 }
 
@@ -1304,12 +1510,31 @@ export function applyPracticeSessionSummaryUpdate({
   const cleanGameTitle = String(gameTitle || '').trim().slice(0, 80);
   const dayKey = toDayKey(nowMs);
 
+  if (cleanFreeAnswered > 0 || cleanScienceAnswered > 0) {
+    applyAutoStreakShield(base, dayKey);
+  }
   if (cleanFreeAnswered > 0) {
     bumpDailyActivity(base.dailyActivity, dayKey, cleanFreeAnswered);
   }
   if (cleanScienceAnswered > 0 && !base.dailyActivity[dayKey]) {
     bumpDailyActivity(base.dailyActivity, dayKey, cleanScienceAnswered);
   }
+
+  const prog = base.progression;
+  if (prog.freePlayCreditDayKey !== dayKey) {
+    prog.freePlayCreditDayKey = dayKey;
+    prog.freePlayCreditsToday = 0;
+  }
+  if (cleanFreeCorrect > 0) {
+    const rawFreeCredits = cleanFreeCorrect * CREDIT_FREE_PLAY_CORRECT;
+    const roomLeft = Math.max(0, FREE_PLAY_DAILY_CREDIT_CAP - Number(prog.freePlayCreditsToday || 0));
+    const awardedFree = Math.min(roomLeft, rawFreeCredits);
+    if (awardedFree > 0) {
+      prog.freePlayCreditsToday = Math.min(FREE_PLAY_DAILY_CREDIT_CAP, Number(prog.freePlayCreditsToday || 0) + awardedFree);
+      addLabCredits(prog, awardedFree);
+    }
+  }
+  maybeAwardDailyGoal(base, dayKey);
 
   if (cleanMode === 'game') {
     const g = base.gameStats;
@@ -1369,10 +1594,141 @@ export function applyPracticeSessionSummaryUpdate({
     cards: base.cards,
     misconceptionCounts: base.misconceptionCounts,
     dailyActivity: base.dailyActivity,
+    progression: base.progression,
     scienceStats: base.scienceStats,
     gameStats: base.gameStats,
     recentRuns: base.recentRuns,
   };
+}
+
+/**
+ * Award repair Lab Credits upon finishing practice-only Revision without altering cards or scienceStats.
+ */
+export function applyRevisionRepairCredits({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  repairedCorrectCount = 0,
+  nowMs = Date.now(),
+}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const cappedCount = Math.min(10, Math.max(0, Math.round(Number(repairedCorrectCount || 0))));
+  const creditsEarned = cappedCount * CREDIT_REPAIR_BONUS_CORRECT;
+  if (creditsEarned > 0 && nowMs >= 0) {
+    addLabCredits(base.progression, creditsEarned);
+  }
+  return {
+    progress: {
+      classId,
+      studentUid,
+      displayName: base.displayName,
+      cards: base.cards,
+      misconceptionCounts: base.misconceptionCounts,
+      dailyActivity: base.dailyActivity,
+      progression: base.progression,
+      scienceStats: base.scienceStats,
+      gameStats: base.gameStats,
+      recentRuns: base.recentRuns,
+    },
+    creditsEarned,
+  };
+}
+
+/**
+ * Unlock a catalog item by spending Lab Credits (never reducing lifetimeCredits) and optionally equip it.
+ */
+export function applyProgressionUnlock({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  unlockId,
+  costCredits = 0,
+  equipSlot = null,
+  equipValue = null,
+}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const cleanId = String(unlockId || '').trim();
+  const safeCost = Math.max(0, Math.round(Number(costCredits || 0)));
+  if (!/^[a-zA-Z0-9:_-]{1,48}$/.test(cleanId)) {
+    return { ok: false, error: 'Invalid unlock identifier.', progress: base };
+  }
+  const prog = base.progression;
+  const alreadyUnlocked = prog.unlockedIds.includes(cleanId);
+  if (!alreadyUnlocked) {
+    if (prog.labCredits < safeCost) {
+      return { ok: false, error: `Need ${safeCost} Lab Credits to unlock.`, progress: base };
+    }
+    if (prog.unlockedIds.length >= MAX_UNLOCKED_IDS) {
+      return { ok: false, error: 'Unlock storage limit reached.', progress: base };
+    }
+    prog.labCredits = Math.max(0, prog.labCredits - safeCost);
+    prog.unlockedIds = [...prog.unlockedIds, cleanId];
+  }
+  if (equipSlot && equipValue !== null && equipValue !== undefined) {
+    if (equipSlot === 'avatar' && /^[a-zA-Z0-9_-]{1,32}$/.test(String(equipValue))) {
+      prog.equippedAvatarId = String(equipValue);
+    } else if (equipSlot === 'theme' && /^[a-zA-Z0-9_-]{1,32}$/.test(String(equipValue))) {
+      prog.equippedThemeId = String(equipValue);
+    } else if (equipSlot === 'track') {
+      const cleanTrack = String(equipValue || '').trim();
+      prog.equippedTrackId = /^[a-zA-Z0-9_-]{1,40}$/.test(cleanTrack) ? cleanTrack : '';
+    }
+  }
+  return { ok: true, error: '', progress: base };
+}
+
+/**
+ * Equip an already-available avatar, arcade visual theme, or bonus chiptune soundtrack.
+ */
+export function applyProgressionEquip({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  slot,
+  value,
+}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const prog = base.progression;
+  const cleanVal = String(value ?? '').trim();
+  if (slot === 'avatar' && /^[a-zA-Z0-9_-]{1,32}$/.test(cleanVal)) {
+    prog.equippedAvatarId = cleanVal;
+  } else if (slot === 'theme' && /^[a-zA-Z0-9_-]{1,32}$/.test(cleanVal)) {
+    prog.equippedThemeId = cleanVal;
+  } else if (slot === 'track') {
+    prog.equippedTrackId = /^[a-zA-Z0-9_-]{1,40}$/.test(cleanVal) ? cleanVal : '';
+  } else {
+    return { ok: false, error: 'Invalid cosmetic option.', progress: base };
+  }
+  return { ok: true, error: '', progress: base };
+}
+
+/**
+ * Synchronize deterministically earned milestone badges/avatar unlock IDs without spending credits.
+ */
+export function syncEarnedMilestoneUnlocks({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  earnedIds = [],
+}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const prog = base.progression;
+  const seen = new Set(prog.unlockedIds);
+  const newlyUnlockedIds = [];
+  for (const rawId of Array.isArray(earnedIds) ? earnedIds : []) {
+    const cleanId = String(rawId || '').trim();
+    if (!/^[a-zA-Z0-9:_-]{1,48}$/.test(cleanId)) continue;
+    if (seen.has(cleanId)) continue;
+    if (seen.size >= MAX_UNLOCKED_IDS) break;
+    seen.add(cleanId);
+    prog.unlockedIds.push(cleanId);
+    newlyUnlockedIds.push(cleanId);
+  }
+  return { progress: base, newlyUnlockedIds };
 }
 
 /**
