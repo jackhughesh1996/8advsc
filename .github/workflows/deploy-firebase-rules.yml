@@ -1,0 +1,46 @@
+name: Deploy Firestore rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - firestore.indexes.json
+      - firebase.phase2.json
+      - .github/workflows/deploy-firebase-rules.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firebase-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Deploy Firestore rules and indexes
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SOSCARCADE }}
+        shell: bash
+        run: |
+          if [ -z "$SA_JSON" ]; then
+            echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_SOSCARCADE repository secret."
+            exit 1
+          fi
+          sa_file="$RUNNER_TEMP/firebase-sa.json"
+          trap 'rm -f "$sa_file"' EXIT
+          printf '%s' "$SA_JSON" > "$sa_file"
+          export GOOGLE_APPLICATION_CREDENTIALS="$sa_file"
+          npx -y firebase-tools@15.38.1 deploy \
+            --project soscarcade \
+            --config firebase.phase2.json \
+            --only firestore:rules,firestore:indexes \
+            --non-interactive
