@@ -426,7 +426,7 @@ export function renderMasterySection({ state, io, snap }) {
   return `
     <div class="sn-page-header">
       <div class="sn-page-header-left">
-        <span class="kicker">Diagnostic Ledger · Elements &amp; Compounds</span>
+        <span class="kicker">Mastery Map · Elements &amp; Compounds</span>
         <h1 class="sn-page-title" id="${io.isSandbox ? 'sandbox-practice-heading' : 'student-practice-heading'}">Mastery &amp; Review</h1>
         <p class="sn-page-subtitle">Success Criteria sub-skill progress, reviewed question history, and recurring misconceptions.</p>
       </div>

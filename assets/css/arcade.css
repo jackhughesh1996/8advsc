@@ -466,6 +466,17 @@ body.my-classes-page .sp-terminal-error {
   margin: 8px 0 0;
 }
 
+body.my-classes-page .sp-spelling-nudge {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-radius: 7px;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 body.my-classes-page .sp-terminal-dialog .ft-question-card.is-terminal-card {
   margin: 12px 0 0;
   padding: 0;

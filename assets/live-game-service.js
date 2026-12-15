@@ -829,6 +829,7 @@ export async function submitLivePlayerProgress({
         nextOutcomes[itemId] = {
           attempts: Math.max(0, Number(curOutcome.attempts || 0) + Math.max(0, answeredDelta)),
           correct: Math.max(0, Number(curOutcome.correct || 0) + Math.max(0, correctDelta)),
+          lastCorrect: typeof isCorrect === 'boolean' ? isCorrect : Boolean(correctDelta > 0),
         };
       }
 
@@ -895,6 +896,8 @@ export async function submitVaultAction({
 /**
  * Fold a student's completed live-game item outcomes into their Spaced Practice progress
  * in a single end-of-match write (strictly matching firestore.rules `isValidPracticeProgress`).
+ * Caps updates to at most 1 SRS transition per unique item per match so same-session repeats
+ * cannot skip inter-day spacing and inflate Mastery.
  */
 export async function syncLiveSessionToSrs({
   classId,
@@ -929,6 +932,7 @@ export async function syncLiveSessionToSrs({
   let workingProgress = existingProgress;
   let totalAnswered = 0;
   let totalCorrect = 0;
+  let syncedCorrectCount = 0;
   let itemsUpdated = 0;
 
   for (const [itemId, stats] of entries) {
@@ -943,34 +947,24 @@ export async function syncLiveSessionToSrs({
     totalAnswered += attempts;
     totalCorrect += correct;
 
-    for (let i = 0; i < wrong; i += 1) {
-      const res = applyPracticeReviewUpdate({
-        classId,
-        studentUid,
-        displayName,
-        existingProgress: workingProgress,
-        item,
-        isCorrect: false,
-        misconceptionId: item.misconceptionId || null,
-        mode: mode === 'game' ? 'game' : 'plain',
-        nowMs,
-      });
-      workingProgress = res.progress;
-    }
-    for (let i = 0; i < correct; i += 1) {
-      const res = applyPracticeReviewUpdate({
-        classId,
-        studentUid,
-        displayName,
-        existingProgress: workingProgress,
-        item,
-        isCorrect: true,
-        misconceptionId: null,
-        mode: mode === 'game' ? 'game' : 'plain',
-        nowMs,
-      });
-      workingProgress = res.progress;
-    }
+    const effectiveCorrect =
+      typeof stats.lastCorrect === 'boolean'
+        ? stats.lastCorrect && correct * 2 >= attempts
+        : wrong === 0 && correct > 0;
+    if (effectiveCorrect) syncedCorrectCount += 1;
+
+    const res = applyPracticeReviewUpdate({
+      classId,
+      studentUid,
+      displayName,
+      existingProgress: workingProgress,
+      item,
+      isCorrect: effectiveCorrect,
+      misconceptionId: effectiveCorrect ? null : (item.misconceptionId || null),
+      mode: mode === 'game' ? 'game' : 'plain',
+      nowMs,
+    });
+    workingProgress = res.progress;
   }
 
   if (itemsUpdated === 0 || !workingProgress) {
@@ -985,8 +979,8 @@ export async function syncLiveSessionToSrs({
     mode: 'game',
     gameId: 'live-game',
     gameTitle: String(gameTitle || 'Live Classroom Game').slice(0, 80),
-    scienceAnswered: totalAnswered,
-    scienceCorrect: totalCorrect,
+    scienceAnswered: itemsUpdated,
+    scienceCorrect: syncedCorrectCount,
     freePlayAnswered: 0,
     freePlayCorrect: 0,
     gameScore: Math.max(0, Math.min(100000, Math.round(Number(score || 0)))),

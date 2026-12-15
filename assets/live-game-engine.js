@@ -58,6 +58,14 @@ export function getLiveAvatar(avatarId) {
   return LIVE_AVATARS.find((a) => a.id === avatarId) || LIVE_AVATARS[0];
 }
 
+export function computeLiveBlitzScore({ sciencePoints = 0, rawArcadeScore = 0 } = {}) {
+  const sci = Math.max(0, Math.round(Number(sciencePoints) || 0));
+  const raw = Math.max(sci, Math.round(Number(rawArcadeScore) || 0));
+  const gameBonusCap = Math.round(sci * 0.3);
+  const rawSkillPortion = Math.round((raw - sci) * 0.35);
+  return sci + Math.min(gameBonusCap, Math.max(0, rawSkillPortion));
+}
+
 export function renderLiveAvatarSvg(avatarId, { size = 34, className = '' } = {}) {
   const av = getLiveAvatar(avatarId);
   return renderDaylightAvatarSvg(av.id, { size, className, label: av.label });

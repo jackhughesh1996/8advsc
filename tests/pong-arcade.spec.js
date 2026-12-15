@@ -16,6 +16,7 @@ import {
   resolvePowerUpOutcome,
   resolveConcedeSaveOutcome,
   resolveSetClearOutcome,
+  resolveCourtCheckOutcome,
 } from '../assets/games/pong-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
@@ -183,6 +184,31 @@ test('Pong engine: physics, sharp angles, curve spin, AI corner-aiming, fatigue,
   expect(getSetProfile(2).aiSpeed).toBeGreaterThan(getSetProfile(1).aiSpeed);
   expect(getSetProfile(2).baseBallSpeed).toBeGreaterThan(getSetProfile(1).baseBallSpeed);
   expect(COURT_BOTTOM - COURT_TOP).toBe(552);
+
+  // 6. 30s study-density court check ceiling
+  const checkPong = createPongGame({ orbSpawnSec: 60, courtCheckSec: 4, rng: fixedRng });
+  checkPong.status = 'playing';
+  for (let i = 0; i < 100 && checkPong.status === 'playing'; i += 1) {
+    // Keep ball safely hovering in midfield for elapsed time test
+    checkPong.ball.x = ARENA_WIDTH / 2;
+    checkPong.ball.y = COURT_TOP + 200;
+    checkPong.ball.vx = 10;
+    checkPong.ball.vy = 0;
+    stepPong(checkPong, 0.05, {});
+  }
+  expect(checkPong.status).toBe('court_check_pending');
+  const boostCourt = resolveCourtCheckOutcome(checkPong, { isCorrect: true, salvaged: false });
+  expect(boostCourt).toMatchObject({ boosted: true, salvaged: false, bonusPoints: 75 });
+  expect(checkPong.activePowerUp?.type).toBe('overdrive');
+
+  checkPong.activePowerUp = null;
+  checkPong.status = 'court_check_pending';
+  const salvageCourt = resolveCourtCheckOutcome(checkPong, { isCorrect: false, salvaged: true });
+  expect(salvageCourt).toMatchObject({ boosted: false, salvaged: true, aiSurgeSec: 0 });
+
+  checkPong.status = 'court_check_pending';
+  const missCourt = resolveCourtCheckOutcome(checkPong, false);
+  expect(missCourt.aiSurgeSec).toBeGreaterThan(0);
 });
 
 test('Pong E2E: Neon CRT Focus Mode launch, 16:10 viewport fit, paddle control, SRS trigger & clean End Run', async ({

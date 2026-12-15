@@ -395,7 +395,7 @@ export function canRequestFlag(board, index) {
   return { ok: true };
 }
 
-export function applyFlagOutcome(board, index, { isCorrect }) {
+export function applyFlagOutcome(board, index, { isCorrect, salvaged = false }) {
   const check = canRequestFlag(board, index);
   if (!check.ok) {
     return { kind: 'ignored', reason: check.reason };
@@ -419,6 +419,14 @@ export function applyFlagOutcome(board, index, { isCorrect }) {
       cellIndex: index,
       excessFlags: audit.totalFlags > board.totalMines,
       remainingMinesToFlag: audit.remainingMinesToFlag,
+    };
+  }
+
+  if (salvaged) {
+    return {
+      kind: 'salvaged',
+      cellIndex: index,
+      shieldsRemaining: board.shields,
     };
   }
 

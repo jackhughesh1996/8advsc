@@ -569,7 +569,7 @@ service cloud.firestore {
 
     function isValidPracticeProgress(data, classId, studentUid) {
       return data.keys().hasAll(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
-        && data.keys().hasOnly(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'studentUid', 'displayName', 'cards', 'misconceptionCounts', 'dailyActivity', 'scienceStats', 'gameStats', 'recentRuns', 'updatedAt'])
         && isValidId(data.classId)
         && data.classId == classId
         && isValidId(data.studentUid)
@@ -581,10 +581,12 @@ service cloud.firestore {
         && data.cards.size() <= 200
         && data.misconceptionCounts is map
         && data.misconceptionCounts.size() <= 60
+        && (!('dailyActivity' in data) || (data.dailyActivity is map && data.dailyActivity.size() <= 60))
         && data.scienceStats is map
         && data.scienceStats.keys().hasOnly(['totalAnswered', 'totalCorrect', 'plainAnswered', 'plainCorrect', 'gameAnswered', 'gameCorrect', 'activeDaysCount', 'lastActiveDayKey'])
         && data.gameStats is map
-        && data.gameStats.keys().hasOnly(['gamesPlayed', 'bestScore', 'lastScore', 'bestStreak', 'totalBonusPoints', 'avgResponseMs', 'lastGameAtMs'])
+        && data.gameStats.keys().hasOnly(['gamesPlayed', 'bestScore', 'lastScore', 'bestStreak', 'totalBonusPoints', 'avgResponseMs', 'lastGameAtMs', 'perGameBest'])
+        && (!('perGameBest' in data.gameStats) || (data.gameStats.perGameBest is map && data.gameStats.perGameBest.size() <= 16))
         && data.recentRuns is list
         && data.recentRuns.size() <= 15
         && (data.recentRuns.size() == 0 || data.recentRuns[0] is map)

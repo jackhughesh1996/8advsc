@@ -41,6 +41,10 @@ export const TACKLE_STEAL_POINTS = 15;
 export const SUPER_SHOT_DURATION_SEC = 12;
 export const KICKOFF_SURGE_DURATION_SEC = 10;
 export const AI_PRESS_DURATION_SEC = 8;
+export const DEFAULT_STAMINA_CHECK_SEC = 30;
+export const STAMINA_CHECK_BONUS_POINTS = 50;
+export const STAMINA_BOOST_SEC = 6;
+export const STAMINA_FATIGUE_SEC = 4;
 
 const PLAYER_RADIUS = 17;
 const KEEPER_RADIUS = 12;
@@ -133,10 +137,12 @@ export function createSoccerGame({
   overtimeSec = OVERTIME_HALF_SEC,
   varSaves = VAR_SAVES_PER_MATCH,
   superShots = INITIAL_SUPER_SHOTS,
+  staminaCheckSec = DEFAULT_STAMINA_CHECK_SEC,
   rng = Math.random,
 } = {}) {
   const safeHalfSec = Math.max(3, Number(halfDurationSec) || DEFAULT_HALF_SEC);
   const safeOvertimeSec = Math.max(3, Number(overtimeSec) || OVERTIME_HALF_SEC);
+  const safeStaminaCheckSec = Math.max(0, Number(staminaCheckSec) || 0);
 
   const game = {
     status: 'ready',
@@ -145,6 +151,10 @@ export function createSoccerGame({
     halfDurationSec: safeHalfSec,
     overtimeSec: safeOvertimeSec,
     halfClockSec: safeHalfSec,
+    staminaCheckSec: safeStaminaCheckSec,
+    sinceLastCheckSec: 0,
+    staminaBoostSec: 0,
+    staminaFatigueSec: 0,
 
     playerGoals: 0,
     aiGoals: 0,
@@ -253,6 +263,7 @@ export function resolveSuperShotOutcome(game, isCorrect) {
     return { activated: false, bonusPoints: 0, aiPressSec: 0 };
   }
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.superShotCharges = Math.max(0, game.superShotCharges - 1);
   game.status = 'playing';
 
@@ -280,6 +291,7 @@ export function resolveVarOutcome(game, isCorrect) {
     return { overturned: false, bonusPoints: 0, matchEnded: false };
   }
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.varSavesLeft = Math.max(0, game.varSavesLeft - 1);
 
   if (isCorrect) {
@@ -323,6 +335,7 @@ export function resolveHalftimeOutcome(game, isCorrect) {
     return { bonusPoints: 0, chargeAwarded: false, surgeSec: 0, nextHalf: game?.half || 2 };
   }
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.half = 2;
   game.halfClockSec = game.halfDurationSec;
   resetEntitiesForKickoff(game, 'center');
@@ -347,6 +360,31 @@ export function resolveHalftimeOutcome(game, isCorrect) {
     surgeSec: 0,
     nextHalf: 2,
   };
+}
+
+export function resolveStaminaCheckOutcome(game, outcome = false) {
+  if (!game || game.status !== 'stamina_check_pending') {
+    return { boosted: false, salvaged: false, bonusPoints: 0 };
+  }
+  const isCorrect = typeof outcome === 'boolean' ? outcome : Boolean(outcome?.isCorrect);
+  const salvaged = !isCorrect && Boolean(typeof outcome === 'object' && outcome?.salvaged);
+  game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
+  game.status = 'playing';
+
+  if (isCorrect) {
+    game.questionsCorrect += 1;
+    game.gamePoints += STAMINA_CHECK_BONUS_POINTS;
+    game.staminaBoostSec = STAMINA_BOOST_SEC;
+    game.staminaFatigueSec = 0;
+    return { boosted: true, salvaged: false, bonusPoints: STAMINA_CHECK_BONUS_POINTS };
+  }
+
+  if (!salvaged) {
+    game.staminaFatigueSec = STAMINA_FATIGUE_SEC;
+    game.staminaBoostSec = 0;
+  }
+  return { boosted: false, salvaged, bonusPoints: 0 };
 }
 
 function isShotOnRightGoal(ball) {
@@ -579,7 +617,8 @@ export function stepSoccerGame(
     game.status === 'full_time' ||
     game.status === 'var_pending' ||
     game.status === 'halftime_pending' ||
-    game.status === 'super_shot_pending'
+    game.status === 'super_shot_pending' ||
+    game.status === 'stamina_check_pending'
   ) {
     return { status: game.status, events };
   }
@@ -632,8 +671,11 @@ export function stepSoccerGame(
   if (game.superShotActiveSec > 0) game.superShotActiveSec = Math.max(0, game.superShotActiveSec - safeDt);
   if (game.kickoffSurgeSec > 0) game.kickoffSurgeSec = Math.max(0, game.kickoffSurgeSec - safeDt);
   if (game.aiPressSec > 0) game.aiPressSec = Math.max(0, game.aiPressSec - safeDt);
+  if (game.staminaBoostSec > 0) game.staminaBoostSec = Math.max(0, game.staminaBoostSec - safeDt);
+  if (game.staminaFatigueSec > 0) game.staminaFatigueSec = Math.max(0, game.staminaFatigueSec - safeDt);
 
   game.halfClockSec = Math.max(0, game.halfClockSec - safeDt);
+  game.sinceLastCheckSec += safeDt;
 
   const p = game.player;
   const ball = game.ball;
@@ -654,9 +696,10 @@ export function stepSoccerGame(
   const basePlayerSpeed = 278;
   const surgeBonus = game.kickoffSurgeSec > 0 ? 55 : 0;
   const superBonus = game.superShotActiveSec > 0 ? 38 : 0;
+  const staminaDelta = game.staminaBoostSec > 0 ? 42 : game.staminaFatigueSec > 0 ? -36 : 0;
   const chargeSlow = p.charging ? 0.85 : 1;
   const tackleBoost = p.tackleTimer > 0 ? 175 : 0;
-  const playerMaxSpeed = (basePlayerSpeed + surgeBonus + superBonus) * chargeSlow + tackleBoost;
+  const playerMaxSpeed = Math.max(150, (basePlayerSpeed + surgeBonus + superBonus + staminaDelta) * chargeSlow + tackleBoost);
 
   const targetVx = p.tackleTimer > 0 ? p.facingX * playerMaxSpeed : normMove.x * playerMaxSpeed;
   const targetVy = p.tackleTimer > 0 ? p.facingY * playerMaxSpeed : normMove.y * playerMaxSpeed;
@@ -960,6 +1003,18 @@ export function stepSoccerGame(
       playerGoals: game.playerGoals,
       aiGoals: game.aiGoals,
     });
+    return { status: game.status, events };
+  }
+
+  if (
+    game.status === 'playing' &&
+    game.staminaCheckSec > 0 &&
+    game.sinceLastCheckSec >= game.staminaCheckSec &&
+    game.halfClockSec > 4
+  ) {
+    game.status = 'stamina_check_pending';
+    game.sinceLastCheckSec = 0;
+    events.push({ type: 'stamina_check_triggered' });
     return { status: game.status, events };
   }
 

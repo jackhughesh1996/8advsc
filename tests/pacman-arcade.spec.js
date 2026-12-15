@@ -14,6 +14,7 @@ import {
   resolvePowerPelletOutcome,
   resolveGhostRescueOutcome,
   resolveLevelClearOutcome,
+  resolveRadarCheckOutcome,
 } from '../assets/games/pacman-engine.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase } from './helpers/virtual-firebase.mjs';
 
@@ -179,6 +180,26 @@ test('Pac-Man engine: symmetrical 28x31 maze reachability, warp tunnel, Power Pe
   expect(clearGame.rescueShieldReady).toBe(true);
   expect(clearGame.dotsRemaining).toBe(clearGame.initialDotsCount);
   expect(getLevelProfile(2).ghostSpeed).toBeGreaterThan(getLevelProfile(1).ghostSpeed);
+
+  // 7. 30s study-density radar check ceiling
+  const radarGame = createPacmanGame({ radarCheckSec: 4, rng: () => 0.5 });
+  radarGame.status = 'playing';
+  for (let i = 0; i < 100 && radarGame.status === 'playing'; i += 1) {
+    stepPacman(radarGame, 0.05, {});
+  }
+  expect(radarGame.status).toBe('radar_check_pending');
+  const radarBoost = resolveRadarCheckOutcome(radarGame, { isCorrect: true, salvaged: false });
+  expect(radarBoost).toMatchObject({ boosted: true, salvaged: false, bonusPoints: 75 });
+  expect(radarGame.frightenedSec).toBeGreaterThan(0);
+
+  radarGame.frightenedSec = 0;
+  radarGame.status = 'radar_check_pending';
+  const radarSalvage = resolveRadarCheckOutcome(radarGame, { isCorrect: false, salvaged: true });
+  expect(radarSalvage).toMatchObject({ boosted: false, salvaged: true, surgeSec: 0 });
+
+  radarGame.status = 'radar_check_pending';
+  const radarMiss = resolveRadarCheckOutcome(radarGame, false);
+  expect(radarMiss.surgeSec).toBeGreaterThan(0);
 });
 
 test('Pac-Man E2E: Neon arcade Focus Mode launch, movement, dot scoring, pause/resume & clean End Run', async ({

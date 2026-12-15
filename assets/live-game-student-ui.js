@@ -117,6 +117,62 @@ export function createStudentLiveGameController() {
   let pendingArcadeId = '';
   let pendingArcadeAt = 0;
   let renderedLobbyArcadeId = '';
+  let wrongCooldownTimer = null;
+  let wrongCooldownEndsAt = 0;
+
+  function resolveGoldWrongDelayMs() {
+    if (typeof window === 'undefined') return 2500;
+    try {
+      const raw = new URLSearchParams(window.location.search).get('lgWrongDelayMs');
+      if (raw !== null && raw !== '') {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed)) {
+          return Math.max(0, Math.min(5000, parsed));
+        }
+      }
+    } catch {
+      // Ignore malformed query strings
+    }
+    return 2500;
+  }
+
+  function clearWrongCooldown() {
+    if (wrongCooldownTimer) {
+      window.clearInterval(wrongCooldownTimer);
+      wrongCooldownTimer = null;
+    }
+    wrongCooldownEndsAt = 0;
+  }
+
+  function syncWrongCooldownButton() {
+    if (!mountEl) return;
+    const btn = mountEl.querySelector('[data-lg-next-question]');
+    if (!btn) return;
+    const remainingMs = Math.max(0, wrongCooldownEndsAt - Date.now());
+    if (remainingMs > 0) {
+      btn.disabled = true;
+      btn.textContent = `Read feedback (${Math.ceil(remainingMs / 1000)}s)…`;
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = 'Next Question &rarr;';
+    }
+  }
+
+  function startWrongCooldown(delayMs) {
+    clearWrongCooldown();
+    if (!Number.isFinite(delayMs) || delayMs <= 0 || typeof window === 'undefined') return;
+    wrongCooldownEndsAt = Date.now() + delayMs;
+    wrongCooldownTimer = window.setInterval(() => {
+      if (destroyed) {
+        clearWrongCooldown();
+        return;
+      }
+      if (Date.now() >= wrongCooldownEndsAt) {
+        clearWrongCooldown();
+      }
+      syncWrongCooldownButton();
+    }, 150);
+  }
 
   function triggerAvatarPop(el) {
     if (!el) return;
@@ -167,6 +223,7 @@ export function createStudentLiveGameController() {
 
   function clearRoom() {
     removeMcqKeyHandler();
+    clearWrongCooldown();
     if (typeof unsub === 'function') {
       unsub();
       unsub = null;
@@ -186,6 +243,7 @@ export function createStudentLiveGameController() {
 
   function resetMatchRuntimeState() {
     removeMcqKeyHandler();
+    clearWrongCooldown();
     goldPhase = 'question';
     currentEntry = null;
     draftChoice = null;
@@ -440,6 +498,7 @@ export function createStudentLiveGameController() {
 
   function drawNextGoldQuestion() {
     if (!feeder) return;
+    clearWrongCooldown();
     currentEntry = feeder.next();
     draftChoice = null;
     draftText = '';
@@ -568,6 +627,9 @@ export function createStudentLiveGameController() {
     }
 
     if (destroyed) return;
+    if (!isCorrect) {
+      startWrongCooldown(resolveGoldWrongDelayMs());
+    }
     patchGoldArenaHud();
     renderGoldBody();
   }
@@ -842,11 +904,16 @@ export function createStudentLiveGameController() {
                       </div>
                     </div>
                     <div class="feedback-actions">
-                      ${
-                        feedback.isCorrect
-                          ? `<button type="button" class="lg-d-btn btn-gold btn-sheen" data-lg-open-chests>Open Mystery Chest!</button>`
-                          : `<button type="button" class="lg-d-btn btn-cream" data-lg-next-question>Next Question &rarr;</button>`
-                      }
+                      ${(() => {
+                        if (feedback.isCorrect) {
+                          return `<button type="button" class="lg-d-btn btn-gold btn-sheen" data-lg-open-chests>Open Mystery Chest!</button>`;
+                        }
+                        const remainingMs = Math.max(0, wrongCooldownEndsAt - Date.now());
+                        if (remainingMs > 0) {
+                          return `<button type="button" class="lg-d-btn btn-cream" data-lg-next-question disabled>Read feedback (${Math.ceil(remainingMs / 1000)}s)&hellip;</button>`;
+                        }
+                        return `<button type="button" class="lg-d-btn btn-cream" data-lg-next-question>Next Question &rarr;</button>`;
+                      })()}
                     </div>
                   `
                   : ''
@@ -1149,6 +1216,7 @@ export function createStudentLiveGameController() {
       liveMode: {
         customFeeder: feeder,
         disableSrsWrites: true,
+        unifiedScoring: game.arcadeGameId === 'student-choice',
         exitLabel: 'Leave Match',
         statusTextGetter: () => `Live Code ${game?.code || ''} · Leaderboard Active`,
         onQuestionResult: async ({ item, turn, isCorrect }) => {
@@ -1553,6 +1621,7 @@ export function createStudentLiveGameController() {
               ? `
                 <div style="display:grid;gap:10px;">
                   <h3 style="margin:0;font-family:var(--lg-font-display);font-size:1.25rem;">Pick Your Science Arcade Game</h3>
+                  <p style="margin:0;font-size:0.9rem;color:var(--ink-soft);font-weight:700;" data-lg-choice-scoring-note>Student Choice scoring: Science points + up to 30% arcade skill bonus.</p>
                   <div class="lg-choice-grid">
                     ${ARCADE_GAMES.map(
                       (ag) => `
@@ -1961,6 +2030,7 @@ export function createStudentLiveGameController() {
     refreshLobbies,
     destroy() {
       destroyed = true;
+      clearWrongCooldown();
       detachVisibilityRefresh();
       clearRoom();
       resetMatchRuntimeState();

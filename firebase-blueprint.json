@@ -691,8 +691,15 @@
           "description": "Map of up to 200 per-item SM-2 schedule entries with bounded last-attempt review snapshots (lastPrompt, lastAnswerDisplay, lastExpectedDisplay, lastAnswerFields, lastFieldResults, lastMisconceptionId, lastReviewNumber, lastDayKey)."
         },
         "misconceptionCounts": { "type": "object" },
+        "dailyActivity": {
+          "type": "object",
+          "description": "Optional map of up to 60 recent Australia/Melbourne YYYY-MM-DD day keys to review/activity counts."
+        },
         "scienceStats": { "type": "object" },
-        "gameStats": { "type": "object" },
+        "gameStats": {
+          "type": "object",
+          "description": "Game totals plus optional perGameBest map (up to 16 gameIds with bestScore, bestStreak, runs)."
+        },
         "recentRuns": { "type": "array" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

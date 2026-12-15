@@ -58,6 +58,10 @@ export const FIRE_ACTIVATION_POINTS = 50;
 export const FIRE_DURATION_SEC = 14;
 export const AI_LOCKDOWN_DURATION_SEC = 8;
 export const MONEY_BALL_SPAWN_INTERVAL_SEC = 20;
+export const DEFAULT_ENERGY_CHECK_SEC = 30;
+export const ENERGY_CHECK_BONUS_POINTS = 50;
+export const ENERGY_BOOST_SEC = 6;
+export const COLD_HAND_SEC = 4;
 
 const GRAVITY = 1420;
 const BALL_GRAVITY = 980;
@@ -88,8 +92,14 @@ export function formatHalfLabel(half) {
 }
 
 export function getSweetSpotBounds(game) {
-  const buffed = (game?.fireActiveSec || 0) > 0 || Boolean(game?.moneyBallArmed);
-  const halfW = buffed ? BUFFED_SWEET_HALF_W : BASE_SWEET_HALF_W;
+  const buffed =
+    (game?.fireActiveSec || 0) > 0 ||
+    Boolean(game?.moneyBallArmed) ||
+    (game?.energyBoostSec || 0) > 0;
+  let halfW = buffed ? BUFFED_SWEET_HALF_W : BASE_SWEET_HALF_W;
+  if (!buffed && (game?.coldHandSec || 0) > 0) {
+    halfW = Math.max(0.05, BASE_SWEET_HALF_W * 0.78);
+  }
   return {
     center: SWEET_SPOT_CENTER,
     halfWidth: halfW,
@@ -200,10 +210,12 @@ export function createBasketballGame({
   overtimeSec = OVERTIME_HALF_SEC,
   clutchSaves = CLUTCH_SAVES_PER_MATCH,
   fireCharges = INITIAL_FIRE_CHARGES,
+  energyCheckSec = DEFAULT_ENERGY_CHECK_SEC,
   rng = Math.random,
 } = {}) {
   const safeHalfSec = Math.max(3, Number(halfDurationSec) || DEFAULT_HALF_SEC);
   const safeOvertimeSec = Math.max(3, Number(overtimeSec) || OVERTIME_HALF_SEC);
+  const safeEnergyCheckSec = Math.max(0, Number(energyCheckSec) || 0);
 
   const game = {
     status: 'ready',
@@ -212,6 +224,10 @@ export function createBasketballGame({
     halfDurationSec: safeHalfSec,
     overtimeSec: safeOvertimeSec,
     halfClockSec: safeHalfSec,
+    energyCheckSec: safeEnergyCheckSec,
+    sinceLastCheckSec: 0,
+    energyBoostSec: 0,
+    coldHandSec: 0,
 
     playerPoints: 0,
     aiPoints: 0,
@@ -333,6 +349,7 @@ export function requestFireMode(game) {
 export function resolveFireOutcome(game, isCorrect) {
   if (!game || game.status !== 'fire_pending') return { activated: false, bonusPoints: 0 };
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.fireCharges = Math.max(0, game.fireCharges - 1);
 
   let bonusPoints = 0;
@@ -357,6 +374,7 @@ export function resolveMoneyBallOutcome(game, isCorrect) {
     return { armed: false, bonusPoints: 0 };
   }
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.moneyPickup.active = false;
   game.moneyPickup.spawnCooldownSec = MONEY_BALL_SPAWN_INTERVAL_SEC;
 
@@ -379,6 +397,7 @@ export function resolveHalftimeOutcome(game, isCorrect) {
     return { nextHalf: game?.half || 1, bonusPoints: 0, fireAwarded: false, moneyArmed: false };
   }
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
 
   let bonusPoints = 0;
   let fireAwarded = false;
@@ -416,6 +435,7 @@ export function resolveClutchOutcome(game, isCorrect) {
   const ctx = game.pendingClutch;
   game.pendingClutch = null;
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.clutchSavesLeft = Math.max(0, game.clutchSavesLeft - 1);
 
   if (ctx.type === 'block_rival_shot') {
@@ -500,6 +520,31 @@ export function resolveClutchOutcome(game, isCorrect) {
     type: 'buzzer_beater',
     endMatch: true,
   };
+}
+
+export function resolveEnergyCheckOutcome(game, outcome = false) {
+  if (!game || game.status !== 'energy_check_pending') {
+    return { boosted: false, salvaged: false, bonusPoints: 0 };
+  }
+  const isCorrect = typeof outcome === 'boolean' ? outcome : Boolean(outcome?.isCorrect);
+  const salvaged = !isCorrect && Boolean(typeof outcome === 'object' && outcome?.salvaged);
+  game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
+  game.status = 'playing';
+
+  if (isCorrect) {
+    game.questionsCorrect += 1;
+    game.gamePoints += ENERGY_CHECK_BONUS_POINTS;
+    game.energyBoostSec = ENERGY_BOOST_SEC;
+    game.coldHandSec = 0;
+    return { boosted: true, salvaged: false, bonusPoints: ENERGY_CHECK_BONUS_POINTS };
+  }
+
+  if (!salvaged) {
+    game.coldHandSec = COLD_HAND_SEC;
+    game.energyBoostSec = 0;
+  }
+  return { boosted: false, salvaged, bonusPoints: 0 };
 }
 
 export function launchPlayerShot(game, meterOverride = null) {
@@ -794,7 +839,8 @@ export function stepBasketballGame(game, dt, input = {}) {
     game.status === 'halftime_pending' ||
     game.status === 'money_ball_pending' ||
     game.status === 'clutch_pending' ||
-    game.status === 'fire_pending'
+    game.status === 'fire_pending' ||
+    game.status === 'energy_check_pending'
   ) {
     return { status: game.status, events };
   }
@@ -837,6 +883,9 @@ export function stepBasketballGame(game, dt, input = {}) {
   // Update active buffs & cooldowns
   if (game.fireActiveSec > 0) game.fireActiveSec = Math.max(0, game.fireActiveSec - safeDt);
   if (game.aiLockdownSec > 0) game.aiLockdownSec = Math.max(0, game.aiLockdownSec - safeDt);
+  if (game.energyBoostSec > 0) game.energyBoostSec = Math.max(0, game.energyBoostSec - safeDt);
+  if (game.coldHandSec > 0) game.coldHandSec = Math.max(0, game.coldHandSec - safeDt);
+  game.sinceLastCheckSec = (game.sinceLastCheckSec || 0) + safeDt;
 
   for (const actor of [game.player, game.ai]) {
     if (actor.stealCooldownSec > 0) actor.stealCooldownSec = Math.max(0, actor.stealCooldownSec - safeDt);
@@ -860,7 +909,7 @@ export function stepBasketballGame(game, dt, input = {}) {
 
   // Update Player movement & actions
   const player = game.player;
-  const fireMult = game.fireActiveSec > 0 ? FIRE_MOVE_MULT : 1;
+  const fireMult = (game.fireActiveSec > 0 ? FIRE_MOVE_MULT : 1) * (game.energyBoostSec > 0 ? 1.12 : 1);
   const jumpMult = game.fireActiveSec > 0 ? FIRE_JUMP_MULT : 1;
 
   if (player.stunSec > 0) {
@@ -1167,6 +1216,18 @@ export function stepBasketballGame(game, dt, input = {}) {
   } else if (game.half === 3) {
     // Sudden-Death Overtime clock ticks down as urgency cue, sudden-death continues on next score
     game.halfClockSec = Math.max(0, game.halfClockSec - safeDt);
+  }
+
+  if (
+    game.status === 'playing' &&
+    game.energyCheckSec > 0 &&
+    game.sinceLastCheckSec >= game.energyCheckSec &&
+    game.halfClockSec > 4
+  ) {
+    game.status = 'energy_check_pending';
+    game.sinceLastCheckSec = 0;
+    events.push({ type: 'energy_check_triggered' });
+    return { status: game.status, events };
   }
 
   return { status: game.status, events };

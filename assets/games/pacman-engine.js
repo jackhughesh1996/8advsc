@@ -27,6 +27,9 @@ export const GHOST_CHOMP_SCORES = [200, 400, 800, 1600];
 export const RESCUE_INVULN_SEC = 2.5;
 export const SURGE_DURATION_SEC = 4.0;
 export const SURGE_SPEED_MULT = 1.16;
+export const DEFAULT_RADAR_CHECK_SEC = 30;
+export const RADAR_CHECK_BONUS_POINTS = 75;
+export const RADAR_BOOST_SEC = 5.0;
 
 export const TUNNEL_ROW = 14;
 export const GHOST_GATE_ROW = 12;
@@ -270,13 +273,19 @@ function resetPositions(game) {
   game.levelElapsedSec = 0;
 }
 
-export function createPacmanGame({ rng = Math.random } = {}) {
+export function createPacmanGame({
+  radarCheckSec = DEFAULT_RADAR_CHECK_SEC,
+  rng = Math.random,
+} = {}) {
   const { tiles, totalDots, totalPellets } = buildMazeGrid();
   const profile = getLevelProfile(1);
+  const parsedRadarSec = Number(radarCheckSec);
+  const cleanRadarCheckSec =
+    Number.isFinite(parsedRadarSec) && parsedRadarSec >= 0 ? parsedRadarSec : DEFAULT_RADAR_CHECK_SEC;
 
   const game = {
     rng: typeof rng === 'function' ? rng : Math.random,
-    status: 'ready', // 'ready' | 'playing' | 'power_pellet_pending' | 'ghost_rescue_pending' | 'dying' | 'level_clear_pending' | 'gameover'
+    status: 'ready', // 'ready' | 'playing' | 'power_pellet_pending' | 'ghost_rescue_pending' | 'radar_check_pending' | 'dying' | 'level_clear_pending' | 'gameover'
     level: 1,
     lives: INITIAL_LIVES,
     rescueShieldReady: true,
@@ -292,6 +301,8 @@ export function createPacmanGame({ rng = Math.random } = {}) {
     questionsCorrect: 0,
     streak: 0,
     bestStreak: 0,
+    radarCheckSec: cleanRadarCheckSec,
+    sinceLastCheckSec: 0,
 
     readyTimerSec: 1.25,
     dyingTimerSec: 0,
@@ -711,6 +722,7 @@ export function stepPacman(game, dtRaw, input = {}) {
 
   const profile = getLevelProfile(game.level);
   game.levelElapsedSec += dt;
+  game.sinceLastCheckSec = (game.sinceLastCheckSec || 0) + dt;
 
   if (game.player.invulnSec > 0) {
     game.player.invulnSec = Math.max(0, game.player.invulnSec - dt);
@@ -903,6 +915,17 @@ export function stepPacman(game, dtRaw, input = {}) {
     return { status: game.status, events };
   }
 
+  if (
+    game.status === 'playing' &&
+    game.radarCheckSec > 0 &&
+    game.sinceLastCheckSec >= game.radarCheckSec
+  ) {
+    game.status = 'radar_check_pending';
+    game.sinceLastCheckSec = 0;
+    events.push({ type: 'radar_check_triggered' });
+    return { status: game.status, events };
+  }
+
   return { status: game.status, events };
 }
 
@@ -910,6 +933,7 @@ export function resolvePowerPelletOutcome(game, isCorrect, currentStreak = 0) {
   if (!game) return { frightenedActivated: false, surgeActivated: false, frightenedSec: 0 };
   const profile = getLevelProfile(game.level);
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
 
   if (isCorrect) {
     game.questionsCorrect += 1;
@@ -950,6 +974,7 @@ export function resolvePowerPelletOutcome(game, isCorrect, currentStreak = 0) {
 export function resolveGhostRescueOutcome(game, isCorrect) {
   if (!game) return { rescued: false, livesRemaining: 0 };
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.rescueShieldReady = false;
 
   if (isCorrect) {
@@ -996,6 +1021,7 @@ export function resolveLevelClearOutcome(game, isCorrect) {
   if (!game) return { nextLevel: 1, levelBonus: 0, extraLifeGranted: false };
   const clearedLevel = game.level;
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.levelsCleared += 1;
 
   let extraLifeGranted = false;
@@ -1035,5 +1061,47 @@ export function resolveLevelClearOutcome(game, isCorrect) {
     nextLevel: game.level,
     levelBonus,
     extraLifeGranted,
+  };
+}
+
+export function resolveRadarCheckOutcome(game, outcome = false) {
+  if (!game || game.status !== 'radar_check_pending') {
+    return { boosted: false, salvaged: false, bonusPoints: 0, frightenedSec: 0, surgeSec: 0 };
+  }
+  const isCorrect = typeof outcome === 'boolean' ? outcome : Boolean(outcome?.isCorrect);
+  const salvaged = !isCorrect && Boolean(typeof outcome === 'object' && outcome?.salvaged);
+  game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
+  game.status = 'playing';
+
+  if (isCorrect) {
+    game.questionsCorrect += 1;
+    game.gamePoints += RADAR_CHECK_BONUS_POINTS;
+    game.frightenedSec = Math.max(game.frightenedSec || 0, RADAR_BOOST_SEC);
+    game.surgeSec = 0;
+    for (const g of game.ghosts) {
+      if (g.mode === 'scatter' || g.mode === 'chase' || g.mode === 'frightened') {
+        g.mode = 'frightened';
+        g.reverseQueued = true;
+      }
+    }
+    return {
+      boosted: true,
+      salvaged: false,
+      bonusPoints: RADAR_CHECK_BONUS_POINTS,
+      frightenedSec: game.frightenedSec,
+      surgeSec: 0,
+    };
+  }
+
+  if (!salvaged) {
+    game.surgeSec = Math.max(game.surgeSec || 0, SURGE_DURATION_SEC);
+  }
+  return {
+    boosted: false,
+    salvaged,
+    bonusPoints: 0,
+    frightenedSec: 0,
+    surgeSec: salvaged ? 0 : game.surgeSec,
   };
 }

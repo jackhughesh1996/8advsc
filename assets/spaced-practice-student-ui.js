@@ -13,6 +13,7 @@ import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import {
   buildDueQueue,
   createPracticeFeeder,
+  detectNearSpellingMiss,
   buildMissedRevisionQueue,
   buildReviewedQuestionsList,
   evaluatePracticeResponse,
@@ -435,6 +436,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       draftChoice: null,
       draftText: '',
       draftBlanks: {},
+      spellingNudgeUsed: false,
+      spellingWarning: '',
       feedback: null,
       saving: false,
       scienceAnswered: 0,
@@ -552,6 +555,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       draftChoice: null,
       draftText: '',
       draftBlanks: {},
+      spellingNudgeUsed: false,
+      spellingWarning: '',
       feedback: null,
       saving: false,
       scienceAnswered: 0,
@@ -590,7 +595,27 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       return;
     }
 
+    if (!sess.spellingNudgeUsed) {
+      const spellingRes = detectNearSpellingMiss({
+        turn,
+        response: validation.response,
+      });
+      if (spellingRes.isNearMiss) {
+        state.error = '';
+        sess.spellingNudgeUsed = true;
+        sess.spellingWarning = 'Close! Check your spelling and try once more.';
+        render();
+        const flaggedKey = spellingRes.fieldKeys?.[0];
+        const flaggedEl = flaggedKey
+          ? mountEl?.querySelector(`[data-sp-blank-key="${flaggedKey.replace(/"/g, '\\"')}"]`)
+          : mountEl?.querySelector('#sp-structured-input, [data-sp-blank-key]');
+        flaggedEl?.focus?.({ preventScroll: true });
+        return;
+      }
+    }
+
     state.error = '';
+    sess.spellingWarning = '';
     sess.saving = true;
     render();
 
@@ -699,6 +724,8 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     sess.draftChoice = null;
     sess.draftText = '';
     sess.draftBlanks = {};
+    sess.spellingNudgeUsed = false;
+    sess.spellingWarning = '';
     sess.feedback = null;
     sess.questionStartedPerf = performance.now();
     render();
@@ -937,9 +964,9 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       });
     });
 
-    mountEl.querySelectorAll('[data-sp-launch-game]').forEach((btn) => {
+    mountEl.querySelectorAll('[data-sp-launch-game], [data-sp-featured-game]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        startArcadeGame(btn.dataset.spLaunchGame || DEFAULT_GAME_ID);
+        startArcadeGame(btn.dataset.spLaunchGame || btn.dataset.spFeaturedGame || DEFAULT_GAME_ID);
       });
     });
 
@@ -1017,11 +1044,21 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         if (state.session) state.session.draftChoice = choice;
       },
       onInputStructured: (val) => {
-        if (state.session) state.session.draftText = val;
+        if (state.session) {
+          state.session.draftText = val;
+          if (state.session.spellingWarning) {
+            state.session.spellingWarning = '';
+            mountEl?.querySelector('[data-sp-spelling-nudge]')?.remove();
+          }
+        }
       },
       onInputBlank: (key, val) => {
         if (state.session) {
           state.session.draftBlanks = { ...(state.session.draftBlanks || {}), [key]: val };
+          if (state.session.spellingWarning) {
+            state.session.spellingWarning = '';
+            mountEl?.querySelector('[data-sp-spelling-nudge]')?.remove();
+          }
         }
       },
       onCheck: () => submitCurrentAnswer(),

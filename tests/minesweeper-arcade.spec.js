@@ -153,6 +153,17 @@ test('Minesweeper engine: presets, safe first click, exact-flag win condition, f
   expect(chordRes.revealedIndices.length).toBeGreaterThan(0);
   expect(chordBoard2.cells[1].isRevealed).toBe(true);
   expect(chordBoard2.cells[4].isRevealed).toBe(true);
+
+  // 8. Partial credit salvaged flag preserves shields and leaves tile covered
+  const salvageMsBoard = createMinesweeperBoard({
+    customPreset: { key: 'test', label: 'Test', gridLabel: '4×4', rows: 4, cols: 4, mines: 2, clearBonus: 250 },
+    maxShields: 2,
+  });
+  revealCell(salvageMsBoard, 0, { presetMineIndices: [14, 15] });
+  const salvageFlag = applyFlagOutcome(salvageMsBoard, 14, { isCorrect: false, salvaged: true });
+  expect(salvageFlag).toMatchObject({ kind: 'salvaged', cellIndex: 14, shieldsRemaining: 2 });
+  expect(salvageMsBoard.shields).toBe(2);
+  expect(salvageMsBoard.cells[14].isFlagged).toBe(false);
 });
 
 test('Minesweeper Arcade E2E: presets, right-click question flagging, free unflag, Flag Mode shield loss, and clean run summary', async ({ browser, baseURL }) => {

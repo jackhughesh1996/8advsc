@@ -49,6 +49,7 @@ export const CHECK_WARNING_SEC = 3;
 export const BASE_THREAT = 30;
 export const THREAT_CORRECT_DELTA = -20;
 export const THREAT_WRONG_DELTA = 24;
+export const THREAT_SALVAGED_DELTA = 10;
 export const THREAT_UFO_DELTA = -10;
 export const WRONG_SURGE_DROP_Y = 16;
 
@@ -378,7 +379,7 @@ function erodeBunkersByInvaders(game) {
 }
 
 function firePlayerWeapon(game, events) {
-  const tier = getWeaponTierForStreak(game.streak);
+  const tier = WEAPON_TIERS[game.weaponTier] || getWeaponTierForStreak(game.streak);
   const maxBolts = tier.maxBolts;
   if (game.playerBolts.length >= maxBolts) return false;
 
@@ -713,17 +714,25 @@ export function stepSpaceInvaders(game, dtRaw, input = {}) {
   return { status: game.status, events };
 }
 
+const WEAPON_TIER_ORDER = ['pulse', 'rapid', 'spread'];
+
 export function resolveQuestionOutcomes(game, outcomes = [], { kind = 'mid_wave' } = {}) {
-  if (!game) return { kind, threatDelta: 0, surgeDrops: 0, waveBonus: 0, repairedCells: 0 };
+  if (!game) {
+    return { kind, threatDelta: 0, surgeDrops: 0, salvagedCount: 0, waveBonus: 0, repairedCells: 0 };
+  }
 
   const prevThreat = game.threat;
-  const prevTier = game.weaponTier;
+  const prevTier = game.weaponTier || getWeaponTierForStreak(game.streak).id;
+  const prevTierIdx = Math.max(0, WEAPON_TIER_ORDER.indexOf(prevTier));
+  let tierIdx = prevTierIdx;
   let correctCount = 0;
   let wrongCount = 0;
+  let salvagedCount = 0;
   let surgeDrops = 0;
 
   for (const outcome of outcomes) {
     const isCorrect = Boolean(outcome?.isCorrect);
+    const salvaged = !isCorrect && Boolean(outcome?.salvaged);
     game.questionsAnswered += 1;
     if (isCorrect) {
       correctCount += 1;
@@ -731,10 +740,18 @@ export function resolveQuestionOutcomes(game, outcomes = [], { kind = 'mid_wave'
       game.streak += 1;
       game.bestStreak = Math.max(game.bestStreak, game.streak);
       game.threat = clamp(game.threat + THREAT_CORRECT_DELTA, 0, 100);
+      const earnedTierIdx = WEAPON_TIER_ORDER.indexOf(getWeaponTierForStreak(game.streak).id);
+      if (earnedTierIdx > tierIdx) tierIdx = earnedTierIdx;
+    } else if (salvaged) {
+      salvagedCount += 1;
+      wrongCount += 1;
+      game.streak = 0;
+      game.threat = clamp(game.threat + THREAT_SALVAGED_DELTA, 0, 100);
     } else {
       wrongCount += 1;
       game.streak = 0;
       game.threat = clamp(game.threat + THREAT_WRONG_DELTA, 0, 100);
+      tierIdx = Math.max(0, tierIdx - 1);
       if (kind === 'mid_wave') {
         surgeDrops += 1;
         for (const inv of game.invaders) {
@@ -746,8 +763,7 @@ export function resolveQuestionOutcomes(game, outcomes = [], { kind = 'mid_wave'
     }
   }
 
-  const nextWeapon = getWeaponTierForStreak(game.streak);
-  game.weaponTier = nextWeapon.id;
+  game.weaponTier = WEAPON_TIER_ORDER[tierIdx] || 'pulse';
 
   const threatDelta = game.threat - prevThreat;
   let waveBonus = 0;
@@ -769,11 +785,12 @@ export function resolveQuestionOutcomes(game, outcomes = [], { kind = 'mid_wave'
           kind: 'breach_gameover',
           correctCount,
           wrongCount,
+          salvagedCount,
           threat: game.threat,
           threatDelta,
           surgeDrops,
           weaponTier: game.weaponTier,
-          weaponUpgraded: nextWeapon.id !== prevTier && correctCount > 0,
+          weaponUpgraded: tierIdx > prevTierIdx && correctCount > 0,
           waveBonus: 0,
           repairedCells: 0,
         };
@@ -791,11 +808,12 @@ export function resolveQuestionOutcomes(game, outcomes = [], { kind = 'mid_wave'
       kind: 'mid_wave_resumed',
       correctCount,
       wrongCount,
+      salvagedCount,
       threat: game.threat,
       threatDelta,
       surgeDrops,
       weaponTier: game.weaponTier,
-      weaponUpgraded: nextWeapon.id !== prevTier && correctCount > 0,
+      weaponUpgraded: tierIdx > prevTierIdx && correctCount > 0,
       waveBonus: 0,
       repairedCells: 0,
     };
@@ -827,11 +845,12 @@ export function resolveQuestionOutcomes(game, outcomes = [], { kind = 'mid_wave'
     nextWave: game.wave,
     correctCount,
     wrongCount,
+    salvagedCount,
     threat: game.threat,
     threatDelta,
     surgeDrops: 0,
     weaponTier: game.weaponTier,
-    weaponUpgraded: nextWeapon.id !== prevTier && correctCount > 0,
+    weaponUpgraded: tierIdx > prevTierIdx && correctCount > 0,
     waveBonus,
     repairedCells,
   };

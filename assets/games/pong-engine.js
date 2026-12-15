@@ -43,6 +43,9 @@ export const RALLY_HIT_POINTS = 10;
 export const SHARP_SHOT_BONUS_POINTS = 10;
 export const SAVE_BONUS_POINTS = 75;
 export const POWERUP_COLLECT_POINTS = 50;
+export const DEFAULT_COURT_CHECK_SEC = 30;
+export const COURT_CHECK_BONUS_POINTS = 75;
+export const COURT_CHECK_BOOST_SEC = 6;
 
 export const POWERUP_DEFS = [
   {
@@ -150,12 +153,18 @@ function resetRoundPositions(game, serveDir = 1) {
 
 export function createPongGame({
   orbSpawnSec = DEFAULT_ORB_SPAWN_SEC,
+  courtCheckSec = DEFAULT_COURT_CHECK_SEC,
   rng = Math.random,
 } = {}) {
   const cleanSpawnSec =
     Number.isFinite(Number(orbSpawnSec)) && Number(orbSpawnSec) > 0
       ? Number(orbSpawnSec)
       : DEFAULT_ORB_SPAWN_SEC;
+  const parsedCourtCheck = Number(courtCheckSec);
+  const cleanCourtCheckSec =
+    Number.isFinite(parsedCourtCheck) && parsedCourtCheck >= 0
+      ? parsedCourtCheck
+      : DEFAULT_COURT_CHECK_SEC;
 
   const game = {
     status: 'ready',
@@ -178,6 +187,8 @@ export function createPongGame({
 
     orbSpawnIntervalSec: cleanSpawnSec,
     orbSpawnTimerSec: Math.min(cleanSpawnSec, cleanSpawnSec * 0.75),
+    courtCheckSec: cleanCourtCheckSec,
+    sinceLastCheckSec: 0,
     orbCounter: 0,
     powerUpOrb: null,
     pendingPowerUp: null,
@@ -445,7 +456,8 @@ export function stepPong(game, dtRaw, input = {}) {
   if (
     game.status === 'powerup_pending' ||
     game.status === 'concede_save_pending' ||
-    game.status === 'set_clear_pending'
+    game.status === 'set_clear_pending' ||
+    game.status === 'court_check_pending'
   ) {
     return { status: game.status, events };
   }
@@ -476,6 +488,7 @@ export function stepPong(game, dtRaw, input = {}) {
   }
 
   // Active 'playing' state
+  game.sinceLastCheckSec = (game.sinceLastCheckSec || 0) + dt;
   if (game.activePowerUp) {
     game.activePowerUp.remainingSec -= dt;
     if (game.activePowerUp.remainingSec <= 0) {
@@ -654,11 +667,17 @@ export function stepPong(game, dtRaw, input = {}) {
     }
   }
 
-  // Record crisp ball motion trail
+  // Record crisp ball motion trail and enforce max study-check interval
   if (game.status === 'playing') {
     ball.trail.push({ x: ball.x, y: ball.y });
     if (ball.trail.length > 10) {
       ball.trail.shift();
+    }
+    if (game.courtCheckSec > 0 && game.sinceLastCheckSec >= game.courtCheckSec) {
+      game.status = 'court_check_pending';
+      game.sinceLastCheckSec = 0;
+      events.push({ type: 'court_check_triggered' });
+      return { status: game.status, events };
     }
   }
 
@@ -669,6 +688,7 @@ export function resolvePowerUpOutcome(game, isCorrect, streak = 0) {
   const orb = game.pendingPowerUp;
   game.pendingPowerUp = null;
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.orbSpawnTimerSec = game.orbSpawnIntervalSec;
 
   if (!orb) {
@@ -715,6 +735,7 @@ export function resolvePowerUpOutcome(game, isCorrect, streak = 0) {
 
 export function resolveConcedeSaveOutcome(game, isCorrect) {
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   game.saveShieldReady = false;
 
   if (isCorrect) {
@@ -772,6 +793,7 @@ export function resolveConcedeSaveOutcome(game, isCorrect) {
 
 export function resolveSetClearOutcome(game, isCorrect) {
   game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
   const clearedSet = game.setNumber;
   const setBonus = (isCorrect ? 300 : 75) * clearedSet;
 
@@ -798,5 +820,53 @@ export function resolveSetClearOutcome(game, isCorrect) {
     setBonus,
     saveShieldRefreshed: true,
     nextProfile: getSetProfile(game.setNumber),
+  };
+}
+
+export function resolveCourtCheckOutcome(game, outcome = false) {
+  if (!game || game.status !== 'court_check_pending') {
+    return { boosted: false, salvaged: false, bonusPoints: 0, aiSurgeSec: 0 };
+  }
+  const isCorrect = typeof outcome === 'boolean' ? outcome : Boolean(outcome?.isCorrect);
+  const salvaged = !isCorrect && Boolean(typeof outcome === 'object' && outcome?.salvaged);
+  game.questionsAnswered += 1;
+  game.sinceLastCheckSec = 0;
+  game.status = 'playing';
+
+  if (isCorrect) {
+    game.gamePoints += COURT_CHECK_BONUS_POINTS;
+    if (game.activePowerUp && game.activePowerUp.remainingSec > 0) {
+      game.activePowerUp.remainingSec = Math.min(18, game.activePowerUp.remainingSec + COURT_CHECK_BOOST_SEC);
+      game.activePowerUp.maxSec = Math.max(game.activePowerUp.maxSec || 10, game.activePowerUp.remainingSec);
+    } else {
+      const overdrive = POWERUP_DEFS.find((d) => d.type === 'overdrive') || {
+        type: 'overdrive',
+        label: 'Overdrive',
+        shortTag: 'DRIVE',
+        symbol: 'O',
+        color: '#facc15',
+      };
+      game.activePowerUp = {
+        ...overdrive,
+        remainingSec: COURT_CHECK_BOOST_SEC,
+        maxSec: COURT_CHECK_BOOST_SEC,
+      };
+    }
+    return {
+      boosted: true,
+      salvaged: false,
+      bonusPoints: COURT_CHECK_BONUS_POINTS,
+      aiSurgeSec: 0,
+    };
+  }
+
+  if (!salvaged) {
+    game.aiSurgeSec = Math.max(game.aiSurgeSec || 0, AI_SURGE_DURATION_SEC);
+  }
+  return {
+    boosted: false,
+    salvaged,
+    bonusPoints: 0,
+    aiSurgeSec: salvaged ? 0 : game.aiSurgeSec,
   };
 }

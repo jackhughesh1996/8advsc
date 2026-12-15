@@ -9,6 +9,7 @@ import {
   holdActivePiece,
   hardDropPiece,
   resolvePendingRows,
+  shatterBottomBrickedRow,
   advanceDroughtClock,
   resolveDroughtQuestion,
   findCompletedClearableRows,
@@ -152,6 +153,27 @@ test('Tetris engine: single & multi-row clear questions, permanent bricking, dro
   expect(droughtGame.holdType).toBe('L');
   expect(droughtGame.activePiece?.type).toBe('J');
   expect(holdActivePiece(droughtGame)).toBe(false); // cannot double-hold before locking
+
+  // 7. Partial credit salvaged row clears without bricking and 3x streak shatters bottom brick row (+75 pts)
+  const salvageGame = createTetrisGame({
+    presetKey: 'standard',
+    rng: fixedRng,
+    pieceSequence: ['I', 'O', 'T', 'L', 'J', 'S', 'Z'],
+  });
+  fillRow(salvageGame.grid, BOARD_ROWS - 1, [], 'brick', 'BRICK');
+  salvageGame.rowsBricked = 1;
+  fillRow(salvageGame.grid, BOARD_ROWS - 2, [3, 4, 5, 6]);
+  // Drop I-piece onto col 3..6 at row BOARD_ROWS - 2 (sits above bricked bottom row)
+  const dropAboveBrick = hardDropPiece(salvageGame);
+  expect(dropAboveBrick.kind).toBe('rows_pending');
+  const salvageRes = resolvePendingRows(salvageGame, [{ isCorrect: false, salvaged: true }]);
+  expect(salvageRes).toMatchObject({ kind: 'resolved', clearedCount: 0, salvagedCount: 1, brickedCount: 0, linePoints: 0 });
+  expect(salvageGame.rowsBricked).toBe(1);
+
+  const shatterRes = shatterBottomBrickedRow(salvageGame);
+  expect(shatterRes).toMatchObject({ shattered: true, rowIndex: BOARD_ROWS - 1, bonusPoints: 75 });
+  expect(salvageGame.brickedRowsShattered).toBe(1);
+  expect(salvageGame.grid[BOARD_ROWS - 1].every((c) => c === null)).toBe(true);
 });
 
 test('Tetris Arcade E2E: launch from Science Arcade, presets, pause, drought surprise penalty + save, and clean run summary', async ({ browser, baseURL }) => {

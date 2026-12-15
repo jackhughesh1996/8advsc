@@ -653,6 +653,7 @@ export const minesweeperPlugin = {
         recordQuestionReward(outcome);
         const result = applyFlagOutcome(board, cellIndex, {
           isCorrect: outcome.isCorrect,
+          salvaged: Boolean(outcome.salvaged),
         });
 
         if (result.kind === 'won') {
@@ -679,6 +680,9 @@ export const minesweeperPlugin = {
               'ok'
             );
           }
+        } else if (result.kind === 'salvaged') {
+          sound.play('flag', muted);
+          setStatus('Partial credit — Shield saved! Tile stays covered so you can try again.', 'warn');
         } else if (result.kind === 'shield_lost') {
           sound.play('shield_loss', muted);
           const shieldNote =
