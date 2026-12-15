@@ -20,6 +20,30 @@ import {
   createQuestionTerminalModal,
   normalizeFieldResultsMap,
 } from './srs-question-terminal.js';
+import { createArcadeMusicPlayer } from './games/music-engine.js';
+import { getArcadeMusicTrack } from './games/music-tracks.js';
+
+const SOLO_MUSIC_MUTE_STORAGE_KEY = 'soc_arcade_music_muted';
+const SOLO_MUSIC_VOLUME = 0.58;
+const SOLO_MUSIC_DUCKED_VOLUME = 0.22;
+
+function readSavedSoloMusicMuted() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SOLO_MUSIC_MUTE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSavedSoloMusicMuted(muted) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SOLO_MUSIC_MUTE_STORAGE_KEY, muted ? '1' : '0');
+    }
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
 
 export function createArcadeHost({
   mountEl,
@@ -59,6 +83,12 @@ export function createArcadeHost({
   let gameInstance = null;
   let resizeObserver = null;
   let fullscreenUnavailableTimer = null;
+
+  // Live-hosted student screens MUST remain silent; music only plays on the teacher host
+  // or when a student plays solo in Spaced Practice / Sandbox.
+  const soloTrack = !isLiveMode ? getArcadeMusicTrack(gamePlugin.id) : null;
+  let musicMuted = readSavedSoloMusicMuted();
+  let musicPlayer = null;
 
   let gameScore = 0;
   let latestHudScore = 0;
@@ -100,6 +130,11 @@ export function createArcadeHost({
               ? '<button type="button" class="sp-arcade-cmd-btn" data-sp-open-pt>Periodic Table</button>'
               : ''
           }
+          ${
+            soloTrack
+              ? '<button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-music aria-pressed="false">♪ Music</button>'
+              : ''
+          }
           <button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-fullscreen aria-pressed="false">Fullscreen</button>
           <button type="button" class="sp-arcade-exit-btn" id="sp-exit-session-btn">${escapeHtml(liveMode?.exitLabel || 'End run')}</button>
         </div>
@@ -115,7 +150,31 @@ export function createArcadeHost({
   const topQueueEl = mountEl.querySelector('[data-arcade-top-queue]');
   const scoreBadgeEl = mountEl.querySelector('[data-sp-game-score]');
   const streakBadgeEl = mountEl.querySelector('[data-sp-game-streak]');
+  const musicBtn = mountEl.querySelector('[data-sp-arcade-music]');
   const fullscreenBtn = mountEl.querySelector('[data-sp-arcade-fullscreen]');
+
+  function syncMusicButton() {
+    if (!musicBtn || !soloTrack) return;
+    const waiting = Boolean(musicPlayer?.isWaitingForGesture?.() && !musicMuted);
+    const active = !musicMuted && !waiting;
+    musicBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    musicBtn.classList.toggle('is-active', active);
+    musicBtn.title = musicMuted
+      ? `Unmute ${soloTrack.title}`
+      : waiting
+        ? `Click to start ${soloTrack.title}`
+        : `Mute ${soloTrack.title}`;
+    musicBtn.textContent = musicMuted ? '♪ Muted' : waiting ? '♪ Play Music' : '♪ Music On';
+  }
+
+  if (soloTrack) {
+    musicPlayer = createArcadeMusicPlayer({
+      volume: SOLO_MUSIC_VOLUME,
+      muted: musicMuted,
+      onStateChange: syncMusicButton,
+    });
+    syncMusicButton();
+  }
 
   const terminal = createQuestionTerminalModal({
     overlayEl,
@@ -339,6 +398,10 @@ export function createArcadeHost({
         document.exitFullscreen().catch(() => {});
       }
     }
+    if (musicPlayer) {
+      musicPlayer.destroy();
+      musicPlayer = null;
+    }
     terminal.destroy();
     if (resizeObserver) {
       resizeObserver.disconnect();
@@ -381,6 +444,7 @@ export function createArcadeHost({
       const totalWanted = Math.max(1, Math.min(5, Number(count || 1)));
       const outcomes = [];
       gameInstance?.pause?.();
+      musicPlayer?.setVolume?.(SOLO_MUSIC_DUCKED_VOLUME);
       try {
         for (let i = 0; i < totalWanted; i += 1) {
           if (destroyed || finished) break;
@@ -411,6 +475,7 @@ export function createArcadeHost({
         }
       } finally {
         if (!destroyed && !finished) {
+          musicPlayer?.setVolume?.(SOLO_MUSIC_VOLUME);
           gameInstance?.resume?.();
         }
       }
@@ -516,6 +581,22 @@ export function createArcadeHost({
     }
   });
 
+  musicBtn?.addEventListener('click', () => {
+    if (!musicPlayer || !soloTrack) return;
+    if (!musicMuted && musicPlayer.isWaitingForGesture()) {
+      musicPlayer.unlock();
+      syncMusicButton();
+      return;
+    }
+    musicMuted = !musicMuted;
+    writeSavedSoloMusicMuted(musicMuted);
+    musicPlayer.setMuted(musicMuted);
+    if (!musicMuted) {
+      musicPlayer.play(soloTrack);
+    }
+    syncMusicButton();
+  });
+
   fullscreenBtn?.addEventListener('click', toggleFullscreen);
 
   mountEl.querySelector('#sp-exit-session-btn')?.addEventListener('click', () => {
@@ -536,6 +617,10 @@ export function createArcadeHost({
   }
 
   gameInstance?.start?.();
+  if (musicPlayer && soloTrack) {
+    musicPlayer.play(soloTrack);
+    syncMusicButton();
+  }
   if (stageEl) {
     gameInstance?.resize?.(stageEl.clientWidth, stageEl.clientHeight);
   }

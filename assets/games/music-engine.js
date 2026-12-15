@@ -55,8 +55,147 @@ function compileTrack(entries = []) {
   return { events, lengthBeats: beat };
 }
 
+function compileBarSong(song) {
+  const barsData = Array.isArray(song.barsData) ? song.barsData : [];
+  if (barsData.length === 0) return null;
+
+  const stepsPerBar = Math.max(4, Number(song.stepsPerBar || 16));
+  const beatsPerBar = Math.max(1, Number(song.beatsPerBar || 4));
+  const beatsPerStep = beatsPerBar / stepsPerBar;
+  const totalBars = Math.max(barsData.length, Number(song.bars || 0));
+  const totalBeats = totalBars * beatsPerBar;
+  const stems = song.stems || {};
+  const percPatterns = song.percussionPatterns || {};
+
+  const leadEvents = [];
+  const harmonyEvents = [];
+  const bassEvents = [];
+  const percEvents = [];
+
+  barsData.forEach((barObj, idx) => {
+    const barIndex = Number(barObj.bar) > 0 ? Number(barObj.bar) - 1 : idx;
+    const barStartBeat = barIndex * beatsPerBar;
+
+    if (Array.isArray(barObj.lead)) {
+      for (const n of barObj.lead) {
+        if (!n || !n.note) continue;
+        leadEvents.push({
+          beat: barStartBeat + Number(n.step || 0) * beatsPerStep,
+          value: n.note,
+          durationBeats: Math.max(0.125, Number(n.dur || 2) * beatsPerStep),
+          vel: Number(n.vel ?? 0.8),
+          voice: n.voice || 'icyStaccato',
+          pan: Number(n.pan ?? 0),
+          kind: 'stemLead',
+        });
+      }
+    }
+
+    if (Array.isArray(barObj.leadArp16)) {
+      barObj.leadArp16.forEach((note, stepIdx) => {
+        if (!note) return;
+        const accent = stepIdx % 4 === 0 ? 0.92 : stepIdx % 2 === 0 ? 0.78 : 0.68;
+        const sweepPan = ((stepIdx % 8) / 7 - 0.5) * 0.44;
+        leadEvents.push({
+          beat: barStartBeat + stepIdx * beatsPerStep,
+          value: note,
+          durationBeats: beatsPerStep,
+          vel: accent,
+          voice: 'icyStaccato',
+          pan: sweepPan,
+          kind: 'stemLead',
+        });
+      });
+    }
+
+    if (barObj.harmony && typeof barObj.harmony === 'object') {
+      const durBeats = Math.max(0.125, Number(barObj.harmony.dur || 1.4) * beatsPerStep);
+      const cutoffHz = Number(barObj.harmonyCutoffHz || stems.harmony?.baseLowpassHz || 3100);
+      const segments = Array.isArray(barObj.harmony.segments)
+        ? barObj.harmony.segments
+        : [{ steps: barObj.harmony.steps || [], notes: barObj.harmony.notes || [] }];
+      for (const seg of segments) {
+        if (!Array.isArray(seg.notes) || seg.notes.length === 0) continue;
+        for (const step of Array.isArray(seg.steps) ? seg.steps : []) {
+          harmonyEvents.push({
+            beat: barStartBeat + Number(step) * beatsPerStep,
+            value: seg.notes,
+            durationBeats: durBeats,
+            vel: 0.72,
+            cutoffHz,
+            voice: stems.harmony?.voice || 'icyStaccato',
+            pan: -0.08,
+            kind: 'stemHarmony',
+          });
+        }
+      }
+    }
+
+    if (barObj.bass && typeof barObj.bass === 'object') {
+      const durBeats = Math.max(0.125, Number(barObj.bass.dur || 1.35) * beatsPerStep);
+      const segments = Array.isArray(barObj.bass.segments)
+        ? barObj.bass.segments
+        : [{ steps: barObj.bass.steps || [], note: barObj.bass.note }];
+      for (const seg of segments) {
+        if (!seg.note) continue;
+        for (const step of Array.isArray(seg.steps) ? seg.steps : []) {
+          bassEvents.push({
+            beat: barStartBeat + Number(step) * beatsPerStep,
+            value: seg.note,
+            durationBeats: durBeats,
+            vel: 0.85,
+            voice: stems.bass?.voice || 'spyBass',
+            pan: 0,
+            kind: 'stemBass',
+          });
+        }
+      }
+    }
+
+    const patternHits = percPatterns[barObj.percPattern];
+    if (Array.isArray(patternHits)) {
+      for (const hit of patternHits) {
+        if (!hit || !hit.instrument) continue;
+        percEvents.push({
+          beat: barStartBeat + Number(hit.step || 0) * beatsPerStep,
+          value: hit,
+          durationBeats: beatsPerStep,
+          kind: 'stemPerc',
+        });
+      }
+    }
+  });
+
+  const byBeat = (a, b) => a.beat - b.beat;
+  leadEvents.sort(byBeat);
+  harmonyEvents.sort(byBeat);
+  bassEvents.sort(byBeat);
+  percEvents.sort(byBeat);
+
+  return {
+    id: String(song.id || 'track'),
+    title: String(song.title || 'Arcade Soundtrack'),
+    composer: String(song.composer || ''),
+    bpm: Math.max(40, Math.min(240, Number(song.bpm || 120))),
+    totalBeats,
+    format: 'bars',
+    stems,
+    instruments: {},
+    tracks: {
+      lead: { events: leadEvents, lengthBeats: totalBeats },
+      harmony: { events: harmonyEvents, lengthBeats: totalBeats },
+      bass: { events: bassEvents, lengthBeats: totalBeats },
+      perc: { events: percEvents, lengthBeats: totalBeats },
+    },
+  };
+}
+
 function compileSong(song) {
-  if (!song || typeof song !== 'object' || !song.tracks) return null;
+  if (!song || typeof song !== 'object') return null;
+  if (Array.isArray(song.barsData) && song.barsData.length > 0) {
+    return compileBarSong(song);
+  }
+  if (!song.tracks) return null;
   const trackNames = Object.keys(song.tracks);
   const compiledTracks = {};
   let maxTrackBeats = 0;
@@ -82,6 +221,8 @@ function compileSong(song) {
     composer: String(song.composer || ''),
     bpm: Math.max(40, Math.min(240, Number(song.bpm || 116))),
     totalBeats,
+    format: 'tracks',
+    stems: {},
     instruments: song.instruments || {},
     tracks: compiledTracks,
   };
@@ -303,16 +444,21 @@ export function createArcadeMusicPlayer({
     const parts = token
       .toUpperCase()
       .split('+')
-      .map((s) => s.trim())
-      .filter(Boolean);
+      .flatMap((s) => {
+        const clean = s.trim();
+        if (!clean) return [];
+        return /^[KSHOR]+$/.test(clean) ? clean.split('') : [clean];
+      });
 
     for (const hit of parts) {
       if (hit === 'K') {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
+        const kickStart = kickPitch < 80 ? kickPitch * 2.1 : kickPitch;
+        const kickEnd = Math.max(28, Math.min(38, kickPitch * 0.68));
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(kickPitch, time);
-        osc.frequency.exponentialRampToValueAtTime(38, time + 0.11);
+        osc.frequency.setValueAtTime(kickStart, time);
+        osc.frequency.exponentialRampToValueAtTime(kickEnd, time + 0.11);
         env.gain.setValueAtTime(0.0001, time);
         env.gain.linearRampToValueAtTime(baseGain * 1.45, time + 0.003);
         env.gain.exponentialRampToValueAtTime(0.0001, time + 0.16);
@@ -405,6 +551,269 @@ export function createArcadeMusicPlayer({
     }
   }
 
+  function connectToBuses(sourceNode, { pan = 0, delaySend = 0 } = {}) {
+    if (!ctx || !dryBus) return;
+    let out = sourceNode;
+    if (pan && typeof ctx.createStereoPanner === 'function') {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, Number(pan))), ctx.currentTime);
+      sourceNode.connect(panner);
+      out = panner;
+    }
+    out.connect(dryBus);
+    if (delaySend > 0.05 && delayInput) {
+      const sendGain = ctx.createGain();
+      sendGain.gain.setValueAtTime(Math.min(1, Number(delaySend)), ctx.currentTime);
+      out.connect(sendGain);
+      sendGain.connect(delayInput);
+    }
+  }
+
+  function triggerStemVoice(time, durationSec, ev, stems = {}) {
+    if (!ctx || !dryBus) return;
+    const noteList = Array.isArray(ev.value) ? ev.value : [ev.value];
+    const freqs = noteList.map(noteNameToFreq).filter((f) => Number.isFinite(f) && f > 0);
+    if (freqs.length === 0) return;
+
+    const vel = Math.max(0.08, Math.min(1.2, Number(ev.vel ?? 0.8)));
+    const pan = Number(ev.pan ?? 0);
+
+    if (ev.voice === 'radarPing') {
+      const cfg = stems.lead?.voices?.radarPing || {};
+      const overtoneRatio = Number(cfg.overtoneRatio || 2.003);
+      const overtoneMix = Number(cfg.overtoneMix ?? 0.24);
+      const decaySec = Math.max(0.2, Number(cfg.decaySec || 0.85));
+      const peak = 0.2 * vel;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(peak, time + 0.005);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + decaySec);
+      connectToBuses(env, { pan, delaySend: Number(stems.lead?.delaySend ?? 0.42) });
+
+      for (const freq of freqs) {
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, time);
+        osc1.connect(env);
+        osc1.start(time);
+        osc1.stop(time + decaySec + 0.03);
+
+        if (overtoneMix > 0) {
+          const osc2 = ctx.createOscillator();
+          const g2 = ctx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * overtoneRatio, time);
+          g2.gain.setValueAtTime(overtoneMix, time);
+          osc2.connect(g2);
+          g2.connect(env);
+          osc2.start(time);
+          osc2.stop(time + decaySec + 0.03);
+        }
+      }
+      return;
+    }
+
+    if (ev.voice === 'spyBass') {
+      const cfg = stems.bass || {};
+      const sawMix = Number(cfg.sawMix ?? 0.52);
+      const subMix = Number(cfg.subMix ?? 0.8);
+      const lpHz = clampFreq(cfg.lowpassHz, 500);
+      const gainScale = Number(cfg.gainScale ?? 0.33);
+      const peak = gainScale * vel * 0.72;
+      const gateSec = Math.max(0.05, durationSec * 0.76);
+      const release = 0.055;
+      const stopAt = time + gateSec + release + 0.025;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.setValueAtTime(Math.max(0.3, Number(cfg.q ?? 2.5)), time);
+      lp.frequency.setValueAtTime(clampFreq(lpHz * 1.45, 720), time);
+      lp.frequency.exponentialRampToValueAtTime(lpHz, time + Math.min(0.11, gateSec));
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(peak, time + 0.006);
+      env.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.45), time + gateSec);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + gateSec + release);
+
+      lp.connect(env);
+      connectToBuses(env, { pan, delaySend: 0 });
+
+      for (const freq of freqs) {
+        const saw = ctx.createOscillator();
+        const sawG = ctx.createGain();
+        saw.type = cfg.wave || 'sawtooth';
+        saw.frequency.setValueAtTime(freq, time);
+        sawG.gain.setValueAtTime(sawMix, time);
+        saw.connect(sawG);
+        sawG.connect(lp);
+        saw.start(time);
+        saw.stop(stopAt);
+
+        const sub = ctx.createOscillator();
+        const subG = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(freq >= 72 ? freq * 0.5 : freq, time);
+        subG.gain.setValueAtTime(subMix, time);
+        sub.connect(subG);
+        subG.connect(lp);
+        sub.start(time);
+        sub.stop(stopAt);
+      }
+      return;
+    }
+
+    // Default stem voice: icyStaccato (lead motif/arpeggios & harmony chords)
+    const isHarmony = ev.kind === 'stemHarmony';
+    const cfg = isHarmony
+      ? stems.harmony || {}
+      : stems.lead?.voices?.icyStaccato || stems.lead || {};
+    const polyScale = 1 / Math.sqrt(freqs.length);
+    const baseScale = isHarmony ? 0.13 : Number(cfg.gainScale ?? 0.24);
+    const peak = Math.max(0.005, baseScale * vel * polyScale);
+    const ratio = Math.max(0.2, Math.min(0.95, Number(cfg.staccatoRatio ?? (isHarmony ? 0.58 : 0.68))));
+    const gateSec = Math.max(0.035, durationSec * ratio);
+    const release = isHarmony ? 0.055 : 0.045;
+    const stopAt = time + gateSec + release + 0.025;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(clampFreq(cfg.highpassHz, 260), time);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.setValueAtTime(Math.max(0.4, Number(cfg.q ?? (isHarmony ? 1.4 : 2.6))), time);
+    const lpStart = clampFreq(ev.cutoffHz || cfg.lowpassHz || cfg.baseLowpassHz, isHarmony ? 3100 : 4600);
+    const lpEnd = clampFreq(lpStart * 0.48, 1200);
+    lp.frequency.setValueAtTime(lpStart, time);
+    lp.frequency.exponentialRampToValueAtTime(lpEnd, time + gateSec + release);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, time);
+    env.gain.linearRampToValueAtTime(peak, time + 0.005);
+    env.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.28), time + gateSec);
+    env.gain.exponentialRampToValueAtTime(0.0001, time + gateSec + release);
+
+    hp.connect(lp);
+    lp.connect(env);
+    const delaySend = isHarmony
+      ? Number(stems.harmony?.delaySend ?? 0.2)
+      : Number(stems.lead?.delaySend ?? 0.35);
+    connectToBuses(env, { pan, delaySend });
+
+    const wave1 = cfg.wave1 || 'sawtooth';
+    const wave2 = cfg.wave2 || 'triangle';
+    const octaveMix = Math.max(0, Math.min(1, Number(cfg.octaveMix ?? 0.26)));
+
+    for (const freq of freqs) {
+      const o1 = ctx.createOscillator();
+      o1.type = wave1;
+      o1.frequency.setValueAtTime(freq, time);
+      o1.connect(hp);
+      o1.start(time);
+      o1.stop(stopAt);
+
+      if (octaveMix > 0) {
+        const o2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        o2.type = wave2;
+        o2.frequency.setValueAtTime(freq * 2, time);
+        g2.gain.setValueAtTime(octaveMix, time);
+        o2.connect(g2);
+        g2.connect(hp);
+        o2.start(time);
+        o2.stop(stopAt);
+      }
+    }
+  }
+
+  function triggerStemPerc(time, hit, stems = {}) {
+    if (!ctx || !dryBus || !hit) return;
+    const vel = Math.max(0.08, Math.min(1.2, Number(hit.vel ?? 0.6)));
+    const pan = Number(hit.pan ?? 0);
+    const delaySend = Number(stems.perc?.delaySend ?? 0.1);
+    const kind = String(hit.instrument || '').toLowerCase();
+
+    if (kind === 'kick') {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(132, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.085);
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.32 * vel, time + 0.0025);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
+      osc.connect(env);
+      connectToBuses(env, { pan: 0, delaySend: 0 });
+      osc.start(time);
+      osc.stop(time + 0.15);
+    } else if (kind === 'clocktick') {
+      const accent = Boolean(hit.accent);
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(accent ? 2150 : 1520, time);
+      osc.frequency.exponentialRampToValueAtTime(accent ? 1280 : 920, time + 0.016);
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.14 * vel, time + 0.0012);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.022);
+      osc.connect(env);
+      connectToBuses(env, { pan, delaySend });
+      osc.start(time);
+      osc.stop(time + 0.03);
+
+      if (noiseBuffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(accent ? 4200 : 3000, time);
+        bp.Q.setValueAtTime(5.5, time);
+        const nEnv = ctx.createGain();
+        nEnv.gain.setValueAtTime(0.0001, time);
+        nEnv.gain.linearRampToValueAtTime(0.09 * vel, time + 0.001);
+        nEnv.gain.exponentialRampToValueAtTime(0.0001, time + 0.018);
+        src.connect(bp);
+        bp.connect(nEnv);
+        connectToBuses(nEnv, { pan, delaySend });
+        src.start(time);
+        src.stop(time + 0.026);
+      }
+    } else if (kind === 'rim') {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'triangle';
+      const startHz = hit.style === 'clave' ? 1580 : 880;
+      const endHz = hit.style === 'clave' ? 1180 : 420;
+      osc.frequency.setValueAtTime(startHz, time);
+      osc.frequency.exponentialRampToValueAtTime(endHz, time + 0.024);
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.16 * vel, time + 0.0015);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.042);
+      osc.connect(env);
+      connectToBuses(env, { pan, delaySend });
+      osc.start(time);
+      osc.stop(time + 0.055);
+    } else if (kind === 'hat') {
+      if (!noiseBuffer) return;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(7800, time);
+      const env = ctx.createGain();
+      const dur = hit.open ? 0.14 : 0.036;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.12 * vel, time + 0.0015);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      src.connect(hp);
+      hp.connect(env);
+      connectToBuses(env, { pan, delaySend: delaySend * 0.5 });
+      src.start(time);
+      src.stop(time + dur + 0.015);
+    }
+  }
+
   function resetCursors(startTime) {
     baseTime = startTime;
     cursors = [];
@@ -415,6 +824,7 @@ export function createArcadeMusicPlayer({
         trackName,
         events: track.events,
         isDrums: trackName === 'drums',
+        isStemPerc: trackName === 'perc',
         idx: 0,
         loopIndex: 0,
       });
@@ -456,7 +866,13 @@ export function createArcadeMusicPlayer({
 
         if (eventTime >= now - 0.05) {
           const safeTime = Math.max(now + 0.004, eventTime);
-          if (cursor.isDrums) {
+          if (currentSong.format === 'bars') {
+            if (cursor.isStemPerc) {
+              triggerStemPerc(safeTime, ev.value, currentSong.stems);
+            } else {
+              triggerStemVoice(safeTime, ev.durationBeats * secPerBeat, ev, currentSong.stems);
+            }
+          } else if (cursor.isDrums) {
             triggerDrumHit(safeTime, ev.value, inst);
           } else {
             triggerSynthNote(safeTime, ev.durationBeats * secPerBeat, ev.value, inst);
@@ -494,7 +910,7 @@ export function createArcadeMusicPlayer({
       detachGestureUnlock();
       return;
     }
-    if (ev?.target?.closest?.('[data-lg-toggle-music], [data-lg-toggle-mute]')) {
+    if (ev?.target?.closest?.('[data-lg-toggle-music], [data-lg-toggle-mute], [data-sp-arcade-music]')) {
       return;
     }
     unlock();
