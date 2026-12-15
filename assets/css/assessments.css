@@ -1341,6 +1341,9 @@ body.my-classes-page .qb-bank-picker-row {
   border: 1px solid var(--border-hairline, #e2e8f0);
   border-radius: 10px;
   background: var(--bg-canvas, #f8fafc);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .qb-stim-title {
@@ -1358,14 +1361,16 @@ body.my-classes-page .qb-bank-picker-row {
 }
 
 .qb-stim-svg-wrap {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
+  text-align: center;
   background: #ffffff;
   border: 1px solid var(--border-hairline, #e2e8f0);
   border-radius: 8px;
   padding: 8px;
   overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .qb-stim-svg {
@@ -1373,6 +1378,7 @@ body.my-classes-page .qb-bank-picker-row {
   max-width: 440px;
   height: auto;
   display: block;
+  margin-inline: auto;
 }
 
 .qb-stim-svg-compact {
@@ -1403,6 +1409,10 @@ body.my-classes-page .qb-bank-picker-row {
 }
 
 .qb-stim-table-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
   border: 1px solid var(--border-hairline, #e2e8f0);
   border-radius: 8px;
@@ -1422,6 +1432,7 @@ body.my-classes-page .qb-bank-picker-row {
   text-align: left;
   border-bottom: 1px solid var(--border-hairline, #e2e8f0);
   color: var(--text-body, #1e293b);
+  overflow-wrap: break-word;
 }
 
 .qb-stim-table thead th {
@@ -1555,6 +1566,9 @@ body.my-classes-page .qb-bank-picker-row {
   border-radius: 8px;
   font-size: 1.12rem;
   color: var(--text-heading, #0f172a);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .qb-eq-side {
@@ -1631,6 +1645,10 @@ body.my-classes-page .qb-bank-picker-row {
   border: 1px solid var(--border-hairline, #e2e8f0);
   border-radius: 8px;
   overflow-x: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .qb-pt-corner,

@@ -770,10 +770,23 @@ export function createStudentLiveGameController() {
 
       const stimRendered = renderInteractiveStimulus(turn.stimulus, tableOpts);
       const hasStimulus = Boolean(stimRendered.html);
+      const isWideStimulus = hasStimulus && stimRendered.layoutMode === 'wide';
       const remainingFields =
         turn.renderedKind === 'multi_blank'
           ? (turn.fields || []).filter((f) => !stimRendered.renderedKeys.has(f.key))
           : [];
+      const hasLowerInputs =
+        turn.renderedKind === 'multi_blank'
+          ? remainingFields.length > 0
+          : turn.renderedKind === 'structured'
+            ? !stimRendered.usedStructuredInput
+            : false;
+      const showInCardSubmit = turn.renderedKind !== 'mcq' && !hasLowerInputs;
+      const cardLayoutCls = !hasStimulus
+        ? 'is-text-only'
+        : isWideStimulus
+          ? 'is-wide-stimulus'
+          : 'is-compact-stimulus';
 
       const locked = Boolean(feedback);
       const explainLine = feedback
@@ -793,7 +806,7 @@ export function createStudentLiveGameController() {
               : ''
           }
 
-          <div class="question-card ${hasStimulus ? '' : 'is-text-only'}">
+          <div class="question-card ${cardLayoutCls}" data-stimulus-layout="${hasStimulus ? escapeHtml(stimRendered.layoutMode) : 'none'}">
             <div class="question-copy">
               <div class="question-kicker">
                 <span class="lg-d-pill pill-indigo">Tier ${Number(item.tier || 1)}</span>
@@ -802,12 +815,20 @@ export function createStudentLiveGameController() {
               <h2 class="question-prompt">${escapeHtml(turn.renderedPrompt)}</h2>
               ${
                 turn.inputHint
-                  ? `<p style="margin:0;color:var(--ink-soft);font-weight:800;font-size:0.95rem;">${escapeHtml(turn.inputHint)}</p>`
+                  ? `<p class="question-hint">${escapeHtml(turn.inputHint)}</p>`
                   : ''
               }
             </div>
 
-            ${hasStimulus ? `<div class="diagram-stage">${stimRendered.html}</div>` : ''}
+            ${hasStimulus ? `<div class="diagram-stage ${isWideStimulus ? 'is-wide-stage' : ''}">${stimRendered.html}</div>` : ''}
+
+            ${
+              showInCardSubmit && !feedback
+                ? `<div class="question-card-actions" data-lg-in-card-actions>
+                    <button type="button" class="lg-d-btn btn-emerald btn-sheen" id="sp-check-btn" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Submit Answer'}</button>
+                  </div>`
+                : ''
+            }
 
             <div class="feedback-bar ${feedback ? `show ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}` : ''}" role="status" data-sp-feedback>
               ${
@@ -858,10 +879,10 @@ export function createStudentLiveGameController() {
                     })
                     .join('')}
                 </div>`
-              : `<div class="lg-structured-panel">
-                  ${
-                    turn.renderedKind === 'multi_blank'
-                      ? remainingFields.length > 0
+              : hasLowerInputs
+                ? `<div class="lg-structured-panel">
+                    ${
+                      turn.renderedKind === 'multi_blank'
                         ? `<div class="sp-multi-blank-grid" data-sp-multi-blank>
                             ${remainingFields
                               .map((f, fIdx) => {
@@ -898,9 +919,6 @@ export function createStudentLiveGameController() {
                               })
                               .join('')}
                           </div>`
-                        : ''
-                      : stimRendered.usedStructuredInput
-                        ? ''
                         : `<div class="pilot-field">
                             <label for="sp-structured-input" class="field-label">Your Answer</label>
                             <input
@@ -915,15 +933,16 @@ export function createStudentLiveGameController() {
                               ${feedback ? 'disabled' : ''}
                             />
                           </div>`
-                  }
-                  ${
-                    !feedback
-                      ? `<div style="display:flex;justify-content:flex-end;">
-                          <button type="button" class="lg-d-btn btn-emerald btn-sheen" id="sp-check-btn" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Submit Answer'}</button>
-                        </div>`
-                      : ''
-                  }
-                </div>`
+                    }
+                    ${
+                      !feedback
+                        ? `<div style="display:flex;justify-content:flex-end;">
+                            <button type="button" class="lg-d-btn btn-emerald btn-sheen" id="sp-check-btn" ${busy ? 'disabled' : ''}>${busy ? 'Checking…' : 'Submit Answer'}</button>
+                          </div>`
+                        : ''
+                    }
+                  </div>`
+                : ''
           }
         </div>
       `;

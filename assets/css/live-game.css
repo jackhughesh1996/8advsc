@@ -1432,15 +1432,20 @@ body.live-game-page .question-card {
   box-shadow: var(--shadow-lg);
   padding: 24px 28px 22px;
   display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
   align-items: center;
   gap: 24px;
   position: relative;
   overflow: hidden;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
-body.live-game-page .question-card.is-text-only {
-  grid-template-columns: 1fr;
+body.live-game-page .question-card.is-text-only,
+body.live-game-page .question-card.is-wide-stimulus {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 18px;
 }
 
 body.live-game-page .question-card::before {
@@ -1476,6 +1481,18 @@ body.live-game-page .question-prompt {
   font-weight: 700;
   line-height: 1.22;
   color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+body.live-game-page .question-card.is-wide-stimulus .question-prompt {
+  font-size: clamp(1.25rem, 2vw, 1.72rem);
+}
+
+body.live-game-page .question-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 800;
+  font-size: 0.95rem;
 }
 
 body.live-game-page .diagram-stage {
@@ -1485,11 +1502,124 @@ body.live-game-page .diagram-stage {
   box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.7), 0 4px 0 var(--ink);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 12px 14px;
-  overflow-x: auto;
+  padding: 14px 16px;
+  min-width: 0;
+  width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+body.live-game-page .diagram-stage.is-wide-stage {
+  padding: 16px 18px;
+}
+
+body.live-game-page .diagram-stage .qb-stimulus {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+body.live-game-page .diagram-stage .qb-stim-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+body.live-game-page .diagram-stage .qb-stim-caption {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+body.live-game-page .diagram-stage .qb-stim-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.live-game-page .diagram-stage .qb-stim-table {
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+body.live-game-page .diagram-stage .qb-stim-table th,
+body.live-game-page .diagram-stage .qb-stim-table td {
+  padding: 10px 12px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+body.live-game-page .diagram-stage .qb-stim-table thead th {
+  background: #edf4ff;
+  font-weight: 900;
+}
+
+body.live-game-page .diagram-stage.is-wide-stage .qb-table-blank-wrap {
+  min-width: 130px;
+}
+
+body.live-game-page .diagram-stage.is-wide-stage .qb-table-input {
+  min-width: 120px;
+  padding: 8px 11px;
+  border: 2px solid #94a3b8;
+  border-radius: 10px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #ffffff;
+}
+
+body.live-game-page .diagram-stage .qb-table-input:focus-visible {
+  outline: none;
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 3px rgba(29, 112, 242, 0.22);
+}
+
+body.live-game-page .diagram-stage .qb-stim-svg-wrap {
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+}
+
+body.live-game-page .diagram-stage .qb-stim-svg {
+  max-width: min(100%, 440px);
+  margin-inline: auto;
+}
+
+body.live-game-page .diagram-stage.is-wide-stage .qb-stim-svg {
+  max-width: min(100%, 580px);
+}
+
+body.live-game-page .diagram-stage .qb-pt-grid {
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+}
+
+body.live-game-page .diagram-stage .qb-eq-stage {
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  font-size: 1.2rem;
+}
+
+body.live-game-page .question-card-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 2px;
 }
 
 /* 2x2 Answer Grid */
@@ -2345,6 +2475,146 @@ body.live-game-page .sp-terminal-dialog {
   border: 3.5px solid var(--ink);
   border-radius: 24px;
   box-shadow: 0 10px 0 var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--lg-font-body);
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-muted {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+body.live-game-page .sp-terminal-dialog .ft-question-card {
+  background: #ffffff;
+  color: var(--ink);
+  border: 2px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+body.live-game-page .sp-terminal-dialog .ft-question-prompt {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+body.live-game-page .sp-terminal-dialog .ft-mcq-option {
+  background: #f8fafc;
+  color: var(--ink);
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  font-weight: 800;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+body.live-game-page .sp-terminal-dialog .ft-mcq-option span {
+  color: var(--ink);
+}
+
+body.live-game-page .sp-terminal-dialog .ft-mcq-option:hover {
+  border-color: var(--cobalt);
+  background: #f0f7ff;
+}
+
+body.live-game-page .sp-terminal-dialog .ft-mcq-option.is-chosen {
+  border-color: var(--cobalt);
+  background: var(--cobalt-light);
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-field {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-field label {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+body.live-game-page .sp-terminal-dialog .ft-structured-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--lg-font-body);
+  font-size: 1rem;
+  font-weight: 800;
+  box-sizing: border-box;
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--lg-font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn.pilot-btn-sm {
+  padding: 6px 12px;
+  font-size: 0.86rem;
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn.pilot-btn-primary {
+  background: var(--emerald);
+  color: var(--white);
+}
+
+body.live-game-page .sp-terminal-dialog .pilot-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 body.live-game-page .lg-pause-mask {
@@ -2485,6 +2755,13 @@ body.live-game-page .lg-pause-box p {
   body.live-game-page .podium-col { width: 196px; }
 }
 
+@media (max-width: 960px) {
+  body.live-game-page .question-card {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
 @media (max-width: 840px) {
   body.live-game-page .lg-d-shell { padding: 12px 14px 18px; }
   body.live-game-page .lobby-grid,
@@ -2493,7 +2770,7 @@ body.live-game-page .lg-pause-box p {
   body.live-game-page .answer-grid,
   body.live-game-page .chest-row,
   body.live-game-page .stat-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   body.live-game-page .stage-topbar {
     grid-template-columns: 1fr;

@@ -976,26 +976,92 @@ function renderImageStimulus(stimulus) {
   `;
 }
 
+function extractCellText(cell) {
+  if (cell == null) return '';
+  if (typeof cell === 'object') {
+    return [cell.prefix, cell.label, cell.suffix].filter(Boolean).join(' ');
+  }
+  return String(cell);
+}
+
+/**
+ * Classify whether a declarative stimulus requires a full-width stacked layout ('wide')
+ * or fits cleanly in a compact side-by-side column ('compact') on desktop question cards.
+ */
+export function classifyStimulusLayout(stimulus, { hasInlineInputs = false } = {}) {
+  if (!stimulus || typeof stimulus !== 'object') return 'compact';
+  switch (stimulus.kind) {
+    case 'data_table': {
+      if (hasInlineInputs) return 'wide';
+      const headers = Array.isArray(stimulus.headers) ? stimulus.headers : [];
+      const rows = Array.isArray(stimulus.rows) ? stimulus.rows : [];
+      const maxCols = Math.max(
+        headers.length,
+        ...rows.map((r) => (Array.isArray(r) ? r.length : Array.isArray(r?.cells) ? r.cells.length : 0))
+      );
+      if (maxCols >= 4) return 'wide';
+      if (maxCols >= 3) {
+        const totalHeaderChars = headers.reduce((sum, h) => sum + String(h || '').length, 0);
+        const hasLongCell =
+          headers.some((h) => String(h || '').length > 22) ||
+          rows.some((r) => {
+            const cells = Array.isArray(r) ? r : Array.isArray(r?.cells) ? r.cells : [];
+            return cells.some((c) => extractCellText(c).length > 24);
+          });
+        if (totalHeaderChars > 42 || hasLongCell) return 'wide';
+      }
+      return 'compact';
+    }
+    case 'periodic_snippet':
+      return 'wide';
+    case 'svg_graph': {
+      if (stimulus.graphType === 'shell_diagram') {
+        const atoms = Array.isArray(stimulus.atoms) ? stimulus.atoms : [];
+        return atoms.length >= 2 ? 'wide' : 'compact';
+      }
+      return 'wide';
+    }
+    case 'nuclide_equation': {
+      const reactants = Array.isArray(stimulus.reactants) ? stimulus.reactants : [];
+      const products = Array.isArray(stimulus.products) ? stimulus.products : [];
+      const termCount = reactants.length + products.length;
+      const hasLongArrow = String(stimulus.arrowLabel || '').length > 14;
+      const hasTextTerm = [...reactants, ...products].some((t) => String(t?.text || '').length > 12);
+      return termCount >= 3 || hasLongArrow || hasTextTerm ? 'wide' : 'compact';
+    }
+    case 'particle_box':
+    case 'image':
+    default:
+      return 'compact';
+  }
+}
+
 /**
  * Render a validated stimulus object with optional interactive table cell inputs.
- * Returns `{ html, renderedKeys, usedStructuredInput }`.
+ * Returns `{ html, renderedKeys, usedStructuredInput, layoutMode }`.
  */
 export function renderInteractiveStimulus(stimulus, interactiveOptions = null) {
-  const empty = { html: '', renderedKeys: new Set(), usedStructuredInput: false };
+  const empty = { html: '', renderedKeys: new Set(), usedStructuredInput: false, layoutMode: 'compact' };
   if (!stimulus || typeof stimulus !== 'object') return empty;
   switch (stimulus.kind) {
     case 'particle_box':
-      return { ...empty, html: renderParticleBox(stimulus) };
-    case 'data_table':
-      return renderDataTable(stimulus, interactiveOptions);
+      return { ...empty, html: renderParticleBox(stimulus), layoutMode: classifyStimulusLayout(stimulus) };
+    case 'data_table': {
+      const res = renderDataTable(stimulus, interactiveOptions);
+      const hasInlineInputs = res.renderedKeys.size > 0 || res.usedStructuredInput;
+      return {
+        ...res,
+        layoutMode: classifyStimulusLayout(stimulus, { hasInlineInputs }),
+      };
+    }
     case 'nuclide_equation':
-      return { ...empty, html: renderNuclideEquation(stimulus) };
+      return { ...empty, html: renderNuclideEquation(stimulus), layoutMode: classifyStimulusLayout(stimulus) };
     case 'svg_graph':
-      return { ...empty, html: renderSvgGraph(stimulus) };
+      return { ...empty, html: renderSvgGraph(stimulus), layoutMode: classifyStimulusLayout(stimulus) };
     case 'periodic_snippet':
-      return { ...empty, html: renderPeriodicSnippet(stimulus) };
+      return { ...empty, html: renderPeriodicSnippet(stimulus), layoutMode: classifyStimulusLayout(stimulus) };
     case 'image':
-      return { ...empty, html: renderImageStimulus(stimulus) };
+      return { ...empty, html: renderImageStimulus(stimulus), layoutMode: classifyStimulusLayout(stimulus) };
     default:
       return empty;
   }

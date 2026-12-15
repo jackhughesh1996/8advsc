@@ -15,6 +15,10 @@ import {
   renderLiveAvatarSvg,
 } from '../assets/live-game-engine.js';
 import { buildLiveGameStandaloneUrl } from '../assets/live-game-art.js';
+import {
+  classifyStimulusLayout,
+  renderInteractiveStimulus,
+} from '../assets/question-stimulus-renderer.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebaseContext, shaHex } from './helpers/virtual-firebase.mjs';
 
 test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars, Gold Quest vaults, shield/cooldown, report & offline QR', () => {
@@ -367,6 +371,7 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     // 3. Student A deep-links directly to standalone live-game.html?code=CODE, picks avatar in place & joins lobby
     await studentAPage.goto(`/live-game.html?code=${joinCode}`);
     await expect(studentAPage.locator('[data-lg-code-input]')).toHaveValue(joinCode);
+    await expect(studentAPage.locator(`[data-lg-quick-join="${joinCode}"]`)).toBeVisible();
     await studentAPage.evaluate(() => {
       const form = document.querySelector('#lg-join-form');
       if (form) form.__preserveJoinForm = true;
@@ -519,3 +524,304 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     await studentCCtx.close();
   }
 });
+
+test('Question card layout & overflow regression: wide vs compact stimuli, zero left-edge clipping, in-card Submit, and Blitz modal contrast', async ({
+  page,
+  baseURL,
+}) => {
+  // 1. Unit-level stimulus width classification
+  const carbon14Table = {
+    kind: 'data_table',
+    title: 'Carbon-14 Neutron-to-Proton Balance',
+    headers: ['Isotope', 'Mass number (A)', 'Protons (Z)', 'Neutrons (N = A – Z)', 'N:Z compared to 1'],
+    rows: [['Carbon-14', '14', '6', '?', '?']],
+    numericCols: [1, 2, 3],
+  };
+  const compactTable = {
+    kind: 'data_table',
+    title: 'Sample Element',
+    headers: ['Element', 'Symbol'],
+    rows: [
+      ['Carbon', 'C'],
+      ['Oxygen', 'O'],
+    ],
+  };
+  const periodicStim = {
+    kind: 'periodic_snippet',
+    title: 'Main-Group Periodic Table Excerpt',
+    highlightSymbols: ['Li', 'Na', 'K'],
+  };
+  const wideEq = {
+    kind: 'nuclide_equation',
+    title: 'Alpha Decay',
+    reactants: [{ a: 238, z: 92, sym: 'U' }],
+    products: [
+      { a: 234, z: 90, sym: 'Th' },
+      { a: 4, z: 2, sym: 'He' },
+    ],
+  };
+  const compactEq = {
+    kind: 'nuclide_equation',
+    title: 'Gamma Relaxation',
+    reactants: [{ a: 99, z: 43, sym: 'Tc' }],
+    products: [{ a: 99, z: 43, sym: 'Tc' }],
+  };
+  const decayGraph = {
+    kind: 'svg_graph',
+    graphType: 'decay_curve',
+    title: 'Radioactive Decay Curve',
+    initialValue: 160,
+    unit: 'g',
+    halfLife: 4,
+    timeUnit: 'h',
+  };
+  const singleShell = {
+    kind: 'svg_graph',
+    graphType: 'shell_diagram',
+    title: 'Sodium Atom',
+    atoms: [{ symbol: 'Na', label: 'Sodium', shells: [2, 8, 1] }],
+  };
+  const particleBox = {
+    kind: 'particle_box',
+    title: 'Pure Compound Sample',
+    species: [
+      { id: 'c', label: 'Carbon', color: 'slate', symbol: 'C' },
+      { id: 'o', label: 'Oxygen', color: 'red', symbol: 'O' },
+    ],
+    particles: [
+      {
+        x: 110,
+        y: 88,
+        atoms: [
+          { species: 'o', dx: -22, dy: 0 },
+          { species: 'c', dx: 0, dy: 0 },
+          { species: 'o', dx: 22, dy: 0 },
+        ],
+        bonds: [
+          [0, 1],
+          [1, 2],
+        ],
+      },
+    ],
+  };
+
+  expect(classifyStimulusLayout(carbon14Table, { hasInlineInputs: true })).toBe('wide');
+  expect(classifyStimulusLayout(carbon14Table, { hasInlineInputs: false })).toBe('wide');
+  expect(classifyStimulusLayout(compactTable, { hasInlineInputs: false })).toBe('compact');
+  expect(classifyStimulusLayout(compactTable, { hasInlineInputs: true })).toBe('wide');
+  expect(classifyStimulusLayout(periodicStim)).toBe('wide');
+  expect(classifyStimulusLayout(wideEq)).toBe('wide');
+  expect(classifyStimulusLayout(compactEq)).toBe('compact');
+  expect(classifyStimulusLayout(decayGraph)).toBe('wide');
+  expect(classifyStimulusLayout(singleShell)).toBe('compact');
+  expect(classifyStimulusLayout(particleBox)).toBe('compact');
+
+  // 2. Real browser DOM + CSS cascade audit on live-game.html
+  const cases = [
+    {
+      name: 'interactive-5col-table',
+      expectedLayout: 'wide',
+      inCardSubmit: true,
+      prompt:
+        'Use the nuclide data in the table above to calculate the neutron count for Carbon-14 and state whether its N:Z ratio is equal to 1 or greater than 1.',
+      rendered: renderInteractiveStimulus(carbon14Table, {
+        enabled: true,
+        mode: 'multi_blank',
+        fields: [
+          { key: 'n', label: 'Neutrons', placeholder: 'Whole number' },
+          { key: 'ratio', label: 'N:Z compared to 1', placeholder: 'equal to 1 or greater than 1' },
+        ],
+        values: {},
+      }),
+    },
+    {
+      name: 'compact-2col-table',
+      expectedLayout: 'compact',
+      inCardSubmit: false,
+      prompt: 'Which symbol represents Carbon in the reference table?',
+      rendered: renderInteractiveStimulus(compactTable),
+    },
+    {
+      name: 'periodic-snippet',
+      expectedLayout: 'wide',
+      inCardSubmit: false,
+      prompt: 'Explain why Li, Na, and K sit in Group 1 of the Periodic Table excerpt.',
+      rendered: renderInteractiveStimulus(periodicStim),
+    },
+    {
+      name: 'nuclide-equation',
+      expectedLayout: 'wide',
+      inCardSubmit: false,
+      prompt: 'Identify the daughter nuclide produced by this alpha decay equation.',
+      rendered: renderInteractiveStimulus(wideEq),
+    },
+    {
+      name: 'decay-curve-graph',
+      expectedLayout: 'wide',
+      inCardSubmit: false,
+      prompt: 'Use the decay curve to determine the mass remaining after two half-lives.',
+      rendered: renderInteractiveStimulus(decayGraph),
+    },
+    {
+      name: 'particle-box',
+      expectedLayout: 'compact',
+      inCardSubmit: false,
+      prompt: 'Classify the substance represented by the particle diagram.',
+      rendered: renderInteractiveStimulus(particleBox),
+    },
+  ];
+
+  // Block external Firebase auth redirects so we can mount static live-game.html CSS cleanly
+  await page.route('https://www.gstatic.com/**', (route) => route.abort());
+  await page.goto(`${baseURL}/live-game.html`, { waitUntil: 'domcontentloaded' });
+
+  for (const vp of [
+    { width: 1280, height: 800, isDesktop: true },
+    { width: 900, height: 720, isDesktop: false },
+  ]) {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+
+    for (const tc of cases) {
+      expect(tc.rendered.layoutMode).toBe(tc.expectedLayout);
+
+      const metrics = await page.evaluate((payload) => {
+        const root = document.getElementById('live-game-app');
+        const isWide = payload.layoutMode === 'wide';
+        root.innerHTML = `
+          <div class="lg-d-shell">
+            <div class="question-arena">
+              <div class="question-card ${isWide ? 'is-wide-stimulus' : 'is-compact-stimulus'}" data-stimulus-layout="${payload.layoutMode}">
+                <div class="question-copy">
+                  <div class="question-kicker">
+                    <span class="lg-d-pill pill-indigo">Tier 2</span>
+                    <span class="lg-d-pill pill-cream">Test Skill</span>
+                  </div>
+                  <h2 class="question-prompt">${payload.prompt}</h2>
+                </div>
+                <div class="diagram-stage ${isWide ? 'is-wide-stage' : ''}">${payload.html}</div>
+                ${
+                  payload.inCardSubmit
+                    ? `<div class="question-card-actions" data-lg-in-card-actions>
+                        <button type="button" class="lg-d-btn btn-emerald btn-sheen" id="sp-check-btn">Submit Answer</button>
+                      </div>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+        `;
+
+        const arena = root.querySelector('.question-arena');
+        const card = root.querySelector('.question-card');
+        const copy = root.querySelector('.question-copy');
+        const stage = root.querySelector('.diagram-stage');
+        const arenaRect = arena.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const copyRect = copy.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+
+        const checkEls = Array.from(
+          stage.querySelectorAll('.qb-stim-title, th, td, .qb-table-input, .qb-stim-svg, .qb-pt-cell')
+        );
+        const minChildLeft = checkEls.reduce(
+          (min, el) => Math.min(min, el.getBoundingClientRect().left),
+          Infinity
+        );
+        const tableScroll = stage.querySelector('.qb-stim-table-scroll');
+        const inputs = Array.from(stage.querySelectorAll('.qb-table-input'));
+        const minInputWidth = inputs.reduce(
+          (min, el) => Math.min(min, el.getBoundingClientRect().width),
+          Infinity
+        );
+
+        return {
+          docOverflowPx: document.documentElement.scrollWidth - window.innerWidth,
+          cardOverflowPx: cardRect.right - arenaRect.right,
+          stageOverflowPx: stageRect.right - cardRect.right,
+          leftClipPx: Number.isFinite(minChildLeft) ? stageRect.left - minChildLeft : 0,
+          stackedVertically: stageRect.top >= copyRect.bottom - 2,
+          sideBySide: stageRect.left > copyRect.left + 80,
+          tableScrollDeltaPx: tableScroll ? tableScroll.scrollWidth - tableScroll.clientWidth : 0,
+          minInputWidth: Number.isFinite(minInputWidth) ? minInputWidth : null,
+          hasLowerPanel: Boolean(root.querySelector('.lg-structured-panel')),
+          hasInCardSubmit: Boolean(card.querySelector('#sp-check-btn')),
+        };
+      }, {
+        layoutMode: tc.rendered.layoutMode,
+        html: tc.rendered.html,
+        prompt: tc.prompt,
+        inCardSubmit: tc.inCardSubmit,
+      });
+
+      expect(metrics.docOverflowPx, `${tc.name} @${vp.width}px doc overflow`).toBeLessThanOrEqual(1);
+      expect(metrics.cardOverflowPx, `${tc.name} @${vp.width}px card overflow`).toBeLessThanOrEqual(1);
+      expect(metrics.stageOverflowPx, `${tc.name} @${vp.width}px stage overflow`).toBeLessThanOrEqual(1);
+      expect(metrics.leftClipPx, `${tc.name} @${vp.width}px left-edge clip`).toBeLessThanOrEqual(1);
+
+      if (vp.isDesktop) {
+        if (tc.expectedLayout === 'wide') {
+          expect(metrics.stackedVertically, `${tc.name} desktop stacked`).toBe(true);
+        } else {
+          expect(metrics.sideBySide, `${tc.name} desktop side-by-side`).toBe(true);
+        }
+      } else {
+        expect(metrics.stackedVertically, `${tc.name} narrow stacked`).toBe(true);
+      }
+
+      if (tc.name === 'interactive-5col-table') {
+        expect(metrics.hasLowerPanel).toBe(false);
+        expect(metrics.hasInCardSubmit).toBe(true);
+        if (vp.isDesktop) {
+          expect(metrics.tableScrollDeltaPx).toBeLessThanOrEqual(2);
+          expect(metrics.minInputWidth).toBeGreaterThanOrEqual(115);
+        }
+      }
+    }
+  }
+
+  // 3. Arcade Blitz .sp-terminal-dialog contrast & button styling check
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const blitzModalAudit = await page.evaluate(() => {
+    const root = document.getElementById('live-game-app');
+    root.innerHTML = `
+      <div class="lg-d-shell">
+        <div class="sp-arcade-shell sp-arcade-focus-shell">
+          <div class="sp-terminal-backdrop">
+            <div class="sp-terminal-dialog">
+              <div class="pilot-header-row">
+                <div><p class="pilot-muted">Free Play active (schedule unchanged).</p></div>
+                <button type="button" class="pilot-btn pilot-btn-sm">End run</button>
+              </div>
+              <article class="ft-question-card">
+                <p class="ft-question-prompt">What are the proton, neutron, and electron counts for Li+?</p>
+                <div class="ft-mcq-options">
+                  <label class="ft-mcq-option"><input type="radio" /><span>p = 3, n = 4, e = 2</span></label>
+                </div>
+                <div class="pilot-btn-row">
+                  <button type="button" class="pilot-btn pilot-btn-primary">Check answer</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    const parseRgb = (str) => (str.match(/\d+/g) || []).slice(0, 3).map(Number);
+    const optColor = parseRgb(getComputedStyle(root.querySelector('.ft-mcq-option span')).color);
+    const mutedColor = parseRgb(getComputedStyle(root.querySelector('.pilot-muted')).color);
+    const btnStyle = getComputedStyle(root.querySelector('.pilot-btn-primary'));
+    return {
+      optMaxChannel: Math.max(...optColor),
+      mutedMaxChannel: Math.max(...mutedColor),
+      btnBg: btnStyle.backgroundColor,
+      btnBorderWidth: Number.parseFloat(btnStyle.borderTopWidth),
+    };
+  });
+
+  // Dark ink text on white surface (channels well below light-slate #e2e8f0 = 226)
+  expect(blitzModalAudit.optMaxChannel).toBeLessThan(120);
+  expect(blitzModalAudit.mutedMaxChannel).toBeLessThan(140);
+  expect(blitzModalAudit.btnBg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(blitzModalAudit.btnBorderWidth).toBeGreaterThanOrEqual(2);
+});
+
