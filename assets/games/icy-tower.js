@@ -29,92 +29,62 @@ import {
   getFloorWorldY,
 } from './icy-tower-engine.js';
 import { createIcyTowerRenderer } from './icy-tower-renderer.js';
+import { createGameSound } from './sfx-engine.js';
 import { escapeHtml } from '../../elements-and-compounds/assets/modal.js';
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
+function playIcyTowerCue(cue, { playTone, extra }) {
+  if (cue === 'jump') {
+    playTone({ freq: 290, endFreq: 520, duration: 0.085, type: 'triangle', gain: 0.04 });
+  } else if (cue === 'super_jump') {
+    playTone({ freq: 370, endFreq: 760, duration: 0.13, type: 'triangle', gain: 0.05 });
+    playTone({ freq: 560, endFreq: 980, duration: 0.11, type: 'sine', gain: 0.032, delay: 0.04 });
+  } else if (cue === 'wall_bounce') {
+    playTone({ freq: 440, endFreq: 690, duration: 0.075, type: 'triangle', gain: 0.045 });
+  } else if (cue === 'land') {
+    const surface = extra?.surface || 'stone';
+    if (surface === 'ice') {
+      playTone({ freq: 880, endFreq: 1180, duration: 0.05, type: 'sine', gain: 0.025 });
+    } else if (surface === 'wood') {
+      playTone({ freq: 210, endFreq: 145, duration: 0.05, type: 'triangle', gain: 0.03 });
+    } else if (surface === 'metal') {
+      playTone({ freq: 520, endFreq: 640, duration: 0.06, type: 'square', gain: 0.022 });
+    } else if (surface === 'bone') {
+      playTone({ freq: 340, endFreq: 210, duration: 0.04, type: 'triangle', gain: 0.028 });
+    } else if (surface === 'cosmic') {
+      playTone({ freq: 620, endFreq: 920, duration: 0.07, type: 'sine', gain: 0.026 });
+    } else {
+      playTone({ freq: 165, endFreq: 110, duration: 0.04, type: 'sine', gain: 0.025 });
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
+  } else if (cue === 'slime') {
+    playTone({ freq: 220, endFreq: 480, duration: 0.1, type: 'sine', gain: 0.04 });
+  } else if (cue === 'combo') {
+    const step = Math.min(8, Math.max(0, Number(extra?.combo || 2) - 2));
+    const mult = Math.pow(1.06, step);
+    playTone({ freq: 587.33 * mult, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0 });
+    playTone({ freq: 783.99 * mult, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.055 });
+  } else if (cue === 'combo_cashout') {
+    playTone({ freq: 523.25, duration: 0.075, type: 'triangle', gain: 0.05, delay: 0 });
+    playTone({ freq: 659.25, duration: 0.075, type: 'triangle', gain: 0.05, delay: 0.055 });
+    playTone({ freq: 783.99, duration: 0.08, type: 'triangle', gain: 0.055, delay: 0.11 });
+    playTone({ freq: 1046.5, duration: 0.16, type: 'triangle', gain: 0.055, delay: 0.165 });
+  } else if (cue === 'crumble') {
+    playTone({ freq: 190, endFreq: 85, duration: 0.12, type: 'sawtooth', gain: 0.03 });
+  } else if (cue === 'gate_reached') {
+    playTone({ freq: 440, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0 });
+    playTone({ freq: 554.37, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.08 });
+  } else if (cue === 'lock_break') {
+    playTone({ freq: 660, duration: 0.07, type: 'triangle', gain: 0.048, delay: 0 });
+    playTone({ freq: 880, duration: 0.1, type: 'triangle', gain: 0.05, delay: 0.06 });
+  } else if (cue === 'level_unlocked') {
+    playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0 });
+    playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.08 });
+    playTone({ freq: 783.99, duration: 0.1, type: 'triangle', gain: 0.055, delay: 0.16 });
+    playTone({ freq: 1046.5, duration: 0.22, type: 'triangle', gain: 0.06, delay: 0.24 });
+  } else if (cue === 'gate_locked') {
+    playTone({ freq: 240, endFreq: 120, duration: 0.2, type: 'sawtooth', gain: 0.048 });
+  } else if (cue === 'gameover') {
+    playTone({ freq: 340, endFreq: 110, duration: 0.34, type: 'sawtooth', gain: 0.05 });
   }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'sine', gain = 0.045, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.01);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context cleanly
-    }
-  }
-
-  return {
-    play(cue, muted) {
-      if (muted) return;
-      if (cue === 'jump') {
-        playTone({ freq: 290, endFreq: 520, duration: 0.085, type: 'triangle', gain: 0.04 });
-      } else if (cue === 'super_jump') {
-        playTone({ freq: 370, endFreq: 760, duration: 0.13, type: 'triangle', gain: 0.05 });
-        playTone({ freq: 560, endFreq: 980, duration: 0.11, type: 'sine', gain: 0.032, delay: 0.04 });
-      } else if (cue === 'wall_bounce') {
-        playTone({ freq: 440, endFreq: 690, duration: 0.075, type: 'triangle', gain: 0.045 });
-      } else if (cue === 'land') {
-        playTone({ freq: 165, endFreq: 110, duration: 0.04, type: 'sine', gain: 0.025 });
-      } else if (cue === 'slime') {
-        playTone({ freq: 220, endFreq: 480, duration: 0.1, type: 'sine', gain: 0.04 });
-      } else if (cue === 'combo') {
-        playTone({ freq: 587.33, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0 });
-        playTone({ freq: 783.99, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.06 });
-      } else if (cue === 'crumble') {
-        playTone({ freq: 190, endFreq: 85, duration: 0.12, type: 'sawtooth', gain: 0.03 });
-      } else if (cue === 'gate_reached') {
-        playTone({ freq: 440, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0 });
-        playTone({ freq: 554.37, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.08 });
-      } else if (cue === 'level_unlocked') {
-        playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.08 });
-        playTone({ freq: 783.99, duration: 0.1, type: 'triangle', gain: 0.055, delay: 0.16 });
-        playTone({ freq: 1046.5, duration: 0.22, type: 'triangle', gain: 0.06, delay: 0.24 });
-      } else if (cue === 'gate_locked') {
-        playTone({ freq: 240, endFreq: 120, duration: 0.2, type: 'sawtooth', gain: 0.048 });
-      } else if (cue === 'gameover') {
-        playTone({ freq: 340, endFreq: 110, duration: 0.34, type: 'sawtooth', gain: 0.05 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
 }
 
 export const icyTowerPlugin = {
@@ -131,7 +101,6 @@ export const icyTowerPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
     let presetKey = 'standard';
 
     let game = createIcyTowerGame({ presetKey });
@@ -184,7 +153,7 @@ export const icyTowerPlugin = {
       phase: i * 0.7,
     }));
 
-    const sound = createSoundPlayer();
+    const sound = createGameSound(host, playIcyTowerCue);
     const renderer = createIcyTowerRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
@@ -222,7 +191,6 @@ export const icyTowerPlugin = {
 
           <div class="it-toolbar-actions">
             <button type="button" class="sp-hud-btn" data-it-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-it-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-it-new-game>New Climb</button>
           </div>
         </div>
@@ -270,7 +238,6 @@ export const icyTowerPlugin = {
     const bestFloorEl = stageEl.querySelector('[data-it-best-floor]');
     const locksEl = stageEl.querySelector('[data-it-locks]');
     const pauseBtn = stageEl.querySelector('[data-it-pause]');
-    const muteBtn = stageEl.querySelector('[data-it-mute]');
     const newGameBtn = stageEl.querySelector('[data-it-new-game]');
     const srStatusEl = stageEl.querySelector('[data-it-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-it-pause-overlay]');
@@ -439,11 +406,6 @@ export const icyTowerPlugin = {
         }
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
         srStatusEl.textContent = srStatusMessage;
       }
@@ -495,7 +457,7 @@ export const icyTowerPlugin = {
 
       asking = true;
       clearHeldKeys();
-      sound.play('gate_reached', muted);
+      sound.play('gate_reached');
       setSrStatus(`Level ${currentLevel} Gate reached. Answer ${locksNeeded} questions to advance.`);
       renderAll();
 
@@ -531,7 +493,7 @@ export const icyTowerPlugin = {
         if (res.kind === 'level_unlocked') {
           totalLevelsCleared += 1;
           bonusPoints += res.levelBonus;
-          sound.play('level_unlocked', muted);
+          sound.play('level_unlocked');
           spawnParticles(TOWER_WIDTH / 2, gateY + 12, 26, '#fde047', 220);
           spawnParticles(TOWER_WIDTH / 2, gateY + 12, 16, res.theme.accent, 180);
           spawnPopup(TOWER_WIDTH / 2, gateY + 46, `LEVEL ${res.nextLevel} UNLOCKED! +${res.levelBonus}`, '#fde047');
@@ -545,7 +507,7 @@ export const icyTowerPlugin = {
           scrollFreezeSec = 1.25;
           setSrStatus(`Level ${res.clearedLevel} Gate unlocked! Welcome to Level ${res.nextLevel}: ${res.theme.name}.`);
         } else if (res.kind === 'gate_locked') {
-          sound.play('gate_locked', muted);
+          sound.play(res.locksBroken > 0 ? 'lock_break' : 'gate_locked');
           screenShakeSec = 0.22;
           spawnParticles(game.player.x, game.player.y + 16, 14, '#f87171', 140);
           spawnPopup(
@@ -583,35 +545,36 @@ export const icyTowerPlugin = {
 
       for (const ev of events) {
         if (ev.type === 'jump') {
-          sound.play('jump', muted);
+          sound.play('jump');
           spawnParticles(ev.x, ev.y, 6, burstColor, 78);
         } else if (ev.type === 'super_jump') {
-          sound.play('super_jump', muted);
+          sound.play('super_jump');
           spawnParticles(ev.x, ev.y, 12, '#38bdf8', 120);
         } else if (ev.type === 'wall_bounce') {
-          sound.play('wall_bounce', muted);
+          sound.play('wall_bounce');
           spawnParticles(ev.x, ev.y, 12, '#7dd3fc', 135);
           spawnPopup(ev.x + (ev.side === 'left' ? 50 : -50), ev.y + 10, 'WALL BOUNCE!', '#7dd3fc');
         } else if (ev.type === 'land') {
           if (ev.kind === 'slime') {
-            sound.play('slime', muted);
+            sound.play('slime');
             spawnParticles(ev.x, ev.y, 8, '#a3e635', 90);
           } else {
-            sound.play('land', muted);
+            const surface = ev.kind && ev.kind !== 'normal' ? ev.kind : theme.id;
+            sound.play('land', { surface });
             spawnParticles(ev.x, ev.y, 5, ev.kind === 'ice' ? '#bae6fd' : burstColor, 62);
           }
         } else if (ev.type === 'crumble_break') {
-          sound.play('crumble', muted);
+          sound.play('crumble');
           spawnParticles(ev.x, ev.y, 14, '#94a3b8', 115);
         } else if (ev.type === 'combo_hit') {
-          sound.play('combo', muted);
+          sound.play('combo', { combo: ev.combo });
           spawnPopup(ev.x, ev.y + 10, `${ev.label} +${ev.delta}`, '#fde047');
         } else if (ev.type === 'combo_cashout') {
           bonusPoints += ev.points;
-          sound.play('combo', muted);
+          sound.play('combo_cashout');
           spawnPopup(ev.x, ev.y + 22, `${ev.label} +${ev.points} pts`, '#4ade80');
         } else if (ev.type === 'gameover') {
-          sound.play('gameover', muted);
+          sound.play('gameover');
           screenShakeSec = 0.25;
           setSrStatus(`Climb over at Level ${ev.level}, Floor ${ev.highestFloor}.`);
         }
@@ -823,12 +786,6 @@ export const icyTowerPlugin = {
       toggleUserPause();
     }
 
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
-    }
-
     function onNewGameClick(e) {
       e.currentTarget?.blur?.();
       resetClimb(presetKey);
@@ -871,7 +828,6 @@ export const icyTowerPlugin = {
     presetButtons.forEach((btn) => btn.addEventListener('click', onPresetClick));
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
     playAgainBtn?.addEventListener('click', onPlayAgainClick);
     endRunBtn?.addEventListener('click', onEndRunClick);
@@ -924,7 +880,6 @@ export const icyTowerPlugin = {
         presetButtons.forEach((btn) => btn.removeEventListener('click', onPresetClick));
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
         playAgainBtn?.removeEventListener('click', onPlayAgainClick);
         endRunBtn?.removeEventListener('click', onEndRunClick);

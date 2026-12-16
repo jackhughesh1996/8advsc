@@ -910,7 +910,11 @@ export function createArcadeMusicPlayer({
       detachGestureUnlock();
       return;
     }
-    if (ev?.target?.closest?.('[data-lg-toggle-music], [data-lg-toggle-mute], [data-sp-arcade-music]')) {
+    if (
+      ev?.target?.closest?.(
+        '[data-lg-toggle-music], [data-lg-toggle-mute], [data-sp-arcade-music], [data-sp-arcade-sfx], [data-sp-preview-track]'
+      )
+    ) {
       return;
     }
     unlock();

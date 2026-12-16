@@ -299,8 +299,8 @@ test('Neon Hoops E2E: Midnight Street Court launch, Fire Mode & Halftime SRS, Pa
     await teacherPage.locator('#invite-student-form button[type="submit"]').click();
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
-    await teacherPage.locator('[data-teacher-tab="bank"]').click();
-    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
+    await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
+    await teacherPage.locator('[data-sp-teacher-tab="settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const skillCount = await skillBoxes.count();
     for (let i = 0; i < skillCount; i += 1) {
@@ -313,17 +313,24 @@ test('Neon Hoops E2E: Midnight Street Court launch, Fire Mode & Halftime SRS, Pa
     await expect(teacherPage.locator('[data-teacher-spaced-practice] [role="status"]')).toContainText(
       'Saved class spaced practice bank'
     );
-
-    await teacherPage.locator('#sp-custom-skill').selectOption('l5-fission-fusion');
-    await teacherPage
-      .locator('#sp-custom-prompt')
-      .fill('Which nuclear reaction splits a heavy Uranium-235 nucleus?');
-    await teacherPage.locator('#sp-custom-opt0').fill('Nuclear fission');
-    await teacherPage.locator('#sp-custom-opt1').fill('Nuclear fusion');
-    await teacherPage.locator('#sp-add-custom-item-form button[type="submit"]').click();
-    await expect(teacherPage.locator('[data-teacher-spaced-practice] [role="status"]')).toContainText(
-      'Added custom question'
-    );
+    for (const [docPath, docData] of harness.getState().subDocs.entries()) {
+      if (docPath.endsWith('/practiceConfig/settings')) {
+        docData.customItems = [
+          {
+            itemId: 'custom_l5_fission_mcq',
+            skillId: 'l5-fission-fusion',
+            lessonId: 'lesson-5',
+            scId: 'sc-3',
+            tier: 1,
+            kind: 'static_mcq',
+            prompt: 'Which nuclear reaction splits a heavy Uranium-235 nucleus?',
+            options: ['Nuclear fission', 'Nuclear fusion'],
+            correctOptionIndex: 0,
+            explanation: 'Nuclear fission splits a heavy nucleus such as Uranium-235.',
+          },
+        ];
+      }
+    }
 
     // Launch Neon Hoops with short 4s halves to exercise Fire Mode + Halftime deterministically
     await studentPage.goto('/my-classes.html?bkHalfSec=4');

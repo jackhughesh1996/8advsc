@@ -29,6 +29,7 @@ import {
   applyMineRecoveryOutcome,
   computeBoardWinBonus,
 } from './minesweeper-engine.js';
+import { createGameSound } from './sfx-engine.js';
 
 const SVG_FLAG = `<svg class="ms-icon ms-icon-flag" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5.5 3.5l9.5 3.6-9.5 3.9z" fill="currentColor"/></svg>`;
 
@@ -40,78 +41,39 @@ const SVG_WRONG_FLAG = `<svg class="ms-icon ms-icon-wrong" viewBox="0 0 20 20" a
 
 const SVG_SHIELD_HUD = `<svg class="ms-hud-shield-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.8l5.6 2.1v4.3c0 3.6-2.3 6.3-5.6 7.8-3.3-1.5-5.6-4.2-5.6-7.8V3.9L9 1.8z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
+function playMinesweeperCue(cue, { playTone, playNoise }) {
+  if (cue === 'reveal') {
+    playTone({ freq: 440, endFreq: 520, duration: 0.05, type: 'triangle', gain: 0.035 });
+  } else if (cue === 'cascade') {
+    playTone({ freq: 420, endFreq: 560, duration: 0.06, type: 'triangle', gain: 0.036, delay: 0 });
+    playTone({ freq: 560, endFreq: 740, duration: 0.075, type: 'triangle', gain: 0.038, delay: 0.045 });
+  } else if (cue === 'flag') {
+    playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.055 });
+    playTone({ freq: 659.25, duration: 0.11, type: 'triangle', gain: 0.055, delay: 0.065 });
+  } else if (cue === 'unflag') {
+    playTone({ freq: 340, endFreq: 280, duration: 0.06, type: 'sine', gain: 0.04 });
+  } else if (cue === 'mine_warning') {
+    playTone({ freq: 440, endFreq: 310, duration: 0.1, type: 'sawtooth', gain: 0.045, delay: 0 });
+    playTone({ freq: 440, endFreq: 310, duration: 0.1, type: 'sawtooth', gain: 0.045, delay: 0.11 });
+  } else if (cue === 'mine_sealed') {
+    playTone({ freq: 392, duration: 0.075, type: 'triangle', gain: 0.05, delay: 0 });
+    playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0.065 });
+    playTone({ freq: 659.25, duration: 0.12, type: 'sine', gain: 0.045, delay: 0.13 });
+  } else if (cue === 'locked_click') {
+    playTone({ freq: 210, endFreq: 175, duration: 0.045, type: 'sine', gain: 0.032 });
+  } else if (cue === 'mode_toggle') {
+    playTone({ freq: 580, endFreq: 660, duration: 0.035, type: 'triangle', gain: 0.028 });
+  } else if (cue === 'shield_loss') {
+    playTone({ freq: 210, endFreq: 135, duration: 0.16, type: 'sawtooth', gain: 0.045 });
+  } else if (cue === 'detonate') {
+    playTone({ freq: 145, endFreq: 52, duration: 0.3, type: 'sawtooth', gain: 0.06 });
+    playNoise({ duration: 0.24, filterType: 'lowpass', freq: 520, endFreq: 110, gain: 0.065 });
+  } else if (cue === 'win') {
+    playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0 });
+    playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.08 });
+    playTone({ freq: 783.99, duration: 0.1, type: 'triangle', gain: 0.055, delay: 0.16 });
+    playTone({ freq: 1046.5, duration: 0.2, type: 'triangle', gain: 0.06, delay: 0.24 });
   }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'sine', gain = 0.06, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Audio playback blocked or unavailable; stay silent cleanly.
-    }
-  }
-
-  return {
-    play(cue, muted) {
-      if (muted) return;
-      if (cue === 'reveal') {
-        playTone({ freq: 440, endFreq: 520, duration: 0.05, type: 'triangle', gain: 0.035 });
-      } else if (cue === 'flag') {
-        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.055 });
-        playTone({ freq: 659.25, duration: 0.11, type: 'triangle', gain: 0.055, delay: 0.065 });
-      } else if (cue === 'unflag') {
-        playTone({ freq: 340, endFreq: 280, duration: 0.06, type: 'sine', gain: 0.04 });
-      } else if (cue === 'shield_loss') {
-        playTone({ freq: 210, endFreq: 135, duration: 0.16, type: 'sawtooth', gain: 0.045 });
-      } else if (cue === 'detonate') {
-        playTone({ freq: 145, endFreq: 58, duration: 0.28, type: 'sawtooth', gain: 0.06 });
-      } else if (cue === 'win') {
-        playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.08 });
-        playTone({ freq: 783.99, duration: 0.1, type: 'triangle', gain: 0.055, delay: 0.16 });
-        playTone({ freq: 1046.5, duration: 0.2, type: 'triangle', gain: 0.06, delay: 0.24 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
 }
 
 export const minesweeperPlugin = {
@@ -130,7 +92,6 @@ export const minesweeperPlugin = {
 
     let presetKey = 'small';
     let inputMode = 'reveal'; // 'reveal' | 'flag'
-    let muted = false;
     let board = createMinesweeperBoard({ presetKey, maxShields: DEFAULT_MAX_SHIELDS });
 
     let pendingCellIndex = -1;
@@ -149,7 +110,7 @@ export const minesweeperPlugin = {
     let statusMessage =
       'Click any tile to make a safe opening move. Right-click or switch to Flag Mode to answer a question and flag mines.';
 
-    const sound = createSoundPlayer();
+    const sound = createGameSound(host, playMinesweeperCue);
 
     stageEl.innerHTML = `
       <div class="ms-arena" data-ms-arena>
@@ -185,7 +146,6 @@ export const minesweeperPlugin = {
           </div>
 
           <div class="ms-toolbar-actions">
-            <button type="button" class="sp-hud-btn" data-ms-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-ms-new-board>New Board</button>
             <button type="button" class="sp-hud-btn" data-ms-rules-toggle aria-expanded="false">Rules</button>
           </div>
@@ -214,7 +174,6 @@ export const minesweeperPlugin = {
     const shieldsWrapEl = stageEl.querySelector('[data-ms-shields-wrap]');
     const shieldsEl = stageEl.querySelector('[data-ms-shields]');
     const boardsWonEl = stageEl.querySelector('[data-ms-boards-won]');
-    const muteBtn = stageEl.querySelector('[data-ms-mute]');
     const newBoardBtn = stageEl.querySelector('[data-ms-new-board]');
     const rulesToggleBtn = stageEl.querySelector('[data-ms-rules-toggle]');
     const rulesPanelEl = stageEl.querySelector('[data-ms-rules-panel]');
@@ -459,11 +418,6 @@ export const minesweeperPlugin = {
         boardsWonEl.textContent = String(boardsWon);
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (statusBarEl) {
         statusBarEl.textContent = statusMessage;
         statusBarEl.dataset.tone = statusTone;
@@ -513,7 +467,7 @@ export const minesweeperPlugin = {
       lastWinBonus = computeBoardWinBonus(board);
       score += lastWinBonus;
       bonusPoints += lastWinBonus;
-      sound.play('win', muted);
+      sound.play('win');
     }
 
     function buildQueueSubtitle(prefix) {
@@ -529,6 +483,7 @@ export const minesweeperPlugin = {
       asking = true;
       pendingCellIndex = cellIndex;
       pendingAction = 'mine';
+      sound.play('mine_warning');
       setStatus(
         'Mine triggered! Answer the recovery question correctly to spend 1 life shield and seal the mine.',
         'warn'
@@ -566,7 +521,7 @@ export const minesweeperPlugin = {
             'ok'
           );
         } else if (result.kind === 'recovered') {
-          sound.play('shield_loss', muted);
+          sound.play('mine_sealed');
           const shieldNote =
             result.shieldsRemaining === 0
               ? '0 shields remaining — next mistake ends the board.'
@@ -577,7 +532,7 @@ export const minesweeperPlugin = {
           );
         } else {
           lossReason = 'detonated';
-          sound.play('detonate', muted);
+          sound.play('detonate');
           setStatus('Recovery missed — mine detonated! All mines are revealed.', 'err');
         }
         renderAll();
@@ -597,6 +552,7 @@ export const minesweeperPlugin = {
       if (cell.isFlagged) {
         const res = unflagCell(board, cellIndex);
         if (res.kind === 'locked_recovered') {
+          sound.play('locked_click');
           setStatus('This mine was sealed with a recovery shield and stays flagged.', 'neutral');
           renderAll();
           return;
@@ -611,7 +567,7 @@ export const minesweeperPlugin = {
           return;
         }
         if (res.kind === 'unflagged') {
-          sound.play('unflag', muted);
+          sound.play('unflag');
           setStatus('Flag removed (free — no question required).', 'neutral');
           renderAll();
         }
@@ -621,6 +577,7 @@ export const minesweeperPlugin = {
       const check = canRequestFlag(board, cellIndex);
       if (!check.ok) {
         if (check.reason === 'needs_first_reveal') {
+          sound.play('locked_click');
           setStatus('Reveal your first tile before flagging mines.', 'warn');
           renderAll();
         }
@@ -663,7 +620,7 @@ export const minesweeperPlugin = {
             'ok'
           );
         } else if (result.kind === 'flagged') {
-          sound.play('flag', muted);
+          sound.play('flag');
           if (result.excessFlags) {
             setStatus(
               `Flag placed (+${outcome.reward?.points || 0} pts). You have more flags than mines — right-click any extra flag to remove it for free.`,
@@ -681,10 +638,10 @@ export const minesweeperPlugin = {
             );
           }
         } else if (result.kind === 'salvaged') {
-          sound.play('flag', muted);
+          sound.play('flag');
           setStatus('Partial credit — Shield saved! Tile stays covered so you can try again.', 'warn');
         } else if (result.kind === 'shield_lost') {
-          sound.play('shield_loss', muted);
+          sound.play('shield_loss');
           const shieldNote =
             result.shieldsRemaining === 0
               ? '0 shields remaining — next mistake ends the board.'
@@ -695,7 +652,7 @@ export const minesweeperPlugin = {
           );
         } else if (result.kind === 'shields_depleted_loss') {
           lossReason = 'shields_depleted';
-          sound.play('detonate', muted);
+          sound.play('detonate');
           setStatus('Missed with 0 shields remaining — Game Over! All mines are revealed.', 'err');
         }
         renderAll();
@@ -715,14 +672,14 @@ export const minesweeperPlugin = {
       if (cell.isRevealed) {
         const chordRes = chordCell(board, cellIndex);
         if (chordRes.kind === 'revealed' && chordRes.revealedIndices.length > 0) {
-          sound.play('reveal', muted);
+          sound.play(chordRes.revealedIndices.length > 1 ? 'cascade' : 'reveal');
           setStatus(`Cleared ${chordRes.revealedIndices.length} safe adjacent ${chordRes.revealedIndices.length === 1 ? 'tile' : 'tiles'}.`, 'neutral');
           renderAll();
         } else if (chordRes.kind === 'mine_hit') {
           handleMineHitRecovery(chordRes.cellIndex);
         } else if (chordRes.kind === 'detonated') {
           lossReason = 'detonated';
-          sound.play('detonate', muted);
+          sound.play('detonate');
           setStatus('Chord hit an unflagged mine with 0 shields left — Game Over!', 'err');
           renderAll();
         }
@@ -730,6 +687,7 @@ export const minesweeperPlugin = {
       }
 
       if (cell.isFlagged) {
+        sound.play('locked_click');
         setStatus('Tile is flagged. Right-click or use Flag Mode to unflag it first.', 'neutral');
         renderAll();
         return;
@@ -738,7 +696,7 @@ export const minesweeperPlugin = {
       const wasReady = !board.minesPlaced;
       const res = revealCell(board, cellIndex);
       if (res.kind === 'revealed') {
-        sound.play('reveal', muted);
+        sound.play(res.revealedIndices.length > 1 ? 'cascade' : 'reveal');
         if (wasReady) {
           setStatus(
             `Safe opening cleared! Right-click (or toggle Flag) to answer a question and flag mines.`,
@@ -752,7 +710,7 @@ export const minesweeperPlugin = {
         handleMineHitRecovery(res.cellIndex);
       } else if (res.kind === 'detonated') {
         lossReason = 'detonated';
-        sound.play('detonate', muted);
+        sound.play('detonate');
         setStatus('Mine detonated with 0 shields left — Game Over! All mines are revealed.', 'err');
         renderAll();
       }
@@ -826,6 +784,7 @@ export const minesweeperPlugin = {
       if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         inputMode = inputMode === 'flag' ? 'reveal' : 'flag';
+        sound.play('mode_toggle');
         setStatus(
           inputMode === 'flag'
             ? 'Flag Mode active — click or tap a tile to answer a question and place a flag.'
@@ -839,6 +798,7 @@ export const minesweeperPlugin = {
     function onPresetClick(e) {
       const next = e.currentTarget?.dataset?.msPreset;
       if (!next || next === presetKey && board.status === 'ready') return;
+      sound.play('mode_toggle');
       resetBoard(next);
     }
 
@@ -846,6 +806,7 @@ export const minesweeperPlugin = {
       const next = e.currentTarget?.dataset?.msMode;
       if (!next || next === inputMode) return;
       inputMode = next === 'flag' ? 'flag' : 'reveal';
+      sound.play('mode_toggle');
       setStatus(
         inputMode === 'flag'
           ? 'Flag Mode active — click or tap a hidden tile to answer a question and place a flag.'
@@ -855,12 +816,8 @@ export const minesweeperPlugin = {
       renderAll();
     }
 
-    function onMuteClick() {
-      muted = !muted;
-      renderAll();
-    }
-
     function onNewBoardClick() {
+      sound.play('mode_toggle');
       resetBoard(presetKey);
     }
 
@@ -876,7 +833,6 @@ export const minesweeperPlugin = {
 
     presetButtons.forEach((btn) => btn.addEventListener('click', onPresetClick));
     modeButtons.forEach((btn) => btn.addEventListener('click', onModeClick));
-    muteBtn?.addEventListener('click', onMuteClick);
     newBoardBtn?.addEventListener('click', onNewBoardClick);
     rulesToggleBtn?.addEventListener('click', onRulesToggleClick);
     gridEl?.addEventListener('click', onGridClick);
@@ -909,7 +865,6 @@ export const minesweeperPlugin = {
         destroyed = true;
         presetButtons.forEach((btn) => btn.removeEventListener('click', onPresetClick));
         modeButtons.forEach((btn) => btn.removeEventListener('click', onModeClick));
-        muteBtn?.removeEventListener('click', onMuteClick);
         newBoardBtn?.removeEventListener('click', onNewBoardClick);
         rulesToggleBtn?.removeEventListener('click', onRulesToggleClick);
         gridEl?.removeEventListener('click', onGridClick);

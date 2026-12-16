@@ -18,6 +18,7 @@
  */
 
 import { escapeHtml } from '../../elements-and-compounds/assets/modal.js';
+import { createGameSound } from './sfx-engine.js';
 import {
   BOARD_COLS,
   BOARD_ROWS,
@@ -58,198 +59,59 @@ const PIECE_PALETTE = {
 
 const CLEAR_LABELS = ['', 'Single', 'Double', 'Triple', 'Tetris'];
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
+function createTetrisSound(host) {
+  return createGameSound(host, (cue, { playTone, playNoise }) => {
+    if (cue === 'move') {
+      playTone({ freq: 290, endFreq: 320, duration: 0.032, type: 'triangle', gain: 0.022 });
+    } else if (cue === 'soft_drop') {
+      playTone({ freq: 240, endFreq: 270, duration: 0.024, type: 'triangle', gain: 0.018 });
+    } else if (cue === 'rotate') {
+      playTone({ freq: 410, endFreq: 510, duration: 0.045, type: 'triangle', gain: 0.03 });
+    } else if (cue === 'hold') {
+      playTone({ freq: 360, endFreq: 480, duration: 0.06, type: 'sine', gain: 0.035 });
+    } else if (cue === 'hard_drop') {
+      playTone({ freq: 155, endFreq: 68, duration: 0.085, type: 'triangle', gain: 0.055 });
+      playNoise({ duration: 0.05, filterType: 'lowpass', freq: 420, endFreq: 180, gain: 0.03 });
+    } else if (cue === 'lock') {
+      playTone({ freq: 180, endFreq: 115, duration: 0.065, type: 'triangle', gain: 0.045 });
+    } else if (cue === 'row_clear_gate') {
+      playTone({ freq: 587.33, duration: 0.06, type: 'sine', gain: 0.04, delay: 0 });
+      playTone({ freq: 880, duration: 0.09, type: 'sine', gain: 0.045, delay: 0.055 });
+    } else if (cue === 'clear') {
+      playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.055, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.07 });
+      playTone({ freq: 783.99, duration: 0.14, type: 'triangle', gain: 0.06, delay: 0.14 });
+    } else if (cue === 'tetris_clear') {
+      playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.055, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.055, delay: 0.065 });
+      playTone({ freq: 783.99, duration: 0.09, type: 'triangle', gain: 0.06, delay: 0.13 });
+      playTone({ freq: 1046.5, duration: 0.16, type: 'triangle', gain: 0.065, delay: 0.195 });
+      playTone({ freq: 1318.5, duration: 0.18, type: 'sine', gain: 0.05, delay: 0.27 });
+    } else if (cue === 'shatter') {
+      playNoise({ duration: 0.14, filterType: 'highpass', freq: 2400, endFreq: 900, gain: 0.045 });
+      playTone({ freq: 1174.66, duration: 0.07, type: 'sine', gain: 0.04, delay: 0.02 });
+      playTone({ freq: 1567.98, duration: 0.1, type: 'sine', gain: 0.04, delay: 0.07 });
+    } else if (cue === 'level_up') {
+      playTone({ freq: 587.33, duration: 0.075, type: 'triangle', gain: 0.05, delay: 0.12 });
+      playTone({ freq: 739.99, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0.19 });
+      playTone({ freq: 880, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.26 });
+      playTone({ freq: 1174.66, duration: 0.18, type: 'sine', gain: 0.055, delay: 0.33 });
+    } else if (cue === 'brick') {
+      playTone({ freq: 150, endFreq: 78, duration: 0.2, type: 'sawtooth', gain: 0.05 });
+      playTone({ freq: 110, endFreq: 68, duration: 0.18, type: 'square', gain: 0.03, delay: 0.08 });
+      playNoise({ duration: 0.14, filterType: 'lowpass', freq: 340, endFreq: 110, gain: 0.04 });
+    } else if (cue === 'drought_alert') {
+      playTone({ freq: 493.88, duration: 0.08, type: 'triangle', gain: 0.048, delay: 0 });
+      playTone({ freq: 392.0, duration: 0.1, type: 'triangle', gain: 0.048, delay: 0.085 });
+    } else if (cue === 'penalty_drop') {
+      playTone({ freq: 260, endFreq: 95, duration: 0.22, type: 'sawtooth', gain: 0.05 });
+      playNoise({ duration: 0.1, filterType: 'lowpass', freq: 480, endFreq: 160, gain: 0.035, delay: 0.04 });
+    } else if (cue === 'gameover') {
+      playTone({ freq: 330, duration: 0.12, type: 'sawtooth', gain: 0.045, delay: 0 });
+      playTone({ freq: 261.6, duration: 0.14, type: 'sawtooth', gain: 0.045, delay: 0.11 });
+      playTone({ freq: 196.0, duration: 0.26, type: 'sawtooth', gain: 0.05, delay: 0.24 });
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'sine', gain = 0.05, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.01);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context cleanly
-    }
-  }
-
-  return {
-    getContext,
-    play(cue, muted) {
-      if (muted) return;
-      if (cue === 'move') {
-        playTone({ freq: 290, endFreq: 320, duration: 0.032, type: 'triangle', gain: 0.022 });
-      } else if (cue === 'rotate') {
-        playTone({ freq: 410, endFreq: 510, duration: 0.045, type: 'triangle', gain: 0.03 });
-      } else if (cue === 'hold') {
-        playTone({ freq: 360, endFreq: 480, duration: 0.06, type: 'sine', gain: 0.035 });
-      } else if (cue === 'lock') {
-        playTone({ freq: 180, endFreq: 115, duration: 0.065, type: 'triangle', gain: 0.045 });
-      } else if (cue === 'clear') {
-        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.055, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.055, delay: 0.07 });
-        playTone({ freq: 783.99, duration: 0.14, type: 'triangle', gain: 0.06, delay: 0.14 });
-      } else if (cue === 'brick') {
-        playTone({ freq: 150, endFreq: 78, duration: 0.2, type: 'sawtooth', gain: 0.05 });
-        playTone({ freq: 110, endFreq: 68, duration: 0.18, type: 'square', gain: 0.03, delay: 0.08 });
-      } else if (cue === 'drought_alert') {
-        playTone({ freq: 493.88, duration: 0.08, type: 'triangle', gain: 0.048, delay: 0 });
-        playTone({ freq: 392.0, duration: 0.1, type: 'triangle', gain: 0.048, delay: 0.085 });
-      } else if (cue === 'penalty_drop') {
-        playTone({ freq: 260, endFreq: 95, duration: 0.22, type: 'sawtooth', gain: 0.05 });
-      } else if (cue === 'gameover') {
-        playTone({ freq: 330, duration: 0.12, type: 'sawtooth', gain: 0.045, delay: 0 });
-        playTone({ freq: 261.6, duration: 0.14, type: 'sawtooth', gain: 0.045, delay: 0.11 });
-        playTone({ freq: 196.0, duration: 0.26, type: 'sawtooth', gain: 0.05, delay: 0.24 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
-}
-
-function createTetrisMusic(getContext) {
-  const F = {
-    'G#4': 415.3,
-    A4: 440,
-    B4: 493.9,
-    C5: 523.3,
-    D5: 587.3,
-    E5: 659.3,
-    F5: 698.5,
-    G5: 784,
-    'G#5': 830.6,
-    A5: 880,
-  };
-  const A = [
-    ['E5', 1], ['B4', 0.5], ['C5', 0.5], ['D5', 1], ['C5', 0.5], ['B4', 0.5],
-    ['A4', 1], ['A4', 0.5], ['C5', 0.5], ['E5', 1], ['D5', 0.5], ['C5', 0.5],
-    ['B4', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 1], ['C5', 1], ['A4', 1], ['A4', 1], [0, 1],
-    [0, 0.5], ['D5', 1], ['F5', 0.5], ['A5', 1], ['G5', 0.5], ['F5', 0.5],
-    ['E5', 1.5], ['C5', 0.5], ['E5', 1], ['D5', 0.5], ['C5', 0.5],
-    ['B4', 1], ['B4', 0.5], ['C5', 0.5], ['D5', 1], ['E5', 1], ['C5', 1], ['A4', 1], ['A4', 1], [0, 1],
-  ];
-  const B = [
-    ['E5', 2], ['C5', 2], ['D5', 2], ['B4', 2], ['C5', 2], ['A4', 2], ['G#4', 2], ['B4', 1], [0, 1],
-    ['E5', 2], ['C5', 2], ['D5', 2], ['B4', 2], ['C5', 1], ['E5', 1], ['A5', 2], ['G#5', 3], [0, 1],
-  ];
-  const song = [...A, ...A, ...B];
-  let timer = null;
-  let curOsc = null;
-  let i = 0;
-  let bpm = 144;
-  let playing = false;
-
-  function step() {
-    if (!playing) return;
-    const ctx = getContext();
-    if (!ctx || ctx.state !== 'running') {
-      timer = null;
-      return;
-    }
-    const [note, beats] = song[i];
-    const sec = beats * (60 / bpm);
-    if (note && F[note]) {
-      try {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        const t = ctx.currentTime;
-        const end = t + Math.max(0.05, sec - 0.03);
-        o.type = 'square';
-        o.frequency.value = F[note];
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.08, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.001, end);
-        o.connect(g).connect(ctx.destination);
-        o.start(t);
-        o.stop(end + 0.01);
-        curOsc = o;
-      } catch {
-        // Ignore blocked audio context cleanly
-      }
-    }
-    i = (i + 1) % song.length;
-    timer = window.setTimeout(step, sec * 1000);
-  }
-
-  function kickStepIfReady(ctx) {
-    if (!playing || timer !== null || !ctx) return;
-    if (ctx.state === 'running') {
-      step();
-    } else if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-      ctx.resume()
-        .then(() => {
-          if (playing && timer === null && ctx.state === 'running') {
-            step();
-          }
-        })
-        .catch(() => {});
-    }
-  }
-
-  return {
-    start() {
-      const ctx = getContext();
-      if (!ctx) return;
-      if (!playing) {
-        playing = true;
-        i = 0;
-      }
-      kickStepIfReady(ctx);
-    },
-    stop() {
-      playing = false;
-      if (timer !== null) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
-      try {
-        curOsc?.stop();
-      } catch {
-        // Ignore already-stopped oscillator
-      }
-      curOsc = null;
-    },
-    setBpm(v) {
-      const next = Number(v);
-      if (Number.isFinite(next) && next > 0) {
-        bpm = next;
-      }
-    },
-  };
+  });
 }
 
 function drawBlockCell(ctx, x, y, size, type, kind = 'block') {
@@ -371,8 +233,6 @@ export const tetrisPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
-    let musicEnabled = true;
     let presetKey = 'standard';
 
     let game = createTetrisGame({ presetKey });
@@ -397,8 +257,7 @@ export const tetrisPlugin = {
     let resumeGraceMs = 0;
     let effectFlash = null; // { kind: 'penalty'|'brick'|'clear', cells?: [], rows?: [], expiresAt: number }
 
-    const sound = createSoundPlayer();
-    const music = createTetrisMusic(() => sound.getContext());
+    const sound = createTetrisSound(host);
 
     stageEl.innerHTML = `
       <div class="tt-arena" data-tt-arena>
@@ -429,8 +288,6 @@ export const tetrisPlugin = {
 
           <div class="tt-toolbar-actions">
             <button type="button" class="sp-hud-btn" data-tt-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-tt-music aria-pressed="false">Music On</button>
-            <button type="button" class="sp-hud-btn" data-tt-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-tt-new-game>New Game</button>
             <button type="button" class="sp-hud-btn" data-tt-rules-toggle aria-expanded="false">Rules</button>
           </div>
@@ -512,8 +369,6 @@ export const tetrisPlugin = {
     const brickedEl = stageEl.querySelector('[data-tt-bricked]');
     const brickedWrapEl = stageEl.querySelector('[data-tt-bricked-wrap]');
     const pauseBtn = stageEl.querySelector('[data-tt-pause]');
-    const musicBtn = stageEl.querySelector('[data-tt-music]');
-    const muteBtn = stageEl.querySelector('[data-tt-mute]');
     const newGameBtn = stageEl.querySelector('[data-tt-new-game]');
     const rulesToggleBtn = stageEl.querySelector('[data-tt-rules-toggle]');
     const rulesPanelEl = stageEl.querySelector('[data-tt-rules-panel]');
@@ -573,23 +428,6 @@ export const tetrisPlugin = {
 
     function isEffectivelyPaused() {
       return hostPaused || userPaused || asking;
-    }
-
-    function shouldPlayMusic() {
-      if (destroyed || muted || !musicEnabled || userPaused) return false;
-      if (asking || game.status === 'pending_rows' || game.status === 'pending_drought') {
-        return true;
-      }
-      return !hostPaused && game.status === 'playing';
-    }
-
-    function syncMusicState() {
-      music.setBpm(144 + Math.min(36, Math.max(0, (game.level || 1) - 1) * 4));
-      if (shouldPlayMusic()) {
-        music.start();
-      } else {
-        music.stop();
-      }
     }
 
     function setStatus(text, tone = 'neutral') {
@@ -680,17 +518,6 @@ export const tetrisPlugin = {
 
       if (pauseOverlayEl) {
         pauseOverlayEl.hidden = !(userPaused && game.status === 'playing' && !asking);
-      }
-
-      if (musicBtn) {
-        const musicOff = muted || !musicEnabled;
-        musicBtn.textContent = musicOff ? 'Music Off' : 'Music On';
-        musicBtn.setAttribute('aria-pressed', musicOff ? 'true' : 'false');
-      }
-
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
       }
 
       if (statusBarEl) {
@@ -886,7 +713,6 @@ export const tetrisPlugin = {
       if (count <= 0) return;
 
       asking = true;
-      syncMusicState();
       const clearName = CLEAR_LABELS[Math.min(4, count)] || `${count}-Row`;
       setStatus(
         `${clearName} ready! Answer ${count} ${count === 1 ? 'question' : 'questions'} — each correct answer clears a row, each miss bricks it into stone.`,
@@ -928,9 +754,11 @@ export const tetrisPlugin = {
           }
         }
         if (shatteredInfo) {
+          sound.play('shatter');
           syncHostHud();
         }
 
+        const prevLevel = game.level;
         const pendingSnapshot = game.pendingRowIndices.slice();
         const res = resolvePendingRows(game, outcomes);
         totalLinesCleared += res.clearedCount;
@@ -946,13 +774,13 @@ export const tetrisPlugin = {
           : '';
         const now = performance.now();
         if (res.kind === 'gameover') {
-          sound.play('gameover', muted);
+          sound.play('gameover');
           setStatus(
             `Board topped out after resolving rows (${res.clearedCount} cleared, ${res.brickedCount} bricked).`,
             'err'
           );
         } else if (res.clearedCount > 0 && res.brickedCount === 0 && res.salvagedCount === 0) {
-          sound.play('clear', muted);
+          sound.play(res.clearedCount >= 4 ? 'tetris_clear' : 'clear');
           effectFlash = { kind: 'clear', durationMs: 360, expiresAt: now + 360 };
           const label = CLEAR_LABELS[Math.min(4, res.clearedCount)] || `${res.clearedCount} rows`;
           setStatus(
@@ -960,14 +788,14 @@ export const tetrisPlugin = {
             'ok'
           );
         } else if (res.salvagedCount > 0 && res.brickedCount === 0) {
-          sound.play('clear', muted);
+          sound.play('clear');
           effectFlash = { kind: 'clear', durationMs: 320, expiresAt: now + 320 };
           setStatus(
             `Partial credit saved ${res.salvagedCount === 1 ? 'a row' : `${res.salvagedCount} rows`} from bricking!${res.clearedCount > 0 ? ` +${res.linePoints} line pts.` : ''}${shatterSuffix}`,
             'warn'
           );
         } else if (res.clearedCount === 0 && res.brickedCount > 0) {
-          sound.play('brick', muted);
+          sound.play('brick');
           effectFlash = {
             kind: 'brick',
             rows: pendingSnapshot,
@@ -979,7 +807,7 @@ export const tetrisPlugin = {
             'err'
           );
         } else {
-          sound.play('brick', muted);
+          sound.play('brick');
           effectFlash = {
             kind: 'brick',
             rows: pendingSnapshot,
@@ -992,21 +820,23 @@ export const tetrisPlugin = {
           );
         }
 
+        if (res.kind !== 'gameover' && game.level > prevLevel) {
+          sound.play('level_up');
+        }
+
         dropAccumulatorMs = 0;
         resumeGraceMs = 350;
         renderAll(now);
       } finally {
         asking = false;
         lastFrameMs = performance.now();
-        syncMusicState();
       }
     }
 
     async function handleDroughtSurprise() {
       if (destroyed || asking || game.status !== 'pending_drought') return;
       asking = true;
-      syncMusicState();
-      sound.play('drought_alert', muted);
+      sound.play('drought_alert');
       setStatus(
         'Row drought check! Answer correctly to keep control — a wrong answer drops your block unrotated in the middle.',
         'warn'
@@ -1036,13 +866,13 @@ export const tetrisPlugin = {
         const now = performance.now();
 
         if (res.kind === 'survived') {
-          sound.play('clear', muted);
+          sound.play('clear');
           setStatus(
             `Nice save (+${outcome.reward?.points || 0} pts)! Your piece stays under your control.`,
             'ok'
           );
         } else if (res.kind === 'penalty_placed') {
-          sound.play('penalty_drop', muted);
+          sound.play('penalty_drop');
           effectFlash = {
             kind: 'penalty',
             cells: res.placedCells || [],
@@ -1054,7 +884,7 @@ export const tetrisPlugin = {
             'err'
           );
         } else if (res.kind === 'penalty_rows_pending') {
-          sound.play('penalty_drop', muted);
+          sound.play('penalty_drop');
           effectFlash = {
             kind: 'penalty',
             cells: res.placedCells || [],
@@ -1067,7 +897,7 @@ export const tetrisPlugin = {
           );
           shouldChainRows = true;
         } else if (res.kind === 'penalty_gameover') {
-          sound.play('gameover', muted);
+          sound.play('gameover');
           setStatus(
             'Missed the drought check — unrotated middle drop topped out the board! Game Over.',
             'err'
@@ -1080,7 +910,6 @@ export const tetrisPlugin = {
       } finally {
         asking = false;
         lastFrameMs = performance.now();
-        syncMusicState();
       }
 
       if (shouldChainRows && !destroyed) {
@@ -1088,25 +917,24 @@ export const tetrisPlugin = {
       }
     }
 
-    function handlePostLockOutcome(res) {
+    function handlePostLockOutcome(res, { fromHardDrop = false } = {}) {
       if (!res) return;
+      const lockCue = fromHardDrop ? 'hard_drop' : 'lock';
       if (res.kind === 'rows_pending') {
-        sound.play('lock', muted);
-        syncMusicState();
+        sound.play(lockCue);
+        sound.play('row_clear_gate');
         renderAll();
         handlePendingRows();
       } else if (res.kind === 'drought_triggered') {
-        sound.play('lock', muted);
-        syncMusicState();
+        sound.play(lockCue);
         renderAll();
         handleDroughtSurprise();
       } else if (res.kind === 'gameover') {
-        sound.play('gameover', muted);
-        syncMusicState();
+        sound.play('gameover');
         setStatus('Board topped out — Game Over! Start a new board or end your arcade run.', 'err');
         renderAll();
       } else if (res.kind === 'locked') {
-        sound.play('lock', muted);
+        sound.play(lockCue);
         dropAccumulatorMs = 0;
         renderAll();
       }
@@ -1117,22 +945,22 @@ export const tetrisPlugin = {
 
       if (action === 'left') {
         if (movePiece(game, 0, -1)) {
-          sound.play('move', muted);
+          sound.play('move');
           renderBoardCanvas();
         }
       } else if (action === 'right') {
         if (movePiece(game, 0, 1)) {
-          sound.play('move', muted);
+          sound.play('move');
           renderBoardCanvas();
         }
       } else if (action === 'rotate-cw') {
         if (rotatePiece(game, 1)) {
-          sound.play('rotate', muted);
+          sound.play('rotate');
           renderBoardCanvas();
         }
       } else if (action === 'rotate-ccw') {
         if (rotatePiece(game, -1)) {
-          sound.play('rotate', muted);
+          sound.play('rotate');
           renderBoardCanvas();
         }
       } else if (action === 'down') {
@@ -1140,6 +968,7 @@ export const tetrisPlugin = {
         if (res.kind === 'moved') {
           score += 1;
           dropAccumulatorMs = 0;
+          sound.play('soft_drop');
           renderAll();
         } else {
           handlePostLockOutcome(res);
@@ -1151,10 +980,10 @@ export const tetrisPlugin = {
         if (dropPts > 0) {
           score += dropPts;
         }
-        handlePostLockOutcome(res);
+        handlePostLockOutcome(res, { fromHardDrop: true });
       } else if (action === 'hold') {
         if (holdActivePiece(game)) {
-          sound.play('hold', muted);
+          sound.play('hold');
           dropAccumulatorMs = 0;
           renderAll();
         }
@@ -1169,14 +998,12 @@ export const tetrisPlugin = {
       dropAccumulatorMs = 0;
       resumeGraceMs = 200;
       effectFlash = null;
-      music.stop();
       setStatus(
         `${game.preset.label} speed ready — complete rows to answer questions and clear them. Wrong answers brick rows!`,
         'neutral'
       );
       lastFrameMs = performance.now();
       renderAll(lastFrameMs);
-      syncMusicState();
     }
 
     function toggleUserPause() {
@@ -1189,7 +1016,6 @@ export const tetrisPlugin = {
         setStatus('Resumed! Complete rows to clear them and reset the drought clock.', 'neutral');
       }
       renderAll();
-      syncMusicState();
     }
 
     function finishArcadeRun() {
@@ -1274,31 +1100,24 @@ export const tetrisPlugin = {
 
       if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
         e.preventDefault();
-        syncMusicState();
         performAction('left');
       } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
         e.preventDefault();
-        syncMusicState();
         performAction('right');
       } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
         e.preventDefault();
-        syncMusicState();
         performAction('down');
       } else if (key === 'ArrowUp' || key === 'x' || key === 'X' || key === 'w' || key === 'W') {
         e.preventDefault();
-        syncMusicState();
         performAction('rotate-cw');
       } else if (key === 'z' || key === 'Z') {
         e.preventDefault();
-        syncMusicState();
         performAction('rotate-ccw');
       } else if (key === ' ' || e.code === 'Space') {
         e.preventDefault();
-        syncMusicState();
         performAction('drop');
       } else if (key === 'c' || key === 'C' || key === 'Shift') {
         e.preventDefault();
-        syncMusicState();
         performAction('hold');
       }
     }
@@ -1313,25 +1132,6 @@ export const tetrisPlugin = {
     function onPauseClick(e) {
       e.currentTarget?.blur?.();
       toggleUserPause();
-    }
-
-    function onMusicClick(e) {
-      e.currentTarget?.blur?.();
-      if (muted) {
-        muted = false;
-        musicEnabled = true;
-      } else {
-        musicEnabled = !musicEnabled;
-      }
-      renderHud();
-      syncMusicState();
-    }
-
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
-      syncMusicState();
     }
 
     function onNewGameClick(e) {
@@ -1352,7 +1152,6 @@ export const tetrisPlugin = {
 
     function onTouchActionClick(e) {
       e.currentTarget?.blur?.();
-      syncMusicState();
       const act = e.currentTarget?.dataset?.ttAct;
       if (act) performAction(act);
     }
@@ -1360,8 +1159,6 @@ export const tetrisPlugin = {
     presetButtons.forEach((btn) => btn.addEventListener('click', onPresetClick));
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    musicBtn?.addEventListener('click', onMusicClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
     rulesToggleBtn?.addEventListener('click', onRulesToggleClick);
     touchButtons.forEach((btn) => btn.addEventListener('click', onTouchActionClick));
@@ -1372,7 +1169,6 @@ export const tetrisPlugin = {
         hostPaused = false;
         lastFrameMs = performance.now();
         renderAll(lastFrameMs);
-        syncMusicState();
         if (rafId === null) {
           rafId = window.requestAnimationFrame(tick);
         }
@@ -1380,14 +1176,12 @@ export const tetrisPlugin = {
       pause() {
         hostPaused = true;
         if (arenaEl) arenaEl.dataset.ttPaused = 'true';
-        syncMusicState();
       },
       resume() {
         if (destroyed) return;
         hostPaused = false;
         lastFrameMs = performance.now();
         if (arenaEl) arenaEl.dataset.ttPaused = isEffectivelyPaused() ? 'true' : 'false';
-        syncMusicState();
       },
       resize() {
         fitBoardToViewport();
@@ -1411,13 +1205,10 @@ export const tetrisPlugin = {
         presetButtons.forEach((btn) => btn.removeEventListener('click', onPresetClick));
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        musicBtn?.removeEventListener('click', onMusicClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
         rulesToggleBtn?.removeEventListener('click', onRulesToggleClick);
         touchButtons.forEach((btn) => btn.removeEventListener('click', onTouchActionClick));
         window.removeEventListener('keydown', onWindowKeyDown);
-        music.stop();
         sound.destroy();
         stageEl.innerHTML = '';
       },

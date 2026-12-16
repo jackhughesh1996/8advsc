@@ -677,6 +677,18 @@ export function playLiveSfx(kind = 'correct', muted = false) {
       playTone(liveAudioCtx, 440, 'triangle', 0.14, 0, 0.1);
       playTone(liveAudioCtx, 554.37, 'triangle', 0.14, 0.07, 0.1);
       playTone(liveAudioCtx, 659.25, 'sine', 0.22, 0.14, 0.11);
+    } else if (kind === 'match_start') {
+      playTone(liveAudioCtx, 523.25, 'triangle', 0.11, 0, 0.11);
+      playTone(liveAudioCtx, 659.25, 'triangle', 0.11, 0.08, 0.11);
+      playTone(liveAudioCtx, 783.99, 'triangle', 0.12, 0.16, 0.12);
+      playTone(liveAudioCtx, 1046.5, 'sine', 0.24, 0.24, 0.13);
+    } else if (kind === 'countdown_tick') {
+      playTone(liveAudioCtx, 660, 'triangle', 0.06, 0, 0.08);
+    } else if (kind === 'countdown_urgent') {
+      playTone(liveAudioCtx, 880, 'square', 0.08, 0, 0.075, 987.77);
+    } else if (kind === 'final_buzzer') {
+      playTone(liveAudioCtx, 392, 'sawtooth', 0.18, 0, 0.085, 311.13);
+      playTone(liveAudioCtx, 261.63, 'sawtooth', 0.36, 0.16, 0.09, 196);
     } else if (kind === 'podium' || kind === 'victory') {
       const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
       const times = [0, 0.11, 0.22, 0.34, 0.52, 0.64];

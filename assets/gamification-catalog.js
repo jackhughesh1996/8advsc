@@ -4,7 +4,7 @@
  * Node-import safe (zero DOM / browser dependencies):
  *  - 6 Rare Unlockable Avatars (milestone OR Lab Credit unlock)
  *  - 4 Arcade Visual Themes (CSS palette overrides on .sp-arcade-shell)
- *  - 6 Bonus Chiptune Soundtrack Options (mapped to existing music-tracks.js keys)
+ *  - 14 Bonus Chiptune Soundtrack Options (Game Default + all 13 music-tracks.js keys)
  *  - 10 Milestone Badges + Student Chemistry Ranks
  */
 
@@ -150,6 +150,62 @@ export const BONUS_ARCADE_TRACKS = [
     unlockId: 'track:mars-bringer-of-war',
     label: 'Mars, Bringer of War',
     composer: 'Gustav Holst',
+    costCredits: 60,
+  },
+  {
+    id: 'danse-macabre',
+    unlockId: 'track:danse-macabre',
+    label: 'Danse Macabre',
+    composer: 'Camille Saint-Saëns',
+    costCredits: 45,
+  },
+  {
+    id: 'bach-badinerie',
+    unlockId: 'track:bach-badinerie',
+    label: 'Badinerie (Suite No. 2)',
+    composer: 'J. S. Bach',
+    costCredits: 45,
+  },
+  {
+    id: 'bizet-toreador-song',
+    unlockId: 'track:bizet-toreador-song',
+    label: 'Toreador Song (Carmen)',
+    composer: 'Georges Bizet',
+    costCredits: 50,
+  },
+  {
+    id: 'maple-leaf-rag',
+    unlockId: 'track:maple-leaf-rag',
+    label: 'Maple Leaf Rag',
+    composer: 'Scott Joplin',
+    costCredits: 50,
+  },
+  {
+    id: 'vivaldi-spring',
+    unlockId: 'track:vivaldi-spring',
+    label: 'Spring (Allegro)',
+    composer: 'Antonio Vivaldi',
+    costCredits: 45,
+  },
+  {
+    id: 'korobeiniki',
+    unlockId: 'track:korobeiniki',
+    label: 'Korobeiniki (Tetris Theme)',
+    composer: 'Traditional Russian Folk',
+    costCredits: 55,
+  },
+  {
+    id: 'can-can-blitz',
+    unlockId: 'track:can-can-blitz',
+    label: 'Infernal Galop (Can-Can)',
+    composer: 'Jacques Offenbach',
+    costCredits: 55,
+  },
+  {
+    id: 'ode-to-joy',
+    unlockId: 'track:ode-to-joy',
+    label: 'Ode to Joy (Symphony No. 9)',
+    composer: 'Ludwig van Beethoven',
     costCredits: 60,
   },
 ];

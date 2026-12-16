@@ -222,6 +222,15 @@ export function createTeacherStudentSandboxController() {
           ? '—'
           : `${host.liveMeta.accuracyPct}%`;
     }
+    const lockerEl = mountEl.querySelector('[data-sandbox-tab-locker]');
+    if (lockerEl) {
+      const credits = Number(
+        host.latestSnapshot?.summary?.progression?.labCredits ??
+          host.data?.progress?.progression?.labCredits ??
+          0
+      );
+      lockerEl.textContent = `✦ ${credits}`;
+    }
     updateHeatmapRail();
   }
 
@@ -494,10 +503,6 @@ export function createTeacherStudentSandboxController() {
           <h1 class="sn-page-title">Student View, Preview.</h1>
           <p class="sn-page-sub">${escapeHtml(activeScopeTitle)} · ${escapeHtml(poolLabel)} · ${escapeHtml(dayLabel)}</p>
         </div>
-        <div class="pilot-btn-row">
-          <button type="button" class="btn btn-outline btn-sm" data-goto-student-tab="mastery">Mastery &amp; Review</button>
-          <button type="button" class="btn btn-green btn-sm" data-focus-start-plain>Start Daily Practice &rarr;</button>
-        </div>
       </header>
     `;
 
@@ -608,10 +613,10 @@ export function createTeacherStudentSandboxController() {
           <div class="sp-sandbox-control-group">
             <span class="sp-sandbox-ctrl-label">Simulate time</span>
             <div class="pilot-btn-row">
-              <button type="button" class="pilot-btn pilot-btn-sm ft-tabular" data-sandbox-advance-days="1">+1 day</button>
-              <button type="button" class="pilot-btn pilot-btn-sm ft-tabular" data-sandbox-advance-days="3">+3 days</button>
-              <button type="button" class="pilot-btn pilot-btn-sm ft-tabular" data-sandbox-advance-days="7">+7 days</button>
-              <button type="button" class="pilot-btn pilot-btn-sm" data-sandbox-reset-day ${host.data.simulatedDayOffset === 0 ? 'disabled' : ''}>Today</button>
+              <button type="button" class="btn btn-outline btn-sm ft-tabular" data-sandbox-advance-days="1">+1 day</button>
+              <button type="button" class="btn btn-outline btn-sm ft-tabular" data-sandbox-advance-days="3">+3 days</button>
+              <button type="button" class="btn btn-outline btn-sm ft-tabular" data-sandbox-advance-days="7">+7 days</button>
+              <button type="button" class="btn btn-outline btn-sm" data-sandbox-reset-day ${host.data.simulatedDayOffset === 0 ? 'disabled' : ''}>Today</button>
             </div>
           </div>
 
@@ -629,7 +634,7 @@ export function createTeacherStudentSandboxController() {
           </div>
 
           <div class="sp-sandbox-control-group sp-sandbox-control-actions">
-            <button type="button" class="pilot-btn pilot-btn-danger pilot-btn-sm" data-sandbox-reset-all>Reset progress</button>
+            <button type="button" class="btn btn-danger btn-sm" data-sandbox-reset-all>Reset progress</button>
           </div>
         </div>
 
@@ -639,6 +644,11 @@ export function createTeacherStudentSandboxController() {
   }
 
   function renderSandboxNavSectionsHtml(dueLabel, accLabel) {
+    const credits = Number(
+      host.latestSnapshot?.summary?.progression?.labCredits ??
+        host.data?.progress?.progression?.labCredits ??
+        0
+    );
     return renderWorkspaceNavGroups({
       mode: 'buttons',
       perspective: 'student',
@@ -654,6 +664,10 @@ export function createTeacherStudentSandboxController() {
         mastery: {
           text: accLabel,
           attr: 'data-sandbox-tab-acc',
+        },
+        locker: {
+          text: `✦ ${credits}`,
+          attr: 'data-sandbox-tab-locker',
         },
       },
     });
@@ -887,6 +901,12 @@ export function createTeacherStudentSandboxController() {
         const nextSec = btn.dataset.sandboxSection;
         if (!validSectionsList().includes(nextSec)) return;
         navigateSandboxSection(nextSec, { resetActive: true });
+      });
+    });
+
+    mountEl.querySelectorAll('#sandboxLeftRail [data-focus-open-locker], #sandboxLeftRail [data-sp-open-locker]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        studentCtrl.openLocker?.();
       });
     });
 

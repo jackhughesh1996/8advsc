@@ -1840,8 +1840,11 @@ export function createStudentFormativeController() {
 
     state.mountEl.innerHTML = `
       <div id="student-formative-card">
-        <div class="pilot-header-row">
-          <h2 id="student-formative-heading">Formative tests</h2>
+        <header class="sn-page-head">
+          <div class="sn-page-head-copy">
+            <div class="kicker">Class Assessments · ${escapeHtml(state.classObj?.name || 'Formative')}</div>
+            <h1 class="sn-page-title" id="student-formative-heading">Formative Tests</h1>
+          </div>
           ${
             selected
               ? (() => {
@@ -1850,7 +1853,7 @@ export function createStudentFormativeController() {
                 })()
               : ''
           }
-        </div>
+        </header>
         ${
           state.error
             ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-top: 10px;">${escapeHtml(state.error)}</p>`

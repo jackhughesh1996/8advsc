@@ -31,6 +31,7 @@ import {
   stepSoccerGame,
 } from './soccer-engine.js';
 import { createSoccerRenderer } from './soccer-renderer.js';
+import { createGameSound } from './sfx-engine.js';
 
 function resolveQueryOverrides() {
   const result = {
@@ -59,94 +60,59 @@ function resolveQueryOverrides() {
   return result;
 }
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
+function createSoccerSound(host) {
+  return createGameSound(host, (cue, { playTone, playNoise }) => {
+    if (cue === 'whistle') {
+      playTone({ freq: 2450, endFreq: 2580, duration: 0.14, type: 'sine', gain: 0.03 });
+      playTone({ freq: 2580, endFreq: 2400, duration: 0.16, type: 'sine', gain: 0.025, delay: 0.12 });
+    } else if (cue === 'kickoff_reset') {
+      playTone({ freq: 2350, endFreq: 2460, duration: 0.085, type: 'sine', gain: 0.026 });
+    } else if (cue === 'kick') {
+      playTone({ freq: 170, endFreq: 68, duration: 0.07, type: 'triangle', gain: 0.045 });
+    } else if (cue === 'super_kick') {
+      playTone({ freq: 240, endFreq: 680, duration: 0.12, type: 'sawtooth', gain: 0.04 });
+      playTone({ freq: 140, endFreq: 55, duration: 0.14, type: 'triangle', gain: 0.05 });
+    } else if (cue === 'tackle_lunge') {
+      playNoise({ duration: 0.08, filterType: 'bandpass', freq: 650, endFreq: 280, gain: 0.032 });
+    } else if (cue === 'steal') {
+      playTone({ freq: 380, endFreq: 660, duration: 0.075, type: 'triangle', gain: 0.04 });
+    } else if (cue === 'post') {
+      playTone({ freq: 740, endFreq: 690, duration: 0.16, type: 'sine', gain: 0.045 });
+    } else if (cue === 'save') {
+      playTone({ freq: 320, endFreq: 190, duration: 0.09, type: 'triangle', gain: 0.035 });
+    } else if (cue === 'goal') {
+      playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.045, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.045, delay: 0.07 });
+      playTone({ freq: 783.99, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.14 });
+      playTone({ freq: 1046.5, duration: 0.2, type: 'sine', gain: 0.05, delay: 0.22 });
+    } else if (cue === 'conceded') {
+      playTone({ freq: 310, endFreq: 140, duration: 0.24, type: 'sawtooth', gain: 0.04 });
+    } else if (cue === 'var_alert') {
+      playTone({ freq: 660, duration: 0.08, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 880, duration: 0.11, type: 'triangle', gain: 0.04, delay: 0.09 });
+    } else if (cue === 'var_ok') {
+      playTone({ freq: 523.25, duration: 0.07, type: 'sine', gain: 0.045, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.08, type: 'sine', gain: 0.045, delay: 0.06 });
+      playTone({ freq: 987.77, duration: 0.15, type: 'sine', gain: 0.05, delay: 0.12 });
+    } else if (cue === 'super_request') {
+      playTone({ freq: 330, endFreq: 660, duration: 0.1, type: 'triangle', gain: 0.036 });
+    } else if (cue === 'super_armed') {
+      playTone({ freq: 440, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 587.33, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0.05 });
+      playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.05, delay: 0.11 });
+    } else if (cue === 'pressure') {
+      playTone({ freq: 240, endFreq: 120, duration: 0.18, type: 'sawtooth', gain: 0.04 });
+    } else if (cue === 'match_win') {
+      playTone({ freq: 2450, endFreq: 2560, duration: 0.12, type: 'sine', gain: 0.026, delay: 0 });
+      playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.14 });
+      playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.21 });
+      playTone({ freq: 783.99, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0.28 });
+      playTone({ freq: 1046.5, duration: 0.22, type: 'sine', gain: 0.055, delay: 0.36 });
+    } else if (cue === 'match_loss') {
+      playTone({ freq: 2420, endFreq: 2300, duration: 0.14, type: 'sine', gain: 0.026, delay: 0 });
+      playTone({ freq: 293.66, endFreq: 196.0, duration: 0.26, type: 'sawtooth', gain: 0.038, delay: 0.15 });
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'triangle', gain = 0.035, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.006);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context cleanly
-    }
-  }
-
-  return {
-    play(cue, muted) {
-      if (muted) return;
-      if (cue === 'whistle') {
-        playTone({ freq: 2450, endFreq: 2580, duration: 0.14, type: 'sine', gain: 0.03 });
-        playTone({ freq: 2580, endFreq: 2400, duration: 0.16, type: 'sine', gain: 0.025, delay: 0.12 });
-      } else if (cue === 'kick') {
-        playTone({ freq: 170, endFreq: 68, duration: 0.07, type: 'triangle', gain: 0.045 });
-      } else if (cue === 'super_kick') {
-        playTone({ freq: 240, endFreq: 680, duration: 0.12, type: 'sawtooth', gain: 0.04 });
-        playTone({ freq: 140, endFreq: 55, duration: 0.14, type: 'triangle', gain: 0.05 });
-      } else if (cue === 'post') {
-        playTone({ freq: 740, endFreq: 690, duration: 0.16, type: 'sine', gain: 0.045 });
-      } else if (cue === 'save') {
-        playTone({ freq: 320, endFreq: 190, duration: 0.09, type: 'triangle', gain: 0.035 });
-      } else if (cue === 'goal') {
-        playTone({ freq: 523.25, duration: 0.09, type: 'triangle', gain: 0.045, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.045, delay: 0.07 });
-        playTone({ freq: 783.99, duration: 0.11, type: 'triangle', gain: 0.05, delay: 0.14 });
-        playTone({ freq: 1046.5, duration: 0.2, type: 'sine', gain: 0.05, delay: 0.22 });
-      } else if (cue === 'conceded') {
-        playTone({ freq: 310, endFreq: 140, duration: 0.24, type: 'sawtooth', gain: 0.04 });
-      } else if (cue === 'var_alert') {
-        playTone({ freq: 660, duration: 0.08, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 880, duration: 0.11, type: 'triangle', gain: 0.04, delay: 0.09 });
-      } else if (cue === 'var_ok') {
-        playTone({ freq: 523.25, duration: 0.07, type: 'sine', gain: 0.045, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.08, type: 'sine', gain: 0.045, delay: 0.06 });
-        playTone({ freq: 987.77, duration: 0.15, type: 'sine', gain: 0.05, delay: 0.12 });
-      } else if (cue === 'super_armed') {
-        playTone({ freq: 440, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 587.33, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0.05 });
-        playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.05, delay: 0.11 });
-      } else if (cue === 'pressure') {
-        playTone({ freq: 240, endFreq: 120, duration: 0.18, type: 'sawtooth', gain: 0.04 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
+  });
 }
 
 export const soccerPlugin = {
@@ -164,7 +130,6 @@ export const soccerPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
 
     let game = createSoccerGame({
       halfDurationSec: overrides.halfDurationSec,
@@ -200,7 +165,7 @@ export const soccerPlugin = {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sound = createSoundPlayer();
+    const sound = createSoccerSound(host);
     const renderer = createSoccerRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
@@ -236,7 +201,6 @@ export const soccerPlugin = {
           <div class="sc-toolbar-actions">
             <button type="button" class="sp-hud-btn sc-super-btn" data-sc-super-btn>Super Shot</button>
             <button type="button" class="sp-hud-btn" data-sc-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-sc-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-sc-new-match>New Match</button>
           </div>
         </div>
@@ -287,7 +251,6 @@ export const soccerPlugin = {
     const superEl = stageEl.querySelector('[data-sc-super]');
     const superBtn = stageEl.querySelector('[data-sc-super-btn]');
     const pauseBtn = stageEl.querySelector('[data-sc-pause]');
-    const muteBtn = stageEl.querySelector('[data-sc-mute]');
     const newMatchBtn = stageEl.querySelector('[data-sc-new-match]');
     const srStatusEl = stageEl.querySelector('[data-sc-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-sc-pause-overlay]');
@@ -493,11 +456,6 @@ export const soccerPlugin = {
         }
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
         srStatusEl.textContent = srStatusMessage;
       }
@@ -540,7 +498,7 @@ export const soccerPlugin = {
       if (destroyed || asking || game.status !== 'var_pending') return;
       asking = true;
       clearInputs();
-      sound.play('var_alert', muted);
+      sound.play('var_alert');
       setSrStatus('VAR Check! Answer correctly to overturn the rival goal.');
       renderAll();
 
@@ -562,7 +520,7 @@ export const soccerPlugin = {
         syncGamePointsIntoScore();
 
         if (res.overturned) {
-          sound.play('var_ok', muted);
+          sound.play('var_ok');
           spawnParticles(ARENA_WIDTH * 0.5, ARENA_HEIGHT * 0.5, 20, '#34d399', 175);
           spawnPopup(ARENA_WIDTH * 0.5, ARENA_HEIGHT * 0.44, `NO GOAL! +${res.bonusPoints}`, '#34d399');
           bannerFlash = {
@@ -573,7 +531,7 @@ export const soccerPlugin = {
           };
           setSrStatus(`VAR overturned! No goal. Score remains ${game.playerGoals} to ${game.aiGoals}.`);
         } else {
-          sound.play('conceded', muted);
+          sound.play('conceded');
           screenShakeSec = 0.25;
           bannerFlash = {
             title: 'VAR CONFIRMED · GOAL STANDS',
@@ -595,7 +553,7 @@ export const soccerPlugin = {
       if (destroyed || asking || game.status !== 'halftime_pending') return;
       asking = true;
       clearInputs();
-      sound.play('whistle', muted);
+      sound.play('whistle');
       setSrStatus('Halftime! Answer the Team Talk question for a bonus and Super Shot charge.');
       renderAll();
 
@@ -616,7 +574,7 @@ export const soccerPlugin = {
         const res = resolveHalftimeOutcome(game, isCorrect);
         syncGamePointsIntoScore();
 
-        sound.play(isCorrect ? 'super_armed' : 'whistle', muted);
+        sound.play(isCorrect ? 'super_armed' : 'whistle');
         bannerFlash = {
           title: '2ND HALF KICKOFF',
           subtitle: isCorrect
@@ -642,7 +600,7 @@ export const soccerPlugin = {
       if (destroyed || asking || game.status !== 'stamina_check_pending') return;
       asking = true;
       clearInputs();
-      sound.play('whistle', muted);
+      sound.play('whistle');
       setSrStatus('Mid-Match Stamina Check! Answer correctly for a speed surge and bonus points.');
       renderAll();
 
@@ -663,7 +621,7 @@ export const soccerPlugin = {
         const res = resolveStaminaCheckOutcome(game, outcome || false);
         syncGamePointsIntoScore();
 
-        sound.play(res.boosted ? 'super_armed' : 'whistle', muted);
+        sound.play(res.boosted ? 'super_armed' : 'whistle');
         bannerFlash = {
           title: res.boosted
             ? 'SPRINT BOOST ACTIVE!'
@@ -697,6 +655,7 @@ export const soccerPlugin = {
       if (!requestSuperShot(game)) return;
       asking = true;
       clearInputs();
+      sound.play('super_request');
       setSrStatus('Super Shot Boost requested. Answer correctly to unleash a blazing 2× shot.');
       renderAll();
 
@@ -719,7 +678,7 @@ export const soccerPlugin = {
         syncGamePointsIntoScore();
 
         if (res.activated) {
-          sound.play('super_armed', muted);
+          sound.play('super_armed');
           spawnParticles(game.player.x, game.player.y, 20, '#facc15', 175);
           bannerFlash = {
             title: 'SUPER SHOT ARMED · 2× GOAL POINTS!',
@@ -729,7 +688,7 @@ export const soccerPlugin = {
           };
           setSrStatus('Super Shot armed! Next strike flies at blazing speed for double goal points.');
         } else {
-          sound.play('pressure', muted);
+          sound.play('pressure');
           screenShakeSec = 0.2;
           bannerFlash = {
             title: 'SUPER SHOT MISSED · RIVAL PRESS!',
@@ -750,29 +709,33 @@ export const soccerPlugin = {
     function processEngineEvents(events) {
       for (const ev of events) {
         if (ev.type === 'match_started') {
-          sound.play('whistle', muted);
+          sound.play('whistle');
           setSrStatus('Kickoff! Match underway.');
+        } else if (ev.type === 'kickoff_reset') {
+          sound.play('kickoff_reset');
         } else if (ev.type === 'kick') {
-          sound.play(ev.isSuperShot ? 'super_kick' : 'kick', muted);
+          sound.play(ev.isSuperShot ? 'super_kick' : 'kick');
           if (ev.isSuperShot) {
             spawnParticles(ev.x, ev.y, 16, '#facc15', 165);
           }
+        } else if (ev.type === 'tackle_lunge') {
+          sound.play('tackle_lunge');
         } else if (ev.type === 'tackle_steal') {
-          sound.play('save', muted);
+          sound.play('steal');
           spawnPopup(ev.x, ev.y - 18, `STEAL +${ev.points}`, '#38bdf8');
         } else if (ev.type === 'post_hit') {
-          sound.play('post', muted);
+          sound.play('post');
           screenShakeSec = 0.14;
           spawnParticles(ev.x, ev.y, 12, '#f8fafc', 140);
           spawnPopup(ev.x, ev.y - 16, 'CLANG!', '#f8fafc');
         } else if (ev.type === 'keeper_save') {
-          sound.play('save', muted);
+          sound.play('save');
           spawnParticles(ev.x, ev.y, 10, '#38bdf8', 120);
           if (ev.side === 'player') {
             spawnPopup(ev.x + 24, ev.y - 18, 'SAVE!', '#38bdf8');
           }
         } else if (ev.type === 'goal_scored') {
-          sound.play('goal', muted);
+          sound.play('goal');
           screenShakeSec = 0.24;
           spawnParticles(ev.x, ev.y, 24, ev.isSuperShot ? '#facc15' : '#38bdf8', 210);
           spawnPopup(ARENA_WIDTH * 0.5, 210, `${ev.isSuperShot ? 'SUPER GOAL!' : 'GOAL!'} +${ev.points}`, '#facc15');
@@ -784,7 +747,7 @@ export const soccerPlugin = {
           };
           setSrStatus(`Goal! Score is now ${game.playerGoals} to ${game.aiGoals}.`);
         } else if (ev.type === 'goal_conceded') {
-          sound.play('conceded', muted);
+          sound.play('conceded');
           screenShakeSec = 0.22;
           spawnParticles(ev.x, ev.y, 18, '#fb7185', 170);
           bannerFlash = {
@@ -795,7 +758,7 @@ export const soccerPlugin = {
           };
           setSrStatus(`Rival scored. Score is ${game.playerGoals} to ${game.aiGoals}.`);
         } else if (ev.type === 'golden_goal_started') {
-          sound.play('whistle', muted);
+          sound.play('whistle');
           bannerFlash = {
             title: 'GOLDEN GOAL OVERTIME!',
             subtitle: 'Next goal wins the match',
@@ -804,7 +767,13 @@ export const soccerPlugin = {
           };
           setSrStatus('Scores tied at full time! Golden Goal overtime underway.');
         } else if (ev.type === 'match_over') {
-          sound.play('whistle', muted);
+          sound.play(
+            game.playerGoals > game.aiGoals
+              ? 'match_win'
+              : game.playerGoals < game.aiGoals
+                ? 'match_loss'
+                : 'whistle'
+          );
           setSrStatus(
             `Full time! Final score ${game.playerGoals} to ${game.aiGoals}.`
           );
@@ -957,12 +926,6 @@ export const soccerPlugin = {
         toggleUserPause();
         return;
       }
-      if (key === 'm' || key === 'M') {
-        e.preventDefault();
-        muted = !muted;
-        renderHud();
-        return;
-      }
       if (userPaused || game.status === 'full_time') return;
 
       if (
@@ -1033,12 +996,6 @@ export const soccerPlugin = {
       toggleUserPause();
     }
 
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
-    }
-
     function onNewMatchClick(e) {
       e.currentTarget?.blur?.();
       resetGame();
@@ -1097,7 +1054,6 @@ export const soccerPlugin = {
     touchSuperBtn?.addEventListener('click', onSuperClick);
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newMatchBtn?.addEventListener('click', onNewMatchClick);
     playAgainBtn?.addEventListener('click', onPlayAgainClick);
     endRunBtn?.addEventListener('click', onEndRunClick);
@@ -1153,7 +1109,6 @@ export const soccerPlugin = {
         touchSuperBtn?.removeEventListener('click', onSuperClick);
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newMatchBtn?.removeEventListener('click', onNewMatchClick);
         playAgainBtn?.removeEventListener('click', onPlayAgainClick);
         endRunBtn?.removeEventListener('click', onEndRunClick);

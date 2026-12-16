@@ -26,6 +26,7 @@ import {
   renderInteractiveStimulus,
 } from '../assets/question-stimulus-renderer.js';
 import { createVirtualFirebaseHarness, mountVirtualFirebase, mountVirtualFirebaseContext, shaHex } from './helpers/virtual-firebase.mjs';
+import { getArcadeMusicTrack } from '../assets/games/music-tracks.js';
 
 test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars, Gold Quest vaults, shield/cooldown, report & offline QR', () => {
   const code = generateLiveJoinCode();
@@ -45,6 +46,14 @@ test('Live Games engine unit logic: join codes, pool filtering, Daylight avatars
     const ravSvg = renderLiveAvatarSvg(rav.id, { size: 40 });
     expect(ravSvg).toContain('<svg');
   }
+
+  expect(getArcadeMusicTrack('tetris')?.id).toBe('korobeiniki');
+  expect(getArcadeMusicTrack('korobeiniki')?.id).toBe('korobeiniki');
+  expect(getArcadeMusicTrack('student-choice')?.id).toBe('can-can-blitz');
+  expect(getArcadeMusicTrack('can-can-blitz')?.id).toBe('can-can-blitz');
+  expect(getArcadeMusicTrack('lobby')?.id).toBe('mountain-king');
+  expect(getArcadeMusicTrack('gold-quest')?.id).toBe('drunken-sailor');
+  expect(getArcadeMusicTrack('podium')?.id).toBe('ode-to-joy');
 
   expect(buildLiveGameStandaloneUrl({ code })).toContain(`live-game.html?code=${code}`);
   const hostUrl = buildLiveGameStandaloneUrl({ role: 'host', classId: 'cls-1', gameId: 'game-9' });
@@ -994,12 +1003,16 @@ test('Arcade Blitz viewport fit: all 8 arcade games fit 100% inside 1280x680 lap
         boardRight: boardRect ? boardRect.right : Infinity,
         stageBottom: stageRect ? stageRect.bottom : 0,
         droughtBottom: droughtRect ? droughtRect.bottom : null,
+        liveAudioControlCount: mountEl.querySelectorAll(
+          '[data-sp-arcade-music], [data-sp-arcade-sfx], [data-ms-mute], [data-tt-mute], [data-tt-music], [data-it-mute], [data-si-mute], [data-pm-mute], [data-pg-mute], [data-sc-mute], [data-bk-mute]'
+        ).length,
       };
 
       host.destroy();
       return out;
     }, { gameId: spec.id, selector: spec.selector });
 
+    expect(metrics.liveAudioControlCount, `${spec.id} silent in Live Mode (no audio toggles)`).toBe(0);
     expect(metrics.boardHeight, `${spec.id} visible height`).toBeGreaterThanOrEqual(200);
     expect(metrics.boardBottom, `${spec.id} canvas bottom fits viewport`).toBeLessThanOrEqual(metrics.viewportH + 1);
     expect(metrics.boardBottom, `${spec.id} canvas bottom fits stage`).toBeLessThanOrEqual(metrics.stageBottom + 1);
@@ -1588,9 +1601,12 @@ test('Live Games Phase 4.2 E2E: Post-match missed question CTA launches Live Mat
     await studentPage.goto(`/live-game.html?code=${joinCode}`);
     await studentPage.locator('[data-lg-join-submit]').click();
     await expect(studentPage.locator('[data-lg-student-lobby]')).toBeVisible();
+    await expect(studentPage.locator('[data-lg-toggle-mute]')).toHaveCount(0);
 
     await roomPage.locator('[data-lg-start-match]').click();
     await expect(studentPage.locator('[data-lg-student-play]')).toBeVisible();
+    await expect(studentPage.locator('[data-lg-toggle-mute]')).toHaveCount(0);
+    await expect(studentPage.locator('[data-sp-arcade-music], [data-sp-arcade-sfx]')).toHaveCount(0);
 
     // Student misses 1 MCQ
     await answerStaticMcqInGoldQuest(studentPage, mcqPool.items, { wantCorrect: false });

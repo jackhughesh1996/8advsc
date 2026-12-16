@@ -26,6 +26,7 @@ import {
   getThreatProfile,
 } from './space-invaders-engine.js';
 import { createSpaceInvadersRenderer } from './space-invaders-renderer.js';
+import { createGameSound } from './sfx-engine.js';
 import { escapeHtml } from '../../elements-and-compounds/assets/modal.js';
 
 const MARCH_NOTES_HZ = [98.0, 87.31, 82.41, 73.42];
@@ -45,95 +46,61 @@ function resolveCheckIntervalSec() {
   return DEFAULT_CHECK_INTERVAL_SEC;
 }
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
+function playSpaceInvadersCue(cue, { playTone, playNoise, extra }) {
+  if (cue === 'march') {
+    const hz = MARCH_NOTES_HZ[Number(extra?.noteIndex || 0) % MARCH_NOTES_HZ.length];
+    playTone({ freq: hz, endFreq: hz * 0.92, duration: 0.065, type: 'triangle', gain: 0.04 });
+  } else if (cue === 'fire_pulse') {
+    playTone({ freq: 720, endFreq: 260, duration: 0.075, type: 'square', gain: 0.024 });
+  } else if (cue === 'fire_rapid') {
+    playTone({ freq: 880, endFreq: 340, duration: 0.06, type: 'square', gain: 0.022 });
+  } else if (cue === 'fire_spread') {
+    playTone({ freq: 960, endFreq: 320, duration: 0.08, type: 'sawtooth', gain: 0.024 });
+  } else if (cue === 'enemy_fire') {
+    playTone({ freq: 440, endFreq: 185, duration: 0.07, type: 'sawtooth', gain: 0.018 });
+  } else if (cue === 'bunker_hit') {
+    playTone({ freq: 240, endFreq: 120, duration: 0.04, type: 'square', gain: 0.02 });
+  } else if (cue === 'alien_hit') {
+    playTone({ freq: 340, endFreq: 110, duration: 0.09, type: 'sawtooth', gain: 0.032 });
+  } else if (cue === 'ufo_spawn') {
+    playTone({ freq: 520, endFreq: 690, duration: 0.14, type: 'sine', gain: 0.03 });
+    playTone({ freq: 690, endFreq: 520, duration: 0.14, type: 'sine', gain: 0.03, delay: 0.14 });
+  } else if (cue === 'ufo_warble') {
+    playTone({ freq: 560, endFreq: 720, duration: 0.14, type: 'sine', gain: 0.02 });
+    playTone({ freq: 720, endFreq: 560, duration: 0.14, type: 'sine', gain: 0.02, delay: 0.14 });
+  } else if (cue === 'ufo_hit') {
+    playTone({ freq: 880, endFreq: 220, duration: 0.22, type: 'sawtooth', gain: 0.045 });
+    playTone({ freq: 1174, duration: 0.14, type: 'triangle', gain: 0.045, delay: 0.08 });
+  } else if (cue === 'player_hit') {
+    playTone({ freq: 190, endFreq: 55, duration: 0.26, type: 'sawtooth', gain: 0.055 });
+    playNoise({ duration: 0.2, filterType: 'lowpass', freq: 650, endFreq: 140, gain: 0.055 });
+  } else if (cue === 'threat_check_due') {
+    playTone({ freq: 587.33, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
+    playTone({ freq: 440, duration: 0.1, type: 'triangle', gain: 0.045, delay: 0.085 });
+  } else if (cue === 'weapon_upgrade') {
+    playTone({ freq: 523.25, duration: 0.07, type: 'square', gain: 0.032, delay: 0 });
+    playTone({ freq: 659.25, duration: 0.07, type: 'square', gain: 0.032, delay: 0.06 });
+    playTone({ freq: 783.99, duration: 0.08, type: 'square', gain: 0.035, delay: 0.12 });
+    playTone({ freq: 1046.5, duration: 0.16, type: 'triangle', gain: 0.05, delay: 0.18 });
+  } else if (cue === 'threat_down') {
+    playTone({ freq: 440, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
+    playTone({ freq: 587.33, duration: 0.09, type: 'triangle', gain: 0.045, delay: 0.07 });
+    playTone({ freq: 783.99, duration: 0.14, type: 'triangle', gain: 0.05, delay: 0.14 });
+  } else if (cue === 'threat_surge') {
+    playTone({ freq: 240, endFreq: 120, duration: 0.14, type: 'sawtooth', gain: 0.05, delay: 0 });
+    playTone({ freq: 190, endFreq: 90, duration: 0.18, type: 'sawtooth', gain: 0.05, delay: 0.13 });
+  } else if (cue === 'bunker_repair') {
+    playTone({ freq: 440, endFreq: 660, duration: 0.1, type: 'sine', gain: 0.038, delay: 0 });
+    playTone({ freq: 660, endFreq: 880, duration: 0.12, type: 'sine', gain: 0.038, delay: 0.08 });
+  } else if (cue === 'wave_clear') {
+    playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0 });
+    playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0.07 });
+    playTone({ freq: 783.99, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0.14 });
+    playTone({ freq: 1046.5, duration: 0.18, type: 'triangle', gain: 0.055, delay: 0.21 });
+  } else if (cue === 'gameover') {
+    playTone({ freq: 300, endFreq: 75, duration: 0.36, type: 'sawtooth', gain: 0.055 });
+    playNoise({ duration: 0.26, filterType: 'lowpass', freq: 480, endFreq: 100, gain: 0.055 });
   }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'square', gain = 0.035, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(35, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.008);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context cleanly
-    }
-  }
-
-  return {
-    play(cue, muted, meta = {}) {
-      if (muted) return;
-      if (cue === 'march') {
-        const hz = MARCH_NOTES_HZ[Number(meta.noteIndex || 0) % MARCH_NOTES_HZ.length];
-        playTone({ freq: hz, endFreq: hz * 0.92, duration: 0.065, type: 'triangle', gain: 0.04 });
-      } else if (cue === 'fire_pulse') {
-        playTone({ freq: 720, endFreq: 260, duration: 0.075, type: 'square', gain: 0.024 });
-      } else if (cue === 'fire_rapid') {
-        playTone({ freq: 880, endFreq: 340, duration: 0.06, type: 'square', gain: 0.022 });
-      } else if (cue === 'fire_spread') {
-        playTone({ freq: 960, endFreq: 320, duration: 0.08, type: 'sawtooth', gain: 0.024 });
-      } else if (cue === 'alien_hit') {
-        playTone({ freq: 340, endFreq: 110, duration: 0.09, type: 'sawtooth', gain: 0.032 });
-      } else if (cue === 'ufo_spawn') {
-        playTone({ freq: 520, endFreq: 690, duration: 0.14, type: 'sine', gain: 0.03 });
-        playTone({ freq: 690, endFreq: 520, duration: 0.14, type: 'sine', gain: 0.03, delay: 0.14 });
-      } else if (cue === 'ufo_hit') {
-        playTone({ freq: 880, endFreq: 220, duration: 0.22, type: 'sawtooth', gain: 0.045 });
-        playTone({ freq: 1174, duration: 0.14, type: 'triangle', gain: 0.045, delay: 0.08 });
-      } else if (cue === 'player_hit') {
-        playTone({ freq: 190, endFreq: 55, duration: 0.26, type: 'sawtooth', gain: 0.055 });
-      } else if (cue === 'threat_down') {
-        playTone({ freq: 440, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
-        playTone({ freq: 587.33, duration: 0.09, type: 'triangle', gain: 0.045, delay: 0.07 });
-        playTone({ freq: 783.99, duration: 0.14, type: 'triangle', gain: 0.05, delay: 0.14 });
-      } else if (cue === 'threat_surge') {
-        playTone({ freq: 240, endFreq: 120, duration: 0.14, type: 'sawtooth', gain: 0.05, delay: 0 });
-        playTone({ freq: 190, endFreq: 90, duration: 0.18, type: 'sawtooth', gain: 0.05, delay: 0.13 });
-      } else if (cue === 'wave_clear') {
-        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.05, delay: 0.07 });
-        playTone({ freq: 783.99, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0.14 });
-        playTone({ freq: 1046.5, duration: 0.18, type: 'triangle', gain: 0.055, delay: 0.21 });
-      } else if (cue === 'gameover') {
-        playTone({ freq: 300, endFreq: 75, duration: 0.36, type: 'sawtooth', gain: 0.055 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
 }
 
 export const spaceInvadersPlugin = {
@@ -151,7 +118,6 @@ export const spaceInvadersPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
 
     let game = createSpaceInvadersGame({ checkIntervalSec });
 
@@ -175,6 +141,8 @@ export const spaceInvadersPlugin = {
     let lastFrameMs = 0;
     let screenShakeSec = 0;
     let bannerFlash = null;
+    let lastBunkerHitSoundMs = 0;
+    let ufoWarbleTimerSec = 0;
 
     const particles = [];
     const popups = [];
@@ -184,7 +152,7 @@ export const spaceInvadersPlugin = {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sound = createSoundPlayer();
+    const sound = createGameSound(host, playSpaceInvadersCue);
     const renderer = createSpaceInvadersRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
@@ -222,7 +190,6 @@ export const spaceInvadersPlugin = {
 
           <div class="si-toolbar-actions">
             <button type="button" class="sp-hud-btn" data-si-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-si-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-si-new-game>New Game</button>
           </div>
         </div>
@@ -270,7 +237,6 @@ export const spaceInvadersPlugin = {
     const weaponEl = stageEl.querySelector('[data-si-weapon]');
     const checkEl = stageEl.querySelector('[data-si-check]');
     const pauseBtn = stageEl.querySelector('[data-si-pause]');
-    const muteBtn = stageEl.querySelector('[data-si-mute]');
     const newGameBtn = stageEl.querySelector('[data-si-new-game]');
     const srStatusEl = stageEl.querySelector('[data-si-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-si-pause-overlay]');
@@ -450,11 +416,6 @@ export const spaceInvadersPlugin = {
         }
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
         srStatusEl.textContent = srStatusMessage;
       }
@@ -496,6 +457,7 @@ export const spaceInvadersPlugin = {
       if (destroyed || asking || game.status !== 'check_pending') return;
       asking = true;
       clearHeldKeys();
+      sound.play('threat_check_due');
       setSrStatus('Threat Check triggered. Answer correctly to slow the alien fleet.');
       renderAll();
 
@@ -525,11 +487,11 @@ export const spaceInvadersPlugin = {
         const weapon = WEAPON_TIERS[game.weaponTier] || WEAPON_TIERS.pulse;
 
         if (res.kind === 'breach_gameover') {
-          sound.play('gameover', muted);
+          sound.play('gameover');
           screenShakeSec = 0.28;
           setSrStatus('Incorrect surge pushed the alien fleet across the defense line.');
         } else if (res.correctCount > 0) {
-          sound.play('threat_down', muted);
+          sound.play(res.weaponUpgraded ? 'weapon_upgrade' : 'threat_down');
           spawnParticles(game.player.x, game.player.y - 12, 16, weapon.color, 150);
           spawnPopup(
             game.player.x,
@@ -550,7 +512,7 @@ export const spaceInvadersPlugin = {
             `Threat reduced to ${profile.threat}% (${profile.label}, ${profile.speedMultiplier.toFixed(2)}x speed). Weapon: ${weapon.label}.`
           );
         } else if (res.salvagedCount > 0) {
-          sound.play('threat_surge', muted);
+          sound.play('threat_surge');
           spawnPopup(ARENA_WIDTH / 2, 120, `SALVAGED +${res.threatDelta} THREAT`, '#facc15');
           bannerFlash = {
             title: `PARTIAL CREDIT · WEAPON HELD (${weapon.label.toUpperCase()})`,
@@ -563,7 +525,7 @@ export const spaceInvadersPlugin = {
             `Partial credit salvaged. Weapon held at ${weapon.label}; threat is ${profile.threat}%.`
           );
         } else {
-          sound.play('threat_surge', muted);
+          sound.play('threat_surge');
           screenShakeSec = 0.22;
           spawnPopup(ARENA_WIDTH / 2, 120, `THREAT SURGE +${res.threatDelta}!`, '#fb7185');
           bannerFlash = {
@@ -593,7 +555,7 @@ export const spaceInvadersPlugin = {
 
       asking = true;
       clearHeldKeys();
-      sound.play('wave_clear', muted);
+      sound.play('wave_clear');
       setSrStatus(`Wave ${clearedWave} cleared! Answer to calibrate defenses for Wave ${clearedWave + 1}.`);
       renderAll();
 
@@ -614,6 +576,9 @@ export const spaceInvadersPlugin = {
         const res = resolveQuestionOutcomes(game, outcomes || [], { kind: 'wave_clear' });
         bonusPoints += res.waveBonus;
         syncGamePointsIntoScore();
+        if (res.repairedCells > 0) {
+          sound.play('bunker_repair');
+        }
 
         const profile = getThreatProfile(game.threat);
         const repairNote = res.repairedCells > 0 ? ' · Bunkers repaired' : '';
@@ -639,29 +604,38 @@ export const spaceInvadersPlugin = {
     function processEngineEvents(events) {
       for (const ev of events) {
         if (ev.type === 'march_step') {
-          sound.play('march', muted, { noteIndex: ev.noteIndex });
+          sound.play('march', { noteIndex: ev.noteIndex });
         } else if (ev.type === 'player_fire') {
-          sound.play(`fire_${ev.tier}`, muted);
+          sound.play(`fire_${ev.tier}`);
+        } else if (ev.type === 'enemy_fire') {
+          sound.play('enemy_fire');
         } else if (ev.type === 'alien_hit') {
-          sound.play('alien_hit', muted);
+          sound.play('alien_hit');
           spawnParticles(ev.x, ev.y, 12, ev.color || '#38bdf8', 135);
           spawnPopup(ev.x, ev.y - 8, `+${ev.points}`, ev.color || '#f8fafc');
         } else if (ev.type === 'ufo_spawn') {
-          sound.play('ufo_spawn', muted);
+          ufoWarbleTimerSec = 0.36;
+          sound.play('ufo_spawn');
         } else if (ev.type === 'ufo_hit') {
-          sound.play('ufo_hit', muted);
+          ufoWarbleTimerSec = 0;
+          sound.play('ufo_hit');
           spawnParticles(ev.x, ev.y, 20, '#fbbf24', 180);
           spawnPopup(ev.x, ev.y + 10, `UFO +${ev.points} · THREAT ${ev.threatDelta}`, '#fde047');
         } else if (ev.type === 'bunker_hit') {
+          const now = performance.now();
+          if (now - lastBunkerHitSoundMs >= 65) {
+            lastBunkerHitSoundMs = now;
+            sound.play('bunker_hit');
+          }
           spawnParticles(ev.x, ev.y, 4, '#34d399', 65);
         } else if (ev.type === 'player_hit') {
-          sound.play('player_hit', muted);
+          sound.play('player_hit');
           screenShakeSec = 0.24;
           spawnParticles(ev.x, ev.y, 18, '#fb7185', 165);
           spawnPopup(ev.x, ev.y - 22, 'HULL HIT!', '#fb7185');
           setSrStatus(`Cannon hit! ${ev.livesRemaining} ${ev.livesRemaining === 1 ? 'life' : 'lives'} left.`);
         } else if (ev.type === 'gameover') {
-          sound.play('gameover', muted);
+          sound.play('gameover');
           screenShakeSec = 0.3;
           setSrStatus(`Game over on Wave ${ev.wave}.`);
         }
@@ -753,6 +727,16 @@ export const spaceInvadersPlugin = {
           processEngineEvents(stepRes.events);
         }
 
+        if (game.ufo) {
+          ufoWarbleTimerSec -= dt;
+          if (ufoWarbleTimerSec <= 0) {
+            ufoWarbleTimerSec = 0.38;
+            sound.play('ufo_warble');
+          }
+        } else {
+          ufoWarbleTimerSec = 0;
+        }
+
         if (stepRes.status === 'check_pending') {
           renderAll(nowMs);
           handleThreatCheck();
@@ -831,12 +815,6 @@ export const spaceInvadersPlugin = {
       toggleUserPause();
     }
 
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
-    }
-
     function onNewGameClick(e) {
       e.currentTarget?.blur?.();
       resetGame();
@@ -878,7 +856,6 @@ export const spaceInvadersPlugin = {
 
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
     playAgainBtn?.addEventListener('click', onPlayAgainClick);
     endRunBtn?.addEventListener('click', onEndRunClick);
@@ -930,7 +907,6 @@ export const spaceInvadersPlugin = {
         clearHeldKeys();
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
         playAgainBtn?.removeEventListener('click', onPlayAgainClick);
         endRunBtn?.removeEventListener('click', onEndRunClick);

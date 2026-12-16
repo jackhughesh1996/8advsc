@@ -26,6 +26,7 @@ import {
   resolveRadarCheckOutcome,
 } from './pacman-engine.js';
 import { createPacmanRenderer } from './pacman-renderer.js';
+import { createGameSound } from './sfx-engine.js';
 
 function resolveRadarCheckSec() {
   if (typeof window === 'undefined') return DEFAULT_RADAR_CHECK_SEC;
@@ -40,99 +41,6 @@ function resolveRadarCheckSec() {
     // Ignore malformed query strings
   }
   return DEFAULT_RADAR_CHECK_SEC;
-}
-
-function createSoundPlayer() {
-  let audioCtx = null;
-  let wakaToggle = false;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'triangle', gain = 0.035, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.006);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context cleanly
-    }
-  }
-
-  return {
-    play(cue, muted) {
-      if (muted) return;
-      if (cue === 'dot') {
-        wakaToggle = !wakaToggle;
-        playTone({
-          freq: wakaToggle ? 460 : 340,
-          endFreq: wakaToggle ? 540 : 410,
-          duration: 0.045,
-          type: 'triangle',
-          gain: 0.022,
-        });
-      } else if (cue === 'power_pellet') {
-        playTone({ freq: 520, endFreq: 880, duration: 0.14, type: 'sine', gain: 0.045 });
-      } else if (cue === 'frightened_on') {
-        playTone({ freq: 440, duration: 0.07, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 587, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.06 });
-        playTone({ freq: 784, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.12 });
-      } else if (cue === 'surge') {
-        playTone({ freq: 260, endFreq: 130, duration: 0.16, type: 'sawtooth', gain: 0.045 });
-        playTone({ freq: 210, endFreq: 100, duration: 0.18, type: 'sawtooth', gain: 0.045, delay: 0.12 });
-      } else if (cue === 'ghost_eaten') {
-        playTone({ freq: 520, endFreq: 1120, duration: 0.14, type: 'square', gain: 0.032 });
-      } else if (cue === 'fruit_eaten') {
-        playTone({ freq: 659, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0 });
-        playTone({ freq: 987, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.06 });
-      } else if (cue === 'rescue_ok') {
-        playTone({ freq: 523, duration: 0.07, type: 'sine', gain: 0.045, delay: 0 });
-        playTone({ freq: 659, duration: 0.08, type: 'sine', gain: 0.045, delay: 0.06 });
-        playTone({ freq: 1046, duration: 0.14, type: 'sine', gain: 0.05, delay: 0.13 });
-      } else if (cue === 'dying') {
-        playTone({ freq: 440, endFreq: 110, duration: 0.45, type: 'sawtooth', gain: 0.045 });
-      } else if (cue === 'level_clear') {
-        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.07 });
-        playTone({ freq: 783.99, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.14 });
-        playTone({ freq: 1046.5, duration: 0.18, type: 'triangle', gain: 0.05, delay: 0.21 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
 }
 
 export const pacmanPlugin = {
@@ -150,7 +58,7 @@ export const pacmanPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
+    let wakaToggle = false;
 
     let game = createPacmanGame({ radarCheckSec });
 
@@ -179,7 +87,63 @@ export const pacmanPlugin = {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sound = createSoundPlayer();
+    const sound = createGameSound(host, (cue, { playTone, extra }) => {
+      if (cue === 'dot') {
+        wakaToggle = !wakaToggle;
+        playTone({
+          freq: wakaToggle ? 460 : 340,
+          endFreq: wakaToggle ? 540 : 410,
+          duration: 0.045,
+          type: 'triangle',
+          gain: 0.022,
+        });
+      } else if (cue === 'round_started') {
+        playTone({ freq: 440, duration: 0.075, type: 'triangle', gain: 0.04, delay: 0 });
+        playTone({ freq: 554.37, duration: 0.075, type: 'triangle', gain: 0.04, delay: 0.065 });
+        playTone({ freq: 659.25, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.13 });
+      } else if (cue === 'respawn') {
+        playTone({ freq: 392, endFreq: 587.33, duration: 0.11, type: 'sine', gain: 0.038 });
+      } else if (cue === 'power_pellet') {
+        playTone({ freq: 520, endFreq: 880, duration: 0.14, type: 'sine', gain: 0.045 });
+      } else if (cue === 'frightened_on') {
+        playTone({ freq: 440, duration: 0.07, type: 'triangle', gain: 0.04, delay: 0 });
+        playTone({ freq: 587, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.06 });
+        playTone({ freq: 784, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.12 });
+      } else if (cue === 'frightened_ended') {
+        playTone({ freq: 620, endFreq: 370, duration: 0.14, type: 'sine', gain: 0.036 });
+      } else if (cue === 'surge') {
+        playTone({ freq: 260, endFreq: 130, duration: 0.16, type: 'sawtooth', gain: 0.045 });
+        playTone({ freq: 210, endFreq: 100, duration: 0.18, type: 'sawtooth', gain: 0.045, delay: 0.12 });
+      } else if (cue === 'ghost_eaten') {
+        const pts = Number(extra?.points || 200);
+        const mult = pts >= 1600 ? 1.55 : pts >= 800 ? 1.34 : pts >= 400 ? 1.16 : 1;
+        playTone({ freq: 520 * mult, endFreq: 1120 * mult, duration: 0.14, type: 'square', gain: 0.032 });
+      } else if (cue === 'fruit_spawned') {
+        playTone({ freq: 784, duration: 0.06, type: 'sine', gain: 0.035, delay: 0 });
+        playTone({ freq: 1046.5, duration: 0.09, type: 'sine', gain: 0.038, delay: 0.055 });
+      } else if (cue === 'fruit_eaten') {
+        playTone({ freq: 659, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0 });
+        playTone({ freq: 987, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.06 });
+      } else if (cue === 'ghost_rescue_trigger') {
+        playTone({ freq: 520, endFreq: 340, duration: 0.09, type: 'sawtooth', gain: 0.042, delay: 0 });
+        playTone({ freq: 620, endFreq: 420, duration: 0.1, type: 'triangle', gain: 0.044, delay: 0.09 });
+      } else if (cue === 'rescue_ok') {
+        playTone({ freq: 523, duration: 0.07, type: 'sine', gain: 0.045, delay: 0 });
+        playTone({ freq: 659, duration: 0.08, type: 'sine', gain: 0.045, delay: 0.06 });
+        playTone({ freq: 1046, duration: 0.14, type: 'sine', gain: 0.05, delay: 0.13 });
+      } else if (cue === 'dying') {
+        playTone({ freq: 440, endFreq: 110, duration: 0.45, type: 'sawtooth', gain: 0.045 });
+      } else if (cue === 'gameover') {
+        playTone({ freq: 349.23, duration: 0.12, type: 'sawtooth', gain: 0.045, delay: 0 });
+        playTone({ freq: 293.66, duration: 0.13, type: 'sawtooth', gain: 0.045, delay: 0.12 });
+        playTone({ freq: 220, endFreq: 130, duration: 0.28, type: 'sawtooth', gain: 0.05, delay: 0.25 });
+      } else if (cue === 'level_clear') {
+        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
+        playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.07 });
+        playTone({ freq: 783.99, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.14 });
+        playTone({ freq: 1046.5, duration: 0.18, type: 'triangle', gain: 0.05, delay: 0.21 });
+      }
+    });
     const renderer = createPacmanRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
@@ -214,7 +178,6 @@ export const pacmanPlugin = {
 
           <div class="pm-toolbar-actions">
             <button type="button" class="sp-hud-btn" data-pm-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-pm-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-pm-new-game>New Game</button>
           </div>
         </div>
@@ -262,7 +225,6 @@ export const pacmanPlugin = {
     const modeEl = stageEl.querySelector('[data-pm-mode]');
     const dotsEl = stageEl.querySelector('[data-pm-dots]');
     const pauseBtn = stageEl.querySelector('[data-pm-pause]');
-    const muteBtn = stageEl.querySelector('[data-pm-mute]');
     const newGameBtn = stageEl.querySelector('[data-pm-new-game]');
     const srStatusEl = stageEl.querySelector('[data-pm-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-pm-pause-overlay]');
@@ -442,11 +404,6 @@ export const pacmanPlugin = {
         }
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
         srStatusEl.textContent = srStatusMessage;
       }
@@ -488,7 +445,7 @@ export const pacmanPlugin = {
     async function handlePowerPellet() {
       if (destroyed || asking || game.status !== 'power_pellet_pending') return;
       asking = true;
-      sound.play('power_pellet', muted);
+      sound.play('power_pellet');
       setSrStatus('Power Pellet collected. Answer correctly to frighten the ghosts.');
       renderAll();
 
@@ -510,7 +467,7 @@ export const pacmanPlugin = {
         const res = resolvePowerPelletOutcome(game, isCorrect, streak);
 
         if (res.frightenedActivated) {
-          sound.play('frightened_on', muted);
+          sound.play('frightened_on');
           spawnParticles(game.player.x * 24, game.player.y * 24, 16, '#38bdf8', 150);
           bannerFlash = {
             title: `FRIGHTENED MODE · ${res.frightenedSec.toFixed(1)}s`,
@@ -520,7 +477,7 @@ export const pacmanPlugin = {
           };
           setSrStatus(`Power Pellet charged! Ghosts frightened for ${res.frightenedSec.toFixed(1)} seconds.`);
         } else {
-          sound.play('surge', muted);
+          sound.play('surge');
           screenShakeSec = 0.18;
           bannerFlash = {
             title: 'POWER FIZZLED · GHOST SURGE',
@@ -541,7 +498,7 @@ export const pacmanPlugin = {
     async function handleRadarCheck() {
       if (destroyed || asking || game.status !== 'radar_check_pending') return;
       asking = true;
-      sound.play('power_pellet', muted);
+      sound.play('power_pellet');
       setSrStatus('Maze Radar Check! Answer correctly to frighten ghosts and score bonus points.');
       renderAll();
 
@@ -562,7 +519,7 @@ export const pacmanPlugin = {
         const res = resolveRadarCheckOutcome(game, outcome || false);
 
         if (res.boosted) {
-          sound.play('frightened_on', muted);
+          sound.play('frightened_on');
           spawnParticles(game.player.x * 24, game.player.y * 24, 16, '#38bdf8', 150);
           bannerFlash = {
             title: `RADAR OVERCHARGE · +${res.bonusPoints}`,
@@ -572,7 +529,7 @@ export const pacmanPlugin = {
           };
           setSrStatus(`Radar Check cleared! +${res.bonusPoints} pts and ghosts frightened.`);
         } else if (res.salvaged) {
-          sound.play('frightened_on', muted);
+          sound.play('frightened_on');
           bannerFlash = {
             title: 'PARTIAL CREDIT · GHOSTS STEADY',
             subtitle: 'Good effort — ghost Surge avoided!',
@@ -581,7 +538,7 @@ export const pacmanPlugin = {
           };
           setSrStatus('Partial credit earned. Play resumes without ghost surge.');
         } else {
-          sound.play('surge', muted);
+          sound.play('surge');
           screenShakeSec = 0.18;
           bannerFlash = {
             title: 'RADAR MISSED · GHOST SURGE',
@@ -602,6 +559,7 @@ export const pacmanPlugin = {
     async function handleGhostRescue() {
       if (destroyed || asking || game.status !== 'ghost_rescue_pending') return;
       asking = true;
+      sound.play('ghost_rescue_trigger');
       setSrStatus('Ghost caught you! Answer the Ghost Rescue question to survive.');
       renderAll();
 
@@ -622,7 +580,7 @@ export const pacmanPlugin = {
         const res = resolveGhostRescueOutcome(game, isCorrect);
 
         if (res.rescued) {
-          sound.play('rescue_ok', muted);
+          sound.play('rescue_ok');
           spawnParticles(game.player.x * 24, game.player.y * 24, 18, '#38bdf8', 165);
           spawnPopup(game.player.x * 24, game.player.y * 24 - 16, 'RESCUED!', '#38bdf8');
           bannerFlash = {
@@ -633,7 +591,7 @@ export const pacmanPlugin = {
           };
           setSrStatus('Ghost Rescue succeeded! Escaped with 2.5 seconds of protection.');
         } else {
-          sound.play('dying', muted);
+          sound.play('dying');
           screenShakeSec = 0.25;
           setSrStatus('Ghost Rescue missed. Lost one life.');
         }
@@ -650,7 +608,7 @@ export const pacmanPlugin = {
       const clearedLevel = game.level;
       asking = true;
       wallFlashSec = 0.9;
-      sound.play('level_clear', muted);
+      sound.play('level_clear');
       setSrStatus(`Level ${clearedLevel} maze cleared! Answer for a Level Clear bonus.`);
       renderAll();
 
@@ -693,21 +651,30 @@ export const pacmanPlugin = {
     function processEngineEvents(events) {
       for (const ev of events) {
         if (ev.type === 'dot_eaten') {
-          sound.play('dot', muted);
+          sound.play('dot');
+        } else if (ev.type === 'round_started') {
+          sound.play('round_started');
+        } else if (ev.type === 'respawn') {
+          sound.play('respawn');
+        } else if (ev.type === 'frightened_ended') {
+          sound.play('frightened_ended');
+        } else if (ev.type === 'fruit_spawned') {
+          sound.play('fruit_spawned');
         } else if (ev.type === 'ghost_eaten') {
-          sound.play('ghost_eaten', muted);
+          sound.play('ghost_eaten', { points: ev.points });
           spawnParticles(ev.x, ev.y, 14, '#38bdf8', 145);
           spawnPopup(ev.x, ev.y - 10, `+${ev.points}`, '#67e8f9');
           setSrStatus(`Chomped ${ev.ghostName} for +${ev.points} points.`);
         } else if (ev.type === 'fruit_eaten') {
-          sound.play('fruit_eaten', muted);
+          sound.play('fruit_eaten');
           spawnParticles(ev.x, ev.y, 14, ev.fruit?.color || '#facc15', 140);
           spawnPopup(ev.x, ev.y - 10, `${ev.fruit?.label || 'BONUS'} +${ev.points}`, '#fde047');
         } else if (ev.type === 'player_caught') {
-          sound.play('dying', muted);
+          sound.play('dying');
           screenShakeSec = 0.25;
           setSrStatus(`Caught by ghost. ${ev.livesAfter} ${ev.livesAfter === 1 ? 'life' : 'lives'} left.`);
         } else if (ev.type === 'gameover') {
+          sound.play('gameover');
           setSrStatus(`Game over on Level ${ev.level}.`);
         }
       }
@@ -853,12 +820,6 @@ export const pacmanPlugin = {
         toggleUserPause();
         return;
       }
-      if (key === 'm' || key === 'M') {
-        e.preventDefault();
-        muted = !muted;
-        renderHud();
-        return;
-      }
       if (userPaused || game.status === 'gameover') return;
 
       if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
@@ -918,12 +879,6 @@ export const pacmanPlugin = {
       toggleUserPause();
     }
 
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
-    }
-
     function onNewGameClick(e) {
       e.currentTarget?.blur?.();
       resetGame();
@@ -939,7 +894,6 @@ export const pacmanPlugin = {
 
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
     playAgainBtn?.addEventListener('click', onPlayAgainClick);
     endRunBtn?.addEventListener('click', onEndRunClick);
@@ -992,7 +946,6 @@ export const pacmanPlugin = {
         }
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
         playAgainBtn?.removeEventListener('click', onPlayAgainClick);
         endRunBtn?.removeEventListener('click', onEndRunClick);

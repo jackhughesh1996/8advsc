@@ -124,13 +124,18 @@ export function renderLockerDialogBody({ state, snap }) {
       </div>
     `;
   } else if (tab === 'tracks') {
+    const previewTrackId = String(state.previewTrackId || '');
     panelHtml = `
       <div class="sp-locker-panel" data-sp-locker-panel="tracks">
         <div class="kicker" style="margin-bottom: 8px;">Bonus Solo Arcade Chiptune Soundtracks</div>
         <div class="sp-locker-grid">
           ${gam.tracks
-            .map(
-              (tr) => `
+            .map((tr) => {
+              const isPreviewing = Boolean(tr.id && previewTrackId === tr.id);
+              const previewBtn = tr.id
+                ? `<button type="button" class="btn btn-outline btn-sm sp-locker-preview-btn ${isPreviewing ? 'is-previewing' : ''}" data-sp-preview-track="${escapeHtml(tr.id)}" aria-pressed="${isPreviewing ? 'true' : 'false'}" aria-label="${isPreviewing ? `Stop previewing ${escapeHtml(tr.label)}` : `Preview ${escapeHtml(tr.label)}`}">${isPreviewing ? '&#9632; Stop' : '&#9654; Preview'}</button>`
+                : '';
+              return `
             <div class="sp-locker-card ${tr.unlocked ? 'is-unlocked' : 'is-locked'} ${tr.equipped ? 'is-equipped' : ''}" data-sp-locker-item="${escapeHtml(tr.id || 'default')}">
               <div class="sp-locker-card-top">
                 <div class="sp-track-icon" aria-hidden="true">&#9835;</div>
@@ -140,6 +145,7 @@ export function renderLockerDialogBody({ state, snap }) {
                 </div>
               </div>
               <div class="sp-locker-card-actions">
+                ${previewBtn}
                 ${
                   tr.equipped
                     ? '<span class="sn-tag sn-tag-green">Equipped</span>'
@@ -149,8 +155,8 @@ export function renderLockerDialogBody({ state, snap }) {
                 }
               </div>
             </div>
-          `
-            )
+          `;
+            })
             .join('')}
         </div>
       </div>
@@ -340,7 +346,6 @@ export function renderPracticeSection({ state, io, snap }) {
         }</p>
       </div>
       <div class="sp-header-actions">
-        <button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-open-locker>&#10022; ${Number(summary.progression?.labCredits || state.progress?.progression?.labCredits || 0)} Credits · Lab Locker</button>
         <button type="button" class="btn btn-green" id="sp-start-plain-btn">
           ${readyCount > 0 ? `Start Plain Practice (${Math.min(PLAIN_SESSION_LIMIT, readyCount)}) &rarr;` : 'Start Free Play &rarr;'}
         </button>
@@ -550,7 +555,6 @@ export function renderArcadeSection({ state, io, snap }) {
         }</p>
       </div>
       <div class="sp-header-actions">
-        <button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-open-locker>&#10022; ${Number(summary.progression?.labCredits || state.progress?.progression?.labCredits || 0)} Credits · Lab Locker</button>
         <button type="button" class="btn btn-outline btn-sm" data-sp-goto-section="practice">&larr; Back to Plain Practice</button>
       </div>
     </div>
@@ -577,7 +581,7 @@ export function renderArcadeSection({ state, io, snap }) {
           <span class="kicker is-green">Science Accuracy (Separate)</span>
           <span class="sn-telemetry-val tabular-nums">${escapeHtml(accText)} (${summary.science.totalCorrect}/${summary.science.totalAnswered})</span>
         </div>
-        <span class="sn-tag">Game score &ne; mastery</span>
+        <span class="meta-line">Game score separate from mastery</span>
       </div>
     </div>
 
@@ -737,10 +741,10 @@ export function renderActiveSession({ state, io, fallbackOverview }) {
           <h3 style="margin-top: 6px;">${escapeHtml(skillObj?.label || current.item.skillId)}${sess.focusLabel ? ` <span class="pilot-muted" style="font-weight:400;font-size:0.86rem;">· ${escapeHtml(sess.focusLabel)}</span>` : ''}</h3>
         </div>
         <div class="pilot-btn-row">
-          <span class="pilot-badge ft-tabular">${escapeHtml(counterLabel)}</span>
-          <button type="button" class="pilot-btn pilot-btn-sm" data-sp-toggle-sfx aria-pressed="${!state.sfxMuted ? 'true' : 'false'}">${state.sfxMuted ? '&#9834; Muted' : '&#9834; Sound On'}</button>
-          <button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-pt>Periodic Table</button>
-          <button type="button" class="pilot-btn pilot-btn-sm" id="sp-exit-session-btn">${isRevision ? 'End revision' : 'End session'}</button>
+          <span class="meta-line mono tabular-nums">${escapeHtml(counterLabel)}</span>
+          <button type="button" class="btn btn-outline btn-sm" data-sp-toggle-sfx aria-pressed="${!state.sfxMuted ? 'true' : 'false'}">${state.sfxMuted ? '&#9834; Muted' : '&#9834; Sound On'}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-sp-open-pt>Periodic Table</button>
+          <button type="button" class="btn btn-outline btn-sm" id="sp-exit-session-btn">${isRevision ? 'End revision' : 'End session'}</button>
         </div>
       </div>
 
@@ -885,18 +889,13 @@ export function renderSummary({ state, io, fallbackOverview }) {
         </div>
         <div class="pilot-btn-row">
           ${
-            creditsEarned > 0
-              ? ''
-              : ''
-          }
-          ${
             isRevision && s.revisionSourceIds?.length > 0
-              ? `<button type="button" class="pilot-btn" id="sp-summary-revise-again-btn">Revise again (${s.revisionSourceIds.length})</button>`
+              ? `<button type="button" class="btn btn-outline btn-sm" id="sp-summary-revise-again-btn">Revise again (${s.revisionSourceIds.length})</button>`
               : !isRevision && missedEntries.length > 0
-                ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-summary-revise-missed-btn">Revise missed questions (${missedEntries.length})</button>`
+                ? `<button type="button" class="btn btn-primary btn-sm" id="sp-summary-revise-missed-btn">Revise missed questions (${missedEntries.length})</button>`
                 : ''
           }
-          <button type="button" class="pilot-btn ${(!isRevision && missedEntries.length > 0) ? '' : 'pilot-btn-primary'}" id="sp-back-overview-btn">Back to practice hub</button>
+          <button type="button" class="btn ${(!isRevision && missedEntries.length > 0) ? 'btn-outline' : 'btn-primary'} btn-sm" id="sp-back-overview-btn">Back to practice hub</button>
         </div>
       </div>
 
@@ -913,7 +912,7 @@ export function renderSummary({ state, io, fallbackOverview }) {
                           <span>Ready to spend in your Lab Locker</span>
                         </div>
                       </div>
-                      <button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-locker>Open Lab Locker &rarr;</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-sp-open-locker>Open Lab Locker &rarr;</button>
                     </div>`
                   : ''
               }

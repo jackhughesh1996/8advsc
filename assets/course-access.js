@@ -76,11 +76,37 @@ async function showResource() {
         });
       })
       .catch(() => {});
+
+    const syncClassSessionLinks = () => {
+      document.querySelectorAll('.ws-toolbar a[href]').forEach((anchor) => {
+        try {
+          const url = new URL(anchor.href);
+          if (url.origin !== location.origin) return;
+          if (allowed.includes(url.pathname)) {
+            url.searchParams.set('classId', classId);
+            url.searchParams.set('assignmentId', assignmentId);
+            anchor.href = url.href;
+          } else {
+            anchor.href = classes.href;
+            anchor.textContent = '← My Classes';
+          }
+        } catch {
+          // Ignore malformed hrefs cleanly
+        }
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncClassSessionLinks, { once: true });
+    } else {
+      syncClassSessionLinks();
+    }
+
     document.addEventListener('click', (event) => {
       const anchor = event.target.closest?.('a[href]');
       if (!anchor) return;
       const url = new URL(anchor.href);
       if (url.origin !== location.origin || !url.pathname.endsWith('.html')) return;
+      if (url.pathname === classes.pathname) return;
       if (allowed.includes(url.pathname)) {
         url.searchParams.set('classId', classId);
         url.searchParams.set('assignmentId', assignmentId);

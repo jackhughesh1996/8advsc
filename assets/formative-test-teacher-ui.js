@@ -364,21 +364,22 @@ export function createTeacherFormativeController() {
 
     state.mountEl.innerHTML = `
       <div class="ft-section-wrap" data-teacher-formative-section>
-        <div class="pilot-header-row" style="margin-bottom: 12px;">
-          <div>
-            <h3>Formative tests</h3>
-            <p class="pilot-muted">Live class formative checks for ${escapeHtml(state.classObj.name)}. Not shown on public course pages.</p>
+        <header class="sn-page-head">
+          <div class="sn-page-head-copy">
+            <div class="kicker">Live Assessments · ${escapeHtml(state.classObj.name)}</div>
+            <h1 class="sn-page-title">Formative Tests</h1>
+            <p class="sn-page-sub">Live class formative checks for ${escapeHtml(state.classObj.name)}. Not shown on public course pages.</p>
           </div>
           ${
             state.mode === 'list'
               ? `<div class="pilot-btn-row">
-                  <button type="button" class="pilot-btn pilot-btn-sm" id="ft-load-sample-btn" data-ft-action="load-sample-l1-4">Load sample (Lessons 1–4)</button>
-                  <button type="button" class="pilot-btn pilot-btn-sm" id="ft-load-adaptive-sample-btn" data-ft-action="load-adaptive-l1-4">Load adaptive sample (Lessons 1–4)</button>
-                  <button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="ft-new-test-btn">+ New formative test</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="ft-load-sample-btn" data-ft-action="load-sample-l1-4">Load sample (Lessons 1–4)</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="ft-load-adaptive-sample-btn" data-ft-action="load-adaptive-l1-4">Load adaptive sample (Lessons 1–4)</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="ft-new-test-btn">+ New formative test</button>
                 </div>`
               : ''
           }
-        </div>
+        </header>
         ${
           state.error
             ? `<p class="pilot-status-msg" role="alert" data-tone="error" style="margin-bottom: 12px;">${escapeHtml(state.error)}</p>`

@@ -246,7 +246,7 @@ export function renderUnitHubCards(unit = getActiveUnit(), activityIdsByLesson =
     }
   } else {
     const unitPct = Math.round((100 * totalCompletedActivities) / totalPublishedActivities);
-    if (titleEl) titleEl.textContent = 'Your Unit Progress';
+    if (titleEl) titleEl.textContent = 'Your Unit Progress (This Device)';
     if (pctEl) {
       pctEl.hidden = false;
       pctEl.textContent = `${unitPct}%`;
@@ -777,6 +777,12 @@ export async function bootstrapUnitApp(extensions = {}) {
             if (manageBtn) {
               manageBtn.hidden = !Boolean(res?.isTeacher);
             }
+            const isVerifiedStudent = Boolean(res?.user && !res?.isTeacher);
+            document
+              .querySelectorAll('[data-open-compass-export], [data-compass-download], [data-open-ai-guide]')
+              .forEach((el) => {
+                el.hidden = isVerifiedStudent;
+              });
           });
         }
       })

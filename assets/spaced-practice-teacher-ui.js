@@ -246,17 +246,12 @@ export function createTeacherSpacedPracticeController() {
   }
 
   function applyViewSelection(nextView, { subTab = undefined, inspectStudentUid = undefined } = {}) {
+    state.viewMode = 'practice-insights';
     if (nextView === 'settings') {
-      state.viewMode = 'settings';
+      state.analyticsTab = 'settings';
     } else if (nextView === 'misconceptions') {
-      state.viewMode = 'practice-insights';
       state.analyticsTab = 'misconceptions';
-    } else if (nextView === 'mastery' || nextView === 'practice-insights') {
-      state.viewMode = 'practice-insights';
-      if (subTab && ['student', 'question', 'misconceptions'].includes(subTab)) {
-        state.analyticsTab = subTab;
-      }
-    } else if (subTab && ['student', 'question', 'misconceptions'].includes(subTab)) {
+    } else if (subTab && ['student', 'question', 'misconceptions', 'settings'].includes(subTab)) {
       state.analyticsTab = subTab;
     }
     if (inspectStudentUid !== undefined) {
@@ -400,7 +395,7 @@ export function createTeacherSpacedPracticeController() {
 
     const goal = sanitizeClassGoal(state.config?.classGoal);
     return `
-      <div class="pilot-subpanel ${embedded ? '' : 'sp-config-inline'}" ${embedded ? '' : 'style="margin-top: 14px;"'} data-sp-config-panel>
+      <div class="pilot-subpanel ${embedded ? '' : 'sp-config-inline'}" style="margin-top: 14px;" data-sp-config-panel data-teacher-bank-settings>
         <div class="pilot-header-row">
           <div>
             <h3>Class Practice Bank &amp; Sub-Skill Settings</h3>
@@ -408,6 +403,12 @@ export function createTeacherSpacedPracticeController() {
           </div>
           <span class="meta-line mono tabular-nums" data-sp-settings-total-count>${enabledSet.size} / ${shared.microSkills.length} enabled</span>
         </div>
+
+        ${
+          embedded && state.statusMsg
+            ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.statusTone)}" style="margin-top: 10px;">${escapeHtml(state.statusMsg)}</p>`
+            : ''
+        }
 
         <form class="pilot-form" id="sp-config-form" style="margin-top: 12px;">
           <label class="sp-checkbox-row">
@@ -418,12 +419,12 @@ export function createTeacherSpacedPracticeController() {
             <legend data-sp-skills-legend>Enabled sub-skills (${enabledSet.size}/${shared.microSkills.length})</legend>
             <div class="sp-skill-tree-toolbar">
               <div class="pilot-btn-row">
-                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-select-all>Select all (${shared.microSkills.length})</button>
-                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-clear-all>Clear all</button>
+                <button type="button" class="btn btn-outline btn-sm" data-sp-skills-select-all>Select all (${shared.microSkills.length})</button>
+                <button type="button" class="btn btn-outline btn-sm" data-sp-skills-clear-all>Clear all</button>
               </div>
               <div class="pilot-btn-row">
-                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-expand-all>Expand all</button>
-                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-collapse-all>Collapse all</button>
+                <button type="button" class="btn btn-subtle btn-sm" data-sp-skills-expand-all>Expand all</button>
+                <button type="button" class="btn btn-subtle btn-sm" data-sp-skills-collapse-all>Collapse all</button>
               </div>
             </div>
             <div class="sp-skill-tree" data-sp-skill-tree>
@@ -443,7 +444,7 @@ export function createTeacherSpacedPracticeController() {
                         </label>
                         <div class="sp-skill-lesson-meta">
                           <span class="sp-skill-group-count ft-tabular" data-sp-lesson-count="${escapeHtml(lessonGroup.lessonId)}">${lessonEnabledCount}/${lessonGroup.totalSkills}</span>
-                          <button type="button" class="pilot-btn pilot-btn-sm sp-skill-collapse-btn" data-sp-collapse-lesson="${escapeHtml(lessonGroup.lessonId)}" aria-expanded="${isCollapsed ? 'false' : 'true'}">${isCollapsed ? 'Show' : 'Hide'}</button>
+                          <button type="button" class="btn btn-subtle btn-sm sp-skill-collapse-btn" data-sp-collapse-lesson="${escapeHtml(lessonGroup.lessonId)}" aria-expanded="${isCollapsed ? 'false' : 'true'}">${isCollapsed ? 'Show' : 'Hide'}</button>
                         </div>
                       </div>
                       <div class="sp-skill-lesson-body" ${isCollapsed ? 'hidden' : ''}>
@@ -481,7 +482,7 @@ export function createTeacherSpacedPracticeController() {
             </div>
           </fieldset>
           <div class="pilot-btn-row">
-            <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm" ${state.savingConfig ? 'disabled' : ''}>
+            <button type="submit" class="btn btn-primary btn-sm" ${state.savingConfig ? 'disabled' : ''}>
               ${state.savingConfig ? 'Saving…' : 'Save bank settings'}
             </button>
           </div>
@@ -509,40 +510,44 @@ export function createTeacherSpacedPracticeController() {
             </div>
           </div>
           <div class="pilot-btn-row">
-            <button type="submit" class="pilot-btn pilot-btn-sm" id="sp-save-goal-btn" ${state.savingConfig ? 'disabled' : ''}>
+            <button type="submit" class="btn btn-primary btn-sm" id="sp-save-goal-btn" ${state.savingConfig ? 'disabled' : ''}>
               ${state.savingConfig ? 'Saving…' : 'Save co-op goal'}
             </button>
           </div>
         </form>
 
-        <form class="pilot-form" id="sp-add-custom-item-form" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-hairline);">
-          <h4>Add custom MCQ to class bank (${customItems.length}/40)</h4>
-          <div class="pilot-two-col">
-            <div class="pilot-field">
-              <label for="sp-custom-skill">Micro-skill</label>
-              <select id="sp-custom-skill" name="skillId">
-                ${shared.microSkills
-                  .map((sk) => `<option value="${escapeHtml(sk.skillId)}">${escapeHtml(sk.lessonRef)}: ${escapeHtml(sk.label)}</option>`)
-                  .join('')}
-              </select>
+        <div class="sp-studio-callout" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-hairline);">
+          <div class="pilot-header-row">
+            <div>
+              <h4>Question Authoring &amp; Review</h4>
+              <p class="pilot-muted">Author new MCQs, short-answer items, and stimuli in the unified Question Bank &amp; Review Studio so every question is slide-grounded and shared cleanly across your classes.</p>
             </div>
-            <div class="pilot-field">
-              <label for="sp-custom-prompt">Question prompt</label>
-              <input id="sp-custom-prompt" name="prompt" type="text" required maxlength="800" placeholder="e.g. Which particle determines an element's atomic number?" />
-            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-sp-open-question-studio>Add Question in Studio &rarr;</button>
           </div>
-          <div class="pilot-two-col">
-            <div class="pilot-field">
-              <label for="sp-custom-opt0">Correct option</label>
-              <input id="sp-custom-opt0" name="opt0" type="text" required maxlength="240" placeholder="Proton" />
-            </div>
-            <div class="pilot-field">
-              <label for="sp-custom-opt1">Distractor option</label>
-              <input id="sp-custom-opt1" name="opt1" type="text" required maxlength="240" placeholder="Neutron" />
-            </div>
-          </div>
-          <button type="submit" class="pilot-btn pilot-btn-sm" ${state.savingConfig ? 'disabled' : ''}>Add question to class bank</button>
-        </form>
+          ${
+            customItems.length > 0
+              ? `
+                <div style="margin-top: 12px;">
+                  <div class="kicker" style="margin-bottom: 6px;">Legacy Class-Only Questions (${customItems.length})</div>
+                  <div class="list-table">
+                    ${customItems
+                      .map(
+                        (item) => `
+                      <div class="list-row">
+                        <div style="flex: 1 1 auto; min-width: 0;">
+                          <div class="list-row-title">${escapeHtml(item.prompt || 'Untitled question')}</div>
+                          <div class="list-row-meta">${escapeHtml(item.skillId || 'Unassigned skill')} · ${(item.options || []).length} options</div>
+                        </div>
+                        <button type="button" class="text-action text-action-danger" data-sp-remove-custom-item="${escapeHtml(item.itemId)}" ${state.savingConfig ? 'disabled' : ''}>Remove</button>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              `
+              : ''
+          }
+        </div>
       </div>
     `;
   }
@@ -562,7 +567,7 @@ export function createTeacherSpacedPracticeController() {
             <h4>${escapeHtml(entry.displayName)} — Science vs. Game Breakdown</h4>
             <p class="pilot-muted">Plain science accuracy: ${science.plainAccuracyPct === null ? '—' : `${science.plainAccuracyPct}% (${science.plainCorrect}/${science.plainAnswered})`} · Game science accuracy: ${science.gameScienceAccuracyPct === null ? '—' : `${science.gameScienceAccuracyPct}% (${science.gameCorrect}/${science.gameAnswered})`} · Best game score: ${game.bestScore} pts</p>
           </div>
-          <button type="button" class="pilot-btn pilot-btn-sm" id="sp-close-detail-btn">Close detail</button>
+          <button type="button" class="btn btn-subtle btn-sm" id="sp-close-detail-btn">Close detail</button>
         </div>
 
         <div class="pilot-two-col" style="margin-top: 12px;">
@@ -624,8 +629,7 @@ export function createTeacherSpacedPracticeController() {
                         return `
                           <li class="pilot-row">
                             <div class="pilot-row-main">
-                              <span class="pilot-badge ${r.mode === 'game' ? 'pilot-badge-private' : 'pilot-badge-public'}">${escapeHtml(badgeText)}</span>
-                              <span class="pilot-muted">${escapeHtml(sciText)}</span>
+                              <span class="meta-line"><strong>${escapeHtml(badgeText)}</strong> · ${escapeHtml(sciText)}</span>
                             </div>
                             <span class="ft-tabular pilot-muted">${r.mode === 'game' ? `${r.gameScore} pts · ${r.bestStreak}×` : `${(Number(r.avgResponseMs || 0) / 1000).toFixed(1)}s avg`}</span>
                           </li>`;
@@ -802,7 +806,7 @@ export function createTeacherSpacedPracticeController() {
                         <div class="pilot-btn-row">
                           ${
                             m.reteachHref
-                              ? `<a class="pilot-btn pilot-btn-primary pilot-btn-sm" href="${escapeHtml(m.reteachHref)}" data-tcd-reteach-link>${
+                              ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(m.reteachHref)}" data-tcd-reteach-link>${
                                   m.slideTitle ? `Reteach: ${escapeHtml(m.slideTitle)}` : 'Reteach Slide'
                                 } &rarr;</a>`
                               : ''
@@ -829,43 +833,29 @@ export function createTeacherSpacedPracticeController() {
 
     const selectedEntry = entries.find((e) => e.studentUid === state.selectedStudentUid) || null;
 
-    if (state.viewMode === 'settings') {
-      mountEl.innerHTML = `
-        <div data-teacher-spaced-practice data-teacher-bank-settings>
-          ${
-            state.statusMsg
-              ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.statusTone)}" style="margin-bottom: 12px;">${escapeHtml(state.statusMsg)}</p>`
-              : ''
-          }
-          ${renderConfigPanel({ embedded: true })}
-        </div>
-      `;
-      wireEvents();
-      return;
-    }
+    const totalSkillCount = state.bank.microSkills.length;
+    const enabledSkillCount = (state.bank.enabledSkillIds || []).length;
 
     mountEl.innerHTML = `
       <div data-teacher-spaced-practice>
-        <div class="pilot-header-row">
-          <div>
-            <p class="course-eyebrow">Retrieval Analytics &amp; Diagnostics · Science vs. Arcade</p>
-            <h3>Practice Insights (${escapeHtml(state.classObj.name)})</h3>
-            <p class="pilot-muted">Science understanding (accuracy, retention, misconceptions) is reported separately from game metrics (score, streak, speed).</p>
+        <header class="sn-page-head">
+          <div class="sn-page-head-copy">
+            <div class="kicker">Retrieval Analytics &amp; Diagnostics · ${escapeHtml(state.classObj.name)}</div>
+            <h1 class="sn-page-title">Practice Insights</h1>
+            <p class="sn-page-sub">Science understanding (accuracy, retention, misconceptions) is reported separately from Science Arcade scores.</p>
           </div>
           <div class="pilot-btn-row">
-            ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-primary pilot-btn-sm" id="sp-preview-student-btn">Preview as Student</button>' : ''}
-            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-open-bank-settings-btn">Class Practice Settings</button>
-            <button type="button" class="pilot-btn pilot-btn-sm" id="sp-teacher-refresh-btn">Refresh</button>
+            <button type="button" class="btn btn-subtle btn-sm" id="sp-teacher-refresh-btn">Refresh</button>
           </div>
-        </div>
+        </header>
 
         ${
-          state.statusMsg
-            ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.statusTone)}" style="margin-top: 10px;">${escapeHtml(state.statusMsg)}</p>`
+          state.statusMsg && state.analyticsTab !== 'settings'
+            ? `<p class="pilot-status-msg" role="status" data-tone="${escapeHtml(state.statusTone)}" style="margin-bottom: 12px;">${escapeHtml(state.statusMsg)}</p>`
             : ''
         }
 
-        <div class="sp-kpi-grid" style="margin-top: 14px;">
+        <div class="sp-kpi-grid" style="margin-bottom: 16px;">
           <div class="sp-kpi-card">
             <span class="sp-kpi-label">Class Science Accuracy</span>
             <strong class="sp-kpi-val ft-tabular">${cohort.classSciPct === null ? '—' : `${cohort.classSciPct}%`}</strong>
@@ -883,63 +873,64 @@ export function createTeacherSpacedPracticeController() {
           </div>
         </div>
 
-        <div class="ft-marking-view-bar" style="margin-top: 14px;">
-          <div class="qb-segmented" role="tablist" aria-label="Practice insights view">
-            <button type="button" class="qb-seg-btn ${state.analyticsTab === 'student' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'student'}" data-sp-teacher-tab="student">By Student (${entries.length})</button>
-            <button type="button" class="qb-seg-btn ${state.analyticsTab === 'question' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'question'}" data-sp-teacher-tab="question">By Question (${state.bank.items.length})</button>
-            <button type="button" class="qb-seg-btn ${state.analyticsTab === 'misconceptions' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'misconceptions'}" data-sp-teacher-tab="misconceptions">Class Misconceptions (${miscSummary.totalMisconceptions})</button>
-          </div>
+        <div class="sn-editorial-tabs" role="tablist" aria-label="Practice insights view">
+          <button type="button" class="sn-ed-tab ${state.analyticsTab === 'student' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'student'}" data-sp-teacher-tab="student">By Student (${entries.length})</button>
+          <button type="button" class="sn-ed-tab ${state.analyticsTab === 'question' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'question'}" data-sp-teacher-tab="question">By Question (${state.bank.items.length})</button>
+          <button type="button" class="sn-ed-tab ${state.analyticsTab === 'misconceptions' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'misconceptions'}" data-sp-teacher-tab="misconceptions">Misconceptions (${miscSummary.totalMisconceptions})</button>
+          <button type="button" class="sn-ed-tab ${state.analyticsTab === 'settings' ? 'is-active' : ''}" role="tab" aria-selected="${state.analyticsTab === 'settings'}" data-sp-teacher-tab="settings">Class Settings (${enabledSkillCount}/${totalSkillCount})</button>
         </div>
 
         ${
-          state.analyticsTab === 'misconceptions'
-            ? renderMisconceptionsPanel(entries, miscSummary)
-            : state.analyticsTab === 'question'
-              ? renderByQuestionPanel(entries)
-              : (() => {
-                  const weekKey = getMelbourneIsoWeekKey(state.nowMs);
-                  const reactor = summarizeClassReactor({
-                    classGoal: state.config?.classGoal || state.bank?.classGoal,
-                    contribDocs: state.contribRows,
-                    weekKey,
-                  });
-                  const consistencyClub = computeConsistencyClub({
-                    studentEntries: entries,
-                    nowMs: state.nowMs,
-                  });
-                  const reactorBanner = reactor.enabled
-                    ? `
-                      <section class="sp-class-reactor ${reactor.goalMet ? 'is-unlocked' : ''}" data-sp-teacher-reactor style="margin-top: 14px;" aria-label="Weekly Class Reactor progress">
-                        <div class="sp-reactor-head">
-                          <div>
-                            <div class="kicker">Class Reactor · ${escapeHtml(reactor.weekKey)}</div>
-                            <strong class="sp-reactor-title">${
-                              reactor.goalMet
-                                ? 'Weekly Class Reactor Charged!'
-                                : 'Class Co-op Progress This Week'
-                            }</strong>
+          state.analyticsTab === 'settings'
+            ? renderConfigPanel({ embedded: true })
+            : state.analyticsTab === 'misconceptions'
+              ? renderMisconceptionsPanel(entries, miscSummary)
+              : state.analyticsTab === 'question'
+                ? renderByQuestionPanel(entries)
+                : (() => {
+                    const weekKey = getMelbourneIsoWeekKey(state.nowMs);
+                    const reactor = summarizeClassReactor({
+                      classGoal: state.config?.classGoal || state.bank?.classGoal,
+                      contribDocs: state.contribRows,
+                      weekKey,
+                    });
+                    const consistencyClub = computeConsistencyClub({
+                      studentEntries: entries,
+                      nowMs: state.nowMs,
+                    });
+                    const reactorBanner = reactor.enabled
+                      ? `
+                        <section class="sp-class-reactor ${reactor.goalMet ? 'is-unlocked' : ''}" data-sp-teacher-reactor style="margin-top: 14px;" aria-label="Weekly Class Reactor progress">
+                          <div class="sp-reactor-head">
+                            <div>
+                              <div class="kicker">Class Reactor · ${escapeHtml(reactor.weekKey)}</div>
+                              <strong class="sp-reactor-title">${
+                                reactor.goalMet
+                                  ? 'Weekly Class Reactor Charged!'
+                                  : 'Class Co-op Progress This Week'
+                              }</strong>
+                            </div>
+                            <span class="sp-reactor-count ft-tabular">${reactor.totalReviews} / ${reactor.targetReviews} reviews (${reactor.pct}%)</span>
                           </div>
-                          <span class="sp-reactor-count ft-tabular">${reactor.totalReviews} / ${reactor.targetReviews} reviews (${reactor.pct}%)</span>
-                        </div>
-                        <progress class="sp-reactor-progress" value="${reactor.totalReviews}" max="${reactor.targetReviews}" aria-label="Class Reactor weekly progress"></progress>
-                        <div class="sp-reactor-meta">
-                          <span>${reactor.contributorCount} contributor${reactor.contributorCount === 1 ? '' : 's'} this week</span>
-                          ${reactor.rewardLabel ? `<span class="sp-reactor-reward">Reward: ${escapeHtml(reactor.rewardLabel)}</span>` : ''}
-                        </div>
-                      </section>
-                    `
-                    : `
-                      <section class="sp-class-reactor is-off" data-sp-teacher-reactor-setup style="margin-top: 14px;" aria-label="Weekly Class Reactor setup">
-                        <div class="sp-reactor-head">
-                          <div>
-                            <div class="kicker">Class Reactor · ${escapeHtml(reactor.weekKey)}</div>
-                            <strong class="sp-reactor-title">Weekly Class Co-op Goal is off</strong>
-                            <p class="pilot-muted" style="margin: 4px 0 0; font-size: 0.85rem;">Turn on a shared weekly review target so students see a live Class Reactor battery on Today’s Desk.</p>
+                          <progress class="sp-reactor-progress" value="${reactor.totalReviews}" max="${reactor.targetReviews}" aria-label="Class Reactor weekly progress"></progress>
+                          <div class="sp-reactor-meta">
+                            <span>${reactor.contributorCount} contributor${reactor.contributorCount === 1 ? '' : 's'} this week</span>
+                            ${reactor.rewardLabel ? `<span class="sp-reactor-reward">Reward: ${escapeHtml(reactor.rewardLabel)}</span>` : ''}
                           </div>
-                          <button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-reactor-settings>Enable in Class Settings &rarr;</button>
-                        </div>
-                      </section>
-                    `;
+                        </section>
+                      `
+                      : `
+                        <section class="sp-class-reactor is-off" data-sp-teacher-reactor-setup style="margin-top: 14px;" aria-label="Weekly Class Reactor setup">
+                          <div class="sp-reactor-head">
+                            <div>
+                              <div class="kicker">Class Reactor · ${escapeHtml(reactor.weekKey)}</div>
+                              <strong class="sp-reactor-title">Weekly Class Co-op Goal is off</strong>
+                              <p class="pilot-muted" style="margin: 4px 0 0; font-size: 0.85rem;">Turn on a shared weekly review target so students see a live Class Reactor battery on Today’s Desk.</p>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" data-sp-open-reactor-settings>Enable in Class Settings &rarr;</button>
+                          </div>
+                        </section>
+                      `;
                   const clubHtml = `
                     <section class="sp-consistency-club" data-sp-consistency-club style="margin-top: 14px;" aria-label="Weekly Consistency Club">
                       <div class="sp-consistency-head">
@@ -1020,7 +1011,7 @@ export function createTeacherSpacedPracticeController() {
                                 <td class="ft-tabular" data-sp-col="game-score">${game.bestScore} pts</td>
                                 <td class="ft-tabular" data-sp-col="game-streak">${game.bestStreak}× · ${paceText}</td>
                                 <td>
-                                  <button type="button" class="pilot-btn pilot-btn-sm" data-sp-inspect-student="${escapeHtml(e.studentUid)}">Inspect</button>
+                                  <button type="button" class="btn btn-outline btn-sm" data-sp-inspect-student="${escapeHtml(e.studentUid)}">Inspect</button>
                                 </td>
                               </tr>
                             `;
@@ -1043,29 +1034,17 @@ export function createTeacherSpacedPracticeController() {
   function wireEvents() {
     if (!mountEl) return;
 
-    mountEl.querySelector('#sp-open-bank-settings-btn')?.addEventListener('click', () => {
-      if (typeof state.onOpenSettings === 'function') {
-        state.onOpenSettings('bank', undefined, 'class-settings');
-      } else {
-        state.viewMode = 'settings';
-        render();
-      }
-    });
-
     mountEl.querySelector('[data-sp-open-reactor-settings]')?.addEventListener('click', () => {
-      if (typeof state.onOpenSettings === 'function') {
-        state.onOpenSettings('bank', undefined, 'class-settings');
-      } else {
-        state.viewMode = 'settings';
-        render();
-      }
-      const goalInput = document.querySelector('[data-sp-goal-enabled]');
+      state.analyticsTab = 'settings';
+      state.onSubViewChange?.('settings');
+      render();
+      const goalInput = mountEl?.querySelector('[data-sp-goal-enabled]');
       goalInput?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       goalInput?.focus?.({ preventScroll: true });
     });
 
-    mountEl.querySelector('#sp-preview-student-btn')?.addEventListener('click', () => {
-      state.onPreviewAsStudent?.();
+    mountEl.querySelector('[data-sp-open-question-studio]')?.addEventListener('click', () => {
+      state.onOpenSettings?.('bank');
     });
 
     mountEl.querySelector('#sp-teacher-refresh-btn')?.addEventListener('click', () => {
@@ -1075,7 +1054,8 @@ export function createTeacherSpacedPracticeController() {
     mountEl.querySelectorAll('[data-sp-teacher-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const raw = btn.dataset.spTeacherTab;
-        const nextTab = raw === 'question' || raw === 'misconceptions' ? raw : 'student';
+        const nextTab =
+          raw === 'question' || raw === 'misconceptions' || raw === 'settings' ? raw : 'student';
         if (state.analyticsTab !== nextTab) {
           state.analyticsTab = nextTab;
           state.onSubViewChange?.(nextTab);
@@ -1360,52 +1340,39 @@ export function createTeacherSpacedPracticeController() {
       }
     });
 
-    mountEl.querySelector('#sp-add-custom-item-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!state.classObj?.id || state.savingConfig) return;
-      const form = e.currentTarget;
-      const skillId = form.skillId.value;
-      const prompt = form.prompt.value.trim();
-      const opt0 = form.opt0.value.trim();
-      const opt1 = form.opt1.value.trim();
-      if (!prompt || !opt0 || !opt1) return;
-
-      const existingCustom = Array.isArray(state.config?.customItems) ? [...state.config.customItems] : [];
-      existingCustom.push({
-        itemId: `custom_${Date.now().toString(36)}`,
-        skillId,
-        tier: 1,
-        kind: 'static_mcq',
-        prompt,
-        options: [opt0, opt1],
-        correctOptionIndex: 0,
-      });
-
-      state.savingConfig = true;
-      render();
-      try {
-        const saved = await saveClassPracticeConfig({
-          classId: state.classObj.id,
-          enabled: state.bank.enabled !== false,
-          enabledSkillIds: state.bank.enabledSkillIds,
-          customItems: existingCustom,
-          classGoal: sanitizeClassGoal(state.config?.classGoal),
-          updatedByUid: state.uid,
-        });
-        state.config = saved;
-        state.bank = resolveClassPracticeBank(saved, {
-          approvedOverlays: state.approvedOverlays,
-          slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
-        });
-        state.statusMsg = 'Added custom question to the class practice bank.';
-        state.statusTone = 'ok';
-      } catch (err) {
-        state.statusMsg = err?.message || 'Could not add custom question.';
-        state.statusTone = 'error';
-      } finally {
-        state.savingConfig = false;
+    mountEl.querySelectorAll('[data-sp-remove-custom-item]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!state.classObj?.id || state.savingConfig) return;
+        const targetId = btn.dataset.spRemoveCustomItem;
+        if (!targetId) return;
+        const existingCustom = Array.isArray(state.config?.customItems) ? state.config.customItems : [];
+        const nextCustom = existingCustom.filter((item) => item.itemId !== targetId);
+        state.savingConfig = true;
         render();
-      }
+        try {
+          const saved = await saveClassPracticeConfig({
+            classId: state.classObj.id,
+            enabled: state.bank.enabled !== false,
+            enabledSkillIds: state.bank.enabledSkillIds,
+            customItems: nextCustom,
+            classGoal: sanitizeClassGoal(state.config?.classGoal),
+            updatedByUid: state.uid,
+          });
+          state.config = saved;
+          state.bank = resolveClassPracticeBank(saved, {
+            approvedOverlays: state.approvedOverlays,
+            slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
+          });
+          state.statusMsg = 'Removed legacy custom question from class bank.';
+          state.statusTone = 'ok';
+        } catch (err) {
+          state.statusMsg = err?.message || 'Could not remove custom question.';
+          state.statusTone = 'error';
+        } finally {
+          state.savingConfig = false;
+          render();
+        }
+      });
     });
   }
 

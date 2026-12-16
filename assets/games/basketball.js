@@ -32,6 +32,7 @@ import {
   stepBasketballGame,
 } from './basketball-engine.js';
 import { createBasketballRenderer } from './basketball-renderer.js';
+import { createGameSound } from './sfx-engine.js';
 
 function resolveQueryOverrides() {
   const result = {
@@ -60,92 +61,71 @@ function resolveQueryOverrides() {
   return result;
 }
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
+function createBasketballSound(host) {
+  return createGameSound(host, (cue, { playTone, playNoise, extra }) => {
+    if (cue === 'tipoff') {
+      playTone({ freq: 2300, endFreq: 2520, duration: 0.12, type: 'sine', gain: 0.028 });
+    } else if (cue === 'jump') {
+      playTone({ freq: 190, endFreq: 340, duration: 0.055, type: 'triangle', gain: 0.024 });
+    } else if (cue === 'shot') {
+      playNoise({ duration: 0.065, filterType: 'bandpass', freq: 1100, endFreq: 650, gain: 0.024 });
+      if (extra?.quality === 'perfect' || extra?.quality === 'great') {
+        playTone({ freq: 740, endFreq: 980, duration: 0.06, type: 'sine', gain: 0.028 });
       }
+    } else if (cue === 'dribble' || cue === 'bounce') {
+      playTone({ freq: 135, endFreq: 75, duration: 0.055, type: 'sine', gain: 0.025 });
+    } else if (cue === 'rebound') {
+      playTone({ freq: 165, endFreq: 105, duration: 0.065, type: 'triangle', gain: 0.034 });
+    } else if (cue === 'swish') {
+      playNoise({ duration: 0.09, filterType: 'bandpass', freq: 2200, endFreq: 1100, gain: 0.032 });
+      playTone({ freq: 620, endFreq: 1120, duration: 0.11, type: 'sine', gain: 0.035 });
+      playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.04, delay: 0.06 });
+    } else if (cue === 'basket') {
+      playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.04, delay: 0.06 });
+      playTone({ freq: 783.99, duration: 0.14, type: 'sine', gain: 0.045, delay: 0.12 });
+    } else if (cue === 'dunk') {
+      playTone({ freq: 140, endFreq: 52, duration: 0.18, type: 'sawtooth', gain: 0.05 });
+      playNoise({ duration: 0.09, filterType: 'lowpass', freq: 520, endFreq: 180, gain: 0.036 });
+      playTone({ freq: 587.33, duration: 0.14, type: 'triangle', gain: 0.045, delay: 0.08 });
+    } else if (cue === 'ai_dunk') {
+      playTone({ freq: 130, endFreq: 52, duration: 0.16, type: 'sawtooth', gain: 0.045 });
+      playNoise({ duration: 0.08, filterType: 'lowpass', freq: 440, endFreq: 150, gain: 0.03 });
+    } else if (cue === 'rim' || cue === 'backboard') {
+      playTone({ freq: 510, endFreq: 380, duration: 0.09, type: 'triangle', gain: 0.035 });
+    } else if (cue === 'steal' || cue === 'block') {
+      playTone({ freq: 340, endFreq: 680, duration: 0.09, type: 'triangle', gain: 0.04 });
+    } else if (cue === 'steal_whiff') {
+      playNoise({ duration: 0.065, filterType: 'bandpass', freq: 820, endFreq: 320, gain: 0.024 });
+    } else if (cue === 'ai_steal') {
+      playTone({ freq: 290, endFreq: 175, duration: 0.09, type: 'sawtooth', gain: 0.034 });
+    } else if (cue === 'fire') {
+      playTone({ freq: 440, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0.05 });
+      playTone({ freq: 987.77, duration: 0.16, type: 'sine', gain: 0.05, delay: 0.1 });
+    } else if (cue === 'money_pickup_spawned') {
+      playTone({ freq: 880, duration: 0.06, type: 'sine', gain: 0.034, delay: 0 });
+      playTone({ freq: 1174.66, duration: 0.09, type: 'sine', gain: 0.038, delay: 0.05 });
+    } else if (cue === 'money_ball') {
+      playTone({ freq: 783.99, duration: 0.08, type: 'sine', gain: 0.045, delay: 0 });
+      playTone({ freq: 1046.5, duration: 0.16, type: 'sine', gain: 0.05, delay: 0.07 });
+    } else if (cue === 'money_missed') {
+      playTone({ freq: 320, endFreq: 180, duration: 0.12, type: 'triangle', gain: 0.032 });
+    } else if (cue === 'clutch_alert') {
+      playTone({ freq: 660, duration: 0.08, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 880, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.09 });
+    } else if (cue === 'buzzer') {
+      playTone({ freq: 220, endFreq: 185, duration: 0.28, type: 'sawtooth', gain: 0.045 });
+    } else if (cue === 'match_win') {
+      playTone({ freq: 220, endFreq: 195, duration: 0.18, type: 'sawtooth', gain: 0.032, delay: 0 });
+      playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.18 });
+      playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.25 });
+      playTone({ freq: 783.99, duration: 0.09, type: 'triangle', gain: 0.05, delay: 0.32 });
+      playTone({ freq: 1046.5, duration: 0.22, type: 'sine', gain: 0.055, delay: 0.4 });
+    } else if (cue === 'lockdown') {
+      playTone({ freq: 250, endFreq: 130, duration: 0.18, type: 'sawtooth', gain: 0.04 });
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'triangle', gain = 0.035, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.006);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context
-    }
-  }
-
-  return {
-    play(cue, muted) {
-      if (muted) return;
-      if (cue === 'dribble' || cue === 'bounce') {
-        playTone({ freq: 135, endFreq: 75, duration: 0.055, type: 'sine', gain: 0.025 });
-      } else if (cue === 'swish') {
-        playTone({ freq: 620, endFreq: 1120, duration: 0.11, type: 'sine', gain: 0.035 });
-        playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.04, delay: 0.06 });
-      } else if (cue === 'basket') {
-        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.09, type: 'triangle', gain: 0.04, delay: 0.06 });
-        playTone({ freq: 783.99, duration: 0.14, type: 'sine', gain: 0.045, delay: 0.12 });
-      } else if (cue === 'dunk') {
-        playTone({ freq: 140, endFreq: 52, duration: 0.18, type: 'sawtooth', gain: 0.05 });
-        playTone({ freq: 587.33, duration: 0.14, type: 'triangle', gain: 0.045, delay: 0.08 });
-      } else if (cue === 'rim' || cue === 'backboard') {
-        playTone({ freq: 510, endFreq: 380, duration: 0.09, type: 'triangle', gain: 0.035 });
-      } else if (cue === 'steal' || cue === 'block') {
-        playTone({ freq: 340, endFreq: 680, duration: 0.09, type: 'triangle', gain: 0.04 });
-      } else if (cue === 'fire') {
-        playTone({ freq: 440, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0.05 });
-        playTone({ freq: 987.77, duration: 0.16, type: 'sine', gain: 0.05, delay: 0.1 });
-      } else if (cue === 'money_ball') {
-        playTone({ freq: 783.99, duration: 0.08, type: 'sine', gain: 0.045, delay: 0 });
-        playTone({ freq: 1046.5, duration: 0.16, type: 'sine', gain: 0.05, delay: 0.07 });
-      } else if (cue === 'clutch_alert') {
-        playTone({ freq: 660, duration: 0.08, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 880, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.09 });
-      } else if (cue === 'buzzer') {
-        playTone({ freq: 220, endFreq: 185, duration: 0.28, type: 'sawtooth', gain: 0.045 });
-      } else if (cue === 'lockdown') {
-        playTone({ freq: 250, endFreq: 130, duration: 0.18, type: 'sawtooth', gain: 0.04 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
+  });
 }
 
 export const basketballPlugin = {
@@ -163,7 +143,6 @@ export const basketballPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
 
     let game = createBasketballGame({
       halfDurationSec: overrides.halfDurationSec,
@@ -199,7 +178,7 @@ export const basketballPlugin = {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sound = createSoundPlayer();
+    const sound = createBasketballSound(host);
     const renderer = createBasketballRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
@@ -239,7 +218,6 @@ export const basketballPlugin = {
           <div class="bk-toolbar-actions">
             <button type="button" class="sp-hud-btn bk-fire-btn" data-bk-fire-btn>Fire Mode</button>
             <button type="button" class="sp-hud-btn" data-bk-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-bk-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-bk-new-match>New Match</button>
           </div>
         </div>
@@ -291,7 +269,6 @@ export const basketballPlugin = {
     const moneyWrapEl = stageEl.querySelector('[data-bk-money-wrap]');
     const fireBtn = stageEl.querySelector('[data-bk-fire-btn]');
     const pauseBtn = stageEl.querySelector('[data-bk-pause]');
-    const muteBtn = stageEl.querySelector('[data-bk-mute]');
     const newMatchBtn = stageEl.querySelector('[data-bk-new-match]');
     const srStatusEl = stageEl.querySelector('[data-bk-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-bk-pause-overlay]');
@@ -498,11 +475,6 @@ export const basketballPlugin = {
         }
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
         srStatusEl.textContent = srStatusMessage;
       }
@@ -541,7 +513,7 @@ export const basketballPlugin = {
       if (destroyed || asking || game.status !== 'money_ball_pending') return;
       asking = true;
       clearInputs();
-      sound.play('money_ball', muted);
+      sound.play('money_ball');
       setSrStatus('Gold Money Ball collected! Answer correctly to arm 2× basket points.');
       renderAll();
 
@@ -564,7 +536,7 @@ export const basketballPlugin = {
         syncGamePointsIntoScore();
 
         if (res.armed) {
-          sound.play('money_ball', muted);
+          sound.play('money_ball');
           spawnParticles(game.player.x, game.player.y - 32, 20, '#facc15', 180);
           spawnPopup(game.player.x, game.player.y - 72, `MONEY BALL 2×! +${res.bonusPoints}`, '#facc15');
           bannerFlash = {
@@ -575,6 +547,7 @@ export const basketballPlugin = {
           };
           setSrStatus('Money Ball armed! Your next made basket scores double points.');
         } else {
+          sound.play('money_missed');
           bannerFlash = {
             title: 'MONEY BALL MISSED',
             subtitle: 'Play resumes with standard ball',
@@ -594,7 +567,7 @@ export const basketballPlugin = {
       if (destroyed || asking || game.status !== 'halftime_pending') return;
       asking = true;
       clearInputs();
-      sound.play('buzzer', muted);
+      sound.play('buzzer');
       setSrStatus('Halftime! Answer correctly for a Gold Money Ball, Fire charge, and bonus points.');
       renderAll();
 
@@ -615,7 +588,7 @@ export const basketballPlugin = {
         const res = resolveHalftimeOutcome(game, isCorrect);
         syncGamePointsIntoScore();
 
-        sound.play(isCorrect ? 'money_ball' : 'buzzer', muted);
+        sound.play(isCorrect ? 'money_ball' : 'buzzer');
         bannerFlash = {
           title: '2ND HALF TIP-OFF',
           subtitle: isCorrect
@@ -640,7 +613,7 @@ export const basketballPlugin = {
       if (destroyed || asking || game.status !== 'energy_check_pending') return;
       asking = true;
       clearInputs();
-      sound.play('buzzer', muted);
+      sound.play('buzzer');
       setSrStatus('Energy Check! Answer correctly for a shot sweet-spot boost and bonus points.');
       renderAll();
 
@@ -661,7 +634,7 @@ export const basketballPlugin = {
         const res = resolveEnergyCheckOutcome(game, outcome || false);
         syncGamePointsIntoScore();
 
-        sound.play(res.boosted ? 'fire' : 'buzzer', muted);
+        sound.play(res.boosted ? 'fire' : 'buzzer');
         bannerFlash = {
           title: res.boosted
             ? 'ENERGY BOOST · 6 SECONDS!'
@@ -695,7 +668,7 @@ export const basketballPlugin = {
       const clutchType = game.pendingClutch.type;
       asking = true;
       clearInputs();
-      sound.play('clutch_alert', muted);
+      sound.play('clutch_alert');
       setSrStatus(
         clutchType === 'buzzer_beater'
           ? 'Buzzer-beater opportunity! Answer correctly to drain a clutch 3-pointer.'
@@ -726,7 +699,7 @@ export const basketballPlugin = {
         syncGamePointsIntoScore();
 
         if (res.saved) {
-          sound.play(res.type === 'buzzer_beater' ? 'swish' : 'block', muted);
+          sound.play(res.type === 'buzzer_beater' ? 'swish' : 'block');
           screenShakeSec = 0.22;
           spawnParticles(ARENA_WIDTH * 0.5, ARENA_HEIGHT * 0.45, 22, '#34d399', 185);
           if (res.type === 'buzzer_beater') {
@@ -746,7 +719,7 @@ export const basketballPlugin = {
           }
           setSrStatus(`Clutch success! Score is ${game.playerPoints} to ${game.aiPoints}.`);
         } else {
-          sound.play('buzzer', muted);
+          sound.play('buzzer');
           bannerFlash = {
             title: res.type === 'buzzer_beater' ? 'SHOT RIMMED OUT' : 'RIVAL BUCKET COUNTS',
             subtitle: `Score ${game.playerPoints} – ${game.aiPoints}`,
@@ -789,7 +762,7 @@ export const basketballPlugin = {
         syncGamePointsIntoScore();
 
         if (res.activated) {
-          sound.play('fire', muted);
+          sound.play('fire');
           spawnParticles(game.player.x, game.player.y - 32, 22, '#facc15', 180);
           bannerFlash = {
             title: 'ON FIRE!! · 14 SECONDS',
@@ -799,7 +772,7 @@ export const basketballPlugin = {
           };
           setSrStatus('Fire Mode ignited! Speed, jump, sweet spot, and arcade score boosted.');
         } else {
-          sound.play('lockdown', muted);
+          sound.play('lockdown');
           screenShakeSec = 0.18;
           bannerFlash = {
             title: 'FIRE CHECK MISSED · LOCKDOWN!',
@@ -819,36 +792,51 @@ export const basketballPlugin = {
     function processEngineEvents(events) {
       for (const ev of events) {
         if (ev.type === 'tipoff') {
-          sound.play('steal', muted);
+          sound.play('tipoff');
           setSrStatus('Tip-off! Match underway.');
+        } else if (ev.type === 'jump') {
+          sound.play('jump');
+        } else if (ev.type === 'shot') {
+          sound.play('shot', { quality: ev.quality });
         } else if (ev.type === 'dribble' || ev.type === 'bounce') {
-          sound.play('dribble', muted);
+          sound.play('dribble');
         } else if (ev.type === 'rim_hit' || ev.type === 'backboard_hit') {
-          sound.play('rim', muted);
-        } else if (ev.type === 'dunk' && ev.by === 'player') {
-          sound.play('dunk', muted);
-          screenShakeSec = 0.18;
-          spawnParticles(ev.x, ev.y, 18, '#facc15', 180);
+          sound.play('rim');
+        } else if (ev.type === 'dunk') {
+          if (ev.by === 'player') {
+            sound.play('dunk');
+            screenShakeSec = 0.18;
+            spawnParticles(ev.x, ev.y, 18, '#facc15', 180);
+          } else {
+            sound.play('ai_dunk');
+            screenShakeSec = 0.14;
+          }
         } else if (ev.type === 'steal') {
-          sound.play('steal', muted);
+          sound.play('steal');
           spawnPopup(ev.x, ev.y - 16, `STEAL +${ev.points}`, '#38bdf8');
+        } else if (ev.type === 'steal_whiff') {
+          sound.play('steal_whiff');
+        } else if (ev.type === 'ai_steal') {
+          sound.play('ai_steal');
         } else if (ev.type === 'block') {
-          sound.play('block', muted);
+          sound.play('block');
           screenShakeSec = 0.14;
           spawnParticles(ev.x, ev.y, 14, '#34d399', 155);
           spawnPopup(ev.x, ev.y - 18, `BLOCK! +${ev.points}`, '#34d399');
         } else if (ev.type === 'rebound') {
+          sound.play('rebound');
           spawnPopup(ev.x, ev.y - 20, 'REBOUND!', '#38bdf8');
         } else if (ev.type === 'money_pickup_spawned') {
+          sound.play('money_pickup_spawned');
           spawnParticles(ev.x, ev.y, 14, '#facc15', 130);
         } else if (ev.type === 'basket_player') {
           if (ev.isDunk) {
-            sound.play('dunk', muted);
+            sound.play('dunk');
             screenShakeSec = 0.24;
           } else if (ev.isSwish) {
-            sound.play('swish', muted);
+            sound.play('swish');
           } else {
-            sound.play('basket', muted);
+            sound.play('basket');
           }
           spawnParticles(ev.x, ev.y, 22, ev.isMoneyBall ? '#facc15' : '#38bdf8', 200);
           const tag = ev.isMoneyBall
@@ -867,7 +855,7 @@ export const basketballPlugin = {
           };
           setSrStatus(`You scored ${ev.ptsWorth}! Score is ${game.playerPoints} to ${game.aiPoints}.`);
         } else if (ev.type === 'basket_ai') {
-          sound.play('lockdown', muted);
+          sound.play('lockdown');
           spawnParticles(ev.x, ev.y, 14, '#fb7185', 150);
           bannerFlash = {
             title: ev.isThree ? 'RIVAL 3-POINTER' : 'RIVAL BUCKET',
@@ -877,7 +865,7 @@ export const basketballPlugin = {
           };
           setSrStatus(`Rival scored ${ev.ptsWorth}. Score is ${game.playerPoints} to ${game.aiPoints}.`);
         } else if (ev.type === 'overtime_started') {
-          sound.play('buzzer', muted);
+          sound.play('buzzer');
           bannerFlash = {
             title: 'SUDDEN-DEATH OVERTIME!',
             subtitle: 'Next basket wins the game',
@@ -886,7 +874,7 @@ export const basketballPlugin = {
           };
           setSrStatus('Scores tied! Sudden-death overtime underway.');
         } else if (ev.type === 'match_over') {
-          sound.play('buzzer', muted);
+          sound.play(game.playerPoints > game.aiPoints ? 'match_win' : 'buzzer');
           setSrStatus(`Final buzzer! Score ${game.playerPoints} to ${game.aiPoints}.`);
         }
       }
@@ -1040,12 +1028,6 @@ export const basketballPlugin = {
         toggleUserPause();
         return;
       }
-      if (key === 'm' || key === 'M') {
-        e.preventDefault();
-        muted = !muted;
-        renderHud();
-        return;
-      }
       if (userPaused || game.status === 'full_time') return;
 
       if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD') {
@@ -1088,7 +1070,7 @@ export const basketballPlugin = {
       if (destroyed || asking || hostPaused || userPaused || game.status === 'full_time') return;
       if (game.status === 'ready') {
         startBasketballMatch(game);
-        sound.play('steal', muted);
+        sound.play('tipoff');
         renderHud();
       } else {
         pendingJumpPress = true;
@@ -1103,12 +1085,6 @@ export const basketballPlugin = {
     function onPauseClick(e) {
       e.currentTarget?.blur?.();
       toggleUserPause();
-    }
-
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
     }
 
     function onNewMatchClick(e) {
@@ -1180,7 +1156,6 @@ export const basketballPlugin = {
     touchFireBtn?.addEventListener('click', onFireClick);
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newMatchBtn?.addEventListener('click', onNewMatchClick);
     playAgainBtn?.addEventListener('click', onPlayAgainClick);
     endRunBtn?.addEventListener('click', onEndRunClick);
@@ -1239,7 +1214,6 @@ export const basketballPlugin = {
         touchFireBtn?.removeEventListener('click', onFireClick);
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newMatchBtn?.removeEventListener('click', onNewMatchClick);
         playAgainBtn?.removeEventListener('click', onPlayAgainClick);
         endRunBtn?.removeEventListener('click', onEndRunClick);

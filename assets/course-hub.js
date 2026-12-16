@@ -91,7 +91,18 @@ function initCourseHomepage() {
   void hydrateSignedInTopBar({
     courseRoot: document.documentElement.dataset.courseRoot || './',
     pageType: 'course',
-    showPeriodicTable: false,
+    showPeriodicTable: true,
+    onOpenPeriodicTable: async () => {
+      try {
+        const [{ ensurePeriodicTableModal }, { openModal }] = await Promise.all([
+          import('./periodic-table-modal.js'),
+          import('../elements-and-compounds/assets/modal.js'),
+        ]);
+        openModal(ensurePeriodicTableModal());
+      } catch (err) {
+        console.error('Could not open Periodic Table', err);
+      }
+    },
     onSignedOut: () => {
       if (manageBtn) manageBtn.hidden = true;
     },

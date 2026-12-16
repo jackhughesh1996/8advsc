@@ -109,6 +109,8 @@ export function createTeacherLiveGameController() {
   let loadingSlow = false;
   let visibilityHandler = null;
   let autoEnding = false;
+  let lastCountdownSec = null;
+  let finalBuzzerPlayedGameId = '';
 
   const musicPlayer = createArcadeMusicPlayer({
     volume: 0.72,
@@ -333,6 +335,8 @@ export function createTeacherLiveGameController() {
     clearLoadingSlowTimer();
     musicPlayer.stop({ fadeMs: 200 });
     renderedRoomKey = '';
+    lastCountdownSec = null;
+    finalBuzzerPlayedGameId = '';
     lobbyChipNodes.clear();
     raceRowNodes.clear();
   }
@@ -400,11 +404,24 @@ export function createTeacherLiveGameController() {
         clockEl.textContent = formatClockMs(remaining);
         clockEl.classList.toggle('is-urgent', activeGame.status === 'live' && remaining <= 15_000);
       }
-      if (activeGame.status === 'live' && remaining <= 0 && !autoEnding) {
-        autoEnding = true;
-        handleEndMatch({ returnToSetup: false }).finally(() => {
-          autoEnding = false;
-        });
+      if (activeGame.status === 'live') {
+        const secLeft = Math.ceil(remaining / 1000);
+        if (remaining > 0 && secLeft <= 10 && secLeft !== lastCountdownSec) {
+          lastCountdownSec = secLeft;
+          playLiveSfx(secLeft <= 3 ? 'countdown_urgent' : 'countdown_tick', muted);
+        }
+        if (remaining <= 0 && !autoEnding) {
+          if (finalBuzzerPlayedGameId !== activeGame.gameId) {
+            finalBuzzerPlayedGameId = activeGame.gameId;
+            playLiveSfx('final_buzzer', muted);
+          }
+          autoEnding = true;
+          handleEndMatch({ returnToSetup: false }).finally(() => {
+            autoEnding = false;
+          });
+        }
+      } else {
+        lastCountdownSec = null;
       }
     }, 250);
   }
@@ -949,7 +966,7 @@ export function createTeacherLiveGameController() {
     try {
       musicPlayer.stop({ fadeMs: 240 });
       confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.45, 70);
-      playLiveSfx('join', muted);
+      playLiveSfx('match_start', muted);
       await startLiveGame({
         classId: classObj.id,
         gameId: activeGame.gameId,
@@ -1051,10 +1068,10 @@ export function createTeacherLiveGameController() {
 
     mountEl.innerHTML = `
       <div class="lg-setup-shell">
-        <header class="stage-section-header">
-          <div>
+        <header class="sn-page-head">
+          <div class="sn-page-head-copy">
             <div class="kicker">Live Classroom Games · ${escapeHtml(classObj.name)}</div>
-            <h2 class="section-title">Host a Live Match</h2>
+            <h1 class="sn-page-title">Host a Live Match</h1>
             <p class="sn-page-sub">Configure Gold Quest or Arcade Blitz below. Launching opens the Daylight projector lobby in a dedicated browser tab.</p>
           </div>
           <span class="meta-line mono tabular-nums" data-lg-pool-pill>${pool.items.length} eligible questions</span>

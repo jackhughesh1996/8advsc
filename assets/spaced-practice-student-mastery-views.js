@@ -498,7 +498,6 @@ export function renderMasterySection({ state, io, snap }) {
   const { summary, scLessons, totalSubSkills, masteredSubSkills, needsRevisionCount } = snap;
   const accText = summary.science.accuracyPct === null ? '—' : `${summary.science.accuracyPct}%`;
   const tips = (summary.science.topMisconceptions || []).slice(0, 2);
-  const labCredits = Number(summary.progression?.labCredits || state.progress?.progression?.labCredits || 0);
 
   return `
     <div class="sn-page-header">
@@ -509,7 +508,6 @@ export function renderMasterySection({ state, io, snap }) {
       </div>
       <div class="sp-header-actions">
         <div class="mono sn-header-stat tabular-nums" data-sp-science-accuracy>${masteredSubSkills} / ${totalSubSkills} mastered · ${escapeHtml(accText)} accuracy</div>
-        <button type="button" class="btn btn-outline btn-sm tabular-nums" data-sp-open-locker>&#10022; ${labCredits} Credits · Lab Locker</button>
       </div>
     </div>
 

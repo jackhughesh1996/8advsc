@@ -27,6 +27,7 @@ import {
   resolveCourtCheckOutcome,
 } from './pong-engine.js';
 import { createPongRenderer } from './pong-renderer.js';
+import { createGameSound } from './sfx-engine.js';
 
 function resolveOrbSpawnSec() {
   if (typeof window === 'undefined') return DEFAULT_ORB_SPAWN_SEC;
@@ -58,100 +59,64 @@ function resolveCourtCheckSec() {
   return DEFAULT_COURT_CHECK_SEC;
 }
 
-function createSoundPlayer() {
-  let audioCtx = null;
-
-  function getContext() {
-    if (typeof window === 'undefined') return null;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) {
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
+function createPongSound(host) {
+  return createGameSound(host, (cue, { playTone, extra }) => {
+    const opts = extra || {};
+    if (cue === 'paddle_player') {
+      const rallyBoost = Math.min(200, Number(opts.rally || 0) * 16);
+      const spinBoost = Math.min(60, Math.abs(Number(opts.spin || 0)) * 0.15);
+      playTone({ freq: 520 + rallyBoost + spinBoost, duration: 0.055, type: 'square', gain: 0.024 });
+      if (opts.sharpShot) {
+        playTone({ freq: 820 + rallyBoost * 0.4, endFreq: 1080, duration: 0.08, type: 'triangle', gain: 0.03 });
       }
+    } else if (cue === 'paddle_ai') {
+      const rallyBoost = Math.min(160, Number(opts.rally || 0) * 12);
+      playTone({ freq: 390 + rallyBoost, duration: 0.055, type: 'square', gain: 0.022 });
+    } else if (cue === 'wall') {
+      playTone({ freq: 270, duration: 0.04, type: 'triangle', gain: 0.02 });
+    } else if (cue === 'serve') {
+      playTone({ freq: 440, endFreq: 660, duration: 0.06, type: 'triangle', gain: 0.028 });
+    } else if (cue === 'orb_spawn') {
+      playTone({ freq: 640, endFreq: 860, duration: 0.1, type: 'sine', gain: 0.025 });
+    } else if (cue === 'orb_collected') {
+      playTone({ freq: 740, endFreq: 987, duration: 0.075, type: 'sine', gain: 0.036 });
+    } else if (cue === 'orb_on') {
+      playTone({ freq: 523, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 659, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0.055 });
+      playTone({ freq: 880, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.11 });
+    } else if (cue === 'powerup_salvaged') {
+      playTone({ freq: 440, duration: 0.07, type: 'sine', gain: 0.035, delay: 0 });
+      playTone({ freq: 554.37, duration: 0.11, type: 'sine', gain: 0.035, delay: 0.06 });
+    } else if (cue === 'powerup_expired') {
+      playTone({ freq: 520, endFreq: 310, duration: 0.11, type: 'sine', gain: 0.026 });
+    } else if (cue === 'save_alert') {
+      playTone({ freq: 660, duration: 0.07, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 880, duration: 0.09, type: 'triangle', gain: 0.042, delay: 0.075 });
+    } else if (cue === 'court_check_alert') {
+      playTone({ freq: 587, duration: 0.07, type: 'triangle', gain: 0.038, delay: 0 });
+      playTone({ freq: 784, duration: 0.09, type: 'triangle', gain: 0.04, delay: 0.07 });
+    } else if (cue === 'surge') {
+      playTone({ freq: 240, endFreq: 120, duration: 0.18, type: 'sawtooth', gain: 0.04 });
+    } else if (cue === 'save_ok') {
+      playTone({ freq: 440, duration: 0.06, type: 'sine', gain: 0.04, delay: 0 });
+      playTone({ freq: 659, duration: 0.08, type: 'sine', gain: 0.045, delay: 0.06 });
+      playTone({ freq: 987, duration: 0.13, type: 'sine', gain: 0.05, delay: 0.12 });
+    } else if (cue === 'barrier') {
+      playTone({ freq: 587, endFreq: 784, duration: 0.11, type: 'triangle', gain: 0.04 });
+    } else if (cue === 'score') {
+      playTone({ freq: 587, duration: 0.07, type: 'triangle', gain: 0.04, delay: 0 });
+      playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.045, delay: 0.07 });
+    } else if (cue === 'concede') {
+      playTone({ freq: 260, endFreq: 140, duration: 0.18, type: 'sawtooth', gain: 0.04 });
+    } else if (cue === 'set_clear') {
+      playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
+      playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.07 });
+      playTone({ freq: 783.99, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.14 });
+      playTone({ freq: 1046.5, duration: 0.18, type: 'triangle', gain: 0.05, delay: 0.21 });
+    } else if (cue === 'gameover') {
+      playTone({ freq: 290, endFreq: 95, duration: 0.42, type: 'sawtooth', gain: 0.045 });
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function playTone({ freq, endFreq = null, duration = 0.08, type = 'triangle', gain = 0.035, delay = 0 }) {
-    const ctx = getContext();
-    if (!ctx) return;
-    try {
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      if (endFreq !== null) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
-      }
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(gain, start + 0.005);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    } catch {
-      // Ignore blocked audio context cleanly
-    }
-  }
-
-  return {
-    play(cue, muted, opts = {}) {
-      if (muted) return;
-      if (cue === 'paddle_player') {
-        const rallyBoost = Math.min(200, Number(opts.rally || 0) * 16);
-        const spinBoost = Math.min(60, Math.abs(Number(opts.spin || 0)) * 0.15);
-        playTone({ freq: 520 + rallyBoost + spinBoost, duration: 0.055, type: 'square', gain: 0.024 });
-        if (opts.sharpShot) {
-          playTone({ freq: 820 + rallyBoost * 0.4, endFreq: 1080, duration: 0.08, type: 'triangle', gain: 0.03 });
-        }
-      } else if (cue === 'paddle_ai') {
-        const rallyBoost = Math.min(160, Number(opts.rally || 0) * 12);
-        playTone({ freq: 390 + rallyBoost, duration: 0.055, type: 'square', gain: 0.022 });
-      } else if (cue === 'wall') {
-        playTone({ freq: 270, duration: 0.04, type: 'triangle', gain: 0.02 });
-      } else if (cue === 'orb_spawn') {
-        playTone({ freq: 640, endFreq: 860, duration: 0.1, type: 'sine', gain: 0.025 });
-      } else if (cue === 'orb_on') {
-        playTone({ freq: 523, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 659, duration: 0.07, type: 'triangle', gain: 0.045, delay: 0.055 });
-        playTone({ freq: 880, duration: 0.12, type: 'triangle', gain: 0.045, delay: 0.11 });
-      } else if (cue === 'surge') {
-        playTone({ freq: 240, endFreq: 120, duration: 0.18, type: 'sawtooth', gain: 0.04 });
-      } else if (cue === 'save_ok') {
-        playTone({ freq: 440, duration: 0.06, type: 'sine', gain: 0.04, delay: 0 });
-        playTone({ freq: 659, duration: 0.08, type: 'sine', gain: 0.045, delay: 0.06 });
-        playTone({ freq: 987, duration: 0.13, type: 'sine', gain: 0.05, delay: 0.12 });
-      } else if (cue === 'barrier') {
-        playTone({ freq: 587, endFreq: 784, duration: 0.11, type: 'triangle', gain: 0.04 });
-      } else if (cue === 'score') {
-        playTone({ freq: 587, duration: 0.07, type: 'triangle', gain: 0.04, delay: 0 });
-        playTone({ freq: 880, duration: 0.14, type: 'triangle', gain: 0.045, delay: 0.07 });
-      } else if (cue === 'concede') {
-        playTone({ freq: 260, endFreq: 140, duration: 0.18, type: 'sawtooth', gain: 0.04 });
-      } else if (cue === 'set_clear') {
-        playTone({ freq: 523.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.07 });
-        playTone({ freq: 783.99, duration: 0.08, type: 'triangle', gain: 0.045, delay: 0.14 });
-        playTone({ freq: 1046.5, duration: 0.18, type: 'triangle', gain: 0.05, delay: 0.21 });
-      } else if (cue === 'gameover') {
-        playTone({ freq: 290, endFreq: 95, duration: 0.42, type: 'sawtooth', gain: 0.045 });
-      }
-    },
-    destroy() {
-      if (audioCtx && typeof audioCtx.close === 'function') {
-        audioCtx.close().catch(() => {});
-      }
-      audioCtx = null;
-    },
-  };
+  });
 }
 
 export const pongPlugin = {
@@ -170,7 +135,6 @@ export const pongPlugin = {
     let hostPaused = false;
     let userPaused = false;
     let asking = false;
-    let muted = false;
 
     let game = createPongGame({ orbSpawnSec, courtCheckSec });
 
@@ -202,7 +166,7 @@ export const pongPlugin = {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sound = createSoundPlayer();
+    const sound = createPongSound(host);
     const renderer = createPongRenderer({ prefersReducedMotion });
 
     stageEl.innerHTML = `
@@ -237,7 +201,6 @@ export const pongPlugin = {
 
           <div class="pg-toolbar-actions">
             <button type="button" class="sp-hud-btn" data-pg-pause aria-pressed="false">Pause</button>
-            <button type="button" class="sp-hud-btn" data-pg-mute aria-pressed="false">Sound On</button>
             <button type="button" class="sp-hud-btn" data-pg-new-game>New Game</button>
           </div>
         </div>
@@ -283,7 +246,6 @@ export const pongPlugin = {
     const powerEl = stageEl.querySelector('[data-pg-power]');
     const rallyEl = stageEl.querySelector('[data-pg-rally]');
     const pauseBtn = stageEl.querySelector('[data-pg-pause]');
-    const muteBtn = stageEl.querySelector('[data-pg-mute]');
     const newGameBtn = stageEl.querySelector('[data-pg-new-game]');
     const srStatusEl = stageEl.querySelector('[data-pg-sr-status]');
     const pauseOverlayEl = stageEl.querySelector('[data-pg-pause-overlay]');
@@ -476,11 +438,6 @@ export const pongPlugin = {
         }
       }
 
-      if (muteBtn) {
-        muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
-        muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      }
-
       if (srStatusEl && srStatusEl.textContent !== srStatusMessage) {
         srStatusEl.textContent = srStatusMessage;
       }
@@ -524,6 +481,7 @@ export const pongPlugin = {
       const orb = game.pendingPowerUp;
       asking = true;
       clearHeldInputs();
+      sound.play('orb_collected');
       setSrStatus(`Power-Up Orb (${orb?.label || 'Boost'}) caught. Answer correctly to activate.`);
       renderAll();
 
@@ -545,7 +503,7 @@ export const pongPlugin = {
         const res = resolvePowerUpOutcome(game, isCorrect, streak);
 
         if (res.activated && res.powerUp) {
-          sound.play('orb_on', muted);
+          sound.play('orb_on');
           spawnParticles(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 18, res.powerUp.color, 165);
           spawnPopup(
             ARENA_WIDTH / 2,
@@ -563,7 +521,7 @@ export const pongPlugin = {
             `${res.powerUp.label} activated for ${res.powerUp.remainingSec.toFixed(1)} seconds.`
           );
         } else {
-          sound.play('surge', muted);
+          sound.play('surge');
           screenShakeSec = 0.2;
           bannerFlash = {
             title: 'ORB FIZZLED · AI SURGE',
@@ -586,6 +544,7 @@ export const pongPlugin = {
       if (destroyed || asking || game.status !== 'court_check_pending') return;
       asking = true;
       clearHeldInputs();
+      sound.play('court_check_alert');
       setSrStatus('Court Surge Check! Answer correctly for Overdrive power-up and bonus points.');
       renderAll();
 
@@ -606,7 +565,7 @@ export const pongPlugin = {
         const res = resolveCourtCheckOutcome(game, outcome || false);
 
         if (res.boosted) {
-          sound.play('orb_on', muted);
+          sound.play('orb_on');
           spawnParticles(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, 18, '#facc15', 165);
           bannerFlash = {
             title: 'OVERDRIVE SURGE!',
@@ -616,7 +575,7 @@ export const pongPlugin = {
           };
           setSrStatus(`Court check cleared! +${res.bonusPoints} pts and Overdrive active.`);
         } else if (res.salvaged) {
-          sound.play('orb_on', muted);
+          sound.play('powerup_salvaged');
           bannerFlash = {
             title: 'PARTIAL CREDIT · STEADY PLAY',
             subtitle: 'Good effort — AI Surge avoided!',
@@ -625,7 +584,7 @@ export const pongPlugin = {
           };
           setSrStatus('Partial credit earned. Play resumes without AI surge.');
         } else {
-          sound.play('surge', muted);
+          sound.play('surge');
           screenShakeSec = 0.2;
           bannerFlash = {
             title: 'COURT CHECK MISSED · AI SURGE',
@@ -648,6 +607,7 @@ export const pongPlugin = {
       if (destroyed || asking || game.status !== 'concede_save_pending') return;
       asking = true;
       clearHeldInputs();
+      sound.play('save_alert');
       setSrStatus('Ball reached your goal line! Answer the Goal-Line Save question to deflect it.');
       renderAll();
 
@@ -668,7 +628,7 @@ export const pongPlugin = {
         const res = resolveConcedeSaveOutcome(game, isCorrect);
 
         if (res.saved) {
-          sound.play('save_ok', muted);
+          sound.play('save_ok');
           spawnParticles(game.player.x + 14, game.ball.y, 18, '#38bdf8', 175);
           spawnPopup(game.player.x + 56, game.ball.y - 14, `SAVE +${res.saveBonus}`, '#38bdf8');
           bannerFlash = {
@@ -679,7 +639,7 @@ export const pongPlugin = {
           };
           setSrStatus(`Goal-Line Save succeeded! Ball deflected back (+${res.saveBonus} pts).`);
         } else {
-          sound.play(res.gameover ? 'gameover' : 'concede', muted);
+          sound.play(res.gameover ? 'gameover' : 'concede');
           screenShakeSec = 0.24;
           setSrStatus(
             res.gameover
@@ -701,7 +661,7 @@ export const pongPlugin = {
       const clearedSet = game.setNumber;
       asking = true;
       clearHeldInputs();
-      sound.play('set_clear', muted);
+      sound.play('set_clear');
       setSrStatus(`Set ${clearedSet} won! Answer for a Set Clear bonus before Set ${clearedSet + 1}.`);
       renderAll();
 
@@ -743,8 +703,12 @@ export const pongPlugin = {
 
     function processEngineEvents(events) {
       for (const ev of events) {
-        if (ev.type === 'paddle_hit') {
-          sound.play(ev.side === 'player' ? 'paddle_player' : 'paddle_ai', muted, {
+        if (ev.type === 'serve') {
+          sound.play('serve');
+        } else if (ev.type === 'powerup_expired') {
+          sound.play('powerup_expired');
+        } else if (ev.type === 'paddle_hit') {
+          sound.play(ev.side === 'player' ? 'paddle_player' : 'paddle_ai', {
             rally: ev.rally,
             sharpShot: ev.sharpShot,
             spin: ev.spin,
@@ -768,28 +732,28 @@ export const pongPlugin = {
             spawnPopup(ev.x + 28, ev.y - 12, `${ev.rally}× RALLY`, '#7dd3fc');
           }
         } else if (ev.type === 'wall_bounce') {
-          sound.play('wall', muted);
+          sound.play('wall');
           spawnParticles(ev.x, ev.y, 5, '#94a3b8', 85);
         } else if (ev.type === 'orb_spawned') {
-          sound.play('orb_spawn', muted);
+          sound.play('orb_spawn');
           spawnParticles(ev.orb.x, ev.orb.y, 10, ev.orb.color, 95);
         } else if (ev.type === 'barrier_deflect') {
-          sound.play('barrier', muted);
+          sound.play('barrier');
           spawnParticles(ev.x + 12, ev.y, 14, '#34d399', 155);
           spawnPopup(ev.x + 62, ev.y - 10, 'BACKSTOP!', '#34d399');
           setSrStatus('Backstop Barrier deflected the ball cleanly!');
         } else if (ev.type === 'player_scored') {
-          sound.play('score', muted);
+          sound.play('score');
           spawnParticles(ev.x, ev.y, 18, '#38bdf8', 175);
           spawnPopup(ARENA_WIDTH * 0.72, COURT_TOP + 120, `+${ev.points} POINT!`, '#38bdf8');
           setSrStatus(`Point scored! You lead ${ev.playerScore} to ${ev.aiScore}.`);
         } else if (ev.type === 'ai_scored') {
-          sound.play('concede', muted);
+          sound.play('concede');
           screenShakeSec = 0.2;
           spawnParticles(ev.x, ev.y, 16, '#f43f5e', 165);
           setSrStatus(`AI scored. Match is ${ev.playerScore} to ${ev.aiScore}.`);
         } else if (ev.type === 'gameover') {
-          sound.play('gameover', muted);
+          sound.play('gameover');
           screenShakeSec = 0.28;
           setSrStatus(`Set ${ev.setNumber} lost. Sets won: ${ev.setsWon}.`);
         }
@@ -983,12 +947,6 @@ export const pongPlugin = {
       toggleUserPause();
     }
 
-    function onMuteClick(e) {
-      e.currentTarget?.blur?.();
-      muted = !muted;
-      renderHud();
-    }
-
     function onNewGameClick(e) {
       e.currentTarget?.blur?.();
       resetGame();
@@ -1032,7 +990,6 @@ export const pongPlugin = {
 
     pauseBtn?.addEventListener('click', onPauseClick);
     resumeBtn?.addEventListener('click', onPauseClick);
-    muteBtn?.addEventListener('click', onMuteClick);
     newGameBtn?.addEventListener('click', onNewGameClick);
     playAgainBtn?.addEventListener('click', onPlayAgainClick);
     endRunBtn?.addEventListener('click', onEndRunClick);
@@ -1088,7 +1045,6 @@ export const pongPlugin = {
         boardCanvas?.removeEventListener('pointercancel', onCanvasPointerUp);
         pauseBtn?.removeEventListener('click', onPauseClick);
         resumeBtn?.removeEventListener('click', onPauseClick);
-        muteBtn?.removeEventListener('click', onMuteClick);
         newGameBtn?.removeEventListener('click', onNewGameClick);
         playAgainBtn?.removeEventListener('click', onPlayAgainClick);
         endRunBtn?.removeEventListener('click', onEndRunClick);

@@ -40,7 +40,7 @@ function renderGateMessage({ eyebrow = 'Protected Class Lesson', title, message,
         showAuth
           ? `
         <div class="pilot-btn-row">
-          <button type="button" class="pilot-btn pilot-btn-primary" id="gate-google-signin">Sign in with Google</button>
+          <button type="button" class="btn btn-primary" id="gate-google-signin">Sign in with Google</button>
         </div>
         <form class="pilot-form" id="gate-email-form" style="margin-top: 6px;">
           <div class="pilot-field">
@@ -51,14 +51,14 @@ function renderGateMessage({ eyebrow = 'Protected Class Lesson', title, message,
             <label for="gate-password">Password</label>
             <input id="gate-password" name="password" type="password" required />
           </div>
-          <button type="submit" class="pilot-btn">Sign in with email</button>
+          <button type="submit" class="btn btn-outline">Sign in with email</button>
         </form>
       `
           : ''
       }
       <div class="pilot-btn-row">
-        <a class="pilot-btn" href="./my-classes.html">Back to My classes</a>
-        <a class="pilot-btn" href="./course.html">Course homepage</a>
+        <a class="btn btn-outline btn-sm" href="./my-classes.html">Back to My Classes</a>
+        <a class="btn btn-outline btn-sm" href="./course.html">Course Home</a>
       </div>
     </section>
   `;

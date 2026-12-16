@@ -244,6 +244,8 @@ export function renderWorkspaceTopBar({ ctx, ui, activeStudentClass }) {
   let mobileLinksHtml = '';
   const hasRealStudentShell =
     !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+  const teacherUsingSandbox =
+    ctx.isTeacher && (!hasRealStudentShell || ui.teacherStudentMode === 'sandbox');
 
   if (ctx.isTeacher) {
     navHtml = `
@@ -259,6 +261,8 @@ export function renderWorkspaceTopBar({ ctx, ui, activeStudentClass }) {
   }
 
   const rightHtml = `
+    <button type="button" class="top-util-btn" data-open-periodic-table>Periodic Table</button>
+    <span class="top-divider" aria-hidden="true"></span>
     <button type="button" class="top-util-btn" id="pilot-refresh-classes">Refresh classes</button>
     <span class="top-divider" aria-hidden="true"></span>
     <span class="top-user-meta"><strong>${escapeHtml(displayName)}</strong> <span aria-hidden="true">·</span> <span>${escapeHtml(ctx.roleLabel)}</span>${activeClassName ? ` <span aria-hidden="true">·</span> <span>${escapeHtml(activeClassName)}</span>` : ''}</span>
@@ -268,6 +272,7 @@ export function renderWorkspaceTopBar({ ctx, ui, activeStudentClass }) {
   const mobileFooterHtml = `
     <span>${escapeHtml(displayName)} · ${escapeHtml(ctx.roleLabel)}</span>
     <div style="display:flex;gap:14px;align-items:center;">
+      <button type="button" class="top-util-btn" data-open-periodic-table>Periodic Table</button>
       <button type="button" class="top-util-btn" data-mobile-refresh>Refresh classes</button>
       <button type="button" class="top-util-btn" data-mobile-signout>Sign out</button>
     </div>
@@ -279,7 +284,7 @@ export function renderWorkspaceTopBar({ ctx, ui, activeStudentClass }) {
     if (ui.activeTab === 'admin' && ctx.isAdmin) {
       drawerControlsId = 'adminLeftRail';
     } else if (ui.activeTab === 'student') {
-      drawerControlsId = hasRealStudentShell ? 'studentLeftRail' : 'sandboxLeftRail';
+      drawerControlsId = teacherUsingSandbox ? 'sandboxLeftRail' : 'studentLeftRail';
     } else {
       drawerControlsId = 'teacherLeftRail';
     }

@@ -70,6 +70,12 @@ function renderLoadingCard(title = 'Opening Live Arena…', subtitle = 'Connecti
     return;
   }
 
+  const { role } = readArenaParams();
+  const defaultBackHref =
+    role === 'host'
+      ? './my-classes.html?view=teacher&tab=live-games'
+      : './my-classes.html?view=student&tab=live-games';
+
   appEl.innerHTML = `
     <div class="lg-d-shell" data-lg-loading-shell>
       <div class="lg-auth-center">
@@ -79,7 +85,7 @@ function renderLoadingCard(title = 'Opening Live Arena…', subtitle = 'Connecti
           <p class="lg-loading-sub" data-lg-loading-sub>${escapeHtml(subtitle)}</p>
           <div class="lg-alert-banner" role="alert" data-lg-loading-error hidden></div>
           <div class="lg-loading-actions" data-lg-loading-actions hidden>
-            <a class="lg-d-btn btn-indigo" href="./my-classes.html?view=teacher&tab=live-games" data-lg-loading-back>Back to My Classes</a>
+            <a class="lg-d-btn btn-indigo" href="${escapeHtml(defaultBackHref)}" data-lg-loading-back>Back to My Classes</a>
           </div>
         </div>
       </div>
@@ -362,7 +368,7 @@ async function handleAuthState(user) {
         renderErrorCard(
           'Teacher Access Required',
           'Only verified teachers can host or project live classroom rooms.',
-          './my-classes.html'
+          './my-classes.html?view=student&tab=live-games'
         );
         return;
       }
@@ -418,7 +424,11 @@ async function handleAuthState(user) {
   } catch (err) {
     if (seq !== mountSeq) return;
     mountedSessionKey = '';
-    renderErrorCard('Could Not Open Live Arena', err?.message || 'Connection failed.', './my-classes.html');
+    const errBackHref =
+      role === 'host'
+        ? './my-classes.html?view=teacher&tab=live-games'
+        : './my-classes.html?view=student&tab=live-games';
+    renderErrorCard('Could Not Open Live Arena', err?.message || 'Connection failed.', errBackHref);
   }
 }
 

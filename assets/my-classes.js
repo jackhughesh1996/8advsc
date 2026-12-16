@@ -285,10 +285,10 @@ const ui = {
   teacherClasses: [],
   selectedClassId: null,
   teacherTab: 'desk', // 'desk' | 'timeline' | 'tests' | 'bank' | 'practice-insights' | 'reports' | 'roster'
-  teacherSubTab: 'student', // 'student' | 'question' | 'misconceptions'
-  bankSubTab: 'studio', // 'studio' | 'class-settings'
+  teacherSubTab: 'student', // 'student' | 'question' | 'misconceptions' | 'settings'
   pendingTimelineReleasesDrawer: false,
   pendingTimelineReleasesMode: 'individual',
+  pendingTimelineOpenLatestLog: false,
   timelineDrawerOpen: false,
   timelineDrawerMode: 'individual',
   teacherBankDirty: false,
@@ -324,13 +324,13 @@ const ui = {
   _classReactorKey: '',
   pendingReviseItems: [],
   pendingReviseClassId: '',
-  // Teacher Sandbox shortcut scope
+  // Teacher Sandbox shortcut scope & mode
   sandboxPreferredScope: null,
+  teacherStudentMode: 'enrolled', // 'enrolled' | 'sandbox'
 };
 
 const VALID_TEACHER_TABS = ['desk', 'timeline', 'tests', 'live-games', 'bank', 'practice-insights', 'reports', 'roster'];
-const VALID_INSIGHT_SUBS = ['student', 'question', 'misconceptions'];
-const VALID_BANK_SUBS = ['studio', 'class-settings'];
+const VALID_INSIGHT_SUBS = ['student', 'question', 'misconceptions', 'settings'];
 const VALID_STUDENT_TABS = ['overview', 'lessons', 'timeline', 'practice', 'arcade', 'mastery', 'tests', 'live-games'];
 const VALID_ADMIN_TABS = ['teachers', 'private-lessons'];
 
@@ -347,13 +347,16 @@ function normalizeTeacherRoute(rawTab, rawSub = '') {
     return { tab: 'practice-insights', sub: 'misconceptions' };
   }
   if (cleanTab === 'settings') {
-    return { tab: 'bank', sub: 'class-settings' };
+    return { tab: 'practice-insights', sub: 'settings' };
   }
   if (cleanTab === 'practice-insights') {
     return { tab: 'practice-insights', sub: VALID_INSIGHT_SUBS.includes(cleanSub) ? cleanSub : 'student' };
   }
   if (cleanTab === 'bank') {
-    return { tab: 'bank', sub: VALID_BANK_SUBS.includes(cleanSub) ? cleanSub : 'studio' };
+    if (cleanSub === 'class-settings') {
+      return { tab: 'practice-insights', sub: 'settings' };
+    }
+    return { tab: 'bank', sub: null };
   }
   if (VALID_TEACHER_TABS.includes(cleanTab)) {
     return { tab: cleanTab, sub: null };
@@ -388,8 +391,6 @@ function syncWorkspaceUrl({ replace = false } = {}) {
     nextUrl.searchParams.set('tab', tab);
     if (tab === 'practice-insights' && ui.teacherSubTab && ui.teacherSubTab !== 'student') {
       nextUrl.searchParams.set('sub', ui.teacherSubTab);
-    } else if (tab === 'bank' && ui.bankSubTab === 'class-settings') {
-      nextUrl.searchParams.set('sub', 'class-settings');
     } else if (tab === 'timeline' && (ui.timelineDrawerOpen || ui.pendingTimelineReleasesDrawer)) {
       nextUrl.searchParams.set('drawer', 'releases');
       const mode = ui.pendingTimelineReleasesDrawer ? ui.pendingTimelineReleasesMode : ui.timelineDrawerMode;
@@ -419,6 +420,7 @@ function syncWorkspaceUrl({ replace = false } = {}) {
 async function openStudentPreviewSandbox(preferredScope = null) {
   if (!ui.ctx?.isTeacher) return;
   ui.sandboxPreferredScope = preferredScope || null;
+  ui.teacherStudentMode = 'sandbox';
   ui.activeTab = 'student';
   if (ui.ctx?.user?.uid) {
     setStoredPerspective(ui.ctx.user.uid, 'student');
@@ -747,10 +749,8 @@ function wireFocusCardActions(scopeEl = rootEl) {
       applyStudentTabLayout({ userSwitch: true });
     });
   });
-  scopeEl.querySelectorAll('[data-focus-open-locker]').forEach((btn) => {
+  scopeEl.querySelectorAll('[data-focus-open-locker], [data-sp-open-locker]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      ui.studentTab = 'arcade';
-      applyStudentTabLayout({ userSwitch: true });
       studentPracticeCtrl?.openLocker?.();
     });
   });
@@ -975,6 +975,14 @@ function updatePracticeSidebarAndFocus() {
       sci.accuracyPct === null || sci.accuracyPct === undefined ? '—' : `${sci.accuracyPct}%`;
   }
 
+  const lockerBadge = rootEl.querySelector('[data-rail-locker-badge]');
+  if (lockerBadge) {
+    const credits = Number(
+      snap?.summary?.progression?.labCredits ?? snap?.progress?.progression?.labCredits ?? 0
+    );
+    lockerBadge.textContent = `✦ ${credits}`;
+  }
+
   const deskSlot = rootEl.querySelector('#student-desk-slot');
   if (deskSlot) {
     deskSlot.innerHTML = renderStudentDeskFromUi(ui);
@@ -1150,6 +1158,14 @@ function updateStudentLiveGamesBadge() {
   if (navBtn) {
     navBtn.classList.toggle('is-live-tab', Boolean(lgSum.hasActiveLobbies));
   }
+  const deskSlot = rootEl.querySelector('#student-desk-slot');
+  if (deskSlot) {
+    const hasBannerNow = Boolean(deskSlot.querySelector('[data-desk-live-game-banner]'));
+    if (hasBannerNow !== Boolean(lgSum.hasActiveLobbies)) {
+      deskSlot.innerHTML = renderStudentDeskFromUi(ui);
+      wireFocusCardActions(deskSlot);
+    }
+  }
 }
 
 function updateTeacherRailBadgesAndDesk() {
@@ -1196,14 +1212,6 @@ function updateTeacherRailBadgesAndDesk() {
     accBadge.textContent = miscCount > 0 && accText === '—' ? `${miscCount} flag${miscCount === 1 ? '' : 's'}` : accText;
     accBadge.classList.toggle('is-maroon', miscCount > 0);
   }
-  const skillsBadge = rootEl.querySelector('[data-teacher-rail-skills]');
-  if (skillsBadge && spSum.totalSkillCount > 0) {
-    skillsBadge.textContent = `${spSum.enabledSkillCount}/${spSum.totalSkillCount}`;
-  }
-  const bankSubnavSkills = rootEl.querySelector('[data-bank-subnav-skills]');
-  if (bankSubnavSkills && spSum.totalSkillCount > 0) {
-    bankSubnavSkills.textContent = `${spSum.enabledSkillCount}/${spSum.totalSkillCount} skills enabled`;
-  }
   const tlBadge = rootEl.querySelector('[data-teacher-rail-lessons]');
   if (tlBadge) {
     tlBadge.textContent = '4 Terms';
@@ -1232,6 +1240,13 @@ function openTimelineReleasesDrawer(mode = 'individual') {
   applyTeacherTabLayout({ userSwitch: true, openReleases: true, releasesMode: ui.timelineDrawerMode });
 }
 
+function openTodayLessonLog() {
+  ui.teacherTab = 'timeline';
+  ui.timelineDrawerOpen = false;
+  ui.pendingTimelineOpenLatestLog = true;
+  applyTeacherTabLayout({ userSwitch: true });
+}
+
 function wireTeacherDeskActions() {
   if (!rootEl) return;
   rootEl.querySelectorAll('[data-goto-teacher-tab]').forEach((btn) => {
@@ -1244,8 +1259,6 @@ function wireTeacherDeskActions() {
       ui.teacherTab = normalized.tab;
       if (normalized.tab === 'practice-insights' && normalized.sub) {
         ui.teacherSubTab = normalized.sub;
-      } else if (normalized.tab === 'bank' && normalized.sub) {
-        ui.bankSubTab = normalized.sub;
       }
       applyTeacherTabLayout({ userSwitch: true });
     });
@@ -1253,6 +1266,10 @@ function wireTeacherDeskActions() {
 
   rootEl.querySelectorAll('[data-desk-open-releases]').forEach((btn) => {
     btn.addEventListener('click', () => openTimelineReleasesDrawer('individual'));
+  });
+
+  rootEl.querySelectorAll('[data-desk-log-today]').forEach((btn) => {
+    btn.addEventListener('click', () => openTodayLessonLog());
   });
 
   rootEl.querySelector('[data-desk-ft-new]')?.addEventListener('click', () => {
@@ -1311,14 +1328,12 @@ function mountTeacherClassControllers() {
       updateTeacherRailBadgesAndDesk();
     },
   });
-  const practiceViewMode =
-    ui.teacherTab === 'bank' && ui.bankSubTab === 'class-settings' ? 'settings' : 'practice-insights';
   teacherPracticeCtrl?.mount({
     mountEl: rootEl.querySelector('#teacher-practice-mount'),
     uid: ctx.user.uid,
     classObj: activeClass,
     rosterMemberships: ui.rosterMemberships,
-    viewMode: practiceViewMode,
+    viewMode: 'practice-insights',
     analyticsTab: ui.teacherSubTab,
     onPreviewAsStudent: () => openStudentPreviewSandbox(activeClass?.id || null),
     onSummaryChange: (sum) => {
@@ -1332,12 +1347,10 @@ function mountTeacherClassControllers() {
       }
     },
     onOpenSettings: (targetTab, inspectUid, subTab) => {
-      const normalized = normalizeTeacherRoute(targetTab || 'bank', subTab || 'class-settings');
+      const normalized = normalizeTeacherRoute(targetTab || 'practice-insights', subTab || '');
       if (!normalized) return;
       ui.teacherTab = normalized.tab;
-      if (normalized.tab === 'bank' && normalized.sub) {
-        ui.bankSubTab = normalized.sub;
-      } else if (normalized.tab === 'practice-insights' && normalized.sub) {
+      if (normalized.tab === 'practice-insights' && normalized.sub) {
         ui.teacherSubTab = normalized.sub;
       }
       applyTeacherTabLayout({ userSwitch: true, inspectStudentUid: inspectUid });
@@ -1417,19 +1430,18 @@ function applyTeacherTabLayout({
   const stage = rootEl.querySelector('.tcd-teacher-stage');
   if (!stage) return;
 
-  const normalized = normalizeTeacherRoute(
-    ui.teacherTab,
-    ui.teacherTab === 'bank' ? ui.bankSubTab : ui.teacherSubTab
-  );
+  const normalized = normalizeTeacherRoute(ui.teacherTab, ui.teacherSubTab);
   const tab = normalized?.tab || 'desk';
   ui.teacherTab = tab;
+  if (tab === 'practice-insights' && normalized?.sub) {
+    ui.teacherSubTab = normalized.sub;
+  }
   if (tab !== 'timeline') {
     ui.timelineDrawerOpen = false;
   }
 
   const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
-  const isBankClassSettings = tab === 'bank' && ui.bankSubTab === 'class-settings';
-  const isBankStudio = tab === 'bank' && !isBankClassSettings;
+  const isBankStudio = tab === 'bank';
 
   const shouldOpenReleases = tab === 'timeline' && (openReleases || ui.pendingTimelineReleasesDrawer);
   const effectiveReleasesMode =
@@ -1461,7 +1473,7 @@ function applyTeacherTabLayout({
 
   const cohortHead = rootEl.querySelector('.tcd-cohort-head');
   const emptyCard = rootEl.querySelector('.tcd-empty-class-card');
-  if (cohortHead) cohortHead.hidden = isBankStudio;
+  if (cohortHead) cohortHead.hidden = tab !== 'desk';
   if (emptyCard) emptyCard.hidden = tab === 'bank';
 
   const deskPanel = stage.querySelector('[data-teacher-panel="desk"]');
@@ -1505,27 +1517,18 @@ function applyTeacherTabLayout({
     }
   }
 
-  if (bankPanel) {
-    bankPanel.querySelectorAll('[data-bank-subtab]').forEach((btn) => {
-      const sub = btn.dataset.bankSubtab;
-      const isAct = (sub === 'class-settings') === isBankClassSettings;
-      btn.classList.toggle('is-active', isAct);
-      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
-    });
-    const studioWrap = bankPanel.querySelector('[data-bank-subpanel="studio"]');
-    const emptyWrap = bankPanel.querySelector('[data-bank-subpanel="class-settings-empty"]');
-    if (studioWrap) studioWrap.hidden = isBankClassSettings;
-    if (emptyWrap) emptyWrap.hidden = !isBankClassSettings;
-  }
-
   if (tab === 'timeline' && timelinePanel) {
     const timelineMountEl = timelinePanel.querySelector('#teacher-timeline-mount');
     if (timelineMountEl && ui.ctx?.verified) {
       const mountOpts = buildTeacherTimelineMountOpts();
+      const openLatestLogNow = Boolean(ui.pendingTimelineOpenLatestLog);
+      ui.pendingTimelineOpenLatestLog = false;
       if (teacherTimelineCtrl) {
         teacherTimelineCtrl.mount(timelineMountEl, mountOpts);
         if (shouldOpenReleases) {
           teacherTimelineCtrl.openReleasesDrawer({ mode: effectiveReleasesMode });
+        } else if (openLatestLogNow) {
+          teacherTimelineCtrl.openLatestLessonLog?.();
         }
       } else {
         timelineMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading yearly timetable &amp; class timeline…</p></div>`;
@@ -1535,6 +1538,8 @@ function applyTeacherTabLayout({
             ctrl.mount(timelineMountEl, mountOpts);
             if (shouldOpenReleases) {
               ctrl.openReleasesDrawer({ mode: effectiveReleasesMode });
+            } else if (openLatestLogNow) {
+              ctrl.openLatestLessonLog?.();
             }
           })
           .catch((err) => {
@@ -1557,6 +1562,9 @@ function applyTeacherTabLayout({
           ui.teacherTab = 'timeline';
           applyTeacherTabLayout({ userSwitch: true });
         },
+        onLogTodayLesson: () => {
+          openTodayLessonLog();
+        },
       };
       if (teacherReportsCtrl) {
         teacherReportsCtrl.mount(reportsMountEl, mountOpts);
@@ -1575,12 +1583,8 @@ function applyTeacherTabLayout({
   }
 
   const showPracticeInsights = tab === 'practice-insights' && Boolean(activeClass);
-  const showClassSettings = isBankClassSettings && Boolean(activeClass);
-  const showPracticeHub = showPracticeInsights || showClassSettings;
-  if (practiceHubPanel) practiceHubPanel.hidden = !showPracticeHub;
-  if (showClassSettings) {
-    teacherPracticeCtrl?.setView('settings');
-  } else if (showPracticeInsights) {
+  if (practiceHubPanel) practiceHubPanel.hidden = !showPracticeInsights;
+  if (showPracticeInsights) {
     teacherPracticeCtrl?.setView('practice-insights', {
       subTab: ui.teacherSubTab,
       inspectStudentUid,
@@ -1619,9 +1623,7 @@ function applyTeacherTabLayout({
   } else if (ui.teacherBankDirty) {
     ui.teacherBankDirty = false;
     mountTeacherClassControllers();
-    if (showClassSettings) {
-      teacherPracticeCtrl?.setView('settings');
-    } else if (showPracticeInsights) {
+    if (showPracticeInsights) {
       teacherPracticeCtrl?.setView('practice-insights', {
         subTab: ui.teacherSubTab,
         inspectStudentUid,
@@ -1774,6 +1776,29 @@ function wireWorkspaceEvents(ctx) {
   rootEl.querySelector('#pilot-refresh-classes')?.addEventListener('click', () => loadWorkspace(ctx.user));
   rootEl.querySelector('[data-mobile-refresh]')?.addEventListener('click', () => loadWorkspace(ctx.user));
 
+  rootEl.querySelectorAll('[data-open-periodic-table]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        const [{ ensurePeriodicTableModal }, { openModal }] = await Promise.all([
+          import('./periodic-table-modal.js'),
+          import('../elements-and-compounds/assets/modal.js'),
+        ]);
+        openModal(ensurePeriodicTableModal());
+      } catch (err) {
+        console.error('Could not open Periodic Table', err);
+      }
+    });
+  });
+
+  rootEl.querySelectorAll('[data-teacher-student-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.dataset.teacherStudentMode === 'sandbox' ? 'sandbox' : 'enrolled';
+      if (ui.teacherStudentMode === nextMode) return;
+      ui.teacherStudentMode = nextMode;
+      render();
+    });
+  });
+
   rootEl.querySelector('#pilot-signout')?.addEventListener('click', () => {
     handleWorkspaceSignOut();
   });
@@ -1818,26 +1843,15 @@ function wireWorkspaceEvents(ctx) {
   rootEl.querySelectorAll('[data-teacher-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const nextTab = btn.dataset.teacherTab || 'desk';
-      if (nextTab === 'bank') {
-        ui.bankSubTab = 'studio';
-      }
       if (nextTab === 'timeline' && ui.timelineDrawerOpen) {
         ui.timelineDrawerOpen = false;
         teacherTimelineCtrl?.closeReleasesDrawer?.();
       }
+      if (nextTab === 'practice-insights' && ui.teacherSubTab === 'settings') {
+        ui.teacherSubTab = 'student';
+      }
       ui.teacherTab = nextTab;
       applyTeacherTabLayout({ userSwitch: true });
-    });
-  });
-
-  rootEl.querySelectorAll('[data-bank-subtab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextSub = btn.dataset.bankSubtab === 'class-settings' ? 'class-settings' : 'studio';
-      if (ui.bankSubTab !== nextSub || ui.teacherTab !== 'bank') {
-        ui.teacherTab = 'bank';
-        ui.bankSubTab = nextSub;
-        applyTeacherTabLayout({ userSwitch: true });
-      }
     });
   });
 
@@ -2205,24 +2219,26 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
     teacherTimelineCtrl?.unmount();
     teacherReportsCtrl?.destroy();
     teacherLiveGamesCtrl?.destroy();
-    const hasRealStudentShell =
-      !ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
-    setStoredStudentShellMode(ctx.user.uid, hasRealStudentShell ? 'enrolled' : 'sandbox');
-    if (ctx.isTeacher && teacherSandboxCtrl) {
+    const hasEnrolledWork = ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+    const teacherUsingSandbox = Boolean(ctx.isTeacher && (!hasEnrolledWork || ui.teacherStudentMode === 'sandbox'));
+    setStoredStudentShellMode(ctx.user.uid, teacherUsingSandbox ? 'sandbox' : 'enrolled');
+    if (teacherUsingSandbox && teacherSandboxCtrl) {
+      studentFormativeCtrl?.destroy();
+      studentPracticeCtrl?.destroy();
+      studentLiveGamesCtrl?.destroy();
+      studentTimelineCtrl?.unmount();
       const preferredScope = ui.sandboxPreferredScope;
       ui.sandboxPreferredScope = null;
       const sandboxSection = ['overview', 'timeline', 'practice', 'arcade', 'mastery'].includes(ui.studentTab)
         ? ui.studentTab
-        : hasRealStudentShell
-          ? null
-          : 'overview';
+        : 'overview';
       teacherSandboxCtrl.mount({
         mountEl: rootEl.querySelector('#teacher-student-sandbox-mount'),
         uid: ctx.user.uid,
         teacherClasses: ui.teacherClasses,
         preferredScope,
         section: sandboxSection,
-        compact: hasRealStudentShell,
+        compact: false,
         onSectionChange: (nextSec) => {
           ui.studentTab = nextSec;
           syncWorkspaceUrl({ replace: false });
@@ -2243,79 +2259,79 @@ function render({ pushUrl = false, skipUrlSync = false } = {}) {
       });
     } else {
       teacherSandboxCtrl?.destroy();
-    }
-    const formativeMount = rootEl.querySelector('#student-formative-mount');
-    const practiceMount = rootEl.querySelector('#student-practice-mount');
-    const liveGamesMount = rootEl.querySelector('#student-live-games-mount');
-    if (formativeMount && studentFormativeCtrl) {
-      studentFormativeCtrl.mount({
-        mountEl: formativeMount,
-        uid: ctx.user.uid,
-        classes: ui.studentClasses,
-        displayMode: ui.studentTab === 'tests' || ui.formativeSummary?.shouldPinTop ? 'full' : 'pinned',
-        onSummaryChange: (summaryState) => {
-          const prev = ui.formativeSummary || {};
-          const changed =
-            prev.totalTests !== summaryState.totalTests ||
-            prev.hasLiveOrWaiting !== summaryState.hasLiveOrWaiting ||
-            prev.hasError !== summaryState.hasError ||
-            prev.shouldPinTop !== summaryState.shouldPinTop ||
-            prev.selectedPhase !== summaryState.selectedPhase ||
-            prev.selectedTitle !== summaryState.selectedTitle;
-          ui.formativeSummary = summaryState;
-          if (changed) {
-            applyStudentTabLayout({ userSwitch: false });
-            const deskSlot = rootEl?.querySelector('#student-desk-slot');
-            if (deskSlot) {
-              deskSlot.innerHTML = renderStudentDeskFromUi(ui);
-              wireFocusCardActions(deskSlot);
+      const formativeMount = rootEl.querySelector('#student-formative-mount');
+      const practiceMount = rootEl.querySelector('#student-practice-mount');
+      const liveGamesMount = rootEl.querySelector('#student-live-games-mount');
+      if (formativeMount && studentFormativeCtrl) {
+        studentFormativeCtrl.mount({
+          mountEl: formativeMount,
+          uid: ctx.user.uid,
+          classes: ui.studentClasses,
+          displayMode: ui.studentTab === 'tests' || ui.formativeSummary?.shouldPinTop ? 'full' : 'pinned',
+          onSummaryChange: (summaryState) => {
+            const prev = ui.formativeSummary || {};
+            const changed =
+              prev.totalTests !== summaryState.totalTests ||
+              prev.hasLiveOrWaiting !== summaryState.hasLiveOrWaiting ||
+              prev.hasError !== summaryState.hasError ||
+              prev.shouldPinTop !== summaryState.shouldPinTop ||
+              prev.selectedPhase !== summaryState.selectedPhase ||
+              prev.selectedTitle !== summaryState.selectedTitle;
+            ui.formativeSummary = summaryState;
+            if (changed) {
+              applyStudentTabLayout({ userSwitch: false });
+              const deskSlot = rootEl?.querySelector('#student-desk-slot');
+              if (deskSlot) {
+                deskSlot.innerHTML = renderStudentDeskFromUi(ui);
+                wireFocusCardActions(deskSlot);
+              }
             }
-          }
-        },
-        onOpenTestsTab: () => {
-          ui.studentTab = 'tests';
-          applyStudentTabLayout({ userSwitch: true });
-        },
-      });
-    } else {
-      studentFormativeCtrl?.destroy();
-    }
-    if (practiceMount && studentPracticeCtrl) {
-      const activeStudentClassId = getStudentClassId(getActiveStudentClass(ui));
-      const practiceSec = ['practice', 'arcade', 'mastery'].includes(ui.studentTab)
-        ? ui.studentTab
-        : 'practice';
-      studentPracticeCtrl.mount({
-        mountEl: practiceMount,
-        uid: ctx.user.uid,
-        classes: ui.studentClasses,
-        selectedClassId: activeStudentClassId,
-        section: practiceSec,
-      });
-    } else {
-      studentPracticeCtrl?.destroy();
-    }
-    if (liveGamesMount && studentLiveGamesCtrl) {
-      studentLiveGamesCtrl.mount({
-        mountEl: liveGamesMount,
-        uid: ctx.user.uid,
-        displayName: ctx.user.displayName || ctx.emailLower?.split('@')[0] || 'Student',
-        classes: ui.studentClasses,
-        onSummaryChange: (lgSum) => {
-          ui.studentLiveGamesSummary = lgSum;
-          updateStudentLiveGamesBadge();
-        },
-      });
-      if (ui.pendingLiveJoinCode) {
-        studentLiveGamesCtrl.setPendingJoinCode(ui.pendingLiveJoinCode);
-        ui.pendingLiveJoinCode = '';
+          },
+          onOpenTestsTab: () => {
+            ui.studentTab = 'tests';
+            applyStudentTabLayout({ userSwitch: true });
+          },
+        });
+      } else {
+        studentFormativeCtrl?.destroy();
       }
-      updateStudentLiveGamesBadge();
-    } else {
-      studentLiveGamesCtrl?.destroy();
+      if (practiceMount && studentPracticeCtrl) {
+        const activeStudentClassId = getStudentClassId(getActiveStudentClass(ui));
+        const practiceSec = ['practice', 'arcade', 'mastery'].includes(ui.studentTab)
+          ? ui.studentTab
+          : 'practice';
+        studentPracticeCtrl.mount({
+          mountEl: practiceMount,
+          uid: ctx.user.uid,
+          classes: ui.studentClasses,
+          selectedClassId: activeStudentClassId,
+          section: practiceSec,
+        });
+      } else {
+        studentPracticeCtrl?.destroy();
+      }
+      if (liveGamesMount && studentLiveGamesCtrl) {
+        studentLiveGamesCtrl.mount({
+          mountEl: liveGamesMount,
+          uid: ctx.user.uid,
+          displayName: ctx.user.displayName || ctx.emailLower?.split('@')[0] || 'Student',
+          classes: ui.studentClasses,
+          onSummaryChange: (lgSum) => {
+            ui.studentLiveGamesSummary = lgSum;
+            updateStudentLiveGamesBadge();
+          },
+        });
+        if (ui.pendingLiveJoinCode) {
+          studentLiveGamesCtrl.setPendingJoinCode(ui.pendingLiveJoinCode);
+          ui.pendingLiveJoinCode = '';
+        }
+        updateStudentLiveGamesBadge();
+      } else {
+        studentLiveGamesCtrl?.destroy();
+      }
+      applyStudentTabLayout({ userSwitch: false, skipUrlSync: true });
+      updatePracticeSidebarAndFocus();
     }
-    applyStudentTabLayout({ userSwitch: false, skipUrlSync: true });
-    updatePracticeSidebarAndFocus();
   }
 
   if (!skipUrlSync) {
@@ -2394,8 +2410,6 @@ function applyRouteParamsToState(params, { isNewUser = false } = {}) {
         ui.teacherTab = normalized.tab;
         if (normalized.tab === 'practice-insights' && normalized.sub) {
           ui.teacherSubTab = normalized.sub;
-        } else if (normalized.tab === 'bank' && normalized.sub) {
-          ui.bankSubTab = normalized.sub;
         }
       }
     } else if (ui.activeTab === 'student' && VALID_STUDENT_TABS.includes(requestedTab)) {
@@ -2443,9 +2457,9 @@ async function openWorkspace(user) {
     ui.teacherClasses = [];
     ui.teacherTab = 'desk';
     ui.teacherSubTab = 'student';
-    ui.bankSubTab = 'studio';
     ui.pendingTimelineReleasesDrawer = false;
     ui.pendingTimelineReleasesMode = 'individual';
+    ui.pendingTimelineOpenLatestLog = false;
     ui.timelineDrawerOpen = false;
     ui.timelineDrawerMode = 'individual';
     ui.teacherBankDirty = false;
@@ -2476,6 +2490,7 @@ async function openWorkspace(user) {
     ui.practiceSnapshot = null;
     ui.classReactor = null;
     ui._classReactorKey = '';
+    ui.teacherStudentMode = 'enrolled';
     ui.formativeSummary = {
       totalTests: 0,
       hasLiveOrWaiting: false,
@@ -2526,9 +2541,9 @@ async function handlePopStateRoute() {
   } else if (ui.activeTab === 'admin' && ui.ctx.isAdmin) {
     applyAdminTabLayout({ userSwitch: false, skipUrlSync: true });
   } else {
-    const hasRealStudentShell =
-      !ui.ctx.isTeacher || ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
-    if (ui.ctx.isTeacher && !hasRealStudentShell) {
+    const hasEnrolledWork = ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+    const teacherUsingSandbox = Boolean(ui.ctx.isTeacher && (!hasEnrolledWork || ui.teacherStudentMode === 'sandbox'));
+    if (teacherUsingSandbox) {
       render({ skipUrlSync: true });
     } else {
       applyStudentTabLayout({ userSwitch: false, skipUrlSync: true });

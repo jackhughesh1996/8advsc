@@ -22,11 +22,18 @@ import {
 } from './srs-question-terminal.js';
 import { createArcadeMusicPlayer } from './games/music-engine.js';
 import { getArcadeMusicTrack } from './games/music-tracks.js';
+import {
+  playSfxTone,
+  playSfxNoise,
+  playArcadeCommonSfx,
+  unlockSfxContext,
+} from './games/sfx-engine.js';
 import { computeLiveBlitzScore } from './live-game-engine.js';
 
 export { computeLiveBlitzScore };
 
 const SOLO_MUSIC_MUTE_STORAGE_KEY = 'soc_arcade_music_muted';
+const SOLO_SFX_MUTE_STORAGE_KEY = 'soc_practice_sfx_muted';
 const SOLO_MUSIC_VOLUME = 0.58;
 const SOLO_MUSIC_DUCKED_VOLUME = 0.22;
 
@@ -42,6 +49,24 @@ function writeSavedSoloMusicMuted(muted) {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(SOLO_MUSIC_MUTE_STORAGE_KEY, muted ? '1' : '0');
+    }
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+function readSavedSoloSfxMuted() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SOLO_SFX_MUTE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSavedSoloSfxMuted(muted) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SOLO_SFX_MUTE_STORAGE_KEY, muted ? '1' : '0');
     }
   } catch {
     // Ignore storage quota or private browsing errors
@@ -99,7 +124,8 @@ export function createArcadeHost({
   const soloTrack = !isLiveMode
     ? (equippedTrackId ? getArcadeMusicTrack(equippedTrackId) : null) || getArcadeMusicTrack(gamePlugin.id)
     : null;
-  let musicMuted = readSavedSoloMusicMuted();
+  let musicMuted = isLiveMode ? true : readSavedSoloMusicMuted();
+  let sfxMuted = isLiveMode ? true : readSavedSoloSfxMuted();
   let musicPlayer = null;
 
   function readPreviousGameBestScore() {
@@ -167,6 +193,11 @@ export function createArcadeHost({
               ? '<button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-music aria-pressed="false">♪ Music</button>'
               : ''
           }
+          ${
+            !isLiveMode
+              ? '<button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-sfx aria-pressed="true" title="Toggle SFX (M)">SFX On</button>'
+              : ''
+          }
           <button type="button" class="sp-arcade-cmd-btn" data-sp-arcade-fullscreen aria-pressed="false">Fullscreen</button>
           <button type="button" class="sp-arcade-exit-btn" id="sp-exit-session-btn">${escapeHtml(liveMode?.exitLabel || 'End run')}</button>
         </div>
@@ -183,7 +214,23 @@ export function createArcadeHost({
   const scoreBadgeEl = mountEl.querySelector('[data-sp-game-score]');
   const streakBadgeEl = mountEl.querySelector('[data-sp-game-streak]');
   const musicBtn = mountEl.querySelector('[data-sp-arcade-music]');
+  const sfxBtn = mountEl.querySelector('[data-sp-arcade-sfx]');
   const fullscreenBtn = mountEl.querySelector('[data-sp-arcade-fullscreen]');
+
+  function playHostTone(opts) {
+    if (isLiveMode || sfxMuted || destroyed) return;
+    playSfxTone(opts);
+  }
+
+  function playHostNoise(opts) {
+    if (isLiveMode || sfxMuted || destroyed) return;
+    playSfxNoise(opts);
+  }
+
+  function playHostCommonSfx(cue) {
+    if (isLiveMode || sfxMuted || destroyed) return;
+    playArcadeCommonSfx(cue);
+  }
 
   function syncMusicButton() {
     if (!musicBtn || !soloTrack) return;
@@ -199,6 +246,26 @@ export function createArcadeHost({
     musicBtn.textContent = musicMuted ? '♪ Muted' : waiting ? '♪ Play Music' : '♪ Music On';
   }
 
+  function syncSfxButton() {
+    if (!sfxBtn || isLiveMode) return;
+    const active = !sfxMuted;
+    sfxBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    sfxBtn.classList.toggle('is-active', active);
+    sfxBtn.title = active ? 'Mute sound effects (M)' : 'Unmute sound effects (M)';
+    sfxBtn.textContent = active ? '🔊 SFX On' : '🔇 SFX Off';
+  }
+
+  function toggleSfxMuted() {
+    if (isLiveMode || destroyed) return;
+    sfxMuted = !sfxMuted;
+    writeSavedSoloSfxMuted(sfxMuted);
+    syncSfxButton();
+    if (!sfxMuted) {
+      unlockSfxContext();
+      playArcadeCommonSfx('ui_click');
+    }
+  }
+
   if (soloTrack) {
     musicPlayer = createArcadeMusicPlayer({
       volume: SOLO_MUSIC_VOLUME,
@@ -207,6 +274,7 @@ export function createArcadeHost({
     });
     syncMusicButton();
   }
+  syncSfxButton();
 
   const terminal = createQuestionTerminalModal({
     overlayEl,
@@ -347,6 +415,7 @@ export function createArcadeHost({
         ? Number((correctMultiFields / totalMultiFields).toFixed(4))
         : 0;
     const salvaged = !isCorrect && entry.turn.renderedKind === 'multi_blank' && partialRatio >= 0.5;
+    playHostCommonSfx(isCorrect ? 'question_correct' : salvaged ? 'question_salvaged' : 'question_wrong');
     const answerFields =
       entry.turn.renderedKind === 'multi_blank' ? { ...(response?.fields || {}) } : null;
     const fieldResultsBool =
@@ -476,6 +545,9 @@ export function createArcadeHost({
       window.clearTimeout(fullscreenUnavailableTimer);
       fullscreenUnavailableTimer = null;
     }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('keydown', onWindowAudioKeyDown);
+    }
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
@@ -498,6 +570,18 @@ export function createArcadeHost({
   }
 
   const hostApi = {
+    isSfxMuted() {
+      return isLiveMode || sfxMuted;
+    },
+    playTone(opts) {
+      playHostTone(opts);
+    },
+    playNoise(opts) {
+      playHostNoise(opts);
+    },
+    playSfx(cue) {
+      playHostCommonSfx(cue);
+    },
     getQueueStatus() {
       return feeder.getQueueStatus();
     },
@@ -559,6 +643,11 @@ export function createArcadeHost({
             rewardHint,
             continueLabel: i + 1 < totalWanted ? 'Next question →' : 'Continue →',
             onSubmitResponse: submitQuestionResponse,
+            onFeedbackEvent: (evt) => {
+              if (evt === 'spelling_nudge') {
+                playHostCommonSfx('question_nudge');
+              }
+            },
           });
           if (!outcome) break;
           outcomes.push(outcome);
@@ -726,6 +815,24 @@ export function createArcadeHost({
     }
     syncMusicButton();
   });
+
+  function onWindowAudioKeyDown(e) {
+    if (isLiveMode || destroyed) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== 'm' && e.key !== 'M') return;
+    const tag = String(e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) {
+      return;
+    }
+    e.preventDefault();
+    toggleSfxMuted();
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', onWindowAudioKeyDown);
+  }
+
+  sfxBtn?.addEventListener('click', toggleSfxMuted);
 
   fullscreenBtn?.addEventListener('click', toggleFullscreen);
 

@@ -88,7 +88,8 @@ test('Yearly Timeline: Week A/B timetable, outline paste with unit buffers, miss
   await expect(basePostExam).toContainText('Post-Exam / Step-Up Open Slots (Term 4)');
   await expect(basePostExam).toContainText('18 post-exam periods available');
 
-  // Open Timetable & Terms drawer, test SOC Key Dates CSV parser, and add an extra Week A slot
+  // Open Timetable & Terms drawer from consolidated Calendar Setup menu, test SOC Key Dates CSV parser, and add an extra Week A slot
+  await tlRoot.locator('[data-tl-setup-menu] > summary').click();
   await tlRoot.getByRole('button', { name: /Timetable & Terms/i }).click();
   await page.locator('#tl-keydates-csv').fill(
     `Term,Week,Date,Day,Week_Note,Event,Category
@@ -103,7 +104,8 @@ Term 1,3,2027-02-12,Friday,,Science Showcase Day,"Whole school event, no classes
   await tlRoot.locator('#tl-timetable-form button[type="submit"]').click();
   await expect(tlRoot.locator('[role="status"]')).toContainText('Updated Week A / Week B timetable');
 
-  // Open Paste Last Year's Outline drawer, preview & apply custom 2027 rough-draft sequence
+  // Open Paste Last Year's Outline drawer from consolidated Calendar Setup menu, preview & apply custom 2027 rough-draft sequence
+  await tlRoot.locator('[data-tl-setup-menu] > summary').click();
   await tlRoot.getByRole('button', { name: /Paste Last Year's Outline/i }).click();
   await page.locator('#tl-paste-input').fill(
     `Unit 1: Elements & Compounds (Term 1)
@@ -196,6 +198,7 @@ Unit 2: Cells & Body Systems (Term 2)
   // 3. Teacher returns, loads 08ADVSCA 2027 Preset, fills an Open Lesson Slot in Unit 1, and checks Student Sandbox
   await page.locator('[data-pilot-tab="teacher"]').click();
   await page.locator('[data-teacher-tab="timeline"]').click();
+  await tlRoot.locator('[data-tl-setup-menu] > summary').click();
   await tlRoot.locator('[data-tl-open-drawer="preset-confirm"]').click();
   await tlRoot.locator('[data-tl-confirm-preset]').click();
   await expect(tlRoot.locator('[role="status"]')).toContainText('08ADVSCA 2027');

@@ -389,7 +389,7 @@ export function wirePortalSidebarDrawer(root = document) {
   closeBtn?.addEventListener('click', () => setOpen(false));
   backdrop?.addEventListener('click', () => setOpen(false));
 
-  drawer.querySelectorAll('a, button[data-student-tab], button[data-teacher-tab], button[data-admin-tab], button[data-pilot-tab], button[data-mobile-pilot-tab], button[data-sandbox-section], button[data-select-class], button[data-open-periodic-table], button[data-mobile-refresh], button[data-mobile-signout]').forEach((el) => {
+  drawer.querySelectorAll('a, button[data-student-tab], button[data-teacher-tab], button[data-admin-tab], button[data-pilot-tab], button[data-mobile-pilot-tab], button[data-sandbox-section], button[data-sp-open-locker], button[data-focus-open-locker], button[data-select-class], button[data-open-periodic-table], button[data-mobile-refresh], button[data-mobile-signout]').forEach((el) => {
     el.addEventListener('click', () => {
       if (window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
         setOpen(false);
@@ -597,6 +597,8 @@ export function renderWorkspaceNavIcon(name) {
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 2.5h10v11H3z" /><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" /><path d="M10.5 10.5l1 1 2-2" /></svg>`;
     case 'live-games':
       return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 2.5h7v4a3.5 3.5 0 0 1-7 0v-4Z" /><path d="M4.5 4H2.5v1.5a2 2 0 0 0 2 2M11.5 4h2v1.5a2 2 0 0 1-2 2" /><path d="M8 10v3M5.5 13.5h5" /></svg>`;
+    case 'locker':
+      return `<svg class="sn-nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" rx="1" /><path d="M3 6.5h10M6.2 4.5h3.6M10.5 9.2v1.6" /></svg>`;
     default:
       return '';
   }
@@ -703,6 +705,7 @@ export function getWorkspaceNavGroups({
           { id: 'practice', label: 'Spaced Practice', icon: 'practice', tabAttr: 'data-sandbox-section' },
           { id: 'arcade', label: 'Science Arcade', icon: 'arcade', tabAttr: 'data-sandbox-section', defaultMeta: '9 games' },
           { id: 'mastery', label: 'Mastery & Review', icon: 'mastery', tabAttr: 'data-sandbox-section' },
+          { id: 'locker', label: 'Lab Locker', icon: 'locker', role: 'button', extraAttrs: 'data-sp-open-locker data-focus-open-locker', linkTab: 'arcade', defaultMeta: '✦ 0' },
         ],
       },
       {
@@ -747,6 +750,7 @@ export function getWorkspaceNavGroups({
         { id: 'practice', label: 'Spaced Practice', icon: 'practice', tabAttr: 'data-student-tab' },
         { id: 'arcade', label: 'Science Arcade', icon: 'arcade', tabAttr: 'data-student-tab', defaultMeta: '9 games' },
         { id: 'mastery', label: 'Mastery & Review', icon: 'mastery', tabAttr: 'data-student-tab' },
+        { id: 'locker', label: 'Lab Locker', icon: 'locker', role: 'button', extraAttrs: 'data-sp-open-locker data-focus-open-locker', linkTab: 'arcade', defaultMeta: '✦ 0' },
       ],
     },
     {
@@ -845,12 +849,14 @@ export function renderWorkspaceNavGroups({
     if (mode === 'buttons') {
       const isActive = activeTab === item.id;
       const isNonTabRole = item.role === 'button';
+      const primaryAttr = item.tabAttr ? `${item.tabAttr}="${escapeHtml(item.id)}"` : '';
+      const extraAttrs = item.extraAttrs ? ` ${item.extraAttrs}` : '';
       return `
         <button
           type="button"
           class="sn-rail-item ${isActive ? 'is-active' : ''}${extraBtnClass}"
           ${isNonTabRole ? `aria-pressed="${isActive ? 'true' : 'false'}"` : `role="tab" aria-selected="${isActive ? 'true' : 'false'}"`}
-          ${item.tabAttr}="${escapeHtml(item.id)}"
+          ${primaryAttr}${extraAttrs}
         >
           <span class="sn-rail-item-label">${renderWorkspaceNavIcon(item.icon)}<span>${escapeHtml(item.label)}</span></span>
           ${metaHtml}
@@ -859,7 +865,7 @@ export function renderWorkspaceNavGroups({
     }
 
     return `
-      <a class="sn-rail-item" href="${escapeHtml(tabHref(perspective, item.id))}" data-set-perspective="${escapeHtml(perspective)}">
+      <a class="sn-rail-item" href="${escapeHtml(tabHref(perspective, item.linkTab || item.id))}" data-set-perspective="${escapeHtml(perspective)}">
         <span class="sn-rail-item-label">${renderWorkspaceNavIcon(item.icon)}<span>${escapeHtml(item.label)}</span></span>
         ${metaHtml}
       </a>

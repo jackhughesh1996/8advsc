@@ -49,6 +49,8 @@ export function createTeacherReportsController() {
   let errorMessage = '';
   /** @type {(() => void) | null} */
   let onNavigateTimeline = null;
+  /** @type {(() => void) | null} */
+  let onLogTodayLesson = null;
 
   function clearFeedback() {
     statusMessage = '';
@@ -388,10 +390,11 @@ export function createTeacherReportsController() {
 
     rootEl.innerHTML = `
       <div class="tl-shell rep-shell" data-teacher-reports-root>
-        <div class="tcd-panel-header">
-          <div class="tcd-panel-header-copy">
-            <h2>Mid-Semester Reports · ${escapeHtml(className || 'Class')}</h2>
-            <p>Evidence-backed rollup across the 5 South Oakleigh College reporting criteria. Strictly private to teachers.</p>
+        <header class="sn-page-head">
+          <div class="sn-page-head-copy">
+            <div class="kicker">Behaviour &amp; Effort Evidence · ${escapeHtml(className || 'Class')}</div>
+            <h1 class="sn-page-title">Mid-Semester Reports</h1>
+            <p class="sn-page-sub">Evidence-backed rollup across the 5 South Oakleigh College reporting criteria. Strictly private to teachers.</p>
           </div>
           <div class="tl-header-actions">
             <select class="input-field input-field-sm" data-rep-period aria-label="Reporting period">
@@ -399,14 +402,19 @@ export function createTeacherReportsController() {
                 (p) => `<option value="${escapeHtml(p.id)}" ${periodId === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`,
               ).join('')}
             </select>
-            <button type="button" class="btn btn-secondary btn-sm" data-rep-toggle-rubric>
+            ${
+              onLogTodayLesson || onNavigateTimeline
+                ? `<button type="button" class="btn btn-green btn-sm" data-rep-log-today>Log Today&rsquo;s Lesson</button>`
+                : ''
+            }
+            <button type="button" class="btn btn-outline btn-sm" data-rep-toggle-rubric>
               ${showRubricReference ? 'Hide Official SOC Rubric' : 'Official SOC Rubric (5×5)'}
             </button>
             <button type="button" class="btn btn-primary btn-sm" data-rep-export-csv ${computedRows.length === 0 ? 'disabled' : ''}>
               Export Reports CSV
             </button>
           </div>
-        </div>
+        </header>
 
         ${statusMessage ? `<div class="tl-banner tl-banner-ok" role="status">${escapeHtml(statusMessage)}</div>` : ''}
         ${errorMessage ? `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(errorMessage)}</div>` : ''}
@@ -441,8 +449,8 @@ export function createTeacherReportsController() {
             ? `<div class="tl-banner tl-banner-info">
                 No end-of-lesson behaviour logs recorded in ${escapeHtml(getPeriodLabel())} yet.
                 ${
-                  onNavigateTimeline
-                    ? `<button type="button" class="text-action" data-rep-goto-timeline style="margin-left: 6px;">Open Yearly Timeline &amp; click Log Class &rarr;</button>`
+                  onLogTodayLesson || onNavigateTimeline
+                    ? `<button type="button" class="text-action" data-rep-log-today style="margin-left: 6px;">Log Today&rsquo;s Lesson &rarr;</button>`
                     : 'Open Yearly Timeline and click Log Class on any lesson row.'
                 }
               </div>`
@@ -562,6 +570,13 @@ export function createTeacherReportsController() {
 
     rootEl.querySelector('[data-rep-goto-timeline]')?.addEventListener('click', () => {
       onNavigateTimeline?.();
+    });
+
+    rootEl.querySelectorAll('[data-rep-log-today]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (onLogTodayLesson) onLogTodayLesson();
+        else onNavigateTimeline?.();
+      });
     });
 
     rootEl.querySelector('[data-rep-export-csv]')?.addEventListener('click', () => {
@@ -689,7 +704,7 @@ export function createTeacherReportsController() {
   return {
     /**
      * @param {HTMLElement | null} container
-     * @param {{ classId?: string | null, className?: string, teacherUid?: string | null, rosterMemberships?: Array<any>, onNavigateTimeline?: (() => void) | null, lessonLogs?: Array<any> }} [opts]
+     * @param {{ classId?: string | null, className?: string, teacherUid?: string | null, rosterMemberships?: Array<any>, onNavigateTimeline?: (() => void) | null, onLogTodayLesson?: (() => void) | null, lessonLogs?: Array<any> }} [opts]
      */
     mount(container, opts = {}) {
       rootEl = container;
@@ -700,6 +715,7 @@ export function createTeacherReportsController() {
       teacherUid = opts.teacherUid || null;
       rosterMemberships = Array.isArray(opts.rosterMemberships) ? opts.rosterMemberships : [];
       onNavigateTimeline = typeof opts.onNavigateTimeline === 'function' ? opts.onNavigateTimeline : null;
+      onLogTodayLesson = typeof opts.onLogTodayLesson === 'function' ? opts.onLogTodayLesson : null;
       if (Array.isArray(opts.lessonLogs)) {
         lessonLogs = opts.lessonLogs;
       }

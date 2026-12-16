@@ -37,6 +37,8 @@ import { evaluateGamificationState } from './gamification-catalog.js';
 import { wireStimulusFallbacks } from './question-stimulus-renderer.js';
 import { openPeriodicTableModal } from './periodic-table-modal.js';
 import { DEFAULT_GAME_ID, getArcadeGame, loadArcadeGamePlugin } from './games/registry.js';
+import { createArcadeMusicPlayer } from './games/music-engine.js';
+import { getArcadeMusicTrack } from './games/music-tracks.js';
 import { createArcadeHost } from './srs-arcade-host.js';
 import {
   normalizeFieldResultsMap,
@@ -147,6 +149,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   let loadToken = 0;
   let arcadeLoadSeq = 0;
   let activeArcadeHost = null;
+  let lockerPreviewPlayer = null;
   let lockerDialogEl = null;
   let pointerDownOutsideLocker = false;
   let sessionKeydownHandler = null;
@@ -178,6 +181,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     lockerTab: 'avatars', // 'avatars' | 'themes' | 'tracks' | 'badges'
     lockerNotice: '',
     lockerNoticeTone: 'ok',
+    previewTrackId: '',
   };
 
   function detachSessionKeyHandler() {
@@ -214,7 +218,54 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     document.addEventListener('keydown', sessionKeydownHandler);
   }
 
+  function stopLockerPreview({ refresh = false } = {}) {
+    const wasPreviewing = Boolean(state.previewTrackId);
+    state.previewTrackId = '';
+    if (lockerPreviewPlayer) {
+      try {
+        lockerPreviewPlayer.stop({ fadeMs: 120 });
+      } catch {
+        // Ignore audio teardown errors
+      }
+    }
+    if (refresh && wasPreviewing && lockerDialogEl?.open) {
+      refreshLockerDialog();
+    }
+  }
+
+  function toggleLockerTrackPreview(trackId) {
+    const cleanId = String(trackId || '').trim();
+    if (!cleanId) return;
+    if (state.previewTrackId === cleanId) {
+      stopLockerPreview({ refresh: true });
+      const btn = lockerDialogEl?.querySelector(
+        `[data-sp-preview-track="${globalThis.CSS?.escape ? globalThis.CSS.escape(cleanId) : cleanId}"]`
+      );
+      btn?.focus?.();
+      return;
+    }
+    const track = getArcadeMusicTrack(cleanId);
+    if (!track) return;
+    if (!lockerPreviewPlayer) {
+      lockerPreviewPlayer = createArcadeMusicPlayer({ volume: 0.55, muted: false });
+    }
+    state.previewTrackId = cleanId;
+    try {
+      lockerPreviewPlayer.setMuted(false);
+      lockerPreviewPlayer.play(track);
+      lockerPreviewPlayer.unlock();
+    } catch {
+      // Ignore Web Audio errors in headless/sandboxed environments
+    }
+    refreshLockerDialog();
+    const btn = lockerDialogEl?.querySelector(
+      `[data-sp-preview-track="${globalThis.CSS?.escape ? globalThis.CSS.escape(cleanId) : cleanId}"]`
+    );
+    btn?.focus?.();
+  }
+
   function teardownArcade() {
+    stopLockerPreview();
     arcadeLoadSeq += 1;
     if (activeArcadeHost) {
       activeArcadeHost.destroy();
@@ -225,6 +276,14 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   function destroy() {
     detachSessionKeyHandler();
     teardownArcade();
+    if (lockerPreviewPlayer) {
+      try {
+        lockerPreviewPlayer.destroy();
+      } catch {
+        // Ignore preview player cleanup errors
+      }
+      lockerPreviewPlayer = null;
+    }
     if (lockerDialogEl) {
       try {
         if (lockerDialogEl.open) lockerDialogEl.close();
@@ -565,6 +624,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     }
 
     dlg.addEventListener('close', () => {
+      stopLockerPreview();
       state.lockerNotice = '';
       render();
     });
@@ -576,10 +636,16 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
       if (tabBtn) {
         const nextTab = tabBtn.dataset.spLockerTab;
         if (['avatars', 'themes', 'tracks', 'badges'].includes(nextTab)) {
+          if (nextTab !== 'tracks') stopLockerPreview();
           state.lockerTab = nextTab;
           state.lockerNotice = '';
           refreshLockerDialog();
         }
+        return;
+      }
+      const previewBtn = target.closest('[data-sp-preview-track]');
+      if (previewBtn) {
+        toggleLockerTrackPreview(previewBtn.dataset.spPreviewTrack);
         return;
       }
       const unlockBtn = target.closest('[data-sp-unlock-item]');

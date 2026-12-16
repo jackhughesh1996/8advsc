@@ -89,6 +89,8 @@ export function renderStudentLeftRail({ ui, ctx }) {
     : sum.totalTests > 0
       ? String(sum.totalTests)
       : 'None';
+  const prog = snap?.summary?.progression || snap?.progress?.progression || {};
+  const labCredits = Number(prog.labCredits || 0);
   const liveGamesBadgeText = lgSum.hasActiveLobbies ? '● LIVE' : 'Join';
 
   const heatmap = computePracticeActivityHeatmap({
@@ -195,6 +197,10 @@ export function renderStudentLeftRail({ ui, ctx }) {
             text: accText,
             attr: 'data-rail-acc-badge',
           },
+          locker: {
+            text: `✦ ${labCredits}`,
+            attr: 'data-rail-locker-badge',
+          },
         },
       })}
 
@@ -206,7 +212,8 @@ export function renderStudentLeftRail({ ui, ctx }) {
             : ''
         }
         <div class="sn-rail-util-row">
-          <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh classes</button>
+          <button type="button" class="sn-rail-util-btn" data-open-periodic-table>Periodic Table</button>
+          <button type="button" class="sn-rail-util-btn" data-mobile-refresh>Refresh</button>
           <button type="button" class="sn-rail-util-btn" data-mobile-signout>Sign out</button>
         </div>
       </div>
@@ -712,13 +719,11 @@ function renderDeskFocusList({ hasClass, snap }) {
   `;
 }
 
-function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, sandboxMeta }) {
+function renderDeskStudyLedger({ mode, snap, sandboxMeta }) {
   const sci = snap?.summary?.science || {};
   const game = snap?.summary?.game || {};
   const plainPct = sci.plainAccuracyPct === null || sci.plainAccuracyPct === undefined ? '—' : `${sci.plainAccuracyPct}%`;
   const gamePct = sci.gameScienceAccuracyPct === null || sci.gameScienceAccuracyPct === undefined ? '—' : `${sci.gameScienceAccuracyPct}%`;
-  const streakDays = Number(heatmap?.streakDays || 0);
-  const activeDays = Number(heatmap?.activeDaysInWindow || 0);
   const gamesPlayed = Number(game.gamesPlayed || 0);
   const bestScore = Number(game.bestScore || 0);
 
@@ -735,10 +740,6 @@ function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, 
         <div class="kv-row">
           <span class="kv-key">Question Pool</span>
           <span class="kv-val tcd-ledger-val"><span class="mono tabular-nums">${escapeHtml(poolLabel)}</span></span>
-        </div>
-        <div class="kv-row">
-          <span class="kv-key">21-Day Streak</span>
-          <span class="kv-val tcd-ledger-val"><span class="mono tabular-nums">${streakDays}d · ${activeDays}/21 active</span></span>
         </div>
         <div class="kv-row">
           <span class="kv-key">Plain vs. Arcade %</span>
@@ -761,21 +762,6 @@ function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, 
 
   return `
     <div class="kv-list tcd-ledger-list">
-      <div class="kv-row">
-        <span class="kv-key">Enrolled Class</span>
-        <span class="kv-val tcd-ledger-val"><span>${escapeHtml(activeClass?.name || 'Not enrolled')}</span></span>
-      </div>
-      <div class="kv-row">
-        <span class="kv-key">Assigned Lessons</span>
-        <span class="kv-val tcd-ledger-val">
-          <span class="mono tabular-nums">${assignments.length}</span>
-          <button type="button" class="text-action" data-focus-open-lessons>Lessons</button>
-        </span>
-      </div>
-      <div class="kv-row">
-        <span class="kv-key">21-Day Streak</span>
-        <span class="kv-val tcd-ledger-val"><span class="mono tabular-nums">${streakDays}d · ${activeDays}/21 active</span></span>
-      </div>
       <div class="kv-row">
         <span class="kv-key">Plain vs. Arcade %</span>
         <span class="kv-val tcd-ledger-val">
@@ -802,6 +788,21 @@ function renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, 
   `;
 }
 
+function renderDeskLiveGameBanner({ mode, liveGamesSummary }) {
+  if (mode === 'sandbox' || !liveGamesSummary?.hasActiveLobbies) return '';
+  const activeCount = Number(liveGamesSummary.activeLobbyCount || 1);
+  return `
+    <section class="sn-live-alert-banner" data-desk-live-game-banner aria-label="Live classroom game in progress">
+      <div class="sn-live-alert-copy">
+        <div class="kicker">Live Classroom Game Active</div>
+        <strong class="sn-live-alert-title">${activeCount > 1 ? `${activeCount} live game lobbies open` : 'A live game lobby is open now'}</strong>
+        <p class="sn-live-alert-sub">Join your class match before the teacher launches the round.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" data-goto-student-tab="live-games">Join Live Game &rarr;</button>
+    </section>
+  `;
+}
+
 function renderDeskHabitBar({ mode, hasClass, snap, heatmap }) {
   if (mode !== 'sandbox' && !hasClass) return '';
   const safeMap = heatmap || {};
@@ -820,7 +821,7 @@ function renderDeskHabitBar({ mode, hasClass, snap, heatmap }) {
   const rank = getStudentRank(prog.lifetimeCredits || 0);
 
   return `
-    <section class="sp-desk-habit-bar" data-desk-habit-bar aria-label="Daily study goal and Lab Credits">
+    <section class="sp-desk-habit-bar sp-desk-habit-bar-mobile" data-desk-habit-bar aria-label="Daily study goal and Lab Credits">
       <div class="sp-desk-habit-main">
         <div class="sp-goal-ring-wrap">
           <progress
@@ -856,11 +857,6 @@ function renderDeskHabitBar({ mode, hasClass, snap, heatmap }) {
           <span class="kicker">Lv.${rank.level} ${escapeHtml(rank.title)}</span>
           <strong>&#10022; ${labCredits} Credits</strong>
         </div>
-        ${
-          snap?.bankEnabled
-            ? `<button type="button" class="btn btn-outline btn-sm" data-focus-open-locker>Lab Locker &rarr;</button>`
-            : ''
-        }
       </div>
     </section>
   `;
@@ -903,55 +899,13 @@ function renderDeskClassReactor({ mode, hasClass, classReactor }) {
   `;
 }
 
-function renderDeskSynthesisShortcut({ mode, hasClass, snap }) {
-  const isSandbox = mode === 'sandbox';
-  if (!isSandbox && !hasClass) return '';
-  if (!snap?.bankEnabled) return '';
-  const scLessons = Array.isArray(snap?.scLessons) ? snap.scLessons : [];
-  let totalCriteria = 0;
-  let masteredCriteria = 0;
-  for (const lesson of scLessons) {
-    for (const sc of lesson.criteria || []) {
-      totalCriteria += 1;
-      if (sc.totalSubSkills > 0 && sc.masteredSubSkills >= sc.totalSubSkills) {
-        masteredCriteria += 1;
-      }
-    }
-  }
-  if (totalCriteria === 0) return '';
-  const pct = Math.round((masteredCriteria / totalCriteria) * 100);
-
-  return `
-    <section class="sp-synthesis-shortcut" data-desk-synthesis-shortcut aria-label="Element Synthesis Grid shortcut">
-      <div class="sp-synthesis-shortcut-copy">
-        <div class="kicker">Unit Collector &middot; Element Synthesis Grid</div>
-        <strong class="sp-synthesis-shortcut-title">Synthesise All ${totalCriteria} Unit Criteria</strong>
-        <p class="sp-synthesis-shortcut-sub">Click any tile on your unit collector table to jump straight to that Success Criterion.</p>
-      </div>
-      <div class="sp-synthesis-shortcut-meter">
-        <div class="sp-synthesis-shortcut-stats tabular-nums">
-          <strong>${masteredCriteria} / ${totalCriteria}</strong>
-          <span>mastered (${pct}%)</span>
-        </div>
-        <progress
-          class="sp-synthesis-progress"
-          value="${masteredCriteria}"
-          max="${totalCriteria}"
-          aria-label="Element Synthesis mastery progress"
-        ></progress>
-      </div>
-      <button type="button" class="btn btn-outline btn-sm" data-focus-open-synthesis>Open Synthesis Grid &rarr;</button>
-    </section>
-  `;
-}
-
 export function renderStudentDeskInner({
   mode = 'enrolled',
   hasClass = false,
-  activeClass = null,
   assignments = [],
   practiceSnapshot = null,
   formativeSummary = null,
+  liveGamesSummary = null,
   classReactor = null,
   sandboxMeta = null,
 } = {}) {
@@ -964,9 +918,9 @@ export function renderStudentDeskInner({
   });
 
   return `
+    ${renderDeskLiveGameBanner({ mode, liveGamesSummary })}
     ${renderDeskHabitBar({ mode, hasClass, snap, heatmap })}
     ${renderDeskClassReactor({ mode, hasClass, classReactor })}
-    ${renderDeskSynthesisShortcut({ mode, hasClass, snap })}
 
     <div class="tcd-command-strip" aria-label="Study priority actions">
       ${renderDeskLessonCard({ mode, assignments })}
@@ -996,7 +950,7 @@ export function renderStudentDeskInner({
           </div>
         </div>
 
-        ${renderDeskStudyLedger({ mode, activeClass, assignments, snap, heatmap, sandboxMeta })}
+        ${renderDeskStudyLedger({ mode, snap, sandboxMeta })}
       </section>
     </div>
   `;
@@ -1006,10 +960,10 @@ export function renderStudentDeskFromUi(ui) {
   return renderStudentDeskInner({
     mode: 'enrolled',
     hasClass: ui.studentClasses.length > 0,
-    activeClass: getActiveStudentClass(ui),
     assignments: getVisibleStudentAssignments(ui),
     practiceSnapshot: ui.practiceSnapshot,
     formativeSummary: ui.formativeSummary,
+    liveGamesSummary: ui.studentLiveGamesSummary,
     classReactor: ui.classReactor || null,
   });
 }
@@ -1093,14 +1047,27 @@ export function renderStudentLessonsListInner(ui) {
 
 export function renderStudentWorkspace({ ui, ctx }) {
   const isTeacher = Boolean(ctx?.isTeacher);
-  const sandboxHtml = isTeacher
-    ? '<section class="stage-section sp-sandbox-card" id="teacher-student-sandbox-mount" aria-label="Student Preview Sandbox"></section>'
-    : '';
+  const hasEnrolledWork = ui.studentClasses.length > 0 || ui.studentAssignments.length > 0;
+  const teacherUsingSandbox = isTeacher && (!hasEnrolledWork || ui.teacherStudentMode === 'sandbox');
 
-  if (isTeacher && ui.studentClasses.length === 0 && ui.studentAssignments.length === 0) {
+  const modeSwitchBarHtml =
+    isTeacher && hasEnrolledWork
+      ? `
+        <div class="sn-student-mode-bar" role="region" aria-label="Student view workspace mode">
+          <span class="kicker">Student View Mode</span>
+          <div class="qb-segmented" role="group" aria-label="Switch between Preview Sandbox and Enrolled Class view">
+            <button type="button" class="qb-seg-btn ${teacherUsingSandbox ? 'is-active' : ''}" aria-pressed="${teacherUsingSandbox ? 'true' : 'false'}" data-teacher-student-mode="sandbox">Preview Sandbox</button>
+            <button type="button" class="qb-seg-btn ${!teacherUsingSandbox ? 'is-active' : ''}" aria-pressed="${!teacherUsingSandbox ? 'true' : 'false'}" data-teacher-student-mode="enrolled">Enrolled Class</button>
+          </div>
+        </div>
+      `
+      : '';
+
+  if (teacherUsingSandbox) {
     const statusHtml = renderStatusBanner(ui.status);
     const pendingHtml = renderPendingInvitesSection(ctx);
     return `
+      ${modeSwitchBarHtml}
       ${statusHtml ? `<div class="sn-stage-inner" style="padding-bottom:0;">${statusHtml}</div>` : ''}
       ${pendingHtml ? `<div class="sn-stage-inner" style="padding-bottom:0;">${pendingHtml}</div>` : ''}
       <section id="teacher-student-sandbox-mount" aria-label="Student Preview Sandbox"></section>
@@ -1114,6 +1081,7 @@ export function renderStudentWorkspace({ ui, ctx }) {
   const dateLabel = formatEditorialDate(ui.practiceSnapshot?.nowMs || Date.now());
 
   return `
+    ${modeSwitchBarHtml}
     <div class="sn-workspace-shell">
       <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
       ${renderStudentLeftRail({ ui, ctx })}
@@ -1122,7 +1090,6 @@ export function renderStudentWorkspace({ ui, ctx }) {
         <div class="sn-stage-inner">
           ${renderStatusBanner(ui.status)}
           ${renderPendingInvitesSection(ctx)}
-          ${sandboxHtml}
 
           <div class="pilot-student-stage">
             <section class="stage-section" id="student-formative-mount" data-student-panel="formative" aria-labelledby="student-formative-heading"></section>
@@ -1137,12 +1104,9 @@ export function renderStudentWorkspace({ ui, ctx }) {
                   </p>
                 </div>
                 ${
-                  ui.studentClasses.length > 0
-                    ? `<div class="pilot-btn-row">
-                         <button type="button" class="btn btn-outline btn-sm" data-focus-open-lessons>Class Lessons</button>
-                         <button type="button" class="btn btn-green btn-sm" data-overview-start-practice>Start Daily Practice &rarr;</button>
-                       </div>`
-                    : `<a class="btn btn-primary btn-sm" href="./course.html">Browse Catalogue &rarr;</a>`
+                  ui.studentClasses.length === 0
+                    ? `<a class="btn btn-primary btn-sm" href="./course.html">Browse Catalogue &rarr;</a>`
+                    : ''
                 }
               </header>
 

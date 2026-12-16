@@ -14,7 +14,6 @@ body.worksheet-page {
   z-index: 40;
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-hairline);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
 }
 
 .ws-toolbar-inner {
@@ -51,7 +50,7 @@ body.worksheet-page {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px;
+  padding: 3px;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
@@ -65,7 +64,7 @@ body.worksheet-page {
   font-size: 0.84rem;
   font-weight: 600;
   padding: 7px 14px;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
@@ -76,13 +75,12 @@ body.worksheet-page {
 }
 
 .ws-mode-btn.is-active {
-  background-color: var(--bg-surface);
-  color: var(--text-heading);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  background-color: var(--soc-obsidian, #141618);
+  color: #ffffff;
 }
 
 .ws-mode-btn[data-ws-mode='key'].is-active {
-  background-color: var(--accent-accessible);
+  background-color: var(--soc-maroon, #882924);
   color: #ffffff;
 }
 
@@ -96,8 +94,8 @@ body.worksheet-page {
 }
 
 body.worksheet-page[data-worksheet-mode='key'] .ws-mode-banner {
-  background-color: var(--accent-soft);
-  color: var(--accent-accessible);
+  background-color: #fbf2f2;
+  color: #882924;
   font-weight: 600;
 }
 

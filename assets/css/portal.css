@@ -1499,13 +1499,15 @@ body.portal-shell-page .btn-subtle:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
-body.portal-shell-page .btn-danger-outline {
+body.portal-shell-page .btn-danger-outline,
+body.portal-shell-page .btn-danger {
   background: #ffffff;
   color: var(--soc-maroon);
   border-color: #d9b2af;
 }
 
-body.portal-shell-page .btn-danger-outline:hover:not(:disabled) {
+body.portal-shell-page .btn-danger-outline:hover:not(:disabled),
+body.portal-shell-page .btn-danger:hover:not(:disabled) {
   background: var(--soc-maroon-soft);
   border-color: var(--soc-maroon);
 }
@@ -5319,9 +5321,19 @@ body.portal-shell-page .sp-desk-habit-bar {
   gap: 16px;
   flex-wrap: wrap;
   padding: 14px 18px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border: 1.5px solid var(--ink-obsidian, #141618);
-  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--ink-obsidian, #141618);
+  border-radius: var(--radius, 4px);
+}
+
+body.portal-shell-page .sp-desk-habit-bar-mobile {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.portal-shell-page .sp-desk-habit-bar-mobile {
+    display: flex;
+  }
 }
 
 body.portal-shell-page .sp-desk-habit-main {
@@ -5817,6 +5829,17 @@ dialog.sp-locker-dialog::backdrop {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sp-locker-preview-btn {
+  margin-right: auto;
+}
+
+.sp-locker-preview-btn.is-previewing {
+  border-color: var(--soc-green, #0f6644);
+  background: #ecfdf5;
+  color: var(--soc-green, #0f6644);
 }
 
 .sp-locker-starter-grid {
@@ -6153,8 +6176,129 @@ body.portal-shell-page progress.sp-synthesis-progress::-moz-progress-bar {
   border-radius: 999px;
 }
 
+/* Conditional Live Classroom Game Alert Banner on Student Today's Desk */
+body.portal-shell-page .sn-page-head[hidden],
+body.portal-shell-page .tcd-cohort-head[hidden] {
+  display: none !important;
+}
 
+body.portal-shell-page .sn-live-alert-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  background: #fcf8eb;
+  border: 1px solid var(--ink-obsidian, #141618);
+  border-top: 2px solid var(--soc-ochre, #c29b27);
+  border-radius: var(--radius, 4px);
+}
 
+body.portal-shell-page .sn-live-alert-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 
+body.portal-shell-page .sn-live-alert-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink-obsidian, #141618);
+}
 
+body.portal-shell-page .sn-live-alert-sub {
+  font-size: 13px;
+  color: var(--ink-body, #2c3138);
+}
 
+/* Teacher-with-Enrolments Student View Mode Switcher */
+body.portal-shell-page .sn-student-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  background: var(--bg-mineral, #f2f3f5);
+  border-bottom: 1px solid var(--rule-hairline, #d8dce2);
+}
+
+body.portal-shell-page .sn-student-mode-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sn-student-mode-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Yearly Timeline Consolidated Calendar Setup Dropdown */
+body.portal-shell-page .tl-setup-menu {
+  position: relative;
+  display: inline-block;
+}
+
+body.portal-shell-page .tl-setup-menu > summary {
+  list-style: none;
+}
+
+body.portal-shell-page .tl-setup-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+body.portal-shell-page .tl-setup-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 240px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid var(--ink-obsidian, #141618);
+  border-radius: var(--radius, 4px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.portal-shell-page .tl-setup-menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  padding: 8px 10px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-obsidian, #141618);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.portal-shell-page .tl-setup-menu-item:hover {
+  background: var(--bg-mineral, #f2f3f5);
+}
+
+body.portal-shell-page .tl-setup-menu-divider {
+  height: 1px;
+  background: var(--rule-hairline, #d8dce2);
+  margin: 4px 2px;
+}
+
+body.portal-shell-page .tl-setup-menu-item.is-danger {
+  color: var(--soc-maroon, #882924);
+}
+
+body.portal-shell-page .tl-setup-menu-item.is-danger:hover {
+  background: var(--soc-maroon-soft, #fbf2f2);
+}

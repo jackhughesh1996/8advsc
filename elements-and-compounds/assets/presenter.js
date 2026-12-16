@@ -100,8 +100,15 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
 
   const unitDepth = (unitMeta?.dir || 'elements-and-compounds').split('/').filter(Boolean).length;
   const courseHref = explicitCourseHref || `${'../'.repeat(unitDepth)}course.html`;
+  const classesHref = `${'../'.repeat(unitDepth)}my-classes.html`;
   const hubHref = explicitHubHref || './index.html';
   const hubLabel = explicitHubLabel || 'Unit Hub';
+  const urlParams = new URLSearchParams(window.location.search);
+  const openedFromClass = Boolean(
+    urlParams.get('classId') ||
+      urlParams.get('assignmentId') ||
+      document.documentElement.classList.contains('student-resource')
+  );
   const showPeriodicTableBtn = Boolean(unitMeta?.tools?.periodicTable && typeof ensurePeriodicTableModal === 'function');
 
   // Build Slim Dark Projector Top Bar (inside .slideshow-workspace so it persists in Fullscreen)
@@ -111,7 +118,15 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
   topBar.setAttribute('aria-label', 'Projector presenter toolbar');
   topBar.innerHTML = `
     <div class="projector-topbar-left">
-      <a class="proj-hub-link proj-course-link" href="${escapeHtml(courseHref)}" title="Back to Year 8 Advanced Science">
+      ${
+        openedFromClass
+          ? `<a class="proj-hub-link proj-classes-link" href="${escapeHtml(classesHref)}" title="Back to My Classes">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+        <span>My Classes</span>
+      </a>`
+          : `<a class="proj-hub-link proj-course-link" href="${escapeHtml(courseHref)}" title="Back to Year 8 Advanced Science">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />
         </svg>
@@ -120,7 +135,8 @@ export function startPresenter(lessonId, { unitMeta: explicitUnit, lessonMeta: e
       <span class="proj-slash" aria-hidden="true">/</span>
       <a class="proj-hub-link" href="${escapeHtml(hubHref)}" title="Back to ${escapeHtml(hubLabel === 'Unit Hub' ? (unitMeta?.title || 'Unit Hub') : hubLabel)}">
         <span>${escapeHtml(hubLabel)}</span>
-      </a>
+      </a>`
+      }
       <span class="proj-slash" aria-hidden="true">/</span>
       <span class="proj-lesson-title">${escapeHtml(lessonTitleText)}</span>
     </div>

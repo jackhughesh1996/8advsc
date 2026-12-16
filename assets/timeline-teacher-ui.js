@@ -1055,25 +1055,32 @@ export function createTeacherTimelineController() {
 
     rootEl.innerHTML = `
       <div class="tl-shell" data-teacher-timeline-root>
-        <div class="tcd-panel-header">
-          <div class="tcd-panel-header-copy">
-            <h2>Yearly Timeline · ${escapeHtml(className || 'Class')}</h2>
-            <p>Week A / Week B schedule across 4 terms (${escapeHtml(String(activePlan.schoolYear))}). Open lesson slides, plans &amp; worksheets, release items to students, and log end-of-lesson behaviour notes.</p>
+        <header class="sn-page-head">
+          <div class="sn-page-head-copy">
+            <div class="kicker">Pacing &amp; Releases · ${escapeHtml(className || 'Class')} · ${escapeHtml(String(activePlan.schoolYear))}</div>
+            <h1 class="sn-page-title">Yearly Timeline</h1>
+            <p class="sn-page-sub">Week A / Week B schedule across 4 terms. Release lessons to students and log end-of-lesson behaviour notes.</p>
           </div>
           <div class="tl-header-actions">
             ${
               !planExists
-                ? `<button type="button" class="btn btn-primary btn-sm" data-tl-save-baseline ${saving ? 'disabled' : ''}>Save Draft to Class</button>`
+                ? `<button type="button" class="btn btn-green btn-sm" data-tl-save-baseline ${saving ? 'disabled' : ''}>Save Draft to Class</button>`
                 : ''
             }
-            <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="releases">Manage Class Releases</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="preset-confirm">Load 08ADVSCA 2027 Preset</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="timetable">Timetable &amp; Terms</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="paste">Paste Last Year's Outline</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-tl-open-drawer="add-item">+ Add Lesson / CAT</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-tl-open-drawer="reset-confirm">Reset</button>
+            <button type="button" class="btn btn-outline btn-sm" data-tl-open-drawer="releases">Manage Class Releases</button>
+            <button type="button" class="btn btn-primary btn-sm" data-tl-open-drawer="add-item">+ Add Lesson / CAT</button>
+            <details class="tl-setup-menu" data-tl-setup-menu>
+              <summary class="btn btn-outline btn-sm">Calendar Setup &#9662;</summary>
+              <div class="tl-setup-menu-panel">
+                <button type="button" class="tl-setup-menu-item" data-tl-open-drawer="timetable">Timetable &amp; Terms</button>
+                <button type="button" class="tl-setup-menu-item" data-tl-open-drawer="preset-confirm">Load 08ADVSCA 2027 Preset</button>
+                <button type="button" class="tl-setup-menu-item" data-tl-open-drawer="paste">Paste Last Year's Outline</button>
+                <div class="tl-setup-menu-divider" aria-hidden="true"></div>
+                <button type="button" class="tl-setup-menu-item is-danger" data-tl-open-drawer="reset-confirm">Reset Timeline</button>
+              </div>
+            </details>
           </div>
-        </div>
+        </header>
 
         ${
           statusMessage
@@ -2608,6 +2615,46 @@ export function createTeacherTimelineController() {
       bulkDraftChecked = null;
       clearFeedback();
       render();
+    },
+    openLatestLessonLog() {
+      const openNow = () => {
+        const activePlan = plan || createDefaultYearlyTimelinePlan({ classId });
+        const todayKey = getMelbourneTodayKey();
+        const projection = projectClassTimeline({
+          plan: activePlan,
+          todayKey,
+          assignments,
+          notesByItemId,
+        });
+        const loggableRows = (projection.rows || []).filter(
+          (r) => r.slotKey && r.rowType !== 'holiday' && r.rowType !== 'missed' && r.rowType !== 'completed-prior'
+        );
+        const targetRow =
+          loggableRows.find((r) => r.isToday) ||
+          [...loggableRows].reverse().find((r) => r.date && r.date <= todayKey) ||
+          projection.nextLessonRow ||
+          loggableRows[0] ||
+          null;
+        if (!targetRow || !targetRow.slotKey) return;
+        termFilter = 'all';
+        unitFilter = 'all';
+        searchQuery = '';
+        const logId = sanitizeLessonLogId(targetRow.slotKey);
+        const existingLog = lessonLogs.find((l) => l.logId === logId) || null;
+        activeLogSlotKey = targetRow.slotKey;
+        logDraft = buildInitialLogDraft(targetRow, existingLog);
+        clearFeedback();
+        render();
+        requestAnimationFrame(() => {
+          const panel = rootEl?.querySelector('[data-tl-log-panel], [data-tl-slot-log]');
+          panel?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        });
+      };
+      if (loading) {
+        void refresh(false).then(openNow);
+      } else {
+        openNow();
+      }
     },
     closeReleasesDrawer() {
       if (activeDrawer === 'releases') {

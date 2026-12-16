@@ -1,47 +1,52 @@
 /* Modular Stylesheet Layer: core.css */
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #fafaf9;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --border-hairline: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --bg-subtle: #f2f3f5;
+  --border-hairline: #d8dce2;
+  --border-strong: #c4cad2;
 
-  --text-heading: #0f172a;
-  --text-body: #374151;
-  --text-muted: #64748b;
+  --text-heading: #141618;
+  --text-body: #2c3138;
+  --text-muted: #5c636c;
 
-  /* Signature classroom coral-red & WCAG AA accessible companion */
-  --accent: #f25c5e;
-  --accent-accessible: #c93336;
-  --accent-hover: #ad2629;
-  --accent-soft: #fef2f2;
-  --accent-border: #fecaca;
+  /* South Oakleigh College Lab Notebook palette (Obsidian & SOC Green) */
+  --soc-obsidian: #141618;
+  --soc-green: #0f6644;
+  --soc-maroon: #882924;
+  --soc-ochre: #c29b27;
 
-  --success: #047857;
-  --success-soft: #ecfdf5;
-  --success-border: #a7f3d0;
+  --accent: #0f6644;
+  --accent-accessible: #0b5135;
+  --accent-hover: #09452d;
+  --accent-soft: #edf6f1;
+  --accent-border: #b8dacb;
 
-  --warning: #b45309;
-  --warning-soft: #fffbeb;
-  --warning-border: #fde68a;
+  --success: #0f6644;
+  --success-soft: #edf6f1;
+  --success-border: #b8dacb;
 
-  --error: #b91c1c;
-  --error-soft: #fef2f2;
-  --error-border: #fecaca;
+  --warning: #8f6e0e;
+  --warning-soft: #fcf8eb;
+  --warning-border: #e7d49a;
 
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --error: #882924;
+  --error-soft: #fbf2f2;
+  --error-border: #e5c1bf;
+
+  --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
 
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.04);
-  --shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.07), 0 10px 24px rgba(15, 23, 42, 0.05);
-  --shadow-modal: 0 24px 48px rgba(15, 23, 42, 0.22);
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-modal: 0 20px 44px rgba(20, 22, 24, 0.22);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --container-max: 1180px;
@@ -208,23 +213,49 @@ select {
 }
 
 .btn-primary {
-  background-color: var(--accent-accessible);
+  background-color: var(--soc-obsidian);
+  border-color: var(--soc-obsidian);
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background-color: var(--accent-hover);
+  background-color: #282c31;
+  border-color: #282c31;
 }
 
-.btn-secondary {
+.btn-green {
+  background-color: var(--soc-green);
+  border-color: var(--soc-green);
+  color: #ffffff;
+}
+
+.btn-green:hover {
+  background-color: var(--accent-accessible);
+  border-color: var(--accent-accessible);
+}
+
+.btn-secondary,
+.btn-outline {
   background-color: var(--bg-surface);
   color: var(--text-heading);
-  border-color: var(--border-strong);
+  border-color: var(--soc-obsidian);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover,
+.btn-outline:hover {
   background-color: var(--bg-subtle);
-  border-color: var(--text-muted);
+  border-color: var(--soc-obsidian);
+}
+
+.btn-subtle {
+  background-color: var(--bg-subtle);
+  color: var(--text-heading);
+  border-color: var(--border-hairline);
+}
+
+.btn-subtle:hover {
+  background-color: #e6e9ee;
+  border-color: var(--border-strong);
 }
 
 .btn-ghost {
@@ -238,19 +269,21 @@ select {
   color: var(--text-heading);
 }
 
-.btn-danger-outline {
+.btn-danger-outline,
+.btn-danger {
   background-color: var(--bg-surface);
   color: var(--error);
   border-color: var(--error-border);
 }
 
-.btn-danger-outline:hover {
+.btn-danger-outline:hover,
+.btn-danger:hover {
   background-color: var(--error-soft);
   border-color: var(--error);
 }
 
 .btn-sm {
-  min-height: 36px;
+  min-height: 34px;
   padding: 6px 12px;
   font-size: 0.8125rem;
 }

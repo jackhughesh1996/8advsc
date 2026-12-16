@@ -778,6 +778,7 @@ export function createQuestionTerminalModal({
         activePrompt.error = '';
         activePrompt.spellingNudgeUsed = true;
         activePrompt.spellingWarning = 'Close! Check your spelling and try once more.';
+        activePrompt.onFeedbackEvent?.('spelling_nudge');
         renderDialog();
         const flaggedKey = spellingRes.fieldKeys?.[0];
         const flaggedEl = flaggedKey
@@ -842,6 +843,7 @@ export function createQuestionTerminalModal({
     rewardHint = '',
     continueLabel = 'Continue →',
     onSubmitResponse,
+    onFeedbackEvent = null,
   }) {
     if (destroyed || !overlayEl || !entry) return Promise.resolve(null);
     if (pendingResolve) {
@@ -859,6 +861,7 @@ export function createQuestionTerminalModal({
         rewardHint,
         continueLabel,
         onSubmitResponse,
+        onFeedbackEvent,
         draftChoice: null,
         draftText: '',
         draftBlanks: {},

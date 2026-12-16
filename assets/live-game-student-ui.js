@@ -31,7 +31,6 @@ import {
   applySoloChestEffect,
   computeLiveRemainingMs,
   formatClockMs,
-  playLiveSfx,
 } from './live-game-engine.js';
 import {
   CHEST_STYLES,
@@ -84,7 +83,6 @@ export function createStudentLiveGameController() {
   let joinError = '';
   let joinStatusTone = 'error';
   let busy = false;
-  let muted = false;
 
   function isRareAvatarId(avatarId) {
     return RARE_AVATAR_ID_SET.has(String(avatarId || ''));
@@ -181,7 +179,7 @@ export function createStudentLiveGameController() {
   let lastSyncedArcadeScore = 0;
   let lastScoreSyncAt = 0;
   let latestFeedId = '';
-  let endedSfxPlayed = false;
+  let endedCelebrated = false;
   let srsSyncState = { status: 'idle', result: null };
   let renderedViewKey = '';
   let mcqKeyHandler = null;
@@ -335,7 +333,7 @@ export function createStudentLiveGameController() {
     lastSyncedArcadeScore = 0;
     lastScoreSyncAt = 0;
     latestFeedId = '';
-    endedSfxPlayed = false;
+    endedCelebrated = false;
     srsSyncState = { status: 'idle', result: null };
     pendingAvatarId = '';
     pendingAvatarAt = 0;
@@ -449,7 +447,6 @@ export function createStudentLiveGameController() {
         selectedArcadeGameId: defaultBlitzGame,
       });
       if (destroyed) return;
-      playLiveSfx('join', muted);
       resetMatchRuntimeState();
       game = foundGame;
       player = joinedPlayer;
@@ -519,9 +516,8 @@ export function createStudentLiveGameController() {
           stopClock();
           destroyArcadeHost();
           view = 'ended';
-          if (!endedSfxPlayed) {
-            endedSfxPlayed = true;
-            playLiveSfx('victory', muted);
+          if (!endedCelebrated) {
+            endedCelebrated = true;
             confetti?.shower?.(110);
           }
           maybeRunSrsSync();
@@ -676,10 +672,7 @@ export function createStudentLiveGameController() {
     });
 
     if (isCorrect) {
-      playLiveSfx('correct', muted);
       confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.45, 55);
-    } else {
-      playLiveSfx('wrong', muted);
     }
 
     feedback = {
@@ -718,7 +711,6 @@ export function createStudentLiveGameController() {
   function enterMysteryChestsPhase() {
     if (busy || !feedback?.isCorrect) return;
     removeMcqKeyHandler();
-    playLiveSfx('chest', muted);
     rolledChests = rollGoldQuestChests();
     openedChestIndex = -1;
     chestsRevealedAll = false;
@@ -743,7 +735,6 @@ export function createStudentLiveGameController() {
 
     const pickedPedestal = mountEl?.querySelector(`[data-lg-chest="${idx}"]`);
     pickedPedestal?.classList.add('rattling');
-    playLiveSfx('rattle', muted);
 
     await waitMs(260);
     if (destroyed) return;
@@ -772,7 +763,6 @@ export function createStudentLiveGameController() {
         } finally {
           busy = false;
         }
-        playLiveSfx('chestOpen', muted);
         confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.45, 50);
         resultBanner = 'No classmates to target — Vault Bonus +40 Gold!';
         chestsRevealedAll = true;
@@ -783,7 +773,6 @@ export function createStudentLiveGameController() {
         return;
       }
 
-      playLiveSfx('steal', muted);
       pendingAction = { actionType: effect.actionType, pct: effect.pct };
       resultBanner = effect.summary;
       chestsRevealedAll = true;
@@ -811,12 +800,8 @@ export function createStudentLiveGameController() {
     if (destroyed) return;
 
     if (chest.kind === 'shield') {
-      playLiveSfx('shield', muted);
       confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.45, 45);
-    } else if (chest.kind === 'hazard' || effect.deltaGold < 0) {
-      playLiveSfx('wrong', muted);
-    } else {
-      playLiveSfx('chestOpen', muted);
+    } else if (chest.kind !== 'hazard' && effect.deltaGold >= 0) {
       confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.45, 70);
     }
 
@@ -844,7 +829,6 @@ export function createStudentLiveGameController() {
         actionType: pendingAction.actionType,
         pct: pendingAction.pct,
       });
-      playLiveSfx('heist', muted);
       confetti?.burst?.(window.innerWidth / 2, window.innerHeight * 0.4, 55);
       resultBanner =
         pendingAction.actionType === 'swap'
@@ -1553,7 +1537,6 @@ export function createStudentLiveGameController() {
         const nextAv = btn.dataset.lgPickAvatar || 'atom';
         userManuallyPickedAvatar = true;
         selectedAvatarId = nextAv;
-        playLiveSfx('click', muted);
         mountEl.querySelectorAll('[data-lg-pick-avatar]').forEach((itemBtn) => {
           const isSel = itemBtn.dataset.lgPickAvatar === nextAv;
           itemBtn.classList.toggle('is-selected', isSel);
@@ -1625,11 +1608,6 @@ export function createStudentLiveGameController() {
       });
     }
 
-    const muteBtn = mountEl.querySelector('[data-lg-toggle-mute]');
-    if (muteBtn) {
-      const muteLabel = muted ? 'Sound Off' : 'Sound On';
-      if (muteBtn.textContent !== muteLabel) muteBtn.textContent = muteLabel;
-    }
     const nameEl = mountEl.querySelector('[data-lg-lobby-name]');
     const nextName = player?.displayName || studentDisplayName;
     if (nameEl && nameEl.textContent !== nextName) {
@@ -1671,7 +1649,6 @@ export function createStudentLiveGameController() {
           </div>
           <div class="lobby-top-actions">
             <span class="lg-d-pill pill-indigo tabular" data-lg-lobby-code>Code ${escapeHtml(game.code)}</span>
-            <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-toggle-mute>${muted ? 'Sound Off' : 'Sound On'}</button>
             <button type="button" class="lg-d-btn btn-coral btn-sm" data-lg-leave-room>Leave Lobby</button>
           </div>
         </header>
@@ -1740,11 +1717,6 @@ export function createStudentLiveGameController() {
       </div>
     `;
 
-    mountEl.querySelector('[data-lg-toggle-mute]')?.addEventListener('click', () => {
-      muted = !muted;
-      patchLobbyViewInPlace();
-    });
-
     mountEl.querySelector('[data-lg-leave-room]')?.addEventListener('click', () => {
       clearRoom();
       game = null;
@@ -1761,7 +1733,6 @@ export function createStudentLiveGameController() {
         selectedAvatarId = nextAv;
         pendingAvatarId = nextAv;
         pendingAvatarAt = Date.now();
-        playLiveSfx('click', muted);
         patchLobbyViewInPlace({ animateBtn: btn });
         updateLivePlayerLobbyPrefs({
           classId: game.classId,
@@ -1782,7 +1753,6 @@ export function createStudentLiveGameController() {
         const chosen = btn.dataset.lgChooseArcade || 'quick-drill';
         pendingArcadeId = chosen;
         pendingArcadeAt = Date.now();
-        playLiveSfx('click', muted);
         patchLobbyViewInPlace();
         updateLivePlayerLobbyPrefs({
           classId: game.classId,
@@ -1841,7 +1811,6 @@ export function createStudentLiveGameController() {
               <span class="lg-d-pill pill-cream tabular">Rank <strong data-lg-my-rank>${rank ? `#${rank}` : '—'}</strong></span>
             </div>
             <div class="hud-group">
-              <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-toggle-mute>${muted ? 'Muted' : 'SFX'}</button>
               <span class="lg-d-pill pill-cobalt tabular" data-lg-student-clock>${formatClockMs(remaining)}</span>
               <button type="button" class="lg-d-btn btn-coral btn-sm" data-lg-leave-room>Leave</button>
             </div>
@@ -1858,11 +1827,6 @@ export function createStudentLiveGameController() {
         </div>
       `;
 
-      mountEl.querySelector('[data-lg-toggle-mute]')?.addEventListener('click', () => {
-        muted = !muted;
-        const btn = mountEl.querySelector('[data-lg-toggle-mute]');
-        if (btn) btn.textContent = muted ? 'Muted' : 'SFX';
-      });
       mountEl.querySelector('[data-lg-leave-room]')?.addEventListener('click', () => {
         clearRoom();
         game = null;
@@ -1890,7 +1854,6 @@ export function createStudentLiveGameController() {
             <span class="lg-d-pill pill-emerald tabular">Shields <strong data-lg-my-shields>${Number(player?.shieldCount || 0)}</strong></span>
           </div>
           <div class="hud-group">
-            <button type="button" class="lg-d-btn btn-cream btn-sm" data-lg-toggle-mute>${muted ? 'Muted' : 'SFX'}</button>
             <span class="lg-d-pill pill-cobalt tabular" data-lg-student-clock>${formatClockMs(remaining)}</span>
             <button type="button" class="lg-d-btn btn-coral btn-sm" data-lg-leave-room>Leave</button>
           </div>
@@ -1909,11 +1872,6 @@ export function createStudentLiveGameController() {
       </div>
     `;
 
-    mountEl.querySelector('[data-lg-toggle-mute]')?.addEventListener('click', () => {
-      muted = !muted;
-      const btn = mountEl.querySelector('[data-lg-toggle-mute]');
-      if (btn) btn.textContent = muted ? 'Muted' : 'SFX';
-    });
     mountEl.querySelector('[data-lg-leave-room]')?.addEventListener('click', () => {
       clearRoom();
       game = null;

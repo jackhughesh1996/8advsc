@@ -713,10 +713,10 @@ export function renderStandardWorkspace({ state, all, counts, groups, orderedIte
   const registeredUnits = listRegisteredQuestionBankUnits();
   return `
       <section class="pilot-card qb-studio-card" data-qb-studio>
-        <div class="pilot-header-row qb-studio-head">
-          <div>
-            <p class="course-eyebrow">Curriculum-Grounded Authoring &amp; Audit</p>
-            <h2 id="qb-studio-heading">Question Bank &amp; Review Studio</h2>
+        <header class="sn-page-head qb-studio-head">
+          <div class="sn-page-head-copy">
+            <div class="kicker">Unit-Wide Curriculum Authoring &amp; Audit</div>
+            <h1 class="sn-page-title" id="qb-studio-heading">Question Bank &amp; Review Studio</h1>
             <p class="qb-meta-line ft-tabular" style="margin-top: 2px;">
               <span>${escapeHtml(state.bank.unitTitle)}</span>
               <span aria-hidden="true">·</span>
@@ -742,11 +742,11 @@ export function renderStandardWorkspace({ state, all, counts, groups, orderedIte
                   </select>`
                 : ''
             }
-            ${state.onPreviewAsStudent ? '<button type="button" class="pilot-btn pilot-btn-sm" id="qb-preview-student-btn">Preview as Student</button>' : ''}
-            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-new-item-btn">+ Add grounded question</button>
-            <button type="button" class="pilot-btn pilot-btn-sm" id="qb-refresh-btn">Refresh</button>
+            ${state.onPreviewAsStudent ? '<button type="button" class="btn btn-outline btn-sm" id="qb-preview-student-btn">Preview as Student</button>' : ''}
+            <button type="button" class="btn btn-primary btn-sm" id="qb-new-item-btn">+ Add grounded question</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-refresh-btn">Refresh</button>
           </div>
-        </div>
+        </header>
 
         ${
           state.statusMsg && (!activeItem || state.editingDraft)

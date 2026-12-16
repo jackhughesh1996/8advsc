@@ -4468,7 +4468,8 @@ body.portal-shell-page .sn-editorial-tabs {
   border-bottom: 1px solid var(--rule-hairline, #d8dce2);
 }
 
-body.portal-shell-page .sn-editorial-tab {
+body.portal-shell-page .sn-editorial-tab,
+body.portal-shell-page .sn-ed-tab {
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -4479,14 +4480,17 @@ body.portal-shell-page .sn-editorial-tab {
   font-weight: 600;
   color: var(--ink-muted, #5c636c);
   cursor: pointer;
+  white-space: nowrap;
   transition: color 0.12s ease, border-color 0.12s ease;
 }
 
-body.portal-shell-page .sn-editorial-tab:hover {
+body.portal-shell-page .sn-editorial-tab:hover,
+body.portal-shell-page .sn-ed-tab:hover {
   color: var(--ink-obsidian, #141618);
 }
 
-body.portal-shell-page .sn-editorial-tab.is-active {
+body.portal-shell-page .sn-editorial-tab.is-active,
+body.portal-shell-page .sn-ed-tab.is-active {
   color: var(--ink-obsidian, #141618);
   border-bottom-color: var(--soc-green, #0f6644);
 }
@@ -4880,6 +4884,31 @@ body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-bar {
 
 body.portal-shell-page .sp-sandbox-workspace .sp-sandbox-stage {
   min-width: 0;
+}
+
+body.portal-shell-page .sp-studio-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: var(--bg-mineral, #f2f3f5);
+  border: 1px solid var(--rule-hairline, #d8dce2);
+  border-radius: var(--radius, 4px);
+}
+
+body.portal-shell-page .sp-studio-callout h4 {
+  margin: 0 0 3px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-studio-callout p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted, #5c636c);
 }
 
 @media (max-width: 1120px) {

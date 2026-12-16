@@ -251,6 +251,12 @@ export const quickDrillPlugin = {
           score += Number(outcome.reward?.points || 0);
           bonusPoints += Number(outcome.reward?.bonusPoints || 0);
           pulseBoost = 1;
+          const statusAfter = host.getQueueStatus();
+          if (!statusBefore.isFreePlay && statusAfter.isFreePlay) {
+            host.playSfx?.('free_play_unlocked');
+          } else if (streak > 0 && streak % 5 === 0) {
+            host.playSfx?.('streak_milestone');
+          }
           lastOutcomeText = outcome.affectsSchedule
             ? `Correct (+${outcome.reward?.points || 0} pts) — schedule updated.`
             : `Correct (+${outcome.reward?.points || 0} pts) — Free Play, schedule unchanged.`;
@@ -271,6 +277,7 @@ export const quickDrillPlugin = {
     }
 
     function onFinishClick() {
+      host.playSfx?.('run_complete');
       host.finishRun({
         score,
         bonusPoints,

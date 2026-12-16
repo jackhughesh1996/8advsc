@@ -41,8 +41,6 @@ export function renderTeacherLeftRail({ ui, ctx }) {
     spSum.classSciPct === null || spSum.classSciPct === undefined ? '—' : `${spSum.classSciPct}%`;
   const miscBadge = Number(spSum.misconceptionCount || 0);
   const logsCount = Array.isArray(ui.lessonLogs) ? ui.lessonLogs.length : 0;
-  const skillsBadge =
-    spSum.totalSkillCount > 0 ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount}` : '—';
   const rosterBadge = `${activeMembers.length}${pendingClassInvites.length > 0 ? ` · ${pendingClassInvites.length}` : ''}`;
 
   const displayName = ctx?.user?.displayName || ctx?.emailLower || 'Teacher';
@@ -149,8 +147,8 @@ export function renderTeacherLeftRail({ ui, ctx }) {
             itemClassName: lgSum.hasLive ? 'is-live-tab' : '',
           },
           bank: {
-            text: skillsBadge,
-            attr: 'data-teacher-rail-skills',
+            text: 'Unit Bank',
+            attr: 'data-teacher-rail-bank',
           },
           'practice-insights': {
             text: miscBadge > 0 && accBadge === '—' ? `${miscBadge} flag${miscBadge === 1 ? '' : 's'}` : accBadge,
@@ -380,7 +378,7 @@ export function renderTeacherDeskInner(ui) {
             <span class="kv-key">Practice Bank Skills</span>
             <span class="kv-val tcd-ledger-val">
               <span class="mono tabular-nums">${spSum.totalSkillCount ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount} active` : 'Loading…'}</span>
-              <button type="button" class="text-action" data-goto-teacher-tab="bank" data-goto-teacher-sub="class-settings">Skills</button>
+              <button type="button" class="text-action" data-goto-teacher-tab="practice-insights" data-goto-teacher-sub="settings">Settings</button>
             </span>
           </div>
           <div class="kv-row">
@@ -548,46 +546,16 @@ export function renderTeacherWorkspace({ ui, ctx }) {
   const activeClass = ui.teacherClasses.find((c) => c.id === ui.selectedClassId) || null;
   const activeMembers = ui.rosterMemberships.filter((m) => m.status === 'active');
   const pendingClassInvites = ui.rosterInvites.filter((i) => i.status === 'pending');
-  const spSum = ui.teacherPracticeSummary || {};
-  const skillsBadge =
-    spSum.totalSkillCount > 0 ? `${spSum.enabledSkillCount}/${spSum.totalSkillCount}` : '—';
   const isBankTab = ui.teacherTab === 'bank';
-  const isClassSettingsSub = isBankTab && ui.bankSubTab === 'class-settings';
-  const isBankStudio = isBankTab && !isClassSettingsSub;
-
-  const bankSubNavHtml = `
-    <div class="tcd-bank-subnav" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;">
-      <div class="qb-segmented" role="tablist" aria-label="Question bank and class practice settings">
-        <button
-          type="button"
-          class="qb-seg-btn ${!isClassSettingsSub ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${!isClassSettingsSub ? 'true' : 'false'}"
-          data-bank-subtab="studio"
-        >Question Bank &amp; Review</button>
-        <button
-          type="button"
-          class="qb-seg-btn ${isClassSettingsSub ? 'is-active' : ''}"
-          role="tab"
-          aria-selected="${isClassSettingsSub ? 'true' : 'false'}"
-          data-bank-subtab="class-settings"
-        >Class Practice Settings${activeClass ? ` · ${escapeHtml(activeClass.name)}` : ''}</button>
-      </div>
-      ${
-        activeClass
-          ? `<span class="meta-line mono tabular-nums" data-bank-subnav-skills>${escapeHtml(skillsBadge)} skills enabled</span>`
-          : ''
-      }
-    </div>
-  `;
+  const isDeskTab = ui.teacherTab === 'desk';
 
   return `
     <div class="sn-workspace-shell tcd-workspace-shell">
       <div class="sn-drawer-backdrop" data-portal-backdrop hidden></div>
       ${renderTeacherLeftRail({ ui, ctx })}
 
-      <main class="sn-main-stage ${isBankStudio ? 'tcd-main-stage-wide' : ''}">
-        <div class="sn-stage-inner ${isBankStudio ? 'tcd-stage-wide' : ''}">
+      <main class="sn-main-stage ${isBankTab ? 'tcd-main-stage-wide' : ''}">
+        <div class="sn-stage-inner ${isBankTab ? 'tcd-stage-wide' : ''}">
           ${renderStatusBanner(ui.status)}
           ${renderPendingInvitesSection(ctx)}
 
@@ -612,32 +580,24 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                 </section>
                 <div class="tcd-teacher-stage">
                   <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
-                    ${bankSubNavHtml}
-                    <div data-bank-subpanel="studio" ${isClassSettingsSub ? 'hidden' : ''}>
-                      <div id="teacher-question-bank-mount"></div>
-                    </div>
-                    <div data-bank-subpanel="class-settings-empty" class="pilot-subpanel" ${isClassSettingsSub ? '' : 'hidden'}>
-                      <h3>No teaching class selected</h3>
-                      <p class="pilot-muted">Create a teaching class first to configure class-level spaced practice sub-skills and custom questions.</p>
-                    </div>
+                    <div id="teacher-question-bank-mount"></div>
                   </section>
                 </div>
               `
               : `
-                <header class="sn-page-head tcd-cohort-head" ${isBankStudio ? 'hidden' : ''}>
+                <header class="sn-page-head tcd-cohort-head" ${isDeskTab ? '' : 'hidden'}>
                   <div class="sn-page-head-copy">
-                    <div class="kicker">Classroom Command Desk · Elements &amp; Compounds · Owner: ${escapeHtml(activeClass.teacherEmail)}</div>
+                    <div class="kicker">Today’s Desk · Elements &amp; Compounds · ${escapeHtml(activeClass.teacherEmail)}</div>
                     <h1 class="sn-page-title" id="active-class-heading">${escapeHtml(activeClass.name)}</h1>
                     ${activeClass.description ? `<p class="sn-page-sub">${escapeHtml(activeClass.description)}</p>` : ''}
                   </div>
                   <div class="pilot-btn-row">
-                    <button type="button" class="btn btn-outline btn-sm" data-desk-open-releases>Manage Releases</button>
-                    <button type="button" class="btn btn-primary btn-sm" data-desk-ft-new>+ New Formative Test</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-desk-log-today>Log Today’s Lesson</button>
                   </div>
                 </header>
 
                 <div class="tcd-teacher-stage">
-                  <section data-teacher-panel="desk" aria-label="Today's Desk" ${ui.teacherTab === 'desk' ? '' : 'hidden'}>
+                  <section data-teacher-panel="desk" aria-label="Today's Desk" ${isDeskTab ? '' : 'hidden'}>
                     <div id="teacher-desk-slot">${renderTeacherDeskInner(ui)}</div>
                   </section>
 
@@ -654,13 +614,10 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                   </section>
 
                   <section data-teacher-panel="bank" aria-label="Question Bank and Review" ${isBankTab ? '' : 'hidden'}>
-                    ${bankSubNavHtml}
-                    <div data-bank-subpanel="studio" ${isClassSettingsSub ? 'hidden' : ''}>
-                      <div id="teacher-question-bank-mount"></div>
-                    </div>
+                    <div id="teacher-question-bank-mount"></div>
                   </section>
 
-                  <section data-teacher-panel="practice-hub" aria-label="Practice Insights and Class Practice Settings" hidden>
+                  <section data-teacher-panel="practice-hub" aria-label="Practice Insights and Class Settings" hidden>
                     <div id="teacher-practice-mount"></div>
                   </section>
 
@@ -669,13 +626,13 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                   </section>
 
                   <section data-teacher-panel="roster" aria-labelledby="roster-section-heading" hidden>
-                    <div class="stage-section-header">
-                      <div>
-                        <div class="kicker">Cohort Membership</div>
-                        <h2 class="section-title" id="roster-section-heading">Roster &amp; Student Invitations</h2>
+                    <header class="sn-page-head">
+                      <div class="sn-page-head-copy">
+                        <div class="kicker">Cohort Membership · ${escapeHtml(activeClass.name)}</div>
+                        <h1 class="sn-page-title" id="roster-section-heading">Roster &amp; Student Invitations</h1>
                       </div>
                       <span class="meta-line mono tabular-nums" data-teacher-roster-count>${activeMembers.length} active · ${pendingClassInvites.length} pending</span>
-                    </div>
+                    </header>
 
                     <div class="pilot-subpanel" style="margin-bottom: 18px;">
                       <form class="pilot-form-inline" id="invite-student-form">

@@ -130,23 +130,30 @@ test('portal tabs sync URL state with Back/Forward navigation, support legacy al
   await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=misconceptions/);
   await expect(page.locator('[data-teacher-misconceptions]')).toBeVisible();
 
-  await page.locator('[data-teacher-tab="bank"]').click();
-  await expect(page).toHaveURL(/view=teacher&tab=bank/);
-  await page.locator('[data-bank-subtab="class-settings"]').click();
-  await expect(page).toHaveURL(/view=teacher&tab=bank&sub=class-settings/);
+  await page.locator('[data-sp-teacher-tab="settings"]').click();
+  await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=settings/);
   await expect(page.locator('[data-teacher-bank-settings]')).toBeVisible();
 
-  await page.goBack();
+  await page.locator('[data-teacher-tab="bank"]').click();
   await expect(page).toHaveURL(/view=teacher&tab=bank$/);
+  await expect(page.locator('[data-bank-subtab]')).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=settings/);
+  await expect(page.locator('[data-teacher-bank-settings]')).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=misconceptions/);
   await expect(page.locator('[data-teacher-misconceptions]')).toBeVisible();
   await page.goForward();
-  await expect(page).toHaveURL(/view=teacher&tab=bank$/);
+  await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=settings/);
 
   // Legacy URL aliases resolve cleanly
   await page.goto('/my-classes.html?view=teacher&tab=settings');
-  await expect(page).toHaveURL(/view=teacher&tab=bank&sub=class-settings/);
+  await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=settings/);
+  await expect(page.locator('[data-teacher-bank-settings]')).toBeVisible();
+
+  await page.goto('/my-classes.html?view=teacher&tab=bank&sub=class-settings');
+  await expect(page).toHaveURL(/view=teacher&tab=practice-insights&sub=settings/);
   await expect(page.locator('[data-teacher-bank-settings]')).toBeVisible();
 
   await page.goto('/my-classes.html?view=teacher&tab=misconceptions');

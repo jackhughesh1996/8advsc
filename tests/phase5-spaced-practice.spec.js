@@ -729,8 +729,8 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     await expect(teacherPage.getByRole('status')).toContainText('Invitation ready');
 
     // Configure class bank to focus on Lesson 5 so recurrence is deterministic and fast to verify
-    await teacherPage.locator('[data-teacher-tab="bank"]').click();
-    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
+    await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
+    await teacherPage.locator('[data-sp-teacher-tab="settings"]').click();
     const skillBoxes = teacherPage.locator('#sp-config-form input[name="skillId"]');
     const count = await skillBoxes.count();
     for (let i = 0; i < count; i += 1) {
@@ -741,14 +741,27 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     }
     await teacherPage.locator('#sp-config-form button[type="submit"]').click();
     await expect(teacherPage.locator('[data-teacher-spaced-practice] [role="status"]')).toContainText('Saved class spaced practice bank');
+    await expect(teacherPage.locator('[data-sp-open-question-studio]')).toBeVisible();
 
-    // Add a custom MCQ to the focused skill
-    await teacherPage.locator('#sp-custom-skill').selectOption('l5-fission-fusion');
-    await teacherPage.locator('#sp-custom-prompt').fill('Which nuclear reaction splits a heavy Uranium-235 nucleus?');
-    await teacherPage.locator('#sp-custom-opt0').fill('Nuclear fission');
-    await teacherPage.locator('#sp-custom-opt1').fill('Nuclear fusion');
-    await teacherPage.locator('#sp-add-custom-item-form button[type="submit"]').click();
-    await expect(teacherPage.locator('[data-teacher-spaced-practice] [role="status"]')).toContainText('Added custom question');
+    // Attach a deterministic legacy custom MCQ to the class bank config to test 2-item recurrence & backwards-compatible customItems
+    for (const [docPath, docData] of harness.getState().subDocs.entries()) {
+      if (docPath.endsWith('/practiceConfig/settings')) {
+        docData.customItems = [
+          {
+            itemId: 'custom_l5_fission_mcq',
+            skillId: 'l5-fission-fusion',
+            lessonId: 'lesson-5',
+            scId: 'sc-3',
+            tier: 1,
+            kind: 'static_mcq',
+            prompt: 'Which nuclear reaction splits a heavy Uranium-235 nucleus?',
+            options: ['Nuclear fission', 'Nuclear fusion'],
+            correctOptionIndex: 0,
+            explanation: 'Nuclear fission splits a heavy nucleus such as Uranium-235 into lighter nuclei.',
+          },
+        ];
+      }
+    }
 
     // 2. Device 1 (Day 1): Signed-out view shows Design 5 split sign-in grid, then Student A accepts invite
     await device1Page.goto('/my-classes.html');
@@ -994,7 +1007,7 @@ test('Phase 3 progression unit logic: daily goal 8/8 bonus, Lab Shields & 1-day 
   expect(WEEKLY_ACTIVE_TARGET).toBe(4);
   expect(RARE_AVATARS).toHaveLength(6);
   expect(ARCADE_THEMES).toHaveLength(4);
-  expect(BONUS_ARCADE_TRACKS).toHaveLength(6);
+  expect(BONUS_ARCADE_TRACKS).toHaveLength(14);
   expect(MILESTONE_BADGES).toHaveLength(10);
   expect(getStudentRank(0).level).toBe(1);
   expect(getStudentRank(500).title).toBe('Bond Architect');
@@ -1453,14 +1466,11 @@ test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celeb
   await mountVirtualFirebase(page, harness, studentUser);
   await page.goto('/my-classes.html');
 
-  // 1. Desk & left-rail habit indicators show 7/8 daily goal, shield & credits
-  const deskHabit = page.locator('[data-desk-habit-bar]');
-  await expect(deskHabit).toBeVisible();
-  await expect(deskHabit).toContainText('7 / 8 today');
-  await expect(deskHabit).toContainText('95 Credits');
-  await expect(deskHabit.locator('[data-desk-shields]')).toContainText('1 / 2');
+  // 1. Left-rail habit indicators show 7/8 daily goal, shield & credits (habit bar is mobile-only on desktop)
   await expect(page.locator('[data-portal-habit-strip]')).toContainText('Today: 7/8');
   await expect(page.locator('[data-portal-shields]')).toContainText('1/2');
+  await expect(page.locator('[data-rail-locker-badge]')).toContainText('95');
+  await expect(page.locator('[data-desk-habit-bar]')).toBeHidden();
 
   // 2. Start Plain Practice, verify session progress bar + sound mute toggle + answer lapsed card to hit 8/8 goal
   await page.locator('[data-focus-start-plain]').click();
@@ -1498,6 +1508,21 @@ test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celeb
   await lockerDlg.locator('[data-sp-unlock-item="theme:synthwave"]').click();
   await expect(lockerDlg.locator('[data-sp-locker-credits]')).toContainText('90 Credits');
   await expect(lockerDlg.locator('[data-sp-locker-item="synthwave"]')).toContainText('Equipped');
+
+  // Verify expanded 14-track Soundtracks tab and in-Locker audio preview toggle
+  await lockerDlg.locator('[data-sp-locker-tab="tracks"]').click();
+  await expect(lockerDlg.locator('[data-sp-locker-panel="tracks"] [data-sp-locker-item]')).toHaveCount(14);
+  await expect(lockerDlg.locator('[data-sp-preview-track]')).toHaveCount(13);
+  const korobeinikiPreview = lockerDlg.locator('[data-sp-preview-track="korobeiniki"]');
+  await expect(korobeinikiPreview).toHaveAttribute('aria-pressed', 'false');
+  await korobeinikiPreview.click();
+  await expect(lockerDlg.locator('[data-sp-preview-track="korobeiniki"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(lockerDlg.locator('[data-sp-preview-track="korobeiniki"]')).toContainText('Stop');
+  await lockerDlg.locator('[data-sp-preview-track="korobeiniki"]').click();
+  await expect(lockerDlg.locator('[data-sp-preview-track="korobeiniki"]')).toHaveAttribute('aria-pressed', 'false');
+  await lockerDlg.locator('[data-sp-preview-track="can-can-blitz"]').click();
+  await expect(lockerDlg.locator('[data-sp-preview-track="can-can-blitz"]')).toHaveAttribute('aria-pressed', 'true');
+
   await lockerDlg.getByRole('button', { name: 'Close' }).click();
   await expect(lockerDlg).toHaveJSProperty('open', false);
 
@@ -1516,10 +1541,11 @@ test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celeb
   await expect(l6Group).toHaveAttribute('open', '');
   await expect(page.locator('[data-sp-sc-card="lesson-6::sc-1"]')).toHaveClass(/is-highlighted/);
 
-  // 5. Reload Desk -> Daily Goal 8/8 & updated Lab Credits (90) persisted cleanly
+  // 5. Reload Desk -> Daily Goal 8/8 & updated Lab Credits (90) persisted cleanly in left rail
   await page.reload();
-  await expect(page.locator('[data-desk-habit-bar]')).toContainText('Goal complete');
-  await expect(page.locator('[data-desk-habit-bar]')).toContainText('90 Credits');
+  await expect(page.locator('[data-portal-habit-strip]')).toContainText('8/8');
+  await expect(page.locator('[data-portal-habit-strip]')).toContainText('Daily goal met!');
+  await expect(page.locator('[data-rail-locker-badge]')).toContainText('90');
 });
 
 test('Phase 4 engine helpers: ISO week keys, Class Reactor summary, Consistency Club & idempotent lesson activity credit', () => {
@@ -1819,18 +1845,18 @@ test('Phase 4 E2E: Weekly Class Reactor teacher config preserves skills, Consist
     });
     expect(savedCfg.enabledSkillIds).toEqual([targetMcq.skillId]);
 
-    await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
+    await teacherPage.locator('[data-sp-teacher-tab="student"]').click();
     await expect(teacherPage.locator('[data-sp-teacher-reactor]')).toContainText('33 / 200');
 
-    // 2. Student opens Today's Desk, sees [data-class-reactor] + [data-desk-synthesis-shortcut], finishes a review
+    // 2. Student opens Today's Desk, sees [data-class-reactor], checks Mastery grid, and finishes a review
     await studentPage.goto('/my-classes.html');
     const reactor = studentPage.locator('[data-class-reactor]');
     await expect(reactor).toBeVisible();
     await expect(reactor).toContainText('33 / 200');
     await expect(reactor).toContainText('Trivia Friday');
     await expect(reactor).not.toContainText('Zoe Club');
-    await expect(studentPage.locator('[data-desk-synthesis-shortcut]')).toBeVisible();
-    await studentPage.locator('[data-focus-open-synthesis]').click();
+    await expect(studentPage.locator('[data-desk-synthesis-shortcut]')).toHaveCount(0);
+    await studentPage.locator('[data-student-tab="mastery"]').click();
     await expect(studentPage.locator('[data-sp-element-grid]')).toBeVisible();
     await studentPage.locator('[data-student-tab="overview"]').click();
 
@@ -2145,6 +2171,85 @@ test('Plain Practice zero-scroll input fit: tall stimulus questions keep all ans
     ).toBeLessThanOrEqual(metrics.innerHeight + 1);
   }
 });
+
+test('Science Arcade unified audio controls: topbar SFX/Music toggles, M hotkey persistence, and zero legacy per-game mute buttons across all 9 plugins', async ({
+  page,
+}) => {
+  const sourceBase = 'http://127.0.0.1:4174';
+  await page.route('https://www.gstatic.com/**', (route) => route.abort());
+  await page.route('**/assets/my-classes.js', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
+  );
+  await page.goto(`${sourceBase}/my-classes.html`, { waitUntil: 'domcontentloaded' });
+
+  const result = await page.evaluate(async () => {
+    const { ARCADE_GAMES, loadArcadeGamePlugin } = await import('/assets/games/registry.js');
+    const { createArcadeHost } = await import('/assets/srs-arcade-host.js');
+
+    localStorage.removeItem('soc_practice_sfx_muted');
+    localStorage.removeItem('soc_arcade_music_muted');
+
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+
+    const legacySelector =
+      '[data-ms-mute], [data-tt-mute], [data-tt-music], [data-it-mute], [data-si-mute], [data-pm-mute], [data-pg-mute], [data-sc-mute], [data-bk-mute]';
+    const perGameChecks = [];
+    let sfxButtonToggleWorked = false;
+    let mHotkeyToggleWorked = false;
+
+    for (const meta of ARCADE_GAMES) {
+      root.innerHTML = '';
+      const plugin = await loadArcadeGamePlugin(meta.id);
+      const host = createArcadeHost({
+        mountEl: root,
+        gamePlugin: plugin,
+        bank: { items: [], microSkills: [] },
+        studentUid: 'stu-audio',
+        cls: { id: 'cls-audio', displayName: 'Audio Test' },
+        getProgress: () => null,
+        setProgress: () => {},
+        getNowMs: () => Date.now(),
+        io: {},
+        isSandbox: true,
+      });
+
+      const sfxBtn = root.querySelector('[data-sp-arcade-sfx]');
+      const musicBtn = root.querySelector('[data-sp-arcade-music]');
+      const legacyCount = root.querySelectorAll(legacySelector).length;
+
+      if (meta.id === 'tetris' && sfxBtn) {
+        sfxBtn.click();
+        const mutedAfterClick = localStorage.getItem('soc_practice_sfx_muted') === '1';
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
+        const unmutedAfterM = localStorage.getItem('soc_practice_sfx_muted') === '0';
+        sfxButtonToggleWorked = mutedAfterClick;
+        mHotkeyToggleWorked = unmutedAfterM;
+      }
+
+      perGameChecks.push({
+        id: meta.id,
+        hasSfxBtn: Boolean(sfxBtn),
+        hasMusicBtn: Boolean(musicBtn),
+        legacyCount,
+      });
+      host.destroy();
+    }
+
+    root.remove();
+    return { perGameChecks, sfxButtonToggleWorked, mHotkeyToggleWorked };
+  });
+
+  expect(result.perGameChecks).toHaveLength(9);
+  for (const check of result.perGameChecks) {
+    expect(check.hasSfxBtn, `${check.id} has unified topbar SFX toggle`).toBe(true);
+    expect(check.hasMusicBtn, `${check.id} has unified topbar Music toggle`).toBe(true);
+    expect(check.legacyCount, `${check.id} has zero legacy per-game mute buttons`).toBe(0);
+  }
+  expect(result.sfxButtonToggleWorked).toBe(true);
+  expect(result.mHotkeyToggleWorked).toBe(true);
+});
+
 
 
 
