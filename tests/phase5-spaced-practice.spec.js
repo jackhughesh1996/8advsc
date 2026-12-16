@@ -789,11 +789,29 @@ test('Phase 5 E2E: due questions recur across days and devices, Quick Drill shar
     }
 
     // Answer item 1 correctly (handles both fill-in-the-blank canonical item and custom MCQ)
+    await device1Page.setViewportSize({ width: 1280, height: 720 });
     await answerActiveCard(device1Page, true);
     await expect(device1Page.locator('[data-sp-feedback]')).toContainText('Due again in 1 day');
+    const stickyMetrics = await device1Page.evaluate(() => {
+      const bar = document.querySelector('[data-sp-actions-bar]');
+      const btn = document.querySelector('#sp-next-btn');
+      if (!bar || !btn) return null;
+      const rect = btn.getBoundingClientRect();
+      return {
+        position: getComputedStyle(bar).position,
+        top: rect.top,
+        bottom: rect.bottom,
+        innerHeight: window.innerHeight,
+      };
+    });
+    expect(stickyMetrics).not.toBeNull();
+    expect(stickyMetrics.position).toBe('sticky');
+    expect(stickyMetrics.top).toBeGreaterThanOrEqual(0);
+    expect(stickyMetrics.bottom).toBeLessThanOrEqual(stickyMetrics.innerHeight + 2);
 
-    // Advance to item 2 and answer it correctly too
-    await device1Page.locator('#sp-next-btn').click();
+    // Press Enter to advance cleanly from item 1 to item 2 (no double-skip)
+    await device1Page.keyboard.press('Enter');
+    await expect(device1Page.locator('[data-sp-session-progress-label]')).toContainText('Question 2 of 2');
     await answerActiveCard(device1Page, true);
     await expect(device1Page.locator('[data-sp-feedback]')).toContainText('Due again in 1 day');
     await device1Page.locator('#sp-next-btn').click();

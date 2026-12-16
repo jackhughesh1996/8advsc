@@ -466,13 +466,24 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
       if (round === 0) {
         const fitMetrics = await studentAPage.evaluate(() => {
           const tiles = Array.from(document.querySelectorAll('.answer-tile'));
+          const grid = document.querySelector('.answer-grid');
+          const firstTop = tiles.reduce((m, el) => Math.min(m, el.getBoundingClientRect().top), Infinity);
           const lastBottom = tiles.reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
           const prompt = document.querySelector('.question-prompt');
           const promptPx = prompt ? Number.parseFloat(getComputedStyle(prompt).fontSize) : 0;
-          return { tileCount: tiles.length, lastBottom, innerHeight: window.innerHeight, promptPx };
+          return {
+            tileCount: tiles.length,
+            firstTop,
+            lastBottom,
+            gridHeight: grid ? grid.getBoundingClientRect().height : 0,
+            innerHeight: window.innerHeight,
+            promptPx,
+          };
         });
         expect(fitMetrics.tileCount).toBeGreaterThan(1);
         expect(fitMetrics.lastBottom).toBeLessThanOrEqual(fitMetrics.innerHeight + 2);
+        expect(fitMetrics.lastBottom).toBeGreaterThanOrEqual(fitMetrics.innerHeight - 140);
+        expect(fitMetrics.gridHeight).toBeGreaterThanOrEqual(240);
         expect(fitMetrics.promptPx).toBeLessThanOrEqual(26);
       }
       await answerStaticMcqInGoldQuest(studentAPage, mcqPool.items, { wantCorrect: true });
@@ -511,15 +522,35 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     await expect(teacherRoomPage.locator('[data-lg-projector-stage]')).toHaveAttribute('data-lg-status', 'live');
     await expect(studentAPage.locator('.lg-pause-mask')).toBeHidden();
 
-    // 9. Teacher ends match & verifies Daylight Victory Podium + Hardest Questions
+    // 9. Track podium mount counts to confirm lgPodiumRise plays once without a double-take
+    for (const p of [teacherRoomPage, studentAPage]) {
+      await p.evaluate(() => {
+        window.__podiumRenderBatches = 0;
+        const app = document.getElementById('live-game-app') || document.body;
+        const obs = new MutationObserver((mutations) => {
+          const addedPodium = mutations.some((m) =>
+            Array.from(m.addedNodes).some(
+              (n) =>
+                n instanceof Element &&
+                (n.matches('.podium-arena, .podium-col') || n.querySelector?.('.podium-col'))
+            )
+          );
+          if (addedPodium) window.__podiumRenderBatches += 1;
+        });
+        obs.observe(app, { childList: true, subtree: true });
+      });
+    }
+
+    // Teacher ends match & verifies Daylight Victory Podium + Hardest Questions
     await teacherRoomPage.locator('[data-lg-end-match]').click();
     await expect(teacherRoomPage.locator('[data-lg-teacher-report]')).toBeVisible();
     await expect(teacherRoomPage.locator('[data-lg-teacher-report]')).toContainText('Alice A.');
     await expect(teacherRoomPage.locator('[data-lg-hardest-item]').first()).toBeVisible();
 
-    // 10. Student A sees Victory Podium and SRS sync completes
+    // 10. Student A sees Victory Podium and SRS sync completes without re-mounting .podium-col
     await expect(studentAPage.locator('[data-lg-student-ended]')).toBeVisible();
     await expect(studentAPage.locator('[data-lg-student-ended]')).toContainText(/Spaced Practice|SRS/i);
+    await expect(studentAPage.locator('[data-lg-srs-status]')).toHaveText('Synced');
 
     await expect
       .poll(() => {
@@ -529,6 +560,9 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
         return docs.some((doc) => Object.keys(doc.cards || {}).length > 0);
       })
       .toBe(true);
+
+    expect(await studentAPage.evaluate(() => window.__podiumRenderBatches)).toBe(1);
+    expect(await teacherRoomPage.evaluate(() => window.__podiumRenderBatches)).toBe(1);
 
     // 11. Arcade Blitz (Student Choice) flow — Teacher configures in My Classes and launches new standalone Blitz tab
     await teacherPage.bringToFront();

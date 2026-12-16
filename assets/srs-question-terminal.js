@@ -282,15 +282,38 @@ function renderQuestionCardPayload({
       </div>`
     : '';
 
-  const actionsHtml = `
-    <div class="pilot-btn-row sp-terminal-actions" ${terminalLayout ? '' : 'style="margin-top: 14px; justify-content: flex-end;"'}>
-      ${
-        feedback
-          ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn" data-sp-terminal-continue>${escapeHtml(continueLabel)}</button>`
-          : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${saving ? 'disabled' : ''}>${saving ? 'Checking…' : escapeHtml(checkLabel)}</button>`
-      }
-    </div>
-  `;
+  const inlineStatusHtml = !terminalLayout
+    ? `<div class="sp-inline-bar-status" aria-live="polite">
+        ${
+          feedback
+            ? `<span class="sp-inline-bar-verdict ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}">${feedback.isCorrect ? '✓ Correct' : '✗ Not quite yet'}</span>${
+                feedback.nextReviewLabel
+                  ? `<span class="sp-inline-bar-sep" aria-hidden="true">·</span><span class="sp-inline-bar-meta">${escapeHtml(feedback.nextReviewLabel)}</span>`
+                  : ''
+              }`
+            : '<span class="sp-inline-bar-meta">Answer above, then check your work</span>'
+        }
+      </div>`
+    : '';
+
+  const actionsHtml = terminalLayout
+    ? `<div class="pilot-btn-row sp-terminal-actions">
+        ${
+          feedback
+            ? `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn" data-sp-terminal-continue>${escapeHtml(continueLabel)}</button>`
+            : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${saving ? 'disabled' : ''}>${saving ? 'Checking…' : escapeHtml(checkLabel)}</button>`
+        }
+      </div>`
+    : `<div class="sp-terminal-actions sp-inline-sticky-bar ${feedback ? 'is-feedback' : ''}" data-sp-actions-bar>
+        ${inlineStatusHtml}
+        <div class="pilot-btn-row sp-inline-bar-cta">
+          ${
+            feedback
+              ? `<kbd class="sp-key-hint" aria-hidden="true">Enter ↵</kbd><button type="button" class="pilot-btn pilot-btn-primary" id="sp-next-btn" data-sp-terminal-continue>${escapeHtml(continueLabel)}</button>`
+              : `<button type="button" class="pilot-btn pilot-btn-primary" id="sp-check-btn" ${saving ? 'disabled' : ''}>${saving ? 'Checking…' : escapeHtml(checkLabel)}</button>`
+          }
+        </div>
+      </div>`;
 
   const promptHtml = `<p class="ft-question-prompt">${escapeHtml(turn.renderedPrompt)}</p>`;
 
@@ -330,7 +353,7 @@ function renderQuestionCardPayload({
     `;
   } else {
     html = `
-      <article class="ft-question-card" style="margin-top: 14px;">
+      <article class="ft-question-card sp-inline-question-card" style="margin-top: 14px;">
         ${stimRendered.html}
         ${promptHtml}
         ${controlsHtml}
@@ -372,6 +395,12 @@ export function wireQuestionCardInputs({
         const rad = lbl.querySelector('[data-sp-mcq]');
         lbl.classList.toggle('is-chosen', Boolean(rad?.checked));
       });
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isLocked() && !e.repeat) {
+        e.preventDefault();
+        if (typeof onCheck === 'function') onCheck();
+      }
     });
   });
 

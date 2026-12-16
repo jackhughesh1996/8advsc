@@ -1626,27 +1626,30 @@ body.live-game-page .question-card-actions {
 
 /* 2x2 Answer Grid */
 body.live-game-page .answer-grid {
-  flex: 0 1 auto;
-  min-height: 156px;
+  flex: 1 1 auto;
+  min-height: 168px;
+  max-height: 440px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-auto-rows: minmax(76px, 1fr);
+  gap: 14px;
 }
 
 body.live-game-page .answer-tile {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 70px;
-  padding: 12px 16px;
+  gap: 14px;
+  height: 100%;
+  min-height: 76px;
+  padding: 14px 18px;
   border-radius: 18px;
   border: 3px solid var(--ink);
   box-shadow: 0 5px 0 var(--ink);
   cursor: pointer;
   color: var(--white);
   font-family: var(--lg-font-display);
-  font-size: clamp(0.98rem, 1.35vw, 1.24rem);
+  font-size: clamp(1.02rem, 1.45vw, 1.32rem);
   font-weight: 700;
   line-height: 1.25;
   text-align: left;
@@ -1676,8 +1679,8 @@ body.live-game-page .answer-tile.tile-coral .tile-label {
 }
 
 body.live-game-page .tile-shape {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.24);
@@ -2863,8 +2866,8 @@ body.live-game-page .lg-pause-box p {
   body.live-game-page .question-card { min-height: 132px; padding: 14px 20px 12px; gap: 14px; }
   body.live-game-page .question-prompt { font-size: clamp(1.08rem, 1.55vw, 1.4rem); }
   body.live-game-page .diagram-stage .qb-stim-svg { max-height: 185px; }
-  body.live-game-page .answer-grid { min-height: 142px; gap: 10px; }
-  body.live-game-page .answer-tile { min-height: 62px; padding: 10px 14px; font-size: clamp(0.95rem, 1.25vw, 1.15rem); }
+  body.live-game-page .answer-grid { min-height: 148px; max-height: 400px; grid-auto-rows: minmax(64px, 1fr); gap: 12px; }
+  body.live-game-page .answer-tile { min-height: 64px; padding: 12px 16px; font-size: clamp(0.98rem, 1.3vw, 1.2rem); }
   body.live-game-page .chest-stage { min-height: 430px; padding: 2px 0 4px; }
   body.live-game-page .chest-row { padding: 14px 10px 4px; gap: 18px; }
   body.live-game-page .chest-pedestal { padding: 16px 14px 14px; }
@@ -2880,6 +2883,16 @@ body.live-game-page .lg-pause-box p {
   body.live-game-page .chest-row,
   body.live-game-page .stat-strip {
     grid-template-columns: minmax(0, 1fr);
+  }
+  body.live-game-page .answer-grid {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    grid-auto-rows: auto;
+  }
+  body.live-game-page .answer-tile {
+    height: auto;
+    min-height: 64px;
   }
   body.live-game-page .stage-topbar {
     grid-template-columns: 1fr;

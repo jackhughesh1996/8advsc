@@ -87,6 +87,8 @@ export function createTeacherLiveGameController() {
   let musicMuted = false;
   let copyAckTimer = null;
   let renderedRoomKey = '';
+  let renderedReportKey = '';
+  let reportLoadToken = 0;
   let podiumCelebrated = false;
 
   // Persistent keyed DOM nodes for lobby roster & animated race track
@@ -474,6 +476,7 @@ export function createTeacherLiveGameController() {
   }
 
   async function openReportForGame(game, preloadedPlayers = null) {
+    const token = (reportLoadToken += 1);
     view = 'report';
     activeGame = game;
     if (standalone) {
@@ -484,12 +487,12 @@ export function createTeacherLiveGameController() {
     const players = Array.isArray(preloadedPlayers)
       ? preloadedPlayers
       : await loadLiveGamePlayers(classObj.id, game.gameId);
-    if (destroyed) return;
+    if (destroyed || token !== reportLoadToken) return;
     activePlayers = players;
     const gameUnitId = game.unitId || 'elements-and-compounds';
     if (!overlaysByUnit.has(gameUnitId)) {
       const overlays = await loadApprovedOverlaysForLiveGame(gameUnitId);
-      if (destroyed) return;
+      if (destroyed || token !== reportLoadToken) return;
       overlaysByUnit.set(gameUnitId, overlays);
     }
     const pool = resolveFilteredLivePool({
@@ -1043,6 +1046,8 @@ export function createTeacherLiveGameController() {
     const pool = getFilteredPool();
     const recent = historyGames.slice(0, 6);
     const openGames = getOpenGames();
+    renderedRoomKey = '';
+    renderedReportKey = '';
 
     mountEl.innerHTML = `
       <div class="lg-setup-shell">
@@ -1361,6 +1366,7 @@ export function createTeacherLiveGameController() {
   function renderRoomView() {
     if (!activeGame) return;
     renderedRoomKey = `${activeGame.gameId}:${activeGame.status}`;
+    renderedReportKey = '';
     lobbyChipNodes.clear();
     raceRowNodes.clear();
 
@@ -1572,6 +1578,11 @@ export function createTeacherLiveGameController() {
 
   function renderReportView() {
     if (!activeGame || !reportData) return;
+    const reportKey = `${activeGame.gameId}:report:${standalone ? 'standalone' : 'portal'}`;
+    if (renderedReportKey === reportKey && mountEl.querySelector('[data-lg-teacher-report]')) {
+      return;
+    }
+    renderedReportKey = reportKey;
     const isBlitz = reportData.mode === 'arcade-blitz';
     const podium = reportData.podium || [];
     const podiumOrder = [podium[1], podium[0], podium[2]].filter(Boolean);
@@ -1970,6 +1981,9 @@ export function createTeacherLiveGameController() {
     },
     destroy() {
       destroyed = true;
+      renderedRoomKey = '';
+      renderedReportKey = '';
+      reportLoadToken += 1;
       detachVisibilityRefresh();
       clearRoomSub();
       musicPlayer.destroy();

@@ -343,6 +343,7 @@ export function createStudentLiveGameController() {
     pendingArcadeId = '';
     pendingArcadeAt = 0;
     renderedLobbyArcadeId = '';
+    renderedViewKey = '';
     pool = null;
     feeder = null;
   }
@@ -1897,7 +1898,7 @@ export function createStudentLiveGameController() {
 
         <div class="lg-heist-alert" data-lg-heist-alert ${topFeed ? '' : 'hidden'}>${topFeed ? escapeHtml(topFeed.text) : ''}</div>
 
-        <div data-lg-gold-body style="flex:1;display:flex;flex-direction:column;"></div>
+        <div data-lg-gold-body style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
 
         <div class="lg-pause-mask" ${isPaused ? '' : 'hidden'}>
           <div class="lg-pause-box">
@@ -1926,9 +1927,7 @@ export function createStudentLiveGameController() {
     renderGoldBody();
   }
 
-  function renderEndedView() {
-    renderedViewKey = `${game.gameId}:ended`;
-    removeMcqKeyHandler();
+  function computeEndedModel() {
     const isBlitz = game.mode === 'arcade-blitz';
     const board = Array.isArray(game.leaderboard) ? game.leaderboard : [];
     const podium = board.slice(0, 3);
@@ -1958,6 +1957,11 @@ export function createStudentLiveGameController() {
       reviseHref = `./my-classes.html?${reviseParams.toString()}`;
     }
 
+    const srsStatus = game.srsSyncEnabled
+      ? srsSyncState.status === 'done' || player?.srsSynced
+        ? 'Synced'
+        : 'Ready'
+      : 'Off';
     const srsLabel = !game.srsSyncEnabled
       ? 'Off for this match'
       : srsSyncState.status === 'syncing'
@@ -1965,6 +1969,158 @@ export function createStudentLiveGameController() {
         : srsSyncState.status === 'done' || player?.srsSynced
           ? `Synced ${srsSyncState.result?.itemsUpdated || Object.keys(player?.itemOutcomes || {}).length} cards`
           : 'No answers recorded';
+
+    return {
+      isBlitz,
+      board,
+      podiumOrder,
+      myRank,
+      myScore,
+      ans,
+      cor,
+      acc,
+      missed,
+      reviseCount,
+      reviseCapCredits,
+      reviseHref,
+      srsStatus,
+      srsLabel,
+    };
+  }
+
+  function renderPodiumArenaHtml(model) {
+    if (model.podiumOrder.length === 0) return '';
+    return `
+      <section class="podium-arena" data-lg-podium-arena>
+        <div class="podium-sunbeam" aria-hidden="true"></div>
+        ${model.podiumOrder
+          .map((p) => {
+            const colCls = p.rank === 1 ? 'p1' : p.rank === 2 ? 'p2' : 'p3';
+            const badge = p.rank === 1 ? 'Champion' : p.rank === 2 ? '2nd Place' : '3rd Place';
+            const val = model.isBlitz ? p.arcadeScore : p.gold;
+            return `
+              <div class="podium-col ${colCls}" data-lg-podium-rank="${p.rank}">
+                <div class="podium-winner-head">
+                  ${p.rank === 1 ? `<div class="crown-float">${renderCrownSvg()}</div>` : ''}
+                  <div class="avatar-badge lg">${renderLiveAvatarSvg(p.avatarId, { size: 60 })}</div>
+                  <div class="podium-name-card">
+                    <div class="podium-student-name">${escapeHtml(p.displayName)}</div>
+                    <div class="podium-gold-score tabular">
+                      ${model.isBlitz ? '' : renderDaylightCoinSvg(18)}
+                      <span data-lg-podium-score>${Number(val || 0).toLocaleString()} ${model.isBlitz ? 'pts' : 'G'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="podium-block">
+                  <div class="podium-rank-num tabular">#${p.rank}</div>
+                  <span class="podium-superlative">${badge}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </section>
+    `;
+  }
+
+  function renderEndedMissedSectionHtml(model) {
+    if (model.missed.length === 0) return '';
+    return `
+      <section class="lg-d-report-card" data-lg-ended-missed-card data-missed-sig="${model.missed.length}:${escapeHtml(model.reviseHref)}">
+        <div class="lg-report-head-row">
+          <h3>Review Missed Questions (${model.missed.length})</h3>
+          ${
+            model.reviseHref
+              ? `<a class="lg-d-btn lg-revise-cta" href="${escapeHtml(model.reviseHref)}" data-lg-revise-missed-cta>Fix your ${model.reviseCount} missed ${model.reviseCount === 1 ? 'question' : 'questions'} (+${model.reviseCapCredits} Lab Credits) &rarr;</a>`
+              : ''
+          }
+        </div>
+        <div class="lg-hardest-grid">
+          ${model.missed
+            .map(
+              (m) => `
+            <article class="lg-hardest-card">
+              <p class="lg-hardest-prompt">${escapeHtml(m.turn?.renderedPrompt || m.item?.prompt || '')}</p>
+              ${m.expectedDisplay ? `<p class="lg-hardest-exp"><strong>Answer:</strong> ${escapeHtml(m.expectedDisplay)}</p>` : ''}
+              ${m.explanation ? `<p class="lg-hardest-exp">${escapeHtml(m.explanation)}</p>` : ''}
+            </article>
+          `
+            )
+            .join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function patchEndedViewInPlace(endedRoot) {
+    const model = computeEndedModel();
+
+    const rankEl = endedRoot.querySelector('[data-lg-ended-rank]');
+    if (rankEl) rankEl.textContent = model.myRank ? `#${model.myRank}` : '—';
+
+    const playersEl = endedRoot.querySelector('[data-lg-ended-players]');
+    if (playersEl) playersEl.textContent = `${model.board.length} players`;
+
+    const scoreEl = endedRoot.querySelector('[data-lg-ended-score]');
+    if (scoreEl) {
+      scoreEl.textContent = `${model.myScore.toLocaleString()} ${model.isBlitz ? 'pts' : 'G'}`;
+    }
+
+    const streakEl = endedRoot.querySelector('[data-lg-ended-streak]');
+    if (streakEl) streakEl.textContent = `Best streak: ${Number(player?.bestStreak || 0)}×`;
+
+    const accEl = endedRoot.querySelector('[data-lg-ended-accuracy]');
+    if (accEl) accEl.textContent = model.acc !== null ? `${model.acc}%` : '—';
+
+    const correctEl = endedRoot.querySelector('[data-lg-ended-correct]');
+    if (correctEl) correctEl.textContent = `${model.cor}/${model.ans} correct`;
+
+    const srsStatusEl = endedRoot.querySelector('[data-lg-srs-status]');
+    if (srsStatusEl) srsStatusEl.textContent = model.srsStatus;
+
+    const srsDetailEl = endedRoot.querySelector('[data-lg-srs-detail]');
+    if (srsDetailEl) srsDetailEl.textContent = model.srsLabel;
+
+    // Keep existing .podium-col nodes intact so lgPodiumRise never replays
+    const arenaEl = endedRoot.querySelector('[data-lg-podium-arena]');
+    if (!arenaEl && model.podiumOrder.length > 0) {
+      const statStripEl = endedRoot.querySelector('.stat-strip');
+      statStripEl?.insertAdjacentHTML('beforebegin', renderPodiumArenaHtml(model));
+    } else if (arenaEl) {
+      for (const p of model.podiumOrder) {
+        const col = arenaEl.querySelector(`[data-lg-podium-rank="${p.rank}"]`);
+        if (!col) continue;
+        const nameEl = col.querySelector('.podium-student-name');
+        if (nameEl) nameEl.textContent = p.displayName || '';
+        const valEl = col.querySelector('[data-lg-podium-score]');
+        if (valEl) {
+          const val = model.isBlitz ? p.arcadeScore : p.gold;
+          valEl.textContent = `${Number(val || 0).toLocaleString()} ${model.isBlitz ? 'pts' : 'G'}`;
+        }
+      }
+    }
+
+    const missedSlot = endedRoot.querySelector('[data-lg-ended-missed-slot]');
+    if (missedSlot) {
+      const nextSig = `${model.missed.length}:${model.reviseHref}`;
+      const existingCard = missedSlot.querySelector('[data-lg-ended-missed-card]');
+      if ((existingCard?.dataset.missedSig || '') !== nextSig) {
+        missedSlot.innerHTML = renderEndedMissedSectionHtml(model);
+      }
+    }
+  }
+
+  function renderEndedView() {
+    const endedKey = `${game.gameId}:ended`;
+    removeMcqKeyHandler();
+    const existingEnded = mountEl?.querySelector('[data-lg-student-ended]');
+    if (renderedViewKey === endedKey && existingEnded) {
+      patchEndedViewInPlace(existingEnded);
+      return;
+    }
+
+    renderedViewKey = endedKey;
+    const model = computeEndedModel();
 
     mountEl.innerHTML = `
       <div class="lg-d-shell">
@@ -1983,102 +2139,44 @@ export function createStudentLiveGameController() {
             </div>
           </header>
 
-          ${
-            podiumOrder.length > 0
-              ? `<section class="podium-arena">
-                  <div class="podium-sunbeam" aria-hidden="true"></div>
-                  ${podiumOrder
-                    .map((p) => {
-                      const colCls = p.rank === 1 ? 'p1' : p.rank === 2 ? 'p2' : 'p3';
-                      const badge = p.rank === 1 ? 'Champion' : p.rank === 2 ? '2nd Place' : '3rd Place';
-                      const val = isBlitz ? p.arcadeScore : p.gold;
-                      return `
-                        <div class="podium-col ${colCls}">
-                          <div class="podium-winner-head">
-                            ${p.rank === 1 ? `<div class="crown-float">${renderCrownSvg()}</div>` : ''}
-                            <div class="avatar-badge lg">${renderLiveAvatarSvg(p.avatarId, { size: 60 })}</div>
-                            <div class="podium-name-card">
-                              <div class="podium-student-name">${escapeHtml(p.displayName)}</div>
-                              <div class="podium-gold-score tabular">
-                                ${isBlitz ? '' : renderDaylightCoinSvg(18)}
-                                <span>${Number(val || 0).toLocaleString()} ${isBlitz ? 'pts' : 'G'}</span>
-                              </div>
-                            </div>
-                          </div>
-                          <div class="podium-block">
-                            <div class="podium-rank-num tabular">#${p.rank}</div>
-                            <span class="podium-superlative">${badge}</span>
-                          </div>
-                        </div>
-                      `;
-                    })
-                    .join('')}
-                </section>`
-              : ''
-          }
+          ${renderPodiumArenaHtml(model)}
 
           <div class="stat-strip">
             <div class="stat-tile">
               <div class="stat-icon s-gold">${renderDaylightCoinSvg(24)}</div>
               <div>
                 <div class="stat-kicker">Your Rank</div>
-                <div class="stat-value tabular">${myRank ? `#${myRank}` : '—'}</div>
-                <div class="stat-detail">${board.length} players</div>
+                <div class="stat-value tabular" data-lg-ended-rank>${model.myRank ? `#${model.myRank}` : '—'}</div>
+                <div class="stat-detail" data-lg-ended-players>${model.board.length} players</div>
               </div>
             </div>
             <div class="stat-tile">
               <div class="stat-icon s-indigo">${renderBrandAtomSvg(24)}</div>
               <div>
-                <div class="stat-kicker">${isBlitz ? 'Arcade Score' : 'Vault Gold'}</div>
-                <div class="stat-value tabular">${myScore.toLocaleString()} ${isBlitz ? 'pts' : 'G'}</div>
-                <div class="stat-detail">Best streak: ${Number(player?.bestStreak || 0)}×</div>
+                <div class="stat-kicker">${model.isBlitz ? 'Arcade Score' : 'Vault Gold'}</div>
+                <div class="stat-value tabular" data-lg-ended-score>${model.myScore.toLocaleString()} ${model.isBlitz ? 'pts' : 'G'}</div>
+                <div class="stat-detail" data-lg-ended-streak>Best streak: ${Number(player?.bestStreak || 0)}×</div>
               </div>
             </div>
             <div class="stat-tile">
               <div class="stat-icon s-emerald">${renderHeistIconSvg('shield')}</div>
               <div>
                 <div class="stat-kicker">Accuracy</div>
-                <div class="stat-value tabular">${acc !== null ? `${acc}%` : '—'}</div>
-                <div class="stat-detail">${cor}/${ans} correct</div>
+                <div class="stat-value tabular" data-lg-ended-accuracy>${model.acc !== null ? `${model.acc}%` : '—'}</div>
+                <div class="stat-detail" data-lg-ended-correct>${model.cor}/${model.ans} correct</div>
               </div>
             </div>
             <div class="stat-tile">
               <div class="stat-icon s-coral">${renderHeistIconSvg('boost')}</div>
               <div>
                 <div class="stat-kicker">Spaced Practice SRS</div>
-                <div class="stat-value">${game.srsSyncEnabled ? (srsSyncState.status === 'done' || player?.srsSynced ? 'Synced' : 'Ready') : 'Off'}</div>
-                <div class="stat-detail">${escapeHtml(srsLabel)}</div>
+                <div class="stat-value" data-lg-srs-status>${escapeHtml(model.srsStatus)}</div>
+                <div class="stat-detail" data-lg-srs-detail>${escapeHtml(model.srsLabel)}</div>
               </div>
             </div>
           </div>
 
-          ${
-            missed.length > 0
-              ? `<section class="lg-d-report-card">
-                  <div class="lg-report-head-row">
-                    <h3>Review Missed Questions (${missed.length})</h3>
-                    ${
-                      reviseHref
-                        ? `<a class="lg-d-btn lg-revise-cta" href="${escapeHtml(reviseHref)}" data-lg-revise-missed-cta>Fix your ${reviseCount} missed ${reviseCount === 1 ? 'question' : 'questions'} (+${reviseCapCredits} Lab Credits) &rarr;</a>`
-                        : ''
-                    }
-                  </div>
-                  <div class="lg-hardest-grid">
-                    ${missed
-                      .map(
-                        (m) => `
-                      <article class="lg-hardest-card">
-                        <p class="lg-hardest-prompt">${escapeHtml(m.turn?.renderedPrompt || m.item?.prompt || '')}</p>
-                        ${m.expectedDisplay ? `<p class="lg-hardest-exp"><strong>Answer:</strong> ${escapeHtml(m.expectedDisplay)}</p>` : ''}
-                        ${m.explanation ? `<p class="lg-hardest-exp">${escapeHtml(m.explanation)}</p>` : ''}
-                      </article>
-                    `
-                      )
-                      .join('')}
-                  </div>
-                </section>`
-              : ''
-          }
+          <div data-lg-ended-missed-slot>${renderEndedMissedSectionHtml(model)}</div>
         </div>
       </div>
     `;

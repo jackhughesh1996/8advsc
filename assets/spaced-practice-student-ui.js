@@ -149,6 +149,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   let activeArcadeHost = null;
   let lockerDialogEl = null;
   let pointerDownOutsideLocker = false;
+  let sessionKeydownHandler = null;
 
   const state = {
     uid: null,
@@ -179,6 +180,40 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     lockerNoticeTone: 'ok',
   };
 
+  function detachSessionKeyHandler() {
+    if (sessionKeydownHandler && typeof document !== 'undefined') {
+      document.removeEventListener('keydown', sessionKeydownHandler);
+      sessionKeydownHandler = null;
+    }
+  }
+
+  function syncSessionKeyHandler() {
+    const activeInline =
+      (state.view === 'plain' || state.view === 'revision') && Boolean(state.session);
+    if (!activeInline) {
+      detachSessionKeyHandler();
+      return;
+    }
+    if (sessionKeydownHandler || typeof document === 'undefined') return;
+    sessionKeydownHandler = (ev) => {
+      if (ev.defaultPrevented || ev.repeat) return;
+      if (ev.key !== 'Enter' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
+      if (state.view !== 'plain' && state.view !== 'revision') return;
+      if (!state.session?.feedback || state.session?.saving) return;
+      if (lockerDialogEl?.open) return;
+      if (document.querySelector('dialog[open], .modal-backdrop.is-open')) return;
+      const targetEl = ev.target instanceof Element ? ev.target : null;
+      if (targetEl) {
+        if (targetEl.closest('input, textarea, select, [contenteditable="true"]')) return;
+        const hitAction = targetEl.closest('a, button');
+        if (hitAction && hitAction.id !== 'sp-next-btn') return;
+      }
+      ev.preventDefault();
+      advanceQuestion();
+    };
+    document.addEventListener('keydown', sessionKeydownHandler);
+  }
+
   function teardownArcade() {
     arcadeLoadSeq += 1;
     if (activeArcadeHost) {
@@ -188,6 +223,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   }
 
   function destroy() {
+    detachSessionKeyHandler();
     teardownArcade();
     if (lockerDialogEl) {
       try {
@@ -1091,6 +1127,9 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     } finally {
       sess.saving = false;
       render();
+      if (sess.feedback) {
+        mountEl?.querySelector('#sp-next-btn')?.focus?.({ preventScroll: true });
+      }
     }
   }
 
@@ -1312,6 +1351,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
   function render() {
     if (!mountEl) return;
     if (state.view === 'arcade') {
+      detachSessionKeyHandler();
       if (activeArcadeHost && mountEl.querySelector('[data-sp-arcade-mount]')) {
         return;
       }
@@ -1333,6 +1373,7 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
     } else {
       mountEl.innerHTML = renderCurrentOverview();
     }
+    syncSessionKeyHandler();
     wireStimulusFallbacks(mountEl);
     wireEvents();
   }
