@@ -176,16 +176,33 @@ function renderQuestionCardPayload({
         : 'split';
   const isTerminalSplit = terminalMode === 'split';
 
+  const stimKind = turn.stimulus?.kind || '';
+  const stimCols = Array.isArray(turn.stimulus?.headers) ? turn.stimulus.headers.length : 0;
+  const useInlineSplit = Boolean(
+    !terminalLayout &&
+      hasStimulus &&
+      !allInputsInTable &&
+      (stimKind === 'particle_box' ||
+        stimKind === 'svg_graph' ||
+        stimKind === 'image' ||
+        (stimKind === 'data_table' && stimCols > 0 && stimCols <= 4))
+  );
+
   const renderedOptions = Array.isArray(turn.renderedOptions) ? turn.renderedOptions : [];
   const maxOptionLen = renderedOptions.reduce(
     (max, opt) => Math.max(max, String(opt || '').length),
     0
   );
   const useTwoColMcq = Boolean(
-    terminalLayout &&
-      turn.renderedKind === 'mcq' &&
+    turn.renderedKind === 'mcq' &&
       renderedOptions.length >= 3 &&
-      (isTerminalSplit ? maxOptionLen <= 46 : maxOptionLen <= 95)
+      (terminalLayout
+        ? isTerminalSplit
+          ? maxOptionLen <= 46
+          : maxOptionLen <= 95
+        : useInlineSplit
+          ? maxOptionLen <= 44
+          : maxOptionLen <= 125)
   );
 
   const controlsHtml =
@@ -244,7 +261,7 @@ function renderQuestionCardPayload({
           ? turn.inputHint
             ? `<p class="pilot-muted qb-table-structured-hint">${escapeHtml(turn.inputHint)}</p>`
             : ''
-          : `<div class="pilot-field" style="margin-top: 8px;">
+          : `<div class="pilot-field sp-structured-field">
               <label for="sp-structured-input">Your answer</label>
               <input id="sp-structured-input" ${nextNoAutofillAttrs('sp-struct')} type="text" class="ft-structured-input" maxlength="120" value="${escapeHtml(draftText)}" placeholder="${escapeHtml(turn.inputPlaceholder || 'Enter your answer')}" ${feedback ? 'disabled' : ''} />
               ${turn.inputHint ? `<span class="pilot-muted">${escapeHtml(turn.inputHint)}</span>` : ''}
@@ -351,9 +368,23 @@ function renderQuestionCardPayload({
         ${actionsHtml}
       </article>
     `;
+  } else if (useInlineSplit) {
+    html = `
+      <article class="ft-question-card sp-inline-question-card is-inline-split" data-inline-card-layout="split">
+        <div class="sp-inline-body-split">
+          <div class="sp-inline-stim-pane">${stimRendered.html}</div>
+          <div class="sp-inline-qa-pane">
+            ${promptHtml}
+            ${controlsHtml}
+          </div>
+        </div>
+        ${feedbackHtml}
+        ${actionsHtml}
+      </article>
+    `;
   } else {
     html = `
-      <article class="ft-question-card sp-inline-question-card" style="margin-top: 14px;">
+      <article class="ft-question-card sp-inline-question-card" data-inline-card-layout="${hasStimulus ? 'stacked' : 'compact'}">
         ${stimRendered.html}
         ${promptHtml}
         ${controlsHtml}

@@ -2028,5 +2028,123 @@ test('Phase 4 fix: clonePracticeProgressBase strips stale legacy fields and hier
   expect(savedCfg.enabledSkillIds.sort()).toEqual(expectedIds.sort());
 });
 
+test('Plain Practice zero-scroll input fit: tall stimulus questions keep all answer inputs and Check button visible above the fold at 1280x720', async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+
+  const nowMs = Date.UTC(2026, 5, 11, 2, 0, 0);
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Mr Hughes',
+    providerData: [],
+  };
+  const studentEmail = 'student.fit@soc.edu.au';
+  const studentUid = `uid-${shaHex(studentEmail).slice(0, 12)}`;
+  const studentUser = {
+    uid: studentUid,
+    email: studentEmail,
+    emailVerified: true,
+    displayName: 'Student Fit',
+    providerData: [],
+  };
+
+  const tallItemIds = [
+    'sp_l7_sc3_predict_clozes',
+    'sp_l2_sc4_pne_param',
+    'sp_l5_sc2_be_regions_clozes',
+    'sp_l1_sc2_structures_clozes',
+    'qb_l7_sc2_period_radius_mcq',
+    'qb_l5_sc2_be_reversal_mcq',
+  ];
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs: nowMs });
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-fit',
+      data: {
+        classId: 'cls-fit',
+        name: '8ADVSC',
+        teacherUid: ownerUser.uid,
+        teacherName: ownerUser.displayName,
+        unitId: 'elements-and-compounds',
+      },
+    },
+    {
+      type: 'update',
+      path: `classMemberships/cls-fit__${studentUid}`,
+      data: {
+        classId: 'cls-fit',
+        studentUid,
+        role: 'student',
+        status: 'active',
+        displayName: studentUser.displayName,
+      },
+    },
+  ]);
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await mountVirtualFirebase(page, harness, studentUser);
+
+  for (const itemId of tallItemIds) {
+    await page.goto(`/my-classes.html?view=student&tab=practice&reviseItems=${encodeURIComponent(itemId)}`);
+    await expect(page.locator(`[data-sp-item-id="${itemId}"]`)).toBeVisible();
+    await expect(page.locator('#sp-check-btn')).toBeVisible();
+
+    const metrics = await page.evaluate(() => {
+      const card = document.querySelector('.sp-inline-question-card');
+      const bar = document.querySelector('[data-sp-actions-bar]');
+      const checkBtn = document.querySelector('#sp-check-btn');
+      const controls = Array.from(
+        document.querySelectorAll(
+          '.sp-inline-question-card input[type="text"], .sp-inline-question-card .ft-mcq-option'
+        )
+      );
+      const barRect = bar?.getBoundingClientRect() || null;
+      const checkRect = checkBtn?.getBoundingClientRect() || null;
+      const cardRect = card?.getBoundingClientRect() || null;
+      const controlRects = controls.map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          tag: el.tagName,
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          height: Math.round(r.height),
+        };
+      });
+      return {
+        innerHeight: window.innerHeight,
+        scrollY: window.scrollY,
+        cardBottom: cardRect ? Math.round(cardRect.bottom) : 0,
+        barTop: barRect ? Math.round(barRect.top) : 0,
+        barBottom: barRect ? Math.round(barRect.bottom) : 0,
+        checkBottom: checkRect ? Math.round(checkRect.bottom) : 0,
+        controlCount: controlRects.length,
+        maxControlBottom: controlRects.reduce((m, r) => Math.max(m, r.bottom), 0),
+        minControlTop: controlRects.reduce((m, r) => Math.min(m, r.top), Infinity),
+        controlRects,
+      };
+    });
+
+    expect(metrics.controlCount, `${itemId} should render interactive controls`).toBeGreaterThan(0);
+    expect(
+      metrics.maxControlBottom,
+      `${itemId} inputs must fit above sticky bar (${JSON.stringify(metrics)})`
+    ).toBeLessThanOrEqual(metrics.barTop + 1);
+    expect(
+      metrics.maxControlBottom,
+      `${itemId} inputs must fit inside 1280x720 viewport without scrolling (${JSON.stringify(metrics)})`
+    ).toBeLessThanOrEqual(metrics.innerHeight);
+    expect(
+      metrics.checkBottom,
+      `${itemId} Check button must fit inside 1280x720 viewport (${JSON.stringify(metrics)})`
+    ).toBeLessThanOrEqual(metrics.innerHeight + 1);
+  }
+});
+
 
 

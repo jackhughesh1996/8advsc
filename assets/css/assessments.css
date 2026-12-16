@@ -2529,16 +2529,206 @@ body.portal-shell-page.my-classes-page .sp-feedback-box.is-wrong {
   background: #fdf6e7;
 }
 
+body.portal-shell-page.my-classes-page .sn-main-stage:has(.sp-session-wrap[data-sp-active-mode]) {
+  padding-top: 14px;
+  padding-bottom: 24px;
+}
+
+body.portal-shell-page.my-classes-page .sp-session-wrap[data-sp-active-mode] > .pilot-header-row {
+  align-items: center;
+  gap: 8px 12px;
+}
+
+body.portal-shell-page.my-classes-page .sp-session-wrap[data-sp-active-mode] > .pilot-header-row h3 {
+  margin-top: 3px !important;
+  font-size: 1.08rem;
+  line-height: 1.25;
+}
+
+body.portal-shell-page.my-classes-page .sp-session-wrap[data-sp-active-mode] .sp-session-progress-bar {
+  margin-top: 6px;
+  margin-bottom: 10px;
+}
+
+body.portal-shell-page.my-classes-page .sp-session-wrap[data-sp-active-mode] progress.sp-session-progress {
+  block-size: 7px;
+}
+
 body.my-classes-page .ft-question-card.sp-inline-question-card {
-  padding-bottom: 0;
+  margin-top: 0;
+  padding: 12px 16px 0;
+  gap: 8px;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-inline-body-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-inline-stim-pane {
+  min-width: 0;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-inline-qa-pane {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+body.my-classes-page .sp-inline-question-card .ft-question-prompt {
+  font-size: 0.96rem;
+  line-height: 1.42;
+  font-weight: 600;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stimulus {
+  margin: 0;
+  padding: 8px 10px;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-title {
+  margin-bottom: 5px;
+  font-size: 0.82rem;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-caption {
+  margin-top: 5px;
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-pt-grid {
+  padding: 6px 8px;
+  gap: 3px;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-pt-corner,
+body.my-classes-page .sp-inline-question-card .qb-pt-head,
+body.my-classes-page .sp-inline-question-card .qb-pt-row-head {
+  padding: 2px;
+  font-size: 0.68rem;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-pt-cell {
+  min-height: 30px;
+  padding: 2px 3px;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-pt-z {
+  font-size: 0.62rem;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-pt-sym {
+  font-size: 0.84rem;
+  line-height: 1.12;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-svg-wrap {
+  padding: 6px;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-svg {
+  max-height: 230px;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-img-frame {
+  padding: 6px;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-img-frame img {
+  max-height: 220px;
+  width: auto;
+  max-width: 100%;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-legend {
+  margin-top: 5px;
+  gap: 6px 12px;
+  font-size: 0.76rem;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-table {
+  font-size: 0.84rem;
+  line-height: 1.32;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-stim-table th,
+body.my-classes-page .sp-inline-question-card .qb-stim-table td {
+  padding: 5px 8px;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-table-input {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.86rem;
+}
+
+body.my-classes-page .sp-inline-question-card .qb-eq-stage {
+  padding: 8px 12px;
+  font-size: 1.04rem;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-multi-blank-grid {
+  margin-top: 2px;
+  gap: 8px 12px;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+body.my-classes-page .sp-inline-question-card .sp-blank-field {
+  gap: 3px;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-blank-field label {
+  font-size: 0.8rem;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-blank-field input,
+body.my-classes-page .sp-inline-question-card .sp-structured-field .ft-structured-input {
+  padding: 7px 10px;
+  font-size: 0.94rem;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-structured-field {
+  margin-top: 2px;
+  gap: 4px;
+}
+
+body.my-classes-page .sp-inline-question-card .ft-mcq-options {
+  gap: 6px;
+}
+
+body.my-classes-page .sp-inline-question-card .ft-mcq-options.is-mcq-grid-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+
+body.my-classes-page .sp-inline-question-card .ft-mcq-option {
+  padding: 8px 11px;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+body.my-classes-page .sp-inline-question-card .sp-feedback-box {
+  margin-top: 2px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  line-height: 1.4;
 }
 
 body.my-classes-page .sp-inline-sticky-bar {
   position: sticky;
   bottom: 0;
   z-index: 20;
-  margin: 6px -18px 0;
-  padding: 10px 18px;
+  margin: 4px -16px 0;
+  padding: 8px 16px;
   border-top: 1px solid var(--rule-hairline, var(--border-hairline));
   border-radius: 0 0 var(--radius, 10px) var(--radius, 10px);
   background: rgba(255, 255, 255, 0.97);
@@ -2616,7 +2806,18 @@ body.my-classes-page .sp-key-hint {
   line-height: 1.4;
 }
 
+@media (max-width: 1059px) {
+  body.my-classes-page .sp-inline-question-card .sp-inline-body-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
 @media (max-width: 720px) {
+  body.my-classes-page .sp-inline-question-card .ft-mcq-options.is-mcq-grid-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   body.my-classes-page .sp-inline-sticky-bar {
     padding: 8px 14px;
     gap: 8px;
