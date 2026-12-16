@@ -1363,18 +1363,51 @@ export function createEmptyPracticeProgress({ classId, studentUid, displayName =
 function clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress }) {
   const empty = createEmptyPracticeProgress({ classId, studentUid, displayName });
   if (!existingProgress || typeof existingProgress !== 'object') return empty;
-  const mergedGameStats = { ...empty.gameStats, ...(existingProgress.gameStats || {}) };
-  mergedGameStats.perGameBest = sanitizePerGameBestMap(existingProgress.gameStats?.perGameBest);
+  const rawSci = existingProgress.scienceStats && typeof existingProgress.scienceStats === 'object'
+    ? existingProgress.scienceStats
+    : {};
+  const rawGame = existingProgress.gameStats && typeof existingProgress.gameStats === 'object'
+    ? existingProgress.gameStats
+    : {};
+  const cleanSci = {
+    totalAnswered: clampInt(rawSci.totalAnswered, 0, 1000000, 0),
+    totalCorrect: clampInt(rawSci.totalCorrect, 0, 1000000, 0),
+    plainAnswered: clampInt(rawSci.plainAnswered, 0, 1000000, 0),
+    plainCorrect: clampInt(rawSci.plainCorrect, 0, 1000000, 0),
+    gameAnswered: clampInt(rawSci.gameAnswered, 0, 1000000, 0),
+    gameCorrect: clampInt(rawSci.gameCorrect, 0, 1000000, 0),
+    activeDaysCount: clampInt(rawSci.activeDaysCount, 0, 100000, 0),
+    lastActiveDayKey: typeof rawSci.lastActiveDayKey === 'string' ? rawSci.lastActiveDayKey.trim().slice(0, 24) : '',
+  };
+  const cleanGame = {
+    gamesPlayed: clampInt(rawGame.gamesPlayed, 0, 1000000, 0),
+    bestScore: clampInt(rawGame.bestScore, 0, 1000000, 0),
+    lastScore: clampInt(rawGame.lastScore, 0, 1000000, 0),
+    bestStreak: clampInt(rawGame.bestStreak, 0, 10000, 0),
+    totalBonusPoints: clampInt(rawGame.totalBonusPoints, 0, 10000000, 0),
+    avgResponseMs: clampInt(rawGame.avgResponseMs, 0, 6000000, 0),
+    lastGameAtMs: Number.isFinite(Number(rawGame.lastGameAtMs)) && rawGame.lastGameAtMs !== null
+      ? Number(rawGame.lastGameAtMs)
+      : null,
+    perGameBest: sanitizePerGameBestMap(rawGame.perGameBest),
+  };
+  const cleanMisc = {};
+  if (existingProgress.misconceptionCounts && typeof existingProgress.misconceptionCounts === 'object') {
+    for (const [k, v] of Object.entries(existingProgress.misconceptionCounts).slice(0, 60)) {
+      if (!/^[a-zA-Z0-9_-]{1,64}$/.test(k)) continue;
+      cleanMisc[k] = clampInt(v, 0, 100000, 0);
+    }
+  }
   return {
     classId,
     studentUid,
     displayName: String(displayName || existingProgress.displayName || 'Student').trim().slice(0, 120) || 'Student',
     cards: { ...(existingProgress.cards || {}) },
-    misconceptionCounts: { ...(existingProgress.misconceptionCounts || {}) },
+    misconceptionCounts: cleanMisc,
     dailyActivity: sanitizeDailyActivityMap(existingProgress.dailyActivity),
     progression: sanitizeProgression(existingProgress.progression),
-    scienceStats: { ...empty.scienceStats, ...(existingProgress.scienceStats || {}) },
-    gameStats: mergedGameStats,
+    scienceStats: cleanSci,
+    gameStats: cleanGame,
     recentRuns: Array.isArray(existingProgress.recentRuns)
       ? existingProgress.recentRuns.slice(0, 15)
       : [],

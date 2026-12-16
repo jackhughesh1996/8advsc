@@ -52,7 +52,8 @@ export function createTeacherSpacedPracticeController() {
     nowMs: Date.now(),
     config: null,
     approvedOverlays: null,
-    bank: createSharedPracticeBank({ slideIndex: getUnitSlideGroundingIndex('elements-and-compounds') }),
+    bank: resolveClassPracticeBank(null, { slideIndex: getUnitSlideGroundingIndex('elements-and-compounds') }),
+    collapsedLessonIds: new Set(),
     progressRows: [],
     contribRows: [],
     onPreviewAsStudent: null,
@@ -205,33 +206,43 @@ export function createTeacherSpacedPracticeController() {
     state.loading = true;
     state.statusMsg = '';
     render();
-    try {
-      const [nowMs, config, rows, approvedOverlays, contribRows] = await Promise.all([
-        getPracticeNowMs(state.uid),
-        loadClassPracticeConfig(state.classObj.id),
-        listClassPracticeProgress(state.classObj.id),
-        loadUnitApprovedBankOverlays('elements-and-compounds'),
-        loadClassGoalContributions(state.classObj.id, { forceRefresh: true }),
-      ]);
-      if (token !== loadToken) return;
-      state.nowMs = nowMs;
-      state.config = config;
-      state.approvedOverlays = approvedOverlays;
-      state.bank = resolveClassPracticeBank(config, {
-        approvedOverlays,
-        slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
-      });
-      state.progressRows = rows;
-      state.contribRows = Array.isArray(contribRows) ? contribRows : [];
-      state.loading = false;
-      render();
-    } catch (err) {
-      if (token !== loadToken) return;
-      state.loading = false;
-      state.statusMsg = err?.message || 'Could not load class spaced practice analytics.';
-      state.statusTone = 'error';
-      render();
+    const slideIndex = getUnitSlideGroundingIndex('elements-and-compounds');
+    const results = await Promise.allSettled([
+      getPracticeNowMs(state.uid),
+      loadClassPracticeConfig(state.classObj.id),
+      listClassPracticeProgress(state.classObj.id),
+      loadUnitApprovedBankOverlays('elements-and-compounds'),
+      loadClassGoalContributions(state.classObj.id, { forceRefresh: true }),
+    ]);
+    if (token !== loadToken) return;
+
+    const [nowRes, configRes, rowsRes, overlaysRes, contribRes] = results;
+    const errors = [];
+    if (configRes.status === 'rejected') {
+      errors.push(configRes.reason?.message || 'Could not load class practice settings.');
     }
+    if (rowsRes.status === 'rejected') {
+      errors.push(rowsRes.reason?.message || 'Could not load class practice analytics.');
+    }
+    if (contribRes.status === 'rejected') {
+      errors.push(contribRes.reason?.message || 'Could not load Class Reactor contributions.');
+    }
+
+    state.nowMs = nowRes.status === 'fulfilled' ? nowRes.value : Date.now();
+    state.config = configRes.status === 'fulfilled' ? configRes.value : state.config;
+    state.approvedOverlays = overlaysRes.status === 'fulfilled' ? overlaysRes.value : state.approvedOverlays;
+    state.bank = resolveClassPracticeBank(state.config, {
+      approvedOverlays: state.approvedOverlays,
+      slideIndex,
+    });
+    state.progressRows = rowsRes.status === 'fulfilled' && Array.isArray(rowsRes.value) ? rowsRes.value : [];
+    state.contribRows = contribRes.status === 'fulfilled' && Array.isArray(contribRes.value) ? contribRes.value : [];
+    state.loading = false;
+    if (errors.length > 0) {
+      state.statusMsg = errors[0];
+      state.statusTone = 'error';
+    }
+    render();
   }
 
   function applyViewSelection(nextView, { subTab = undefined, inspectStudentUid = undefined } = {}) {
@@ -296,10 +307,96 @@ export function createTeacherSpacedPracticeController() {
     render();
   }
 
+  function buildSkillHierarchy(shared) {
+    const slideIndex = shared?.slideIndex || {};
+    const skills = Array.isArray(shared?.microSkills) ? shared.microSkills : [];
+    const byLesson = new Map();
+
+    for (const sk of skills) {
+      const lid = sk.lessonId || 'other';
+      if (!byLesson.has(lid)) byLesson.set(lid, []);
+      byLesson.get(lid).push(sk);
+    }
+
+    const orderedLessons = Object.values(slideIndex)
+      .filter((l) => l && l.lessonId && byLesson.has(l.lessonId))
+      .sort((a, b) => Number(a.lessonNumber || 999) - Number(b.lessonNumber || 999));
+
+    const seenLessonIds = new Set(orderedLessons.map((l) => l.lessonId));
+    for (const [lid, list] of byLesson.entries()) {
+      if (!seenLessonIds.has(lid)) {
+        const first = list[0];
+        const parsedNum = Number(String(lid).replace(/[^0-9]/g, '')) || 999;
+        orderedLessons.push({
+          lessonId: lid,
+          lessonNumber: parsedNum,
+          title: first?.lessonRef || lid,
+          successCriteria: [],
+        });
+      }
+    }
+
+    return orderedLessons.map((lesson) => {
+      const lessonSkills = byLesson.get(lesson.lessonId) || [];
+      const scBuckets = new Map();
+      for (const sk of lessonSkills) {
+        const sid = sk.scId || 'sc-general';
+        if (!scBuckets.has(sid)) scBuckets.set(sid, []);
+        scBuckets.get(sid).push(sk);
+      }
+
+      const criteriaList = [];
+      const seenScIds = new Set();
+      for (const sc of lesson.successCriteria || []) {
+        const scSkills = scBuckets.get(sc.id);
+        if (!scSkills || scSkills.length === 0) continue;
+        seenScIds.add(sc.id);
+        const subOrder = new Map((sc.subCriteria || []).map((sub, idx) => [sub.id, idx]));
+        const sorted = [...scSkills].sort((a, b) => {
+          const oa = subOrder.has(a.skillId) ? subOrder.get(a.skillId) : Number(a.stageOrder || 99);
+          const ob = subOrder.has(b.skillId) ? subOrder.get(b.skillId) : Number(b.stageOrder || 99);
+          return oa - ob || String(a.label).localeCompare(String(b.label));
+        });
+        criteriaList.push({
+          scId: sc.id,
+          scKey: `${lesson.lessonId}::${sc.id}`,
+          scCode: sc.id.toUpperCase(),
+          label: sc.label || sc.text || sc.id.toUpperCase(),
+          skills: sorted,
+        });
+      }
+
+      for (const [sid, scSkills] of scBuckets.entries()) {
+        if (seenScIds.has(sid)) continue;
+        criteriaList.push({
+          scId: sid,
+          scKey: `${lesson.lessonId}::${sid}`,
+          scCode: sid.toUpperCase(),
+          label: sid === 'sc-general' ? 'General skills' : sid.toUpperCase(),
+          skills: [...scSkills].sort((a, b) => Number(a.stageOrder || 99) - Number(b.stageOrder || 99)),
+        });
+      }
+
+      return {
+        lessonId: lesson.lessonId,
+        lessonNumber: lesson.lessonNumber,
+        lessonLabel: lesson.lessonNumber && lesson.lessonNumber < 999 ? `Lesson ${lesson.lessonNumber}` : lesson.title,
+        title: lesson.title,
+        criteria: criteriaList,
+        totalSkills: lessonSkills.length,
+      };
+    });
+  }
+
   function renderConfigPanel({ embedded = false } = {}) {
-    const shared = createSharedPracticeBank({ approvedOverlays: state.approvedOverlays });
+    const slideIndex = getUnitSlideGroundingIndex('elements-and-compounds');
+    const shared = createSharedPracticeBank({
+      approvedOverlays: state.approvedOverlays,
+      slideIndex,
+    });
     const enabledSet = new Set(state.bank.enabledSkillIds || []);
     const customItems = Array.isArray(state.config?.customItems) ? state.config.customItems : [];
+    const hierarchy = buildSkillHierarchy(shared);
 
     const goal = sanitizeClassGoal(state.config?.classGoal);
     return `
@@ -309,25 +406,77 @@ export function createTeacherSpacedPracticeController() {
             <h3>Class Practice Bank &amp; Sub-Skill Settings</h3>
             <p class="pilot-muted">Control which syllabus sub-skills enter ${escapeHtml(state.classObj.name)}'s active Spaced Practice and Science Arcade pool.</p>
           </div>
-          <span class="meta-line mono tabular-nums">${enabledSet.size} / ${shared.microSkills.length} enabled</span>
+          <span class="meta-line mono tabular-nums" data-sp-settings-total-count>${enabledSet.size} / ${shared.microSkills.length} enabled</span>
         </div>
 
         <form class="pilot-form" id="sp-config-form" style="margin-top: 12px;">
           <label class="sp-checkbox-row">
-            <input type="checkbox" name="enabled" ${state.bank.enabled ? 'checked' : ''} />
+            <input type="checkbox" name="enabled" ${state.bank.enabled !== false ? 'checked' : ''} />
             <span>Enable Spaced Practice &amp; Science Arcade for ${escapeHtml(state.classObj.name)}</span>
           </label>
           <fieldset class="sp-skill-fieldset">
-            <legend>Enabled sub-skills (${enabledSet.size}/${shared.microSkills.length})</legend>
-            <div class="sp-skill-check-grid">
-              ${shared.microSkills
-                .map(
-                  (sk) => `
-                <label class="sp-checkbox-row">
-                  <input type="checkbox" name="skillId" value="${escapeHtml(sk.skillId)}" ${enabledSet.has(sk.skillId) ? 'checked' : ''} />
-                  <span><strong class="ft-tabular">${escapeHtml(sk.lessonRef)}${sk.scId ? ` ${escapeHtml(sk.scId.toUpperCase())}` : ''}</strong> · ${escapeHtml(sk.label)}</span>
-                </label>`
-                )
+            <legend data-sp-skills-legend>Enabled sub-skills (${enabledSet.size}/${shared.microSkills.length})</legend>
+            <div class="sp-skill-tree-toolbar">
+              <div class="pilot-btn-row">
+                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-select-all>Select all (${shared.microSkills.length})</button>
+                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-clear-all>Clear all</button>
+              </div>
+              <div class="pilot-btn-row">
+                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-expand-all>Expand all</button>
+                <button type="button" class="pilot-btn pilot-btn-sm" data-sp-skills-collapse-all>Collapse all</button>
+              </div>
+            </div>
+            <div class="sp-skill-tree" data-sp-skill-tree>
+              ${hierarchy
+                .map((lessonGroup) => {
+                  const isCollapsed = state.collapsedLessonIds.has(lessonGroup.lessonId);
+                  const lessonEnabledCount = lessonGroup.criteria.reduce(
+                    (sum, c) => sum + c.skills.filter((sk) => enabledSet.has(sk.skillId)).length,
+                    0
+                  );
+                  return `
+                    <div class="sp-skill-lesson-group" data-sp-skill-lesson="${escapeHtml(lessonGroup.lessonId)}">
+                      <div class="sp-skill-lesson-head">
+                        <label class="sp-skill-parent-toggle">
+                          <input type="checkbox" data-sp-toggle-lesson="${escapeHtml(lessonGroup.lessonId)}" aria-label="Toggle all sub-skills in ${escapeHtml(lessonGroup.lessonLabel)}: ${escapeHtml(lessonGroup.title)}" />
+                          <span class="sp-skill-lesson-title"><strong>${escapeHtml(lessonGroup.lessonLabel)}</strong> &middot; ${escapeHtml(lessonGroup.title)}</span>
+                        </label>
+                        <div class="sp-skill-lesson-meta">
+                          <span class="sp-skill-group-count ft-tabular" data-sp-lesson-count="${escapeHtml(lessonGroup.lessonId)}">${lessonEnabledCount}/${lessonGroup.totalSkills}</span>
+                          <button type="button" class="pilot-btn pilot-btn-sm sp-skill-collapse-btn" data-sp-collapse-lesson="${escapeHtml(lessonGroup.lessonId)}" aria-expanded="${isCollapsed ? 'false' : 'true'}">${isCollapsed ? 'Show' : 'Hide'}</button>
+                        </div>
+                      </div>
+                      <div class="sp-skill-lesson-body" ${isCollapsed ? 'hidden' : ''}>
+                        ${lessonGroup.criteria
+                          .map((scGroup) => {
+                            const scEnabledCount = scGroup.skills.filter((sk) => enabledSet.has(sk.skillId)).length;
+                            return `
+                              <div class="sp-skill-sc-group" data-sp-skill-sc="${escapeHtml(scGroup.scKey)}">
+                                <div class="sp-skill-sc-head">
+                                  <label class="sp-skill-sc-toggle">
+                                    <input type="checkbox" data-sp-toggle-sc="${escapeHtml(scGroup.scKey)}" aria-label="Toggle ${escapeHtml(scGroup.scCode)} sub-skills in ${escapeHtml(lessonGroup.lessonLabel)}" />
+                                    <strong class="ft-tabular">${escapeHtml(scGroup.scCode)}</strong>
+                                    <span>${escapeHtml(scGroup.label)}</span>
+                                  </label>
+                                  <span class="sp-skill-group-count ft-tabular" data-sp-sc-count="${escapeHtml(scGroup.scKey)}">${scEnabledCount}/${scGroup.skills.length}</span>
+                                </div>
+                                <div class="sp-skill-sub-grid">
+                                  ${scGroup.skills
+                                    .map(
+                                      (sk) => `
+                                    <label class="sp-checkbox-row sp-skill-sub-row">
+                                      <input type="checkbox" name="skillId" value="${escapeHtml(sk.skillId)}" data-sp-lesson-id="${escapeHtml(lessonGroup.lessonId)}" data-sp-sc-key="${escapeHtml(scGroup.scKey)}" ${enabledSet.has(sk.skillId) ? 'checked' : ''} />
+                                      <span>${escapeHtml(sk.label)}</span>
+                                    </label>`
+                                    )
+                                    .join('')}
+                                </div>
+                              </div>`;
+                          })
+                          .join('')}
+                      </div>
+                    </div>`;
+                })
                 .join('')}
             </div>
           </fieldset>
@@ -958,6 +1107,134 @@ export function createTeacherSpacedPracticeController() {
       render();
     });
 
+    function syncSkillTreeState() {
+      const tree = mountEl?.querySelector('[data-sp-skill-tree]');
+      if (!tree) return;
+      const allLeaves = Array.from(tree.querySelectorAll('input[name="skillId"]'));
+      const totalAll = allLeaves.length;
+      const checkedAll = allLeaves.filter((cb) => cb.checked).length;
+
+      const legendEl = mountEl?.querySelector('[data-sp-skills-legend]');
+      if (legendEl) legendEl.textContent = `Enabled sub-skills (${checkedAll}/${totalAll})`;
+      const topCountEl = mountEl?.querySelector('[data-sp-settings-total-count]');
+      if (topCountEl) topCountEl.textContent = `${checkedAll} / ${totalAll} enabled`;
+
+      tree.querySelectorAll('[data-sp-skill-sc]').forEach((scEl) => {
+        const scKey = scEl.dataset.spSkillSc || '';
+        const leaves = Array.from(scEl.querySelectorAll('input[name="skillId"]'));
+        const checked = leaves.filter((cb) => cb.checked).length;
+        const scToggle = scEl.querySelector('[data-sp-toggle-sc]');
+        if (scToggle) {
+          scToggle.checked = leaves.length > 0 && checked === leaves.length;
+          scToggle.indeterminate = checked > 0 && checked < leaves.length;
+        }
+        const scCount = scEl.querySelector(`[data-sp-sc-count="${CSS.escape(scKey)}"]`);
+        if (scCount) scCount.textContent = `${checked}/${leaves.length}`;
+      });
+
+      tree.querySelectorAll('[data-sp-skill-lesson]').forEach((lessonEl) => {
+        const lid = lessonEl.dataset.spSkillLesson || '';
+        const leaves = Array.from(lessonEl.querySelectorAll('input[name="skillId"]'));
+        const checked = leaves.filter((cb) => cb.checked).length;
+        const lessonToggle = lessonEl.querySelector('[data-sp-toggle-lesson]');
+        if (lessonToggle) {
+          lessonToggle.checked = leaves.length > 0 && checked === leaves.length;
+          lessonToggle.indeterminate = checked > 0 && checked < leaves.length;
+        }
+        const lessonCount = lessonEl.querySelector(`[data-sp-lesson-count="${CSS.escape(lid)}"]`);
+        if (lessonCount) lessonCount.textContent = `${checked}/${leaves.length}`;
+      });
+    }
+
+    syncSkillTreeState();
+
+    const treeEl = mountEl.querySelector('[data-sp-skill-tree]');
+    if (treeEl) {
+      treeEl.querySelectorAll('input[name="skillId"]').forEach((cb) => {
+        cb.addEventListener('change', syncSkillTreeState);
+      });
+
+      treeEl.querySelectorAll('[data-sp-toggle-sc]').forEach((scToggle) => {
+        scToggle.addEventListener('change', () => {
+          const scGroup = scToggle.closest('[data-sp-skill-sc]');
+          if (!scGroup) return;
+          const nextChecked = scToggle.checked;
+          scGroup.querySelectorAll('input[name="skillId"]').forEach((cb) => {
+            cb.checked = nextChecked;
+          });
+          syncSkillTreeState();
+        });
+      });
+
+      treeEl.querySelectorAll('[data-sp-toggle-lesson]').forEach((lessonToggle) => {
+        lessonToggle.addEventListener('change', () => {
+          const lessonGroup = lessonToggle.closest('[data-sp-skill-lesson]');
+          if (!lessonGroup) return;
+          const nextChecked = lessonToggle.checked;
+          lessonGroup.querySelectorAll('input[name="skillId"]').forEach((cb) => {
+            cb.checked = nextChecked;
+          });
+          syncSkillTreeState();
+        });
+      });
+
+      treeEl.querySelectorAll('[data-sp-collapse-lesson]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lid = btn.dataset.spCollapseLesson || '';
+          const lessonGroup = btn.closest('[data-sp-skill-lesson]');
+          const bodyEl = lessonGroup?.querySelector('.sp-skill-lesson-body');
+          if (!lid || !bodyEl) return;
+          const nextCollapsed = !state.collapsedLessonIds.has(lid);
+          if (nextCollapsed) state.collapsedLessonIds.add(lid);
+          else state.collapsedLessonIds.delete(lid);
+          bodyEl.hidden = nextCollapsed;
+          btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+          btn.textContent = nextCollapsed ? 'Show' : 'Hide';
+        });
+      });
+    }
+
+    mountEl.querySelector('[data-sp-skills-select-all]')?.addEventListener('click', () => {
+      mountEl?.querySelectorAll('#sp-config-form input[name="skillId"]').forEach((cb) => {
+        cb.checked = true;
+      });
+      syncSkillTreeState();
+    });
+
+    mountEl.querySelector('[data-sp-skills-clear-all]')?.addEventListener('click', () => {
+      mountEl?.querySelectorAll('#sp-config-form input[name="skillId"]').forEach((cb) => {
+        cb.checked = false;
+      });
+      syncSkillTreeState();
+    });
+
+    mountEl.querySelector('[data-sp-skills-expand-all]')?.addEventListener('click', () => {
+      state.collapsedLessonIds.clear();
+      mountEl?.querySelectorAll('[data-sp-skill-lesson]').forEach((el) => {
+        const body = el.querySelector('.sp-skill-lesson-body');
+        const btn = el.querySelector('[data-sp-collapse-lesson]');
+        if (body) body.hidden = false;
+        if (btn) {
+          btn.setAttribute('aria-expanded', 'true');
+          btn.textContent = 'Hide';
+        }
+      });
+    });
+
+    mountEl.querySelector('[data-sp-skills-collapse-all]')?.addEventListener('click', () => {
+      mountEl?.querySelectorAll('[data-sp-skill-lesson]').forEach((el) => {
+        const lid = el.dataset.spSkillLesson;
+        if (lid) state.collapsedLessonIds.add(lid);
+        const body = el.querySelector('.sp-skill-lesson-body');
+        const btn = el.querySelector('[data-sp-collapse-lesson]');
+        if (body) body.hidden = true;
+        if (btn) {
+          btn.setAttribute('aria-expanded', 'false');
+          btn.textContent = 'Show';
+        }
+      });
+    });
+
     mountEl.querySelector('#sp-config-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.classObj?.id || state.savingConfig) return;
@@ -992,7 +1269,10 @@ export function createTeacherSpacedPracticeController() {
           updatedByUid: state.uid,
         });
         state.config = saved;
-        state.bank = resolveClassPracticeBank(saved, { approvedOverlays: state.approvedOverlays });
+        state.bank = resolveClassPracticeBank(saved, {
+          approvedOverlays: state.approvedOverlays,
+          slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
+        });
         state.statusMsg = 'Saved class spaced practice bank settings.';
         state.statusTone = 'ok';
       } catch (err) {
@@ -1013,20 +1293,39 @@ export function createTeacherSpacedPracticeController() {
         targetReviews: form.querySelector('[data-sp-goal-target]')?.value,
         rewardLabel: form.querySelector('[data-sp-goal-reward]')?.value,
       });
+      const cfgForm = mountEl?.querySelector('#sp-config-form');
+      const formCheckedSkills = cfgForm
+        ? Array.from(cfgForm.querySelectorAll('input[name="skillId"]:checked')).map((el) => el.value)
+        : [];
+      const preservedSkills =
+        formCheckedSkills.length > 0
+          ? formCheckedSkills
+          : Array.isArray(state.bank.enabledSkillIds) && state.bank.enabledSkillIds.length > 0
+            ? state.bank.enabledSkillIds
+            : createSharedPracticeBank({ approvedOverlays: state.approvedOverlays }).microSkills.map((s) => s.skillId);
+      const preservedEnabled = cfgForm
+        ? Boolean(cfgForm.querySelector('input[name="enabled"]')?.checked)
+        : state.bank.enabled !== false;
+
       state.savingConfig = true;
       render();
       try {
         const saved = await saveClassPracticeConfig({
           classId: state.classObj.id,
-          enabled: state.bank.enabled,
-          enabledSkillIds: state.bank.enabledSkillIds,
+          enabled: preservedEnabled,
+          enabledSkillIds: preservedSkills,
           customItems: state.config?.customItems || [],
           classGoal: nextGoal,
           updatedByUid: state.uid,
         });
         state.config = saved;
-        state.bank = resolveClassPracticeBank(saved, { approvedOverlays: state.approvedOverlays });
-        state.contribRows = await loadClassGoalContributions(state.classObj.id, { forceRefresh: true });
+        state.bank = resolveClassPracticeBank(saved, {
+          approvedOverlays: state.approvedOverlays,
+          slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
+        });
+        state.contribRows = await loadClassGoalContributions(state.classObj.id, { forceRefresh: true }).catch(
+          () => state.contribRows
+        );
         state.statusMsg = 'Saved Weekly Class Reactor goal settings.';
         state.statusTone = 'ok';
       } catch (err) {
@@ -1064,14 +1363,17 @@ export function createTeacherSpacedPracticeController() {
       try {
         const saved = await saveClassPracticeConfig({
           classId: state.classObj.id,
-          enabled: state.bank.enabled,
+          enabled: state.bank.enabled !== false,
           enabledSkillIds: state.bank.enabledSkillIds,
           customItems: existingCustom,
           classGoal: sanitizeClassGoal(state.config?.classGoal),
           updatedByUid: state.uid,
         });
         state.config = saved;
-        state.bank = resolveClassPracticeBank(saved, { approvedOverlays: state.approvedOverlays });
+        state.bank = resolveClassPracticeBank(saved, {
+          approvedOverlays: state.approvedOverlays,
+          slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
+        });
         state.statusMsg = 'Added custom question to the class practice bank.';
         state.statusTone = 'ok';
       } catch (err) {

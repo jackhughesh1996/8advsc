@@ -1914,4 +1914,94 @@ test('Phase 4.3 E2E: In-lesson interactive activity completion awards +10 Lab Cr
   expect(savedProg.progression.unlockedIds).toContain('act:lesson-2:l2-atom-sea');
 });
 
+test('Phase 4 fix: clonePracticeProgressBase strips stale legacy fields and hierarchical skill tree bulk toggles Lesson/SC groups', async ({
+  page,
+  baseURL,
+}) => {
+  const bank = createSharedPracticeBank();
+  const legacyDoc = {
+    classId: 'cls-legacy',
+    studentUid: 'stu-legacy',
+    displayName: 'Legacy Student',
+    cards: {},
+    misconceptionCounts: { 'bad-key!': 99, 'valid-misc': 2 },
+    scienceStats: { totalAnswered: 5, totalCorrect: 4, deprecatedMetric: 123 },
+    gameStats: { gamesPlayed: 1, bestScore: 300, deprecatedGameField: 'old' },
+    recentRuns: [],
+  };
+  const { progress } = applyPracticeReviewUpdate({
+    classId: 'cls-legacy',
+    studentUid: 'stu-legacy',
+    displayName: 'Legacy Student',
+    existingProgress: legacyDoc,
+    item: bank.items[0],
+    isCorrect: true,
+    nowMs: Date.UTC(2026, 5, 11, 2, 0, 0),
+  });
+  expect('deprecatedMetric' in progress.scienceStats).toBe(false);
+  expect('deprecatedGameField' in progress.gameStats).toBe(false);
+  expect('bad-key!' in progress.misconceptionCounts).toBe(false);
+  expect(progress.misconceptionCounts['valid-misc']).toBe(2);
+
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Mr Hughes',
+    providerData: [],
+  };
+  const harness = createVirtualFirebaseHarness({ initialNowMs: Date.UTC(2026, 5, 11, 2, 0, 0) });
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-hier',
+      data: {
+        classId: 'cls-hier',
+        name: '8F Skill Tree',
+        teacherUid: 'owner-uid',
+        unitId: 'elements-and-compounds',
+      },
+    },
+  ]);
+
+  await mountVirtualFirebase(page, harness, ownerUser);
+  await page.goto('/my-classes.html?view=teacher&tab=bank&sub=class-settings');
+
+  const tree = page.locator('[data-sp-skill-tree]');
+  await expect(tree).toBeVisible();
+  const totalSkills = bank.microSkills.length;
+  await expect(page.locator('[data-sp-settings-total-count]')).toContainText(`${totalSkills} / ${totalSkills} enabled`);
+
+  // Clear all, then enable just Lesson 1 via its Lesson-level checkbox and Lesson 2 SC-1 via its SC-level checkbox
+  await page.locator('[data-sp-skills-clear-all]').click();
+  await expect(page.locator('[data-sp-settings-total-count]')).toContainText(`0 / ${totalSkills} enabled`);
+
+  const l1Toggle = page.locator('[data-sp-toggle-lesson="lesson-1"]');
+  await l1Toggle.check();
+  await expect(l1Toggle).toBeChecked();
+
+  const l2Toggle = page.locator('[data-sp-toggle-lesson="lesson-2"]');
+  const l2Sc1Toggle = page.locator('[data-sp-toggle-sc="lesson-2::sc-1"]');
+  await l2Sc1Toggle.check();
+  await expect(l2Sc1Toggle).toBeChecked();
+  await expect(l2Toggle).toHaveJSProperty('indeterminate', true);
+
+  // Collapse Lesson 3 cleanly without affecting selection
+  const l3Body = page.locator('[data-sp-skill-lesson="lesson-3"] .sp-skill-lesson-body');
+  await page.locator('[data-sp-collapse-lesson="lesson-3"]').click();
+  await expect(l3Body).toBeHidden();
+
+  await page.locator('#sp-config-form button[type="submit"]').click();
+  await expect(page.locator('[data-teacher-bank-settings] .pilot-status-msg')).toContainText(/Saved class spaced practice bank/i);
+
+  const savedCfg = harness.getState().subDocs.get('classes/cls-hier/practiceConfig/settings');
+  const expectedIds = bank.microSkills
+    .filter((sk) => sk.lessonId === 'lesson-1' || (sk.lessonId === 'lesson-2' && sk.scId === 'sc-1'))
+    .map((sk) => sk.skillId);
+  expect(savedCfg.enabledSkillIds.sort()).toEqual(expectedIds.sort());
+});
+
+
 

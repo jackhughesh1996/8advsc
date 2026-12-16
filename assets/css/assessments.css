@@ -771,6 +771,108 @@ body.my-classes-page .sp-skill-check-grid {
   margin-top: 6px;
 }
 
+body.my-classes-page .sp-skill-tree-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+
+body.my-classes-page .sp-skill-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .sp-skill-lesson-group {
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+body.my-classes-page .sp-skill-lesson-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-skill-parent-toggle,
+body.my-classes-page .sp-skill-sc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-heading);
+}
+
+body.my-classes-page .sp-skill-lesson-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body.my-classes-page .sp-skill-group-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+body.my-classes-page .sp-skill-lesson-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.my-classes-page .sp-skill-lesson-body[hidden] {
+  display: none;
+}
+
+body.my-classes-page .sp-skill-sc-group {
+  padding: 8px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.my-classes-page .sp-skill-sc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+body.my-classes-page .sp-skill-sc-toggle {
+  font-size: 0.85rem;
+}
+
+body.my-classes-page .sp-skill-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 12px;
+  padding-left: 20px;
+}
+
+body.my-classes-page .sp-skill-sub-row {
+  font-size: 0.84rem;
+  color: var(--text-body);
+}
+
 @media (max-width: 720px) {
   body.my-classes-page .sp-mode-grid {
     grid-template-columns: 1fr;
