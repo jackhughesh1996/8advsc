@@ -2901,3 +2901,32 @@ body.live-game-page .lg-avatar-choice.is-rare.is-selected {
   }
 }
 
+/* Phase 4: Post-Live-Game Targeted Revision CTA */
+body.live-game-page .lg-report-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+body.live-game-page .lg-report-head-row h3 {
+  margin: 0;
+}
+
+body.live-game-page .lg-revise-cta {
+  background: var(--emerald);
+  color: var(--white);
+  text-decoration: none;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  font-weight: 800;
+}
+
+body.live-game-page .lg-revise-cta:hover {
+  background: #059669;
+  color: var(--white);
+}
+
+

@@ -34,7 +34,9 @@ import {
 } from './pilot-service.js';
 import { loadClassLessonLogs } from './lesson-observations-service.js';
 import { invalidateUnitBankCache } from './question-bank-service.js';
-import { computePracticeActivityHeatmap } from './practice-heatmap.js';
+import { computePracticeActivityHeatmap, getMelbourneIsoWeekKey } from './practice-heatmap.js';
+import { summarizeClassReactor } from './spaced-practice-engine.js';
+import { loadClassGoalContributions } from './spaced-practice-service.js';
 import {
   renderStreakHeatmapWidget,
   wireStreakHeatmapInteraction,
@@ -135,7 +137,12 @@ function ensureStudentPracticeCtrl() {
         adapter: {
           onStateChange: (snapshot) => {
             ui.practiceSnapshot = snapshot;
+            maybeConsumePendingReviseItems(snapshot);
+            void refreshClassReactorForActiveClass({ forceRefresh: false });
             updatePracticeSidebarAndFocus();
+          },
+          onGoalContribSynced: () => {
+            void refreshClassReactorForActiveClass({ forceRefresh: true });
           },
           onNavigateSection: (nextSec, opts = {}) => {
             if (['practice', 'arcade', 'mastery'].includes(nextSec)) {
@@ -313,6 +320,10 @@ const ui = {
     shouldPinTop: false,
   },
   practiceSnapshot: null,
+  classReactor: null,
+  _classReactorKey: '',
+  pendingReviseItems: [],
+  pendingReviseClassId: '',
   // Teacher Sandbox shortcut scope
   sandboxPreferredScope: null,
 };
@@ -366,6 +377,10 @@ function syncWorkspaceUrl({ replace = false } = {}) {
   nextUrl.searchParams.delete('sub');
   nextUrl.searchParams.delete('drawer');
   nextUrl.searchParams.delete('liveCode');
+  if (!ui.pendingReviseItems || ui.pendingReviseItems.length === 0) {
+    nextUrl.searchParams.delete('reviseItems');
+    nextUrl.searchParams.delete('classId');
+  }
 
   nextUrl.searchParams.set('view', view);
   if (view === 'teacher') {
@@ -434,6 +449,11 @@ function applyLoadedStudentWork(ctx, res) {
   ui.studentClasses = res.classes || [];
   ui.studentAssignments = res.assignments || [];
   if (
+    ui.pendingReviseClassId &&
+    ui.studentClasses.some((c) => getStudentClassId(c) === ui.pendingReviseClassId)
+  ) {
+    ui.selectedStudentClassId = ui.pendingReviseClassId;
+  } else if (
     !ui.selectedStudentClassId ||
     !ui.studentClasses.some((c) => getStudentClassId(c) === ui.selectedStudentClassId)
   ) {
@@ -793,6 +813,118 @@ function wireLessonListActions() {
       });
     });
   });
+}
+
+function stripReviseParamsFromUrl() {
+  if (typeof window === 'undefined' || !window.history || !window.location) return;
+  try {
+    const cleanUrl = new URL(window.location.href);
+    if (!cleanUrl.searchParams.has('reviseItems') && !cleanUrl.searchParams.has('classId')) return;
+    cleanUrl.searchParams.delete('reviseItems');
+    cleanUrl.searchParams.delete('classId');
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`
+    );
+  } catch {
+    // Ignore history restrictions
+  }
+}
+
+function maybeConsumePendingReviseItems(snapshot) {
+  if (!Array.isArray(ui.pendingReviseItems) || ui.pendingReviseItems.length === 0) return;
+  if (!snapshot || snapshot.loading || !snapshot.bankEnabled) return;
+  const bankItems = Array.isArray(snapshot.bank?.items) ? snapshot.bank.items : [];
+  if (bankItems.length === 0) return;
+
+  if (
+    ui.pendingReviseClassId &&
+    ui.studentClasses.some((c) => getStudentClassId(c) === ui.pendingReviseClassId) &&
+    snapshot.selectedClassId !== ui.pendingReviseClassId
+  ) {
+    return;
+  }
+
+  const requestedIds = [...ui.pendingReviseItems];
+  ui.pendingReviseItems = [];
+  ui.pendingReviseClassId = '';
+  stripReviseParamsFromUrl();
+
+  if (requestedIds.length === 0) return;
+
+  ui.studentTab = 'practice';
+  applyStudentTabLayout({ userSwitch: false });
+  studentPracticeCtrl?.startRevision({
+    itemIds: requestedIds,
+    focusLabel: 'Live Match Repair',
+  });
+}
+
+async function refreshClassReactorForActiveClass({ forceRefresh = false } = {}) {
+  const activeClass = getActiveStudentClass(ui);
+  const classId = getStudentClassId(activeClass);
+  const snap = ui.practiceSnapshot;
+  const classGoal = snap?.bank?.classGoal;
+
+  if (
+    !ui.ctx?.verified ||
+    ui.studentClasses.length === 0 ||
+    !classId ||
+    !snap?.bankEnabled ||
+    !classGoal?.enabled ||
+    snap?.selectedClassId !== classId
+  ) {
+    if (ui.classReactor !== null || ui._classReactorKey) {
+      ui.classReactor = null;
+      ui._classReactorKey = '';
+      const deskSlot = rootEl?.querySelector('#student-desk-slot');
+      if (deskSlot) {
+        deskSlot.innerHTML = renderStudentDeskFromUi(ui);
+        wireFocusCardActions(deskSlot);
+      }
+    }
+    return;
+  }
+
+  const weekKey = getMelbourneIsoWeekKey(snap.nowMs || Date.now());
+  const requestKey = `${classId}::${weekKey}`;
+  if (!forceRefresh && ui._classReactorKey === requestKey && ui.classReactor) {
+    const updated = summarizeClassReactor({
+      classGoal,
+      contribDocs: ui._lastContribDocs || [],
+      weekKey,
+      currentStudentUid: ui.ctx.user.uid,
+    });
+    if (
+      updated.targetReviews === ui.classReactor.targetReviews &&
+      updated.rewardLabel === ui.classReactor.rewardLabel &&
+      updated.totalReviews === ui.classReactor.totalReviews
+    ) {
+      return;
+    }
+  }
+
+  const contribDocs = await loadClassGoalContributions(classId, { forceRefresh });
+  const currentActiveId = getStudentClassId(getActiveStudentClass(ui));
+  if (currentActiveId !== classId || !ui.practiceSnapshot?.bank?.classGoal?.enabled) return;
+
+  const latestGoal = ui.practiceSnapshot.bank.classGoal;
+  const latestWeekKey = getMelbourneIsoWeekKey(ui.practiceSnapshot.nowMs || Date.now());
+  ui._lastContribDocs = Array.isArray(contribDocs) ? contribDocs : [];
+  ui._classReactorKey = `${classId}::${latestWeekKey}`;
+  ui.classReactor = summarizeClassReactor({
+    classGoal: latestGoal,
+    contribDocs: ui._lastContribDocs,
+    weekKey: latestWeekKey,
+    currentStudentUid: ui.ctx.user.uid,
+  });
+
+  const deskSlot = rootEl?.querySelector('#student-desk-slot');
+  if (deskSlot) {
+    deskSlot.innerHTML = renderStudentDeskFromUi(ui);
+    wireFocusCardActions(deskSlot);
+  }
 }
 
 function updatePracticeSidebarAndFocus() {
@@ -1764,6 +1896,8 @@ function wireWorkspaceEvents(ctx) {
       }
       ui.selectedStudentClassId = nextClassId;
       ui.studentClassMenuOpen = false;
+      ui.classReactor = null;
+      ui._classReactorKey = '';
       studentPracticeCtrl?.setSelectedClass(nextClassId);
       render();
     });
@@ -2186,6 +2320,24 @@ function applyRouteParamsToState(params, { isNewUser = false } = {}) {
   const requestedSub = params.get('sub') || '';
   const requestedDrawer = params.get('drawer') || '';
   const requestedLiveCode = String(params.get('liveCode') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const rawReviseItems = String(params.get('reviseItems') || '').trim();
+  const requestedReviseClassId = String(params.get('classId') || '').trim();
+  if (rawReviseItems) {
+    const parsedRevise = [];
+    const seenRevise = new Set();
+    for (const part of rawReviseItems.split(',')) {
+      const cleanId = part.trim();
+      if (!/^[a-zA-Z0-9_-]{1,64}$/.test(cleanId) || seenRevise.has(cleanId)) continue;
+      seenRevise.add(cleanId);
+      parsedRevise.push(cleanId);
+      if (parsedRevise.length >= 24) break;
+    }
+    ui.pendingReviseItems = parsedRevise;
+    ui.pendingReviseClassId =
+      parsedRevise.length > 0 && /^[a-zA-Z0-9_-]{1,64}$/.test(requestedReviseClassId)
+        ? requestedReviseClassId
+        : '';
+  }
   if (requestedLiveCode) {
     ui.pendingLiveJoinCode = requestedLiveCode;
   }
@@ -2310,7 +2462,11 @@ async function openWorkspace(user) {
     ui.studentTab = 'overview';
     ui.studentLiveGamesSummary = null;
     ui.pendingLiveJoinCode = '';
+    ui.pendingReviseItems = [];
+    ui.pendingReviseClassId = '';
     ui.practiceSnapshot = null;
+    ui.classReactor = null;
+    ui._classReactorKey = '';
     ui.formativeSummary = {
       totalTests: 0,
       hasLiveOrWaiting: false,

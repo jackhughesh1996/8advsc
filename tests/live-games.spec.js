@@ -1436,6 +1436,142 @@ test('Live Games E2E: Study-earned rare avatar Identity Bridge auto-equips equip
   }
 });
 
+test('Live Games Phase 4.2 E2E: Post-match missed question CTA launches Live Match Repair and cleans URL @core', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs: Date.UTC(2026, 5, 11, 2, 0, 0) });
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Ms Patel',
+    providerData: [],
+  };
+  const studentEmail = 'revise-bridge@pilot.test';
+  const studentUid = `uid-${shaHex(studentEmail).slice(0, 12)}`;
+  const studentUser = {
+    uid: studentUid,
+    email: studentEmail,
+    emailVerified: true,
+    displayName: 'Liam R.',
+    providerData: [],
+  };
+
+  const mcqPool = resolveFilteredLivePool({
+    unitId: 'elements-and-compounds',
+    lessonIds: ['lesson-1'],
+    tiers: [1, 2, 3],
+    kinds: ['static_mcq'],
+  });
+  expect(mcqPool.items.length).toBeGreaterThan(0);
+
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-lg-revise',
+      data: {
+        classId: 'cls-lg-revise',
+        name: '8A Repair Bridge',
+        teacherUid: 'owner-uid',
+        unitId: 'elements-and-compounds',
+      },
+    },
+    {
+      type: 'update',
+      path: 'classMemberships/cls-lg-revise__' + studentUid,
+      data: {
+        classId: 'cls-lg-revise',
+        studentUid,
+        role: 'student',
+        status: 'active',
+        displayName: 'Liam R.',
+      },
+    },
+    {
+      type: 'set',
+      path: 'classes/cls-lg-revise/practiceConfig/settings',
+      data: {
+        classId: 'cls-lg-revise',
+        enabled: true,
+        enabledSkillIds: Array.from(new Set(mcqPool.items.map((it) => it.skillId))),
+        customItems: [],
+        updatedByUid: 'owner-uid',
+      },
+    },
+  ]);
+
+  const teacherCtx = await browser.newContext({ baseURL });
+  const studentCtx = await browser.newContext({ baseURL });
+  await Promise.all([
+    mountVirtualFirebaseContext(teacherCtx, harness, ownerUser),
+    mountVirtualFirebaseContext(studentCtx, harness, studentUser),
+  ]);
+  const teacherPage = await teacherCtx.newPage();
+  const studentPage = await studentCtx.newPage();
+
+  try {
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('[data-teacher-tab="live-games"]').click();
+    await teacherPage.locator('[data-lg-lessons-none]').click();
+    await teacherPage.locator('[data-lg-lesson-cb][value="lesson-1"]').check();
+    for (const kind of ['short_auto', 'short_clozes', 'parametric_mcq', 'parametric_structured']) {
+      const cb = teacherPage.locator(`[data-lg-kind-cb][value="${kind}"]`);
+      if (await cb.isChecked()) await cb.uncheck();
+    }
+
+    const popupPromise = teacherCtx.waitForEvent('page');
+    await teacherPage.locator('[data-lg-launch-lobby]').click();
+    const roomPage = await popupPromise;
+    await roomPage.waitForLoadState('domcontentloaded');
+    const joinCode = (await roomPage.locator('[data-lg-hero-code]').innerText()).trim();
+
+    await studentPage.goto(`/live-game.html?code=${joinCode}`);
+    await studentPage.locator('[data-lg-join-submit]').click();
+    await expect(studentPage.locator('[data-lg-student-lobby]')).toBeVisible();
+
+    await roomPage.locator('[data-lg-start-match]').click();
+    await expect(studentPage.locator('[data-lg-student-play]')).toBeVisible();
+
+    // Student misses 1 MCQ
+    await answerStaticMcqInGoldQuest(studentPage, mcqPool.items, { wantCorrect: false });
+    await expect(studentPage.locator('.feedback-bar.is-wrong')).toBeVisible();
+
+    // Teacher ends match -> Student end-screen shows Revision CTA
+    await roomPage.locator('[data-lg-end-match]').click();
+    await expect(studentPage.locator('[data-lg-student-ended]')).toBeVisible();
+    const reviseCta = studentPage.locator('[data-lg-revise-missed-cta]');
+    await expect(reviseCta).toBeVisible();
+    await expect(reviseCta).toContainText('Fix your 1 missed question (+15 Lab Credits)');
+
+    // Click CTA -> lands on my-classes.html with reviseItems stripped & Live Match Repair active
+    await reviseCta.click();
+    await expect(studentPage.locator('[data-sp-active-mode="revision"]')).toBeVisible();
+    await expect(studentPage.locator('[data-sp-active-mode="revision"]')).toContainText('Live Match Repair');
+    const cleanUrl = new URL(studentPage.url());
+    expect(cleanUrl.searchParams.has('reviseItems')).toBe(false);
+    expect(cleanUrl.searchParams.get('tab')).toBe('practice');
+
+    // Solve the missed item in Revision mode -> earns +15 Lab Credits
+    const promptText = (await studentPage.locator('[data-sp-active-mode="revision"]').innerText()).trim();
+    const matched = mcqPool.items.find((it) => promptText.includes(String(it.prompt || '').trim().slice(0, 28)));
+    expect(matched).toBeTruthy();
+    const correctLabel = matched.options[matched.correctOptionIndex];
+    await studentPage.locator('.ft-mcq-option', { hasText: correctLabel }).first().click();
+    await studentPage.locator('#sp-check-btn').click();
+    await expect(studentPage.locator('[data-sp-feedback]')).toContainText('Correct!');
+    await studentPage.locator('#sp-exit-session-btn').click();
+
+    await expect(studentPage.locator('[data-sp-celebrations]')).toContainText('+15 Lab Credits');
+  } finally {
+    await Promise.all([teacherCtx.close(), studentCtx.close()].map((p) => p.catch(() => {})));
+  }
+});
+
+
 
 
 

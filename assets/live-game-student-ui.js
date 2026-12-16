@@ -1939,6 +1939,24 @@ export function createStudentLiveGameController() {
     const cor = Number(player?.correctCount || 0);
     const acc = ans > 0 ? Math.round((cor / ans) * 100) : null;
     const missed = sessionReviewLog.filter((r) => !r.isCorrect);
+    const missedItemIds = [];
+    const seenMissedIds = new Set();
+    for (const m of missed) {
+      const id = String(m?.item?.itemId || m?.itemId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || seenMissedIds.has(id)) continue;
+      seenMissedIds.add(id);
+      missedItemIds.push(id);
+      if (missedItemIds.length >= 20) break;
+    }
+    const reviseCount = missedItemIds.length;
+    const reviseCapCredits = Math.min(10, reviseCount) * 15;
+    let reviseHref = '';
+    if (reviseCount > 0) {
+      const reviseParams = new URLSearchParams({ view: 'student', tab: 'practice' });
+      if (game.classId) reviseParams.set('classId', game.classId);
+      reviseParams.set('reviseItems', missedItemIds.join(','));
+      reviseHref = `./my-classes.html?${reviseParams.toString()}`;
+    }
 
     const srsLabel = !game.srsSyncEnabled
       ? 'Off for this match'
@@ -2037,7 +2055,14 @@ export function createStudentLiveGameController() {
           ${
             missed.length > 0
               ? `<section class="lg-d-report-card">
-                  <h3>Review Missed Questions (${missed.length})</h3>
+                  <div class="lg-report-head-row">
+                    <h3>Review Missed Questions (${missed.length})</h3>
+                    ${
+                      reviseHref
+                        ? `<a class="lg-d-btn lg-revise-cta" href="${escapeHtml(reviseHref)}" data-lg-revise-missed-cta>Fix your ${reviseCount} missed ${reviseCount === 1 ? 'question' : 'questions'} (+${reviseCapCredits} Lab Credits) &rarr;</a>`
+                        : ''
+                    }
+                  </div>
                   <div class="lg-hardest-grid">
                     ${missed
                       .map(

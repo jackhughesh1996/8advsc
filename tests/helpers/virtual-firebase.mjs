@@ -205,6 +205,13 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       return subDocs.get(pathStr) ?? null;
     }
 
+    if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceGoalContrib') {
+      const classId = parts[1];
+      if (!isVerified) throw permError();
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)) || isActiveMember(classId))) throw permError();
+      return subDocs.get(pathStr) ?? null;
+    }
+
     if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'timeline' && (parts[3] === 'plan' || parts[3] === 'notes')) {
       const classId = parts[1];
       const docId = parts[3];
@@ -389,6 +396,13 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
     } else if (parts.length === 3 && parts[0] === 'classes' && parts[2] === 'practiceProgress') {
       const classId = parts[1];
       if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
+      const prefix = `${colPath}/`;
+      docs = [...subDocs.entries()]
+        .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
+        .map(([p, data]) => ({ id: p.split('/').pop(), data }));
+    } else if (parts.length === 3 && parts[0] === 'classes' && parts[2] === 'practiceGoalContrib') {
+      const classId = parts[1];
+      if (!(isAdmin || (isTeacher && isClassOwner(classId)) || isActiveMember(classId))) throw permError();
       const prefix = `${colPath}/`;
       docs = [...subDocs.entries()]
         .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
@@ -594,6 +608,20 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         continue;
       } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceConfig' && parts[3] === 'settings') {
         if (!isTeacher || (!isAdmin && !isClassOwner(parts[1]))) throw permError();
+        if (op.data && 'classGoal' in op.data) {
+          const g = op.data.classGoal;
+          const validGoal =
+            g &&
+            typeof g === 'object' &&
+            !Array.isArray(g) &&
+            typeof g.enabled === 'boolean' &&
+            Number.isInteger(g.targetReviews) &&
+            g.targetReviews >= 20 &&
+            g.targetReviews <= 5000 &&
+            typeof g.rewardLabel === 'string' &&
+            g.rewardLabel.length <= 80;
+          if (!validGoal) throw permError('Invalid classGoal on practiceConfig.');
+        }
         subDocs.set(op.path, op.data);
         continue;
       } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceProgress') {
@@ -606,6 +634,57 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         }
         if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
         subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
+        continue;
+      } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'practiceGoalContrib') {
+        const classId = parts[1];
+        const studentUid = parts[3];
+        if (op.type === 'delete') {
+          if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
+          subDocs.delete(op.path);
+          continue;
+        }
+        if (user.uid !== studentUid || !isActiveMember(classId)) throw permError();
+        const prev = subDocs.get(op.path) || null;
+        const incoming = op.type === 'update' ? { ...(prev || {}), ...op.data } : op.data;
+        const keys = incoming && typeof incoming === 'object' ? Object.keys(incoming) : [];
+        const allowedKeys = ['classId', 'studentUid', 'weekKey', 'reviewCount', 'dailyGoalsHit', 'updatedAt'];
+        const hasExactKeys =
+          keys.length === allowedKeys.length && allowedKeys.every((k) => keys.includes(k));
+        if (
+          !hasExactKeys ||
+          incoming.classId !== classId ||
+          incoming.studentUid !== studentUid ||
+          !/^\d{4}-W\d{2}$/.test(String(incoming.weekKey || '')) ||
+          !Number.isInteger(incoming.reviewCount) ||
+          incoming.reviewCount < 0 ||
+          incoming.reviewCount > 2000 ||
+          !Number.isInteger(incoming.dailyGoalsHit) ||
+          incoming.dailyGoalsHit < 0 ||
+          incoming.dailyGoalsHit > 7
+        ) {
+          throw permError('Invalid practiceGoalContrib payload.');
+        }
+        if (!prev) {
+          if (incoming.reviewCount > 25 || incoming.dailyGoalsHit > 1) {
+            throw permError('Initial practiceGoalContrib exceeds per-session cap.');
+          }
+        } else if (incoming.weekKey === prev.weekKey) {
+          if (
+            incoming.reviewCount < prev.reviewCount ||
+            incoming.reviewCount > prev.reviewCount + 25 ||
+            incoming.dailyGoalsHit < prev.dailyGoalsHit ||
+            incoming.dailyGoalsHit > prev.dailyGoalsHit + 1
+          ) {
+            throw permError('Same-week practiceGoalContrib delta out of bounds.');
+          }
+        } else if (incoming.weekKey > prev.weekKey) {
+          if (incoming.reviewCount > 25 || incoming.dailyGoalsHit > 1) {
+            throw permError('New-week practiceGoalContrib reset exceeds cap.');
+          }
+        } else {
+          throw permError('Cannot decrement practiceGoalContrib weekKey.');
+        }
+        subDocs.set(op.path, incoming);
         continue;
       } else if (parts.length === 4 && parts[0] === 'classes' && parts[2] === 'timeline' && (parts[3] === 'plan' || parts[3] === 'notes')) {
         const classId = parts[1];

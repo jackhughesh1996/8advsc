@@ -284,6 +284,21 @@ export function setActivityResult(
   saveProgress(state, unit);
   updateLessonProgressBar(lessonId, unit);
   renderUnitHubCards(unit, activityIdsByLesson);
+
+  const isCompleted = Boolean(
+    payload?.completed || payload?.passed || payload?.isCorrect || Number(payload?.score || 0) > 0
+  );
+  if (isCompleted && lessonId && activityId && typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent('soc:activity-completed', {
+        detail: {
+          lessonId,
+          activityId,
+          unitId: unit?.id || '',
+        },
+      })
+    );
+  }
 }
 
 export function initMCQ(container, lessonId, totalActivities, context) {

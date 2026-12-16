@@ -67,6 +67,15 @@ async function showResource() {
       return;
     }
     document.documentElement.classList.add('student-resource');
+    import('./lesson-activity-bridge.js')
+      .then(({ installLessonActivityCreditBridge }) => {
+        installLessonActivityCreditBridge({
+          classId,
+          studentUid: user.uid,
+          displayName: user.displayName || user.email?.split('@')[0] || 'Student',
+        });
+      })
+      .catch(() => {});
     document.addEventListener('click', (event) => {
       const anchor = event.target.closest?.('a[href]');
       if (!anchor) return;

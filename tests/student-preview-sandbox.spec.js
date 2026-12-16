@@ -334,6 +334,7 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     await sandbox.locator('[data-sandbox-section="overview"]').click();
     await expect(sandbox.locator('[data-desk-habit-bar]')).toBeVisible();
+    await expect(sandbox.locator('[data-class-reactor]')).toHaveCount(0);
     await sandbox.locator('[data-focus-open-locker]').click();
     const sandboxLocker = teacherPage.locator('dialog.sp-locker-dialog');
     await expect(sandboxLocker).toHaveJSProperty('open', true);
@@ -342,6 +343,11 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
     await sandboxLocker.getByRole('button', { name: 'Close' }).click();
     await expect(sandboxLocker).toHaveJSProperty('open', false);
     expect([...harness.getState().subDocs.keys()].filter((p) => p.includes('practiceProgress'))).toEqual([]);
+    expect(
+      [...harness.getState().subDocs.keys()].filter(
+        (p) => p.includes('__teacher_sandbox__') && (p.includes('practiceGoalContrib') || p.includes('practiceConfig'))
+      )
+    ).toEqual([]);
     await sandbox.locator('[data-sandbox-section="mastery"]').click();
 
     // 6c. Answer pure table item partially wrong, inspect in Summary & Hub Review Log, and practise in Revision mode

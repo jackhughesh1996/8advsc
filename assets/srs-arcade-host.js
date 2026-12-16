@@ -644,6 +644,15 @@ export function createArcadeHost({
           runShieldEarned = true;
         }
         setProgress(nextProgress);
+        if (!isSandbox && typeof io.syncGoalContribution === 'function') {
+          await io.syncGoalContribution({
+            classId,
+            studentUid,
+            addedReviews: totalAnswered,
+            dailyGoalJustHit: runDailyGoalCompleted,
+            nowMs,
+          }).catch(() => null);
+        }
       } catch (err) {
         saveError = err?.message || 'Could not save session summary.';
       }
@@ -674,6 +683,7 @@ export function createArcadeHost({
         avgResponseMs,
         endedByTimer: false,
         saveError,
+        goalContribSynced: Boolean(!isSandbox && !liveMode?.disableSrsWrites && totalAnswered > 0),
         sessionItems,
         missedItemIds,
         revisionSourceIds: [],

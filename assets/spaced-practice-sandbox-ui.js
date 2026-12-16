@@ -314,6 +314,7 @@ export function createTeacherStudentSandboxController() {
         updateHeatmapRail();
         return nextProgress;
       },
+      syncGoalContribution: async () => null,
       onNavigateSection: (nextSec, opts = {}) => {
         if (!validSectionsList().includes(nextSec)) return;
         navigateSandboxSection(nextSec, {
@@ -498,6 +499,7 @@ export function createTeacherStudentSandboxController() {
       activeClass: scoped,
       assignments: [],
       practiceSnapshot: host.latestSnapshot,
+      classReactor: null,
       sandboxMeta: {
         scopeLabel: activeScopeTitle,
         poolLabel: host.data.includeDrafts ? 'Approved + Drafts' : 'Approved only',

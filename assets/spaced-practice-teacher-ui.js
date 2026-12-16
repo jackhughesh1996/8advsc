@@ -9,11 +9,16 @@
 
 import { escapeHtml } from '../elements-and-compounds/assets/modal.js';
 import {
+  WEEKLY_ACTIVE_TARGET,
   createSharedPracticeBank,
   resolveClassPracticeBank,
+  sanitizeClassGoal,
   summarizeStudentPractice,
   summarizeClassPracticeQuestions,
   summarizeClassMisconceptions,
+  summarizeClassReactor,
+  computeConsistencyClub,
+  getMelbourneIsoWeekKey,
   computeScProgression,
 } from './spaced-practice-engine.js';
 import {
@@ -21,6 +26,7 @@ import {
   loadClassPracticeConfig,
   saveClassPracticeConfig,
   listClassPracticeProgress,
+  loadClassGoalContributions,
 } from './spaced-practice-service.js';
 import { loadUnitApprovedBankOverlays } from './question-bank-service.js';
 import { getUnitSlideGroundingIndex } from './question-bank-engine.js';
@@ -48,6 +54,7 @@ export function createTeacherSpacedPracticeController() {
     approvedOverlays: null,
     bank: createSharedPracticeBank({ slideIndex: getUnitSlideGroundingIndex('elements-and-compounds') }),
     progressRows: [],
+    contribRows: [],
     onPreviewAsStudent: null,
     onSummaryChange: null,
     onOpenSettings: null,
@@ -199,11 +206,12 @@ export function createTeacherSpacedPracticeController() {
     state.statusMsg = '';
     render();
     try {
-      const [nowMs, config, rows, approvedOverlays] = await Promise.all([
+      const [nowMs, config, rows, approvedOverlays, contribRows] = await Promise.all([
         getPracticeNowMs(state.uid),
         loadClassPracticeConfig(state.classObj.id),
         listClassPracticeProgress(state.classObj.id),
         loadUnitApprovedBankOverlays('elements-and-compounds'),
+        loadClassGoalContributions(state.classObj.id, { forceRefresh: true }),
       ]);
       if (token !== loadToken) return;
       state.nowMs = nowMs;
@@ -214,6 +222,7 @@ export function createTeacherSpacedPracticeController() {
         slideIndex: getUnitSlideGroundingIndex('elements-and-compounds'),
       });
       state.progressRows = rows;
+      state.contribRows = Array.isArray(contribRows) ? contribRows : [];
       state.loading = false;
       render();
     } catch (err) {
@@ -275,6 +284,7 @@ export function createTeacherSpacedPracticeController() {
       state.showConfig = false;
       state.config = null;
       state.progressRows = [];
+      state.contribRows = [];
       refresh();
     } else {
       render();
@@ -291,6 +301,7 @@ export function createTeacherSpacedPracticeController() {
     const enabledSet = new Set(state.bank.enabledSkillIds || []);
     const customItems = Array.isArray(state.config?.customItems) ? state.config.customItems : [];
 
+    const goal = sanitizeClassGoal(state.config?.classGoal);
     return `
       <div class="pilot-subpanel ${embedded ? '' : 'sp-config-inline'}" ${embedded ? '' : 'style="margin-top: 14px;"'} data-sp-config-panel>
         <div class="pilot-header-row">
@@ -323,6 +334,34 @@ export function createTeacherSpacedPracticeController() {
           <div class="pilot-btn-row">
             <button type="submit" class="pilot-btn pilot-btn-primary pilot-btn-sm" ${state.savingConfig ? 'disabled' : ''}>
               ${state.savingConfig ? 'Saving…' : 'Save bank settings'}
+            </button>
+          </div>
+        </form>
+
+        <form class="pilot-form sp-class-goal-form" id="sp-class-goal-form" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-hairline);" data-sp-goal-form>
+          <div class="pilot-header-row">
+            <div>
+              <h4>Weekly Class Co-op Goal (&ldquo;Class Reactor&rdquo;)</h4>
+              <p class="pilot-muted">Everyone&rsquo;s daily reviews and in-lesson checks power a shared Monday&ndash;Sunday class battery. No individual leaderboards or accuracy shaming.</p>
+            </div>
+          </div>
+          <label class="sp-checkbox-row">
+            <input type="checkbox" name="goalEnabled" data-sp-goal-enabled ${goal.enabled ? 'checked' : ''} />
+            <span>Enable Weekly Class Reactor goal for ${escapeHtml(state.classObj.name)}</span>
+          </label>
+          <div class="pilot-two-col">
+            <div class="pilot-field">
+              <label for="sp-goal-target">Weekly target reviews (20&ndash;5000)</label>
+              <input id="sp-goal-target" name="targetReviews" data-sp-goal-target type="number" min="20" max="5000" step="10" value="${goal.targetReviews}" required />
+            </div>
+            <div class="pilot-field">
+              <label for="sp-goal-reward">Class reward label (optional, max 80 chars)</label>
+              <input id="sp-goal-reward" name="rewardLabel" data-sp-goal-reward type="text" maxlength="80" value="${escapeHtml(goal.rewardLabel)}" placeholder="e.g. 5-min Science Trivia on Friday" />
+            </div>
+          </div>
+          <div class="pilot-btn-row">
+            <button type="submit" class="pilot-btn pilot-btn-sm" id="sp-save-goal-btn" ${state.savingConfig ? 'disabled' : ''}>
+              ${state.savingConfig ? 'Saving…' : 'Save co-op goal'}
             </button>
           </div>
         </form>
@@ -708,11 +747,77 @@ export function createTeacherSpacedPracticeController() {
             ? renderMisconceptionsPanel(entries, miscSummary)
             : state.analyticsTab === 'question'
               ? renderByQuestionPanel(entries)
-            : state.loading && entries.length === 0
-              ? '<p class="pilot-muted" style="margin-top: 12px;">Loading class practice records…</p>'
-              : entries.length === 0
-                ? '<p class="pilot-muted" style="margin-top: 12px;">Enrol students in this class to track their spaced practice progress.</p>'
-                : `
+              : (() => {
+                  const weekKey = getMelbourneIsoWeekKey(state.nowMs);
+                  const reactor = summarizeClassReactor({
+                    classGoal: state.config?.classGoal || state.bank?.classGoal,
+                    contribDocs: state.contribRows,
+                    weekKey,
+                  });
+                  const consistencyClub = computeConsistencyClub({
+                    studentEntries: entries,
+                    nowMs: state.nowMs,
+                  });
+                  const reactorBanner = reactor.enabled
+                    ? `
+                      <section class="sp-class-reactor ${reactor.goalMet ? 'is-unlocked' : ''}" data-sp-teacher-reactor style="margin-top: 14px;" aria-label="Weekly Class Reactor progress">
+                        <div class="sp-reactor-head">
+                          <div>
+                            <div class="kicker">Class Reactor · ${escapeHtml(reactor.weekKey)}</div>
+                            <strong class="sp-reactor-title">${
+                              reactor.goalMet
+                                ? 'Weekly Class Reactor Charged!'
+                                : 'Class Co-op Progress This Week'
+                            }</strong>
+                          </div>
+                          <span class="sp-reactor-count ft-tabular">${reactor.totalReviews} / ${reactor.targetReviews} reviews (${reactor.pct}%)</span>
+                        </div>
+                        <progress class="sp-reactor-progress" value="${reactor.totalReviews}" max="${reactor.targetReviews}" aria-label="Class Reactor weekly progress"></progress>
+                        <div class="sp-reactor-meta">
+                          <span>${reactor.contributorCount} contributor${reactor.contributorCount === 1 ? '' : 's'} this week</span>
+                          ${reactor.rewardLabel ? `<span class="sp-reactor-reward">Reward: ${escapeHtml(reactor.rewardLabel)}</span>` : ''}
+                        </div>
+                      </section>
+                    `
+                    : '';
+                  const clubHtml = `
+                    <section class="sp-consistency-club" data-sp-consistency-club style="margin-top: 14px;" aria-label="Weekly Consistency Club">
+                      <div class="sp-consistency-head">
+                        <div>
+                          <div class="kicker">Consistency Club · ${WEEKLY_ACTIVE_TARGET}+ Active Days This Week</div>
+                          <h4>Steady Study Habits (${consistencyClub.length})</h4>
+                        </div>
+                        <span class="pilot-muted">Celebrates weekly persistence across days — no accuracy or grade ranking.</span>
+                      </div>
+                      ${
+                        consistencyClub.length === 0
+                          ? '<p class="pilot-muted" style="margin-top: 8px;">Students who practise on 4 or more separate days this week appear here.</p>'
+                          : `<ul class="sp-consistency-list">
+                              ${consistencyClub
+                                .map(
+                                  (m) => `
+                                <li class="sp-consistency-chip" data-sp-club-member="${escapeHtml(m.studentUid)}">
+                                  <strong>${escapeHtml(m.displayName)}</strong>
+                                  <span class="ft-tabular">${m.activeDaysThisWeek}/7 days${m.dailyGoalMet ? ' · Today’s 8/8 done' : ''}</span>
+                                </li>
+                              `
+                                )
+                                .join('')}
+                            </ul>`
+                      }
+                    </section>
+                  `;
+
+                  if (state.loading && entries.length === 0) {
+                    return `${reactorBanner}${clubHtml}<p class="pilot-muted" style="margin-top: 12px;">Loading class practice records…</p>`;
+                  }
+                  if (entries.length === 0) {
+                    return `${reactorBanner}${clubHtml}<p class="pilot-muted" style="margin-top: 12px;">Enrol students in this class to track their spaced practice progress.</p>`;
+                  }
+                  return `${reactorBanner}${clubHtml}`;
+                })() +
+                (state.analyticsTab === 'student' && !state.loading && entries.length > 0
+                  ? `
                   <div class="sp-table-wrap" style="margin-top: 14px;">
                     <table class="sp-analytics-table">
                       <thead>
@@ -765,6 +870,7 @@ export function createTeacherSpacedPracticeController() {
                     </table>
                   </div>
                 `
+                  : '')
         }
 
         ${state.analyticsTab === 'student' && selectedEntry ? renderStudentDetail(selectedEntry) : ''}
@@ -864,6 +970,16 @@ export function createTeacherSpacedPracticeController() {
         render();
         return;
       }
+      const readGoalFromForm = () => {
+        const goalForm = mountEl?.querySelector('#sp-class-goal-form');
+        if (!goalForm) return sanitizeClassGoal(state.config?.classGoal);
+        return sanitizeClassGoal({
+          enabled: Boolean(goalForm.querySelector('[data-sp-goal-enabled]')?.checked),
+          targetReviews: goalForm.querySelector('[data-sp-goal-target]')?.value,
+          rewardLabel: goalForm.querySelector('[data-sp-goal-reward]')?.value,
+        });
+      };
+
       state.savingConfig = true;
       render();
       try {
@@ -872,6 +988,7 @@ export function createTeacherSpacedPracticeController() {
           enabled,
           enabledSkillIds: checkedSkills,
           customItems: state.config?.customItems || [],
+          classGoal: readGoalFromForm(),
           updatedByUid: state.uid,
         });
         state.config = saved;
@@ -880,6 +997,40 @@ export function createTeacherSpacedPracticeController() {
         state.statusTone = 'ok';
       } catch (err) {
         state.statusMsg = err?.message || 'Could not save bank settings.';
+        state.statusTone = 'error';
+      } finally {
+        state.savingConfig = false;
+        render();
+      }
+    });
+
+    mountEl.querySelector('#sp-class-goal-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.classObj?.id || state.savingConfig) return;
+      const form = e.currentTarget;
+      const nextGoal = sanitizeClassGoal({
+        enabled: Boolean(form.querySelector('[data-sp-goal-enabled]')?.checked),
+        targetReviews: form.querySelector('[data-sp-goal-target]')?.value,
+        rewardLabel: form.querySelector('[data-sp-goal-reward]')?.value,
+      });
+      state.savingConfig = true;
+      render();
+      try {
+        const saved = await saveClassPracticeConfig({
+          classId: state.classObj.id,
+          enabled: state.bank.enabled,
+          enabledSkillIds: state.bank.enabledSkillIds,
+          customItems: state.config?.customItems || [],
+          classGoal: nextGoal,
+          updatedByUid: state.uid,
+        });
+        state.config = saved;
+        state.bank = resolveClassPracticeBank(saved, { approvedOverlays: state.approvedOverlays });
+        state.contribRows = await loadClassGoalContributions(state.classObj.id, { forceRefresh: true });
+        state.statusMsg = 'Saved Weekly Class Reactor goal settings.';
+        state.statusTone = 'ok';
+      } catch (err) {
+        state.statusMsg = err?.message || 'Could not save Class Reactor settings.';
         state.statusTone = 'error';
       } finally {
         state.savingConfig = false;
@@ -916,6 +1067,7 @@ export function createTeacherSpacedPracticeController() {
           enabled: state.bank.enabled,
           enabledSkillIds: state.bank.enabledSkillIds,
           customItems: existingCustom,
+          classGoal: sanitizeClassGoal(state.config?.classGoal),
           updatedByUid: state.uid,
         });
         state.config = saved;

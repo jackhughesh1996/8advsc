@@ -31,6 +31,7 @@ import {
   recordPracticeReview,
   recordPracticeSessionSummary,
   saveStudentPracticeProgression,
+  syncStudentGoalContribution,
 } from './spaced-practice-service.js';
 import { evaluateGamificationState } from './gamification-catalog.js';
 import { wireStimulusFallbacks } from './question-stimulus-renderer.js';
@@ -128,8 +129,10 @@ const DEFAULT_ADAPTER = {
   recordReview: (args) => recordPracticeReview(args),
   recordSessionSummary: (args) => recordPracticeSessionSummary(args),
   saveProgression: (args) => saveStudentPracticeProgression(args),
+  syncGoalContribution: (args) => syncStudentGoalContribution(args),
   onStateChange: null,
   onNavigateSection: null,
+  onGoalContribSynced: null,
 };
 
 export function createStudentSpacedPracticeController({ adapter = null } = {}) {
@@ -868,6 +871,9 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         ) {
           playPracticeChime('celebrate', state.sfxMuted);
         }
+        if (summary?.goalContribSynced) {
+          io.onGoalContribSynced?.({ classId: getClassId(cls) });
+        }
         state.view = 'summary';
         render();
       },
@@ -1153,6 +1159,16 @@ export function createStudentSpacedPracticeController({ adapter = null } = {}) {
         }
         if (Number(afterProg.streakShields || 0) > shieldsBefore) {
           sess.shieldEarned = true;
+        }
+        if (!io.isSandbox && typeof io.syncGoalContribution === 'function') {
+          await io.syncGoalContribution({
+            classId: getClassId(cls),
+            studentUid: state.uid,
+            addedReviews: totalAnswered,
+            dailyGoalJustHit: Boolean(sess.dailyGoalJustCompleted),
+            nowMs: state.nowMs,
+          }).catch(() => null);
+          io.onGoalContribSynced?.({ classId: getClassId(cls) });
         }
         notifyHost();
       } catch (err) {

@@ -8,9 +8,13 @@ import {
   CREDIT_REPAIR_BONUS_CORRECT,
   CREDIT_DAILY_GOAL_BONUS,
   CREDIT_SUBSKILL_MASTERED,
+  CREDIT_LESSON_ACTIVITY,
   FREE_PLAY_DAILY_CREDIT_CAP,
   MAX_STREAK_SHIELDS,
+  DEFAULT_CLASS_GOAL,
   toDayKey,
+  getMelbourneIsoWeekKey,
+  sanitizeClassGoal,
   createSharedPracticeBank,
   createEmptyPracticeProgress,
   createDefaultProgression,
@@ -18,6 +22,7 @@ import {
   applyPracticeReviewUpdate,
   applyPracticeSessionSummaryUpdate,
   applyRevisionRepairCredits,
+  applyLessonActivityCredit,
   applyProgressionUnlock,
   applyProgressionEquip,
   syncEarnedMilestoneUnlocks,
@@ -32,6 +37,9 @@ import {
   buildReviewedQuestionsList,
   buildMissedRevisionQueue,
   computePracticeActivityHeatmap,
+  computeWeeklyStudentContrib,
+  summarizeClassReactor,
+  computeConsistencyClub,
 } from '../assets/spaced-practice-engine.js';
 import {
   RARE_AVATARS,
@@ -41,7 +49,7 @@ import {
   getStudentRank,
   evaluateGamificationState,
 } from '../assets/gamification-catalog.js';
-import { createVirtualFirebaseHarness, mountVirtualFirebase, shaHex } from './helpers/virtual-firebase.mjs';
+import { createVirtualFirebaseHarness, mountVirtualFirebase, mountVirtualFirebaseContext, shaHex } from './helpers/virtual-firebase.mjs';
 
 test('Phase 5 scheduler progresses intervals across days, resets lapses, and separates science vs game summaries', () => {
   const bank = createSharedPracticeBank();
@@ -1492,4 +1500,418 @@ test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celeb
   await expect(page.locator('[data-desk-habit-bar]')).toContainText('Goal complete');
   await expect(page.locator('[data-desk-habit-bar]')).toContainText('90 Credits');
 });
+
+test('Phase 4 engine helpers: ISO week keys, Class Reactor summary, Consistency Club & idempotent lesson activity credit', () => {
+  // 1. ISO week key aligns Mon–Sun in Australia/Melbourne & handles year boundary
+  expect(getMelbourneIsoWeekKey('2026-06-08')).toBe('2026-W24'); // Monday
+  expect(getMelbourneIsoWeekKey('2026-06-14')).toBe('2026-W24'); // Sunday
+  expect(getMelbourneIsoWeekKey('2026-06-15')).toBe('2026-W25'); // Next Monday
+  expect(getMelbourneIsoWeekKey('2026-12-28')).toBe('2026-W53');
+  expect(getMelbourneIsoWeekKey('2027-01-03')).toBe('2026-W53');
+  expect(getMelbourneIsoWeekKey('2027-01-04')).toBe('2027-W01');
+
+  // 2. sanitizeClassGoal clamps bounds & reward length
+  expect(sanitizeClassGoal(null)).toEqual(DEFAULT_CLASS_GOAL);
+  expect(sanitizeClassGoal({ enabled: true, targetReviews: 5, rewardLabel: '  Trivia   ' })).toEqual({
+    enabled: true,
+    targetReviews: 20,
+    rewardLabel: 'Trivia',
+  });
+  expect(sanitizeClassGoal({ enabled: 1, targetReviews: 99999, rewardLabel: 'a'.repeat(100) })).toEqual({
+    enabled: true,
+    targetReviews: 5000,
+    rewardLabel: 'a'.repeat(80),
+  });
+
+  // 3. computeWeeklyStudentContrib & summarizeClassReactor
+  const nowMs = Date.UTC(2026, 5, 11, 2, 0, 0); // 2026-06-11 Thu Melbourne (W24)
+  const docA = createEmptyPracticeProgress({ classId: 'cls-1', studentUid: 'stu-a', displayName: 'Alex' });
+  docA.dailyActivity = {
+    '2026-06-07': 20, // Previous week Sun (excluded)
+    '2026-06-08': 9,  // Mon (+1 goal)
+    '2026-06-09': 8,  // Tue (+1 goal)
+    '2026-06-10': 4,  // Wed
+    '2026-06-11': 10, // Thu (+1 goal)
+  };
+  const contribA = computeWeeklyStudentContrib({ progressDoc: docA, nowMs });
+  expect(contribA).toEqual({ weekKey: '2026-W24', reviewCount: 31, dailyGoalsHit: 3 });
+
+  const summary = summarizeClassReactor({
+    classGoal: { enabled: true, targetReviews: 50, rewardLabel: '5-min Trivia' },
+    contribDocs: [
+      { studentUid: 'stu-a', weekKey: '2026-W24', reviewCount: 31, dailyGoalsHit: 3 },
+      { studentUid: 'stu-b', weekKey: '2026-W24', reviewCount: 25, dailyGoalsHit: 2 },
+      { studentUid: 'stu-c', weekKey: '2026-W23', reviewCount: 99, dailyGoalsHit: 5 }, // Stale week ignored
+    ],
+    weekKey: '2026-W24',
+    currentStudentUid: 'stu-a',
+  });
+  expect(summary).toEqual({
+    enabled: true,
+    weekKey: '2026-W24',
+    targetReviews: 50,
+    rewardLabel: '5-min Trivia',
+    totalReviews: 56,
+    pct: 100,
+    goalMet: true,
+    contributorCount: 2,
+    myContribution: 31,
+    myDailyGoalsHit: 3,
+  });
+
+  // 4. computeConsistencyClub sorts 4+ active-day students by activeDaysThisWeek desc then todayCount desc
+  const docB = createEmptyPracticeProgress({ classId: 'cls-1', studentUid: 'stu-b', displayName: 'Blair' });
+  docB.dailyActivity = { '2026-06-08': 5, '2026-06-09': 5, '2026-06-10': 5, '2026-06-11': 12 }; // 4 days, today=12
+  const docC = createEmptyPracticeProgress({ classId: 'cls-1', studentUid: 'stu-c', displayName: 'Casey' });
+  docC.dailyActivity = { '2026-06-08': 5, '2026-06-09': 5, '2026-06-10': 5 }; // 3 days (<4 excluded)
+  const club = computeConsistencyClub({
+    studentEntries: [
+      { studentUid: 'stu-a', displayName: 'Alex', progressDoc: docA },
+      { studentUid: 'stu-b', displayName: 'Blair', progressDoc: docB },
+      { studentUid: 'stu-c', displayName: 'Casey', progressDoc: docC },
+    ],
+    nowMs,
+  });
+  expect(club.map((m) => m.studentUid)).toEqual(['stu-b', 'stu-a']);
+  expect(Object.keys(club[0])).not.toContain('accuracyPct');
+
+  // 5. applyLessonActivityCredit awards +10 once, triggers 8/8 daily goal bonus, and blocks duplicates
+  const baseDoc = createEmptyPracticeProgress({ classId: 'cls-1', studentUid: 'stu-a', displayName: 'Alex' });
+  baseDoc.dailyActivity['2026-06-11'] = DEFAULT_DAILY_GOAL - 1;
+  const firstAward = applyLessonActivityCredit({
+    existingProgress: baseDoc,
+    classId: 'cls-1',
+    studentUid: 'stu-a',
+    lessonId: 'lesson-2',
+    activityId: 'l2-atom-sea',
+    nowMs,
+  });
+  expect(firstAward.awarded).toBe(true);
+  expect(firstAward.dailyGoalJustCompleted).toBe(true);
+  expect(firstAward.creditsEarned).toBe(CREDIT_LESSON_ACTIVITY + CREDIT_DAILY_GOAL_BONUS);
+  expect(firstAward.progress.dailyActivity['2026-06-11']).toBe(DEFAULT_DAILY_GOAL);
+  expect(firstAward.progress.progression.unlockedIds).toContain('act:lesson-2:l2-atom-sea');
+
+  const secondAward = applyLessonActivityCredit({
+    existingProgress: firstAward.progress,
+    classId: 'cls-1',
+    studentUid: 'stu-a',
+    lessonId: 'lesson-2',
+    activityId: 'l2-atom-sea',
+    nowMs,
+  });
+  expect(secondAward.awarded).toBe(false);
+  expect(secondAward.reason).toBe('already_awarded');
+  expect(secondAward.creditsEarned).toBe(0);
+});
+
+test('Phase 4 E2E: Weekly Class Reactor teacher config preserves skills, Consistency Club & student Desk progress @core', async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+  test.setTimeout(60_000);
+
+  const initialNowMs = Date.UTC(2026, 5, 11, 2, 0, 0);
+  const todayKey = toDayKey(initialNowMs);
+  const bank = createSharedPracticeBank();
+  const targetMcq = {
+    itemId: 'custom_p4_reactor_mcq',
+    skillId: bank.microSkills[0].skillId,
+    tier: 1,
+    kind: 'static_mcq',
+    prompt: 'Which subatomic particle carries a positive charge?',
+    options: ['Proton', 'Neutron', 'Electron'],
+    correctOptionIndex: 0,
+  };
+
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Mr Hughes',
+    providerData: [],
+  };
+  const studentEmail = 'reactor-stu@pilot.test';
+  const studentUid = `uid-${shaHex(studentEmail).slice(0, 12)}`;
+  const studentUser = {
+    uid: studentUid,
+    email: studentEmail,
+    emailVerified: true,
+    displayName: 'Mia L.',
+    providerData: [],
+  };
+  const peerUid = 'uid-peer-club';
+  const peerProgress = createEmptyPracticeProgress({
+    classId: 'cls-p4-reactor',
+    studentUid: peerUid,
+    displayName: 'Zoe Club',
+  });
+  peerProgress.dailyActivity = {
+    '2026-06-08': 8,
+    '2026-06-09': 8,
+    '2026-06-10': 8,
+    [todayKey]: 9,
+  };
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs });
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-p4-reactor',
+      data: {
+        classId: 'cls-p4-reactor',
+        name: '8D Reactor Lab',
+        teacherUid: 'owner-uid',
+        unitId: 'elements-and-compounds',
+      },
+    },
+    {
+      type: 'update',
+      path: 'classMemberships/cls-p4-reactor__' + studentUid,
+      data: {
+        classId: 'cls-p4-reactor',
+        studentUid,
+        role: 'student',
+        status: 'active',
+        displayName: 'Mia L.',
+      },
+    },
+    {
+      type: 'update',
+      path: 'classMemberships/cls-p4-reactor__' + peerUid,
+      data: {
+        classId: 'cls-p4-reactor',
+        studentUid: peerUid,
+        role: 'student',
+        status: 'active',
+        displayName: 'Zoe Club',
+      },
+    },
+    {
+      type: 'set',
+      path: 'classes/cls-p4-reactor/practiceConfig/settings',
+      data: {
+        classId: 'cls-p4-reactor',
+        enabled: true,
+        enabledSkillIds: [targetMcq.skillId],
+        customItems: [targetMcq],
+        updatedByUid: 'owner-uid',
+      },
+    },
+  ]);
+  harness.applyOps(
+    { uid: peerUid, email: 'zoe@pilot.test', emailVerified: true, displayName: 'Zoe Club' },
+    [
+      {
+        type: 'set',
+        path: `classes/cls-p4-reactor/practiceProgress/${peerUid}`,
+        data: peerProgress,
+      },
+      {
+        type: 'set',
+        path: `classes/cls-p4-reactor/practiceGoalContrib/${peerUid}`,
+        data: {
+          classId: 'cls-p4-reactor',
+          studentUid: peerUid,
+          weekKey: getMelbourneIsoWeekKey(initialNowMs),
+          reviewCount: 20,
+          dailyGoalsHit: 1,
+          updatedAt: initialNowMs,
+        },
+      },
+      {
+        type: 'update',
+        path: `classes/cls-p4-reactor/practiceGoalContrib/${peerUid}`,
+        data: {
+          reviewCount: 33,
+          dailyGoalsHit: 2,
+          updatedAt: initialNowMs + 60_000,
+        },
+      },
+    ]
+  );
+
+  const studentProgress = createEmptyPracticeProgress({
+    classId: 'cls-p4-reactor',
+    studentUid,
+    displayName: 'Mia L.',
+  });
+  studentProgress.cards[targetMcq.itemId] = {
+    itemId: targetMcq.itemId,
+    skillId: targetMcq.skillId,
+    reps: 0,
+    intervalDays: 0,
+    ease: 2.3,
+    dueAtMs: initialNowMs - 5_000,
+    lastReviewedAtMs: initialNowMs - DAY_MS,
+    lastDayKey: toDayKey(initialNowMs - DAY_MS),
+    lastCorrect: false,
+    lapses: 1,
+    totalAttempts: 1,
+    totalCorrect: 0,
+    plainAttempts: 1,
+    plainCorrect: 0,
+    gameAttempts: 0,
+    gameCorrect: 0,
+    lastPrompt: targetMcq.prompt,
+    lastAnswerDisplay: 'Neutron',
+    lastExpectedDisplay: 'Proton',
+  };
+  harness.applyOps(studentUser, [
+    {
+      type: 'set',
+      path: `classes/cls-p4-reactor/practiceProgress/${studentUid}`,
+      data: studentProgress,
+    },
+  ]);
+
+  const teacherCtx = await browser.newContext({ baseURL });
+  const studentCtx = await browser.newContext({ baseURL });
+  await Promise.all([
+    mountVirtualFirebaseContext(teacherCtx, harness, ownerUser),
+    mountVirtualFirebaseContext(studentCtx, harness, studentUser),
+  ]);
+  const teacherPage = await teacherCtx.newPage();
+  const studentPage = await studentCtx.newPage();
+
+  try {
+    // 1. Teacher sees Consistency Club in Practice Insights, then enables Weekly Class Reactor in Question Bank -> Class Settings
+    await teacherPage.goto('/my-classes.html');
+    await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
+    await expect(teacherPage.locator('[data-sp-consistency-club]')).toContainText('Zoe Club');
+    await expect(teacherPage.locator('[data-sp-consistency-club]')).toContainText('4/7 days');
+
+    await teacherPage.locator('[data-teacher-tab="bank"]').click();
+    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
+    await teacherPage.locator('[data-sp-goal-enabled]').check();
+    await teacherPage.locator('[data-sp-goal-target]').fill('200');
+    await teacherPage.locator('[data-sp-goal-reward]').fill('Trivia Friday');
+    await teacherPage.locator('#sp-save-goal-btn').click();
+    await expect(teacherPage.locator('[data-teacher-bank-settings] .pilot-status-msg')).toContainText(/saved/i);
+
+    const savedCfg = harness.getState().subDocs.get('classes/cls-p4-reactor/practiceConfig/settings');
+    expect(savedCfg.classGoal).toEqual({
+      enabled: true,
+      targetReviews: 200,
+      rewardLabel: 'Trivia Friday',
+    });
+    expect(savedCfg.enabledSkillIds).toEqual([targetMcq.skillId]);
+
+    await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
+    await expect(teacherPage.locator('[data-sp-teacher-reactor]')).toContainText('33 / 200');
+
+    // 2. Student opens Today's Desk, sees [data-class-reactor] with zero peer names/grades, finishes a review
+    await studentPage.goto('/my-classes.html');
+    const reactor = studentPage.locator('[data-class-reactor]');
+    await expect(reactor).toBeVisible();
+    await expect(reactor).toContainText('33 / 200');
+    await expect(reactor).toContainText('Trivia Friday');
+    await expect(reactor).not.toContainText('Zoe Club');
+
+    await studentPage.locator('[data-focus-start-plain]').click();
+    await expect(studentPage.locator('[data-sp-active-mode="plain"]')).toBeVisible();
+    const correctLabel = targetMcq.options[targetMcq.correctOptionIndex];
+    await studentPage.locator('.ft-mcq-option', { hasText: correctLabel }).first().click();
+    await studentPage.locator('#sp-check-btn').click();
+    await studentPage.locator('#sp-exit-session-btn').click();
+
+    await studentPage.locator('[data-student-tab="overview"]').click();
+    await expect(studentPage.locator('[data-class-reactor]')).toContainText('34 / 200');
+    await expect(studentPage.locator('[data-class-reactor]')).toContainText('Your weekly contribution: 1');
+
+    // Reload preserves synced Class Reactor progress
+    await studentPage.reload();
+    await expect(studentPage.locator('[data-class-reactor]')).toContainText('34 / 200');
+  } finally {
+    await Promise.all([teacherCtx.close(), studentCtx.close()].map((p) => p.catch(() => {})));
+  }
+});
+
+test('Phase 4.3 E2E: In-lesson interactive activity completion awards +10 Lab Credits once with subtle toast', async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
+
+  const ownerUser = {
+    uid: 'owner-uid',
+    email: 'jackhughes.h@gmail.com',
+    emailVerified: true,
+    displayName: 'Mr Hughes',
+    providerData: [],
+  };
+  const studentEmail = 'lesson-bridge@pilot.test';
+  const studentUid = `uid-${shaHex(studentEmail).slice(0, 12)}`;
+  const studentUser = {
+    uid: studentUid,
+    email: studentEmail,
+    emailVerified: true,
+    displayName: 'Sam B.',
+    providerData: [],
+  };
+
+  const harness = createVirtualFirebaseHarness({ initialNowMs: Date.UTC(2026, 5, 11, 2, 0, 0) });
+  harness.applyOps(ownerUser, [
+    {
+      type: 'set',
+      path: 'classes/cls-p4-l2',
+      data: {
+        classId: 'cls-p4-l2',
+        name: '8E Lesson Bridge',
+        teacherUid: 'owner-uid',
+        unitId: 'elements-and-compounds',
+      },
+    },
+    {
+      type: 'update',
+      path: 'classMemberships/cls-p4-l2__' + studentUid,
+      data: {
+        classId: 'cls-p4-l2',
+        studentUid,
+        role: 'student',
+        status: 'active',
+        displayName: 'Sam B.',
+      },
+    },
+    {
+      type: 'set',
+      path: 'classes/cls-p4-l2/assignments/asg-l2',
+      data: {
+        assignmentId: 'asg-l2',
+        classId: 'cls-p4-l2',
+        teacherUid: 'owner-uid',
+        resourceVisibility: 'public',
+        unitId: 'elements-and-compounds',
+        resourceId: 'lesson-2',
+        status: 'active',
+      },
+    },
+  ]);
+
+  await mountVirtualFirebase(page, harness, studentUser);
+  await page.goto('/elements-and-compounds/inside-the-atom.html?classId=cls-p4-l2&assignmentId=asg-l2');
+
+  // Advance to Slide 05 (Build the Atom & Release the Sea of Electrons) and complete l2-atom-sea
+  const atomSlide = page.locator('section[data-slide-id="build-the-atom-sea-of-electrons"]');
+  while (!(await atomSlide.evaluate((el) => el.classList.contains('is-active')))) {
+    await page.locator('#proj-next-slide').click();
+  }
+  await atomSlide.locator('[data-sea-preset="2:2"]').click();
+  await atomSlide.locator('[data-sea-release]').click();
+
+  const toast = page.locator('[data-soc-activity-toast]');
+  await expect(toast).toBeVisible();
+  await expect(toast).toContainText('+10 Lab Credits');
+
+  // Repeating interaction does not double-award credits
+  await atomSlide.locator('[data-sea-preset="6:6"]').click();
+  await atomSlide.locator('[data-sea-release]').click();
+  await page.waitForTimeout(300);
+
+  const savedProg = harness.getState().subDocs.get(`classes/cls-p4-l2/practiceProgress/${studentUid}`);
+  expect(savedProg.progression.labCredits).toBe(CREDIT_LESSON_ACTIVITY);
+  expect(savedProg.progression.unlockedIds).toContain('act:lesson-2:l2-atom-sea');
+});
+
 

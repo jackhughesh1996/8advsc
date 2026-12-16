@@ -10,6 +10,8 @@ import {
   signInWithEmail,
   loadProtectedAssignmentLesson,
   publicLessonHref,
+  getPilotUser,
+  getStaffRole,
 } from './pilot-service.js';
 
 const gateEl = document.getElementById('private-lesson-gate');
@@ -181,6 +183,22 @@ async function resolveAndLaunch() {
       slideAdvanceHandlers: new Map(),
       slideRetreatHandlers: new Map(),
     });
+
+    if (!result.isTeacherPreview) {
+      getPilotUser()
+        .then(async (user) => {
+          if (!user?.emailVerified) return;
+          const { isTeacher, isAdmin } = await getStaffRole(user);
+          if (isTeacher || isAdmin) return;
+          const { installLessonActivityCreditBridge } = await import('./lesson-activity-bridge.js');
+          installLessonActivityCreditBridge({
+            classId,
+            studentUid: user.uid,
+            displayName: user.displayName || user.email?.split('@')[0] || 'Student',
+          });
+        })
+        .catch(() => {});
+    }
   }
 }
 

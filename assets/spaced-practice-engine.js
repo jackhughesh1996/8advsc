@@ -24,6 +24,7 @@ import {
   toDayKey,
   addDaysToDayKey,
   getMelbourneWeekStartDayKey,
+  getMelbourneIsoWeekKey,
   computePracticeActivityHeatmap,
 } from './practice-heatmap.js';
 
@@ -35,6 +36,7 @@ export {
   toDayKey,
   addDaysToDayKey,
   getMelbourneWeekStartDayKey,
+  getMelbourneIsoWeekKey,
   computePracticeActivityHeatmap,
 };
 export const LAPSE_RETRY_MS = 10 * 60 * 1000;
@@ -49,11 +51,34 @@ export const CREDIT_REPAIR_BONUS_CORRECT = 15;
 export const CREDIT_DAILY_GOAL_BONUS = 40;
 export const CREDIT_SUBSKILL_MASTERED = 25;
 export const CREDIT_FREE_PLAY_CORRECT = 3;
+export const CREDIT_LESSON_ACTIVITY = 10;
 export const FREE_PLAY_DAILY_CREDIT_CAP = 30;
 export const DAILY_GOALS_PER_SHIELD = 4;
 export const MAX_STREAK_SHIELDS = 2;
 export const MAX_FROZEN_DAY_KEYS = 14;
 export const MAX_UNLOCKED_IDS = 60;
+
+export const DEFAULT_CLASS_GOAL = Object.freeze({
+  enabled: false,
+  targetReviews: 250,
+  rewardLabel: '',
+});
+
+export function sanitizeClassGoal(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_CLASS_GOAL };
+  }
+  const parsedTarget = Number.parseInt(String(raw.targetReviews ?? DEFAULT_CLASS_GOAL.targetReviews), 10);
+  const targetReviews = Number.isFinite(parsedTarget)
+    ? Math.max(20, Math.min(5000, parsedTarget))
+    : DEFAULT_CLASS_GOAL.targetReviews;
+  const rewardLabel = String(raw.rewardLabel || '').trim().slice(0, 80);
+  return {
+    enabled: Boolean(raw.enabled),
+    targetReviews,
+    rewardLabel,
+  };
+}
 
 /**
  * Shared course-level practice question bank for Elements & Compounds.
@@ -140,6 +165,7 @@ export function resolveClassPracticeBank(
   return {
     ...shared,
     enabled: classConfig?.enabled !== false,
+    classGoal: sanitizeClassGoal(classConfig?.classGoal),
     enabledSkillIds,
     allItems,
     items: allItems.filter((item) => enabledSet.has(item.skillId)),
@@ -1910,10 +1936,30 @@ export function buildMissedRevisionQueue({
 
   let selected = [];
   if (Array.isArray(itemIds) && itemIds.length > 0) {
+    const allItemsById = new Map(
+      (Array.isArray(bank?.allItems) ? bank.allItems : []).map((it) => [it.itemId, it])
+    );
+    let unifiedById = null;
+    const resolveExplicitItem = (id) => {
+      if (itemsById.has(id)) return itemsById.get(id);
+      if (allItemsById.has(id)) return allItemsById.get(id);
+      if (!unifiedById) {
+        const unified = resolveUnifiedQuestionBank({
+          unitId: bank?.unitId || 'elements-and-compounds',
+          includeUnapproved: false,
+        });
+        unifiedById = new Map(
+          (unified?.items || [])
+            .filter((it) => it && it.kind !== 'written_synthesis' && it.reviewStatus !== 'archived')
+            .map((it) => [it.itemId, it])
+        );
+      }
+      return unifiedById.get(id) || null;
+    };
     const seen = new Set();
     for (const id of itemIds) {
       if (seen.has(id)) continue;
-      const item = itemsById.get(id);
+      const item = resolveExplicitItem(id);
       if (!item) continue;
       seen.add(id);
       const card = cards[id] || null;
@@ -2254,6 +2300,212 @@ export function summarizeClassMisconceptions({
     rows,
   };
 }
+
+/**
+ * Award +10 Lab Credits and bump dailyActivity once per distinct interactive lesson activity.
+ */
+export function applyLessonActivityCredit({
+  classId,
+  studentUid,
+  displayName,
+  existingProgress,
+  lessonId,
+  activityId,
+  nowMs = Date.now(),
+} = {}) {
+  const base = clonePracticeProgressBase({ classId, studentUid, displayName, existingProgress });
+  const cleanLesson = String(lessonId || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 16);
+  const cleanActivity = String(activityId || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 26);
+  if (!cleanLesson || !cleanActivity) {
+    return {
+      awarded: false,
+      reason: 'invalid_activity',
+      creditsEarned: 0,
+      unlockId: '',
+      dailyGoalJustCompleted: false,
+      shieldEarned: false,
+      progress: base,
+    };
+  }
+  const unlockId = `act:${cleanLesson}:${cleanActivity}`;
+  if (!/^[a-zA-Z0-9:_-]{1,48}$/.test(unlockId)) {
+    return {
+      awarded: false,
+      reason: 'invalid_activity',
+      creditsEarned: 0,
+      unlockId: '',
+      dailyGoalJustCompleted: false,
+      shieldEarned: false,
+      progress: base,
+    };
+  }
+  const prog = base.progression;
+  if (prog.unlockedIds.includes(unlockId)) {
+    return {
+      awarded: false,
+      reason: 'already_awarded',
+      creditsEarned: 0,
+      unlockId,
+      dailyGoalJustCompleted: false,
+      shieldEarned: false,
+      progress: base,
+    };
+  }
+  if (prog.unlockedIds.length >= MAX_UNLOCKED_IDS) {
+    return {
+      awarded: false,
+      reason: 'unlock_cap',
+      creditsEarned: 0,
+      unlockId,
+      dailyGoalJustCompleted: false,
+      shieldEarned: false,
+      progress: base,
+    };
+  }
+
+  const dayKey = toDayKey(nowMs);
+  applyAutoStreakShield(base, dayKey);
+  prog.unlockedIds = [...prog.unlockedIds, unlockId];
+  bumpDailyActivity(base.dailyActivity, dayKey, 1);
+  const baseCredits = addLabCredits(prog, CREDIT_LESSON_ACTIVITY);
+  const dailyRes = maybeAwardDailyGoal(base, dayKey);
+
+  return {
+    awarded: true,
+    reason: 'ok',
+    creditsEarned: baseCredits + dailyRes.bonusCredits,
+    unlockId,
+    dailyGoalJustCompleted: Boolean(dailyRes.dailyGoalJustCompleted),
+    shieldEarned: Boolean(dailyRes.shieldEarned),
+    progress: {
+      classId,
+      studentUid,
+      displayName: base.displayName,
+      cards: base.cards,
+      misconceptionCounts: base.misconceptionCounts,
+      dailyActivity: base.dailyActivity,
+      progression: base.progression,
+      scienceStats: base.scienceStats,
+      gameStats: base.gameStats,
+      recentRuns: base.recentRuns,
+    },
+  };
+}
+
+/**
+ * Derive current Melbourne Mon-Sun weekly review & daily-goal totals from a student's progress doc.
+ */
+export function computeWeeklyStudentContrib({ progressDoc = null, nowMs = Date.now() } = {}) {
+  const todayKey = toDayKey(nowMs);
+  const weekKey = getMelbourneIsoWeekKey(todayKey);
+  const weekStartKey = getMelbourneWeekStartDayKey(todayKey);
+  const daily = progressDoc?.dailyActivity && typeof progressDoc.dailyActivity === 'object' ? progressDoc.dailyActivity : {};
+  let reviewCount = 0;
+  let dailyGoalsHit = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const dk = addDaysToDayKey(weekStartKey, i);
+    const c = Math.max(0, Math.round(Number(daily[dk] || 0)));
+    reviewCount += c;
+    if (c >= DEFAULT_DAILY_GOAL) {
+      dailyGoalsHit += 1;
+    }
+  }
+  return {
+    weekKey,
+    reviewCount: Math.max(0, Math.min(2000, reviewCount)),
+    dailyGoalsHit: Math.max(0, Math.min(7, dailyGoalsHit)),
+  };
+}
+
+/**
+ * Summarize anonymous weekly class contributions toward the Class Reactor target.
+ */
+export function summarizeClassReactor({
+  classGoal = null,
+  contribDocs = [],
+  weekKey = getMelbourneIsoWeekKey(Date.now()),
+  currentStudentUid = null,
+} = {}) {
+  const goal = sanitizeClassGoal(classGoal);
+  const cleanWeekKey = /^\d{4}-W\d{2}$/.test(String(weekKey || ''))
+    ? String(weekKey)
+    : getMelbourneIsoWeekKey(Date.now());
+  const docs = Array.isArray(contribDocs) ? contribDocs : [];
+
+  let totalReviews = 0;
+  let contributorCount = 0;
+  let myContribution = 0;
+  let myDailyGoalsHit = 0;
+
+  for (const doc of docs) {
+    if (!doc || doc.weekKey !== cleanWeekKey) continue;
+    const count = Math.max(0, Math.min(2000, Math.round(Number(doc.reviewCount || 0))));
+    const hits = Math.max(0, Math.min(7, Math.round(Number(doc.dailyGoalsHit || 0))));
+    totalReviews += count;
+    if (count > 0) {
+      contributorCount += 1;
+    }
+    const docUid = doc.studentUid || doc.id || '';
+    if (currentStudentUid && docUid === currentStudentUid) {
+      myContribution = count;
+      myDailyGoalsHit = hits;
+    }
+  }
+
+  const pct = goal.targetReviews > 0 ? Math.min(100, Math.round((totalReviews / goal.targetReviews) * 100)) : 0;
+  return {
+    enabled: goal.enabled,
+    weekKey: cleanWeekKey,
+    targetReviews: goal.targetReviews,
+    rewardLabel: goal.rewardLabel,
+    totalReviews,
+    pct,
+    goalMet: goal.enabled && totalReviews >= goal.targetReviews,
+    contributorCount,
+    myContribution,
+    myDailyGoalsHit,
+  };
+}
+
+/**
+ * Compute Teacher-facing Consistency Club: students meeting the 4+ active days/week habit target
+ * without displaying grades, percentages, or accuracy rankings.
+ */
+export function computeConsistencyClub({ studentEntries = [], nowMs = Date.now() } = {}) {
+  const list = Array.isArray(studentEntries) ? studentEntries : [];
+  const club = [];
+  for (const entry of list) {
+    if (!entry) continue;
+    const heatmap = computePracticeActivityHeatmap({
+      progressDoc: entry.progressDoc || null,
+      nowMs,
+    });
+    if (heatmap.activeDaysThisWeek >= WEEKLY_ACTIVE_TARGET) {
+      club.push({
+        studentUid: entry.studentUid || entry.id || '',
+        displayName: entry.displayName || 'Student',
+        activeDaysThisWeek: heatmap.activeDaysThisWeek,
+        todayCount: heatmap.todayCount,
+        streakDays: heatmap.streakDays,
+        dailyGoalMet: heatmap.dailyGoalMet,
+      });
+    }
+  }
+  club.sort(
+    (a, b) =>
+      b.activeDaysThisWeek - a.activeDaysThisWeek ||
+      b.todayCount - a.todayCount ||
+      String(a.displayName).localeCompare(String(b.displayName))
+  );
+  return club;
+}
+
 
 
 

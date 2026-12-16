@@ -102,6 +102,25 @@ export function getMelbourneWeekStartDayKey(dayKey) {
   return addDaysToDayKey(cleanKey, -daysSinceMonday);
 }
 
+/**
+ * Monday–Sunday ISO-8601 week key (YYYY-Www) in Australia/Melbourne calendar.
+ */
+export function getMelbourneIsoWeekKey(nowMsOrDayKey = Date.now()) {
+  const rawStr = typeof nowMsOrDayKey === 'string' ? nowMsOrDayKey.trim() : '';
+  const dayKey = DAY_KEY_RE.test(rawStr) ? rawStr : toDayKey(nowMsOrDayKey ?? Date.now());
+  const weekStartKey = getMelbourneWeekStartDayKey(dayKey);
+  const thuKey = addDaysToDayKey(weekStartKey, 3);
+  const m = DAY_KEY_RE.exec(thuKey);
+  if (!m) return '2026-W01';
+  const isoYear = Number.parseInt(m[1], 10);
+  const thuMs = Date.UTC(isoYear, Number.parseInt(m[2], 10) - 1, Number.parseInt(m[3], 10), 12, 0, 0);
+  const jan4Ms = Date.UTC(isoYear, 0, 4, 12, 0, 0);
+  const jan4Day = (new Date(jan4Ms).getUTCDay() + 6) % 7;
+  const week1MonMs = jan4Ms - jan4Day * DAY_MS;
+  const weekNum = Math.floor(Math.round((thuMs - week1MonMs) / DAY_MS) / 7) + 1;
+  return `${isoYear}-W${String(weekNum).padStart(2, '0')}`;
+}
+
 export function weekdayInitialForDayKey(dayKey) {
   const m = DAY_KEY_RE.exec(String(dayKey || ''));
   if (!m) return 'M';

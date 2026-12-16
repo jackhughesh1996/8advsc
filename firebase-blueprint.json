@@ -666,17 +666,40 @@
     },
     "SpacedPracticeConfig": {
       "title": "SpacedPracticeConfig",
-      "description": "Class-scoped spaced practice bank configuration (enabled skills and optional custom MCQs).",
+      "description": "Class-scoped spaced practice bank configuration (enabled skills, optional custom MCQs, and optional weekly Class Reactor co-op goal).",
       "type": "object",
       "properties": {
         "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "enabled": { "type": "boolean" },
         "enabledSkillIds": { "type": "array" },
         "customItems": { "type": "array" },
+        "classGoal": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "targetReviews": { "type": "integer", "minimum": 20, "maximum": 5000 },
+            "rewardLabel": { "type": "string", "maxLength": 80 }
+          },
+          "required": ["enabled", "targetReviews", "rewardLabel"]
+        },
         "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["classId", "enabled", "enabledSkillIds", "customItems", "updatedByUid", "updatedAt"]
+    },
+    "PracticeGoalContrib": {
+      "title": "PracticeGoalContrib",
+      "description": "Zero-PII weekly review and daily-goal contribution counter per student toward a class co-op Class Reactor goal.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "weekKey": { "type": "string", "pattern": "^\\d{4}-W\\d{2}$" },
+        "reviewCount": { "type": "integer", "minimum": 0, "maximum": 2000 },
+        "dailyGoalsHit": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "studentUid", "weekKey", "reviewCount", "dailyGoalsHit", "updatedAt"]
     },
     "SpacedPracticeProgress": {
       "title": "SpacedPracticeProgress",
@@ -1002,6 +1025,10 @@
     "/classes/{classId}/practiceProgress/{studentUid}": {
       "schema": { "$ref": "#/entities/SpacedPracticeProgress" },
       "description": "Cross-device spaced practice scheduler state and separated science vs. game performance metrics per student."
+    },
+    "/classes/{classId}/practiceGoalContrib/{studentUid}": {
+      "schema": { "$ref": "#/entities/PracticeGoalContrib" },
+      "description": "Zero-PII anonymous weekly review counters per student for cooperative Class Reactor goals."
     },
     "/classes/{classId}/timeline/plan": {
       "schema": { "$ref": "#/entities/ClassTimelinePlan" },

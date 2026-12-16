@@ -982,6 +982,103 @@ try {
   await assertFails(setDoc(ppRefA, buildPpDoc({ ...validProgression, freePlayCreditsToday: 31 })));
   await assertFails(setDoc(ppRefA, buildPpDoc({ ...validProgression, rogueField: 'hack' })));
 
+  // Phase 4: Weekly Class Reactor (`practiceConfig.classGoal` & `practiceGoalContrib`)
+  const pcRef8A = doc(teacher1, 'classes', 'class-8a', 'practiceConfig', 'settings');
+  const buildPcDoc = (goal) => ({
+    classId: 'class-8a',
+    enabled: true,
+    enabledSkillIds: ['l1-sc1-element-atom'],
+    customItems: [],
+    classGoal: goal,
+    updatedByUid: 'teacher-1',
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(setDoc(pcRef8A, buildPcDoc({ enabled: true, targetReviews: 250, rewardLabel: '5-min Trivia' })));
+  await assertFails(setDoc(pcRef8A, buildPcDoc({ enabled: true, targetReviews: 10, rewardLabel: 'Too low' })));
+  await assertFails(setDoc(pcRef8A, buildPcDoc({ enabled: true, targetReviews: 250, rewardLabel: 'x'.repeat(81) })));
+  await assertFails(setDoc(pcRef8A, buildPcDoc({ enabled: true, targetReviews: 250, rewardLabel: 'Rogue', extra: 1 })));
+
+  const pgcRefA = doc(studentA, 'classes', 'class-8a', 'practiceGoalContrib', 'student-a');
+  // Spoofed studentUid or oversized initial reviewCount rejected
+  await assertFails(
+    setDoc(doc(studentA, 'classes', 'class-8a', 'practiceGoalContrib', 'student-c'), {
+      classId: 'class-8a',
+      studentUid: 'student-c',
+      weekKey: '2026-W24',
+      reviewCount: 5,
+      dailyGoalsHit: 0,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    setDoc(pgcRefA, {
+      classId: 'class-8a',
+      studentUid: 'student-a',
+      weekKey: '2026-W24',
+      reviewCount: 30,
+      dailyGoalsHit: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // Valid initial create
+  await assertSucceeds(
+    setDoc(pgcRefA, {
+      classId: 'class-8a',
+      studentUid: 'student-a',
+      weekKey: '2026-W24',
+      reviewCount: 12,
+      dailyGoalsHit: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // Same-week valid increment (<= +25), reject delta > 25 or decreasing count
+  await assertSucceeds(
+    setDoc(pgcRefA, {
+      classId: 'class-8a',
+      studentUid: 'student-a',
+      weekKey: '2026-W24',
+      reviewCount: 20,
+      dailyGoalsHit: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    setDoc(pgcRefA, {
+      classId: 'class-8a',
+      studentUid: 'student-a',
+      weekKey: '2026-W24',
+      reviewCount: 50,
+      dailyGoalsHit: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    setDoc(pgcRefA, {
+      classId: 'class-8a',
+      studentUid: 'student-a',
+      weekKey: '2026-W24',
+      reviewCount: 10,
+      dailyGoalsHit: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // New-week rollover resets cleanly
+  await assertSucceeds(
+    setDoc(pgcRefA, {
+      classId: 'class-8a',
+      studentUid: 'student-a',
+      weekKey: '2026-W25',
+      reviewCount: 8,
+      dailyGoalsHit: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // Active classmate (studentC) and owner can read/list; cross-class studentB & studentOut denied
+  await assertSucceeds(getDoc(doc(studentC, 'classes', 'class-8a', 'practiceGoalContrib', 'student-a')));
+  await assertSucceeds(getDocs(collection(studentC, 'classes', 'class-8a', 'practiceGoalContrib')));
+  await assertFails(getDoc(doc(studentB, 'classes', 'class-8a', 'practiceGoalContrib', 'student-a')));
+  await assertFails(getDocs(collection(studentOut, 'classes', 'class-8a', 'practiceGoalContrib')));
+
   // Remove Student A -> Student A immediately loses access to class & tests
   await assertSucceeds(
     updateDoc(doc(teacher1, 'classMemberships', 'class-8a__student-a'), {
@@ -994,6 +1091,9 @@ try {
   await assertFails(getDoc(ftQRef(studentA)));
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId)));
   await assertFails(getDoc(doc(studentA, 'classes', 'class-8a', 'assignments', assignId, 'payload', 'content')));
+  await assertFails(getDoc(pgcRefA));
+  await assertFails(getDocs(collection(studentA, 'classes', 'class-8a', 'practiceGoalContrib')));
+  await assertSucceeds(deleteDoc(doc(teacher1, 'classes', 'class-8a', 'practiceGoalContrib', 'student-a')));
 
   // Revoking Teacher 2 blocks future class creation and assignment updates
   await assertSucceeds(deleteDoc(doc(admin, 'teachers', 'teacher-2')));

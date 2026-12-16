@@ -551,9 +551,21 @@ service cloud.firestore {
         && data.releasedAt is timestamp;
     }
 
+    function isValidPracticeClassGoal(goal) {
+      return goal is map
+        && goal.keys().hasAll(['enabled', 'targetReviews', 'rewardLabel'])
+        && goal.keys().hasOnly(['enabled', 'targetReviews', 'rewardLabel'])
+        && goal.enabled is bool
+        && goal.targetReviews is int
+        && goal.targetReviews >= 20
+        && goal.targetReviews <= 5000
+        && goal.rewardLabel is string
+        && goal.rewardLabel.size() <= 80;
+    }
+
     function isValidPracticeConfig(data, classId) {
       return data.keys().hasAll(['classId', 'enabled', 'enabledSkillIds', 'customItems', 'updatedByUid', 'updatedAt'])
-        && data.keys().hasOnly(['classId', 'enabled', 'enabledSkillIds', 'customItems', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'enabled', 'enabledSkillIds', 'customItems', 'classGoal', 'updatedByUid', 'updatedAt'])
         && isValidId(data.classId)
         && data.classId == classId
         && data.enabled is bool
@@ -563,7 +575,26 @@ service cloud.firestore {
         && data.customItems is list
         && data.customItems.size() <= 40
         && (data.customItems.size() == 0 || data.customItems[0] is map)
+        && (!('classGoal' in data) || isValidPracticeClassGoal(data.classGoal))
         && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeGoalContrib(data, classId, studentUid) {
+      return data.keys().hasAll(['classId', 'studentUid', 'weekKey', 'reviewCount', 'dailyGoalsHit', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'studentUid', 'weekKey', 'reviewCount', 'dailyGoalsHit', 'updatedAt'])
+        && isValidId(data.classId)
+        && data.classId == classId
+        && isValidId(data.studentUid)
+        && data.studentUid == studentUid
+        && data.weekKey is string
+        && data.weekKey.matches('^\\d{4}-W\\d{2}$')
+        && data.reviewCount is int
+        && data.reviewCount >= 0
+        && data.reviewCount <= 2000
+        && data.dailyGoalsHit is int
+        && data.dailyGoalsHit >= 0
+        && data.dailyGoalsHit <= 7
         && data.updatedAt is timestamp;
     }
 
@@ -1687,6 +1718,54 @@ service cloud.firestore {
           && isValidPracticeProgress(incoming(), classId, studentUid)
           && incoming().classId == existing().classId
           && incoming().studentUid == existing().studentUid
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      // Phase 4: Anonymous Weekly Class Reactor Contribution Counters (zero PII)
+      match /practiceGoalContrib/{studentUid} {
+        allow get, list: if isValidId(classId)
+          && isVerifiedUser()
+          && (
+            isEditorAdmin() ||
+            (isClassTeacherRole() && isClassOwner(classId)) ||
+            isActiveClassMember(classId, request.auth.uid)
+          );
+        allow create: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && request.auth.uid == studentUid
+          && isActiveClassMember(classId, request.auth.uid)
+          && isValidPracticeGoalContrib(incoming(), classId, studentUid)
+          && incoming().reviewCount <= 25
+          && incoming().dailyGoalsHit <= 1
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(classId)
+          && isValidId(studentUid)
+          && isVerifiedUser()
+          && request.auth.uid == studentUid
+          && isActiveClassMember(classId, request.auth.uid)
+          && isValidPracticeGoalContrib(incoming(), classId, studentUid)
+          && incoming().classId == existing().classId
+          && incoming().studentUid == existing().studentUid
+          && (
+            (
+              incoming().weekKey == existing().weekKey
+              && incoming().reviewCount >= existing().reviewCount
+              && incoming().reviewCount <= existing().reviewCount + 25
+              && incoming().dailyGoalsHit >= existing().dailyGoalsHit
+              && incoming().dailyGoalsHit <= existing().dailyGoalsHit + 1
+            )
+            || (
+              incoming().weekKey > existing().weekKey
+              && incoming().reviewCount <= 25
+              && incoming().dailyGoalsHit <= 1
+            )
+          )
           && incoming().updatedAt == request.time;
         allow delete: if isValidId(classId)
           && isValidId(studentUid)

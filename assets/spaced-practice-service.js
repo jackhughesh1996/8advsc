@@ -12,10 +12,17 @@ import {
   createEmptyPracticeProgress,
   applyPracticeReviewUpdate,
   applyPracticeSessionSummaryUpdate,
+  applyLessonActivityCredit,
+  sanitizeClassGoal,
+  getMelbourneIsoWeekKey,
 } from './spaced-practice-engine.js';
 import { loadUnitApprovedBankOverlays } from './question-bank-service.js';
 
 export { createEmptyPracticeProgress };
+
+const classGoalContribCache = new Map();
+const classGoalContribInFlight = new Map();
+const lastStudentContribCache = new Map();
 
 let storePromise = null;
 async function getPilotStore() {
@@ -72,9 +79,23 @@ export async function loadClassPracticeConfig(classId) {
   }
 }
 
-export async function saveClassPracticeConfig({ classId, enabled = true, enabledSkillIds = [], customItems = [], updatedByUid }) {
+export async function saveClassPracticeConfig({
+  classId,
+  enabled = true,
+  enabledSkillIds = [],
+  customItems = [],
+  classGoal = undefined,
+  updatedByUid,
+}) {
   const store = await getPilotStore();
   const path = `classes/${classId}/practiceConfig/settings`;
+  let resolvedGoal;
+  if (classGoal === undefined) {
+    const existing = await loadClassPracticeConfig(classId);
+    resolvedGoal = sanitizeClassGoal(existing?.classGoal);
+  } else {
+    resolvedGoal = sanitizeClassGoal(classGoal);
+  }
   const cleanSkills = Array.isArray(enabledSkillIds)
     ? enabledSkillIds
         .map((s) => String(s || '').trim())
@@ -105,6 +126,7 @@ export async function saveClassPracticeConfig({ classId, enabled = true, enabled
     enabled: Boolean(enabled),
     enabledSkillIds: cleanSkills,
     customItems: cleanCustom,
+    classGoal: resolvedGoal,
     updatedByUid,
     updatedAt: store.serverTimestamp(),
   };
@@ -290,6 +312,154 @@ export async function recordPracticeSessionSummary({
   return cleanPayload;
 }
 
+export async function loadClassGoalContributions(classId, { forceRefresh = false } = {}) {
+  if (!classId) return [];
+  if (!forceRefresh && classGoalContribCache.has(classId)) {
+    return classGoalContribCache.get(classId);
+  }
+  if (!forceRefresh && classGoalContribInFlight.has(classId)) {
+    return classGoalContribInFlight.get(classId);
+  }
+
+  const task = (async () => {
+    const store = await getPilotStore();
+    const path = `classes/${classId}/practiceGoalContrib`;
+    try {
+      const q = store.query(
+        store.collection(store.db, 'classes', classId, 'practiceGoalContrib'),
+        store.limit(60)
+      );
+      const snap = await store.getDocs(q);
+      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      classGoalContribCache.set(classId, rows);
+      return rows;
+    } catch (err) {
+      if (err?.code === 'permission-denied') {
+        store.handleFirestoreError(err, store.OperationType.LIST, path);
+      }
+      return classGoalContribCache.get(classId) || [];
+    } finally {
+      if (classGoalContribInFlight.get(classId) === task) {
+        classGoalContribInFlight.delete(classId);
+      }
+    }
+  })();
+
+  classGoalContribInFlight.set(classId, task);
+  return task;
+}
+
+export async function syncStudentGoalContribution({
+  classId,
+  studentUid,
+  addedReviews = 0,
+  dailyGoalJustHit = false,
+  nowMs = Date.now(),
+} = {}) {
+  if (!classId || !studentUid) return null;
+  const deltaReviews = Math.max(0, Math.min(25, Math.round(Number(addedReviews || 0))));
+  const deltaGoals = dailyGoalJustHit ? 1 : 0;
+  if (deltaReviews === 0 && deltaGoals === 0) return null;
+
+  const weekKey = getMelbourneIsoWeekKey(nowMs);
+  const cacheKey = `${classId}::${studentUid}`;
+
+  try {
+    const store = await getPilotStore();
+    const docRef = store.doc(store.db, 'classes', classId, 'practiceGoalContrib', studentUid);
+    let prev = lastStudentContribCache.get(cacheKey) || null;
+    if (!prev) {
+      const snap = await store.getDoc(docRef);
+      prev = snap.exists() ? snap.data() : null;
+    }
+
+    let nextReviewCount = deltaReviews;
+    let nextDailyGoalsHit = deltaGoals;
+    if (prev && typeof prev.weekKey === 'string') {
+      if (prev.weekKey > weekKey) {
+        return null;
+      }
+      if (prev.weekKey === weekKey) {
+        nextReviewCount = Math.min(2000, Math.max(0, Number(prev.reviewCount || 0)) + deltaReviews);
+        nextDailyGoalsHit = Math.min(7, Math.max(0, Number(prev.dailyGoalsHit || 0)) + deltaGoals);
+      }
+    }
+
+    const payload = {
+      classId,
+      studentUid,
+      weekKey,
+      reviewCount: nextReviewCount,
+      dailyGoalsHit: nextDailyGoalsHit,
+      updatedAt: store.serverTimestamp(),
+    };
+    await store.setDoc(docRef, payload);
+
+    const localRecord = {
+      id: studentUid,
+      classId,
+      studentUid,
+      weekKey,
+      reviewCount: nextReviewCount,
+      dailyGoalsHit: nextDailyGoalsHit,
+    };
+    lastStudentContribCache.set(cacheKey, localRecord);
+    classGoalContribCache.delete(classId);
+    return localRecord;
+  } catch {
+    // Non-fatal: a Class Reactor write failure must never disrupt SRS progress saving
+    return null;
+  }
+}
+
+export async function awardLessonActivityCredit({
+  classId,
+  studentUid,
+  displayName = 'Student',
+  lessonId,
+  activityId,
+  nowMs = Date.now(),
+} = {}) {
+  if (!classId || !studentUid || !lessonId || !activityId) {
+    return { awarded: false, reason: 'missing_args', creditsEarned: 0 };
+  }
+  try {
+    const store = await getPilotStore();
+    const existingProgress = await loadStudentPracticeProgress(classId, studentUid);
+    const res = applyLessonActivityCredit({
+      classId,
+      studentUid,
+      displayName,
+      existingProgress,
+      lessonId,
+      activityId,
+      nowMs,
+    });
+    if (!res.awarded) return res;
+
+    const cleanPayload = {
+      ...res.progress,
+      updatedAt: store.serverTimestamp(),
+    };
+    await store.setDoc(
+      store.doc(store.db, 'classes', classId, 'practiceProgress', studentUid),
+      cleanPayload
+    );
+
+    await syncStudentGoalContribution({
+      classId,
+      studentUid,
+      addedReviews: 1,
+      dailyGoalJustHit: res.dailyGoalJustCompleted,
+      nowMs,
+    });
+
+    return { ...res, progress: cleanPayload };
+  } catch {
+    return { awarded: false, reason: 'error', creditsEarned: 0 };
+  }
+}
+
 export async function loadPracticeWorkspaceForStudent(classId, studentUid) {
   const [config, progress, approvedOverlays] = await Promise.all([
     loadClassPracticeConfig(classId),
@@ -297,5 +467,5 @@ export async function loadPracticeWorkspaceForStudent(classId, studentUid) {
     loadUnitApprovedBankOverlays('elements-and-compounds'),
   ]);
   const bank = resolveClassPracticeBank(config, { approvedOverlays });
-  return { config, bank, progress };
+  return { config, bank, progress, classGoal: bank.classGoal };
 }

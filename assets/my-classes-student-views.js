@@ -866,6 +866,42 @@ function renderDeskHabitBar({ mode, hasClass, snap, heatmap }) {
   `;
 }
 
+function renderDeskClassReactor({ mode, hasClass, classReactor }) {
+  if (mode === 'sandbox' || !hasClass || !classReactor?.enabled) return '';
+  const target = Math.max(20, Number(classReactor.targetReviews || 250));
+  const total = Math.max(0, Number(classReactor.totalReviews || 0));
+  const pct = Math.min(100, Math.max(0, Number(classReactor.pct || 0)));
+  const myContrib = Math.max(0, Number(classReactor.myContribution || 0));
+  const reward = String(classReactor.rewardLabel || '').trim();
+  const unlocked = Boolean(classReactor.goalMet);
+
+  return `
+    <section class="sp-class-reactor ${unlocked ? 'is-unlocked' : ''}" data-class-reactor aria-label="Weekly Class Reactor Co-op Goal">
+      <div class="sp-reactor-head">
+        <div class="sp-reactor-title-group">
+          <div class="kicker">Class Reactor &middot; ${escapeHtml(classReactor.weekKey || '')}</div>
+          <h3 class="sp-reactor-title">${unlocked ? 'Class Goal Unlocked!' : 'Weekly Class Co-op Battery'}</h3>
+        </div>
+        <div class="sp-reactor-readout tabular-nums">
+          <strong>${total} / ${target}</strong>
+          <span>reviews (${pct}%)</span>
+        </div>
+      </div>
+      <progress
+        class="sp-reactor-progress"
+        value="${Math.min(total, target)}"
+        max="${target}"
+        aria-label="Class Reactor progress"
+        aria-valuetext="${total} of ${target} class reviews"
+      ></progress>
+      <div class="sp-reactor-meta">
+        <span class="tabular-nums">Your weekly contribution: <strong>${myContrib}</strong></span>
+        ${reward ? `<span class="sp-reactor-reward">${unlocked ? 'Unlocked' : 'Target'}: ${escapeHtml(reward)}</span>` : ''}
+      </div>
+    </section>
+  `;
+}
+
 export function renderStudentDeskInner({
   mode = 'enrolled',
   hasClass = false,
@@ -873,6 +909,7 @@ export function renderStudentDeskInner({
   assignments = [],
   practiceSnapshot = null,
   formativeSummary = null,
+  classReactor = null,
   sandboxMeta = null,
 } = {}) {
   const snap = practiceSnapshot;
@@ -885,6 +922,7 @@ export function renderStudentDeskInner({
 
   return `
     ${renderDeskHabitBar({ mode, hasClass, snap, heatmap })}
+    ${renderDeskClassReactor({ mode, hasClass, classReactor })}
 
     <div class="tcd-command-strip" aria-label="Study priority actions">
       ${renderDeskLessonCard({ mode, assignments })}
@@ -928,6 +966,7 @@ export function renderStudentDeskFromUi(ui) {
     assignments: getVisibleStudentAssignments(ui),
     practiceSnapshot: ui.practiceSnapshot,
     formativeSummary: ui.formativeSummary,
+    classReactor: ui.classReactor || null,
   });
 }
 
