@@ -725,6 +725,15 @@ function wireFocusCardActions(scopeEl = rootEl) {
       applyStudentTabLayout({ userSwitch: true });
     });
   });
+  scopeEl.querySelectorAll('[data-focus-open-synthesis]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.studentTab = 'mastery';
+      applyStudentTabLayout({ userSwitch: false });
+      studentPracticeCtrl?.setSection?.('mastery', { resetActive: true, masteryTab: 'sc' });
+      const gridEl = rootEl?.querySelector('[data-sp-element-grid]');
+      gridEl?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    });
+  });
   scopeEl.querySelectorAll('[data-focus-start-plain], [data-overview-start-practice]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.studentTab = 'practice';

@@ -461,7 +461,20 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
     await studentBNextBtn.click();
 
     // 7. Student A answers 2 questions correctly, clicks Open Mystery Chest, picks chest 0 (handling target modal if Steal/Swap rolls)
+    await studentAPage.setViewportSize({ width: 1280, height: 800 });
     for (let round = 0; round < 2; round += 1) {
+      if (round === 0) {
+        const fitMetrics = await studentAPage.evaluate(() => {
+          const tiles = Array.from(document.querySelectorAll('.answer-tile'));
+          const lastBottom = tiles.reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0);
+          const prompt = document.querySelector('.question-prompt');
+          const promptPx = prompt ? Number.parseFloat(getComputedStyle(prompt).fontSize) : 0;
+          return { tileCount: tiles.length, lastBottom, innerHeight: window.innerHeight, promptPx };
+        });
+        expect(fitMetrics.tileCount).toBeGreaterThan(1);
+        expect(fitMetrics.lastBottom).toBeLessThanOrEqual(fitMetrics.innerHeight + 2);
+        expect(fitMetrics.promptPx).toBeLessThanOrEqual(26);
+      }
       await answerStaticMcqInGoldQuest(studentAPage, mcqPool.items, { wantCorrect: true });
       await expect(studentAPage.locator('.feedback-bar.is-correct')).toBeVisible();
       await studentAPage.locator('[data-lg-open-chests]').click();
@@ -476,6 +489,15 @@ test('Live Games E2E: Standalone Daylight new-tab Gold Quest chests, steals/swap
         await targetBtn.click();
       }
       await expect(studentAPage.locator('[data-lg-next-question]')).toBeVisible();
+      const bannerColors = await studentAPage.evaluate(() => {
+        const banner = document.querySelector('.lg-result-banner');
+        if (!banner) return null;
+        const st = getComputedStyle(banner);
+        return { bg: st.backgroundColor, color: st.color };
+      });
+      expect(bannerColors).not.toBeNull();
+      expect(bannerColors.bg).toBe('rgb(255, 253, 242)');
+      expect(bannerColors.color).toBe('rgb(27, 31, 59)');
       await studentAPage.locator('[data-lg-next-question]').click();
     }
 

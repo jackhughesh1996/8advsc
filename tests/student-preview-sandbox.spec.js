@@ -334,7 +334,10 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
 
     await sandbox.locator('[data-sandbox-section="overview"]').click();
     await expect(sandbox.locator('[data-desk-habit-bar]')).toBeVisible();
-    await expect(sandbox.locator('[data-class-reactor]')).toHaveCount(0);
+    const sandboxReactor = sandbox.locator('[data-class-reactor][data-class-reactor-preview="sandbox"]');
+    await expect(sandboxReactor).toBeVisible();
+    await expect(sandboxReactor).toContainText(/Sandbox Preview/i);
+    await expect(sandbox.locator('[data-desk-synthesis-shortcut]')).toBeVisible();
     await sandbox.locator('[data-focus-open-locker]').click();
     const sandboxLocker = teacherPage.locator('dialog.sp-locker-dialog');
     await expect(sandboxLocker).toHaveJSProperty('open', true);
@@ -348,7 +351,9 @@ test('Teacher Student Preview Sandbox E2E: local-only progress, time travel, App
         (p) => p.includes('__teacher_sandbox__') && (p.includes('practiceGoalContrib') || p.includes('practiceConfig'))
       )
     ).toEqual([]);
-    await sandbox.locator('[data-sandbox-section="mastery"]').click();
+    await sandbox.locator('[data-sandbox-section="overview"]').click();
+    await sandbox.locator('[data-focus-open-synthesis]').click();
+    await expect(sandbox.locator('[data-sp-element-grid]')).toBeVisible();
 
     // 6c. Answer pure table item partially wrong, inspect in Summary & Hub Review Log, and practise in Revision mode
     await sandbox.locator('[data-sandbox-reset-all]').click();

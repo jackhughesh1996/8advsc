@@ -790,32 +790,36 @@ export function renderSummary({ state, io, fallbackOverview }) {
   const delta = s.progressionDelta || {};
   const badgeMap = new Map(MILESTONE_BADGES.map((b) => [b.id, b.title]));
   const rareAvatarMap = new Map(RARE_AVATARS.map((a) => [a.unlockId, a.label]));
-  const celebrationItems = [];
+  const ledgerItems = [];
   if (delta.dailyGoalJustCompleted) {
-    celebrationItems.push({
+    ledgerItems.push({
       tone: 'goal',
+      icon: '✓',
       title: 'Daily Study Goal Complete!',
-      desc: delta.shieldEarned ? '+40 Lab Credits + 1 Lab Shield earned!' : '+40 Lab Credits bonus earned!',
+      desc: delta.shieldEarned ? '+40 Lab Credits + 1 Lab Shield earned' : '+40 Lab Credits bonus earned',
     });
   } else if (delta.shieldEarned) {
-    celebrationItems.push({
+    ledgerItems.push({
       tone: 'shield',
+      icon: '🛡',
       title: 'Lab Shield Earned!',
-      desc: 'Protects your study streak across 1 missed day.',
+      desc: 'Protects your study streak across 1 missed day',
     });
   }
   if (Number(delta.repairedCount || 0) > 0) {
-    celebrationItems.push({
+    ledgerItems.push({
       tone: 'comeback',
+      icon: '↺',
       title: 'Comeback!',
-      desc: `${delta.repairedCount} missed/lapsed ${delta.repairedCount === 1 ? 'item' : 'items'} repaired cleanly.`,
+      desc: `${delta.repairedCount} missed/lapsed ${delta.repairedCount === 1 ? 'item' : 'items'} repaired cleanly`,
     });
   }
   const masteredSkills = Array.isArray(delta.newlyMasteredSkillIds) ? delta.newlyMasteredSkillIds : [];
   if (masteredSkills.length > 0) {
     const names = masteredSkills.map((sid) => skillsById.get(sid)?.label || sid).join(', ');
-    celebrationItems.push({
+    ledgerItems.push({
       tone: 'mastery',
+      icon: '★',
       title: 'Sub-Skill Mastered!',
       desc: `${names} · +25 Lab Credits`,
     });
@@ -827,19 +831,14 @@ export function renderSummary({ state, io, fallbackOverview }) {
       ...newBadges.map((id) => badgeMap.get(id) || id),
       ...newAvatars.map((id) => rareAvatarMap.get(id) || id),
     ];
-    celebrationItems.push({
+    ledgerItems.push({
       tone: 'badge',
+      icon: '◆',
       title: 'New Milestone Unlocked!',
       desc: names.join(' · '),
     });
   }
-  if (Number(delta.creditsEarned || 0) > 0) {
-    celebrationItems.push({
-      tone: 'credits',
-      title: `+${delta.creditsEarned} Lab Credits`,
-      desc: 'Ready to spend in your Lab Locker.',
-    });
-  }
+  const creditsEarned = Math.max(0, Number(delta.creditsEarned || 0));
 
   const badgeText = isRevision
     ? 'Practice-Only Revision Complete'
@@ -886,8 +885,8 @@ export function renderSummary({ state, io, fallbackOverview }) {
         </div>
         <div class="pilot-btn-row">
           ${
-            Number(delta.creditsEarned || 0) > 0
-              ? '<button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-locker>Open Lab Locker &rarr;</button>'
+            creditsEarned > 0
+              ? ''
               : ''
           }
           ${
@@ -902,17 +901,40 @@ export function renderSummary({ state, io, fallbackOverview }) {
       </div>
 
       ${
-        celebrationItems.length > 0
-          ? `<div class="sp-celebrations" data-sp-celebrations role="status" aria-live="polite">
-              ${celebrationItems
-                .map(
-                  (c) => `
-                <div class="sp-celebration-pill is-${escapeHtml(c.tone)}" data-sp-celebration-tone="${escapeHtml(c.tone)}">
-                  <strong>${escapeHtml(c.title)}</strong>
-                  <span>${escapeHtml(c.desc)}</span>
-                </div>`
-                )
-                .join('')}
+        creditsEarned > 0 || ledgerItems.length > 0
+          ? `<div class="sp-celebrations sp-summary-ledger-wrap" data-sp-celebrations role="status" aria-live="polite">
+              ${
+                creditsEarned > 0
+                  ? `<div class="sp-credits-highlight" data-sp-credits-highlight data-sp-celebration-tone="credits">
+                      <div class="sp-credits-highlight-main">
+                        <span class="sp-credits-glyph" aria-hidden="true">&#10022;</span>
+                        <div class="sp-credits-copy">
+                          <strong class="tabular-nums">+${creditsEarned} Lab Credits</strong>
+                          <span>Ready to spend in your Lab Locker</span>
+                        </div>
+                      </div>
+                      <button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-locker>Open Lab Locker &rarr;</button>
+                    </div>`
+                  : ''
+              }
+              ${
+                ledgerItems.length > 0
+                  ? `<ul class="sp-achievement-ledger">
+                      ${ledgerItems
+                        .map(
+                          (c) => `
+                        <li class="sp-achievement-row is-${escapeHtml(c.tone)}" data-sp-celebration-tone="${escapeHtml(c.tone)}">
+                          <span class="sp-achievement-icon is-${escapeHtml(c.tone)}" aria-hidden="true">${escapeHtml(c.icon)}</span>
+                          <div class="sp-achievement-copy">
+                            <strong>${escapeHtml(c.title)}</strong>
+                            <span>${escapeHtml(c.desc)}</span>
+                          </div>
+                        </li>`
+                        )
+                        .join('')}
+                    </ul>`
+                  : ''
+              }
             </div>`
           : ''
       }

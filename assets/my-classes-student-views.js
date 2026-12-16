@@ -867,7 +867,8 @@ function renderDeskHabitBar({ mode, hasClass, snap, heatmap }) {
 }
 
 function renderDeskClassReactor({ mode, hasClass, classReactor }) {
-  if (mode === 'sandbox' || !hasClass || !classReactor?.enabled) return '';
+  const isSandboxPreview = mode === 'sandbox' || Boolean(classReactor?.isPreview);
+  if ((!isSandboxPreview && !hasClass) || !classReactor?.enabled) return '';
   const target = Math.max(20, Number(classReactor.targetReviews || 250));
   const total = Math.max(0, Number(classReactor.totalReviews || 0));
   const pct = Math.min(100, Math.max(0, Number(classReactor.pct || 0)));
@@ -876,10 +877,10 @@ function renderDeskClassReactor({ mode, hasClass, classReactor }) {
   const unlocked = Boolean(classReactor.goalMet);
 
   return `
-    <section class="sp-class-reactor ${unlocked ? 'is-unlocked' : ''}" data-class-reactor aria-label="Weekly Class Reactor Co-op Goal">
+    <section class="sp-class-reactor ${unlocked ? 'is-unlocked' : ''}${isSandboxPreview ? ' is-preview' : ''}" data-class-reactor${isSandboxPreview ? ' data-class-reactor-preview="sandbox"' : ''} aria-label="Weekly Class Reactor Co-op Goal">
       <div class="sp-reactor-head">
         <div class="sp-reactor-title-group">
-          <div class="kicker">Class Reactor &middot; ${escapeHtml(classReactor.weekKey || '')}</div>
+          <div class="kicker">Class Reactor &middot; ${escapeHtml(classReactor.weekKey || '')}${isSandboxPreview ? ' &middot; <span class="sp-reactor-preview-badge">Sandbox Preview &middot; Local Only</span>' : ''}</div>
           <h3 class="sp-reactor-title">${unlocked ? 'Class Goal Unlocked!' : 'Weekly Class Co-op Battery'}</h3>
         </div>
         <div class="sp-reactor-readout tabular-nums">
@@ -898,6 +899,48 @@ function renderDeskClassReactor({ mode, hasClass, classReactor }) {
         <span class="tabular-nums">Your weekly contribution: <strong>${myContrib}</strong></span>
         ${reward ? `<span class="sp-reactor-reward">${unlocked ? 'Unlocked' : 'Target'}: ${escapeHtml(reward)}</span>` : ''}
       </div>
+    </section>
+  `;
+}
+
+function renderDeskSynthesisShortcut({ mode, hasClass, snap }) {
+  const isSandbox = mode === 'sandbox';
+  if (!isSandbox && !hasClass) return '';
+  if (!snap?.bankEnabled) return '';
+  const scLessons = Array.isArray(snap?.scLessons) ? snap.scLessons : [];
+  let totalCriteria = 0;
+  let masteredCriteria = 0;
+  for (const lesson of scLessons) {
+    for (const sc of lesson.criteria || []) {
+      totalCriteria += 1;
+      if (sc.totalSubSkills > 0 && sc.masteredSubSkills >= sc.totalSubSkills) {
+        masteredCriteria += 1;
+      }
+    }
+  }
+  if (totalCriteria === 0) return '';
+  const pct = Math.round((masteredCriteria / totalCriteria) * 100);
+
+  return `
+    <section class="sp-synthesis-shortcut" data-desk-synthesis-shortcut aria-label="Element Synthesis Grid shortcut">
+      <div class="sp-synthesis-shortcut-copy">
+        <div class="kicker">Unit Collector &middot; Element Synthesis Grid</div>
+        <strong class="sp-synthesis-shortcut-title">Synthesise All ${totalCriteria} Unit Criteria</strong>
+        <p class="sp-synthesis-shortcut-sub">Click any tile on your unit collector table to jump straight to that Success Criterion.</p>
+      </div>
+      <div class="sp-synthesis-shortcut-meter">
+        <div class="sp-synthesis-shortcut-stats tabular-nums">
+          <strong>${masteredCriteria} / ${totalCriteria}</strong>
+          <span>mastered (${pct}%)</span>
+        </div>
+        <progress
+          class="sp-synthesis-progress"
+          value="${masteredCriteria}"
+          max="${totalCriteria}"
+          aria-label="Element Synthesis mastery progress"
+        ></progress>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" data-focus-open-synthesis>Open Synthesis Grid &rarr;</button>
     </section>
   `;
 }
@@ -923,6 +966,7 @@ export function renderStudentDeskInner({
   return `
     ${renderDeskHabitBar({ mode, hasClass, snap, heatmap })}
     ${renderDeskClassReactor({ mode, hasClass, classReactor })}
+    ${renderDeskSynthesisShortcut({ mode, hasClass, snap })}
 
     <div class="tcd-command-strip" aria-label="Study priority actions">
       ${renderDeskLessonCard({ mode, assignments })}

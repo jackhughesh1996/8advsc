@@ -64,7 +64,7 @@ export const QUESTION_BANK = {
       "level": 1,
       "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Interpret chemical subscripts in formulas such as O2, H2O, and CO2 as atom counts per molecule.",
+      "canDo": "Interpret chemical subscripts in formulas such as O₂, H₂O, and CO₂ as atom counts per molecule.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
@@ -805,7 +805,7 @@ export const QUESTION_BANK = {
       "level": 1,
       "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Connect conserved nucleon counts with tiny nuclear mass loss converted to energy via E = mc^2.",
+      "canDo": "Connect conserved nucleon counts with tiny nuclear mass loss converted to energy via E = mc².",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
@@ -1062,7 +1062,7 @@ export const QUESTION_BANK = {
       "level": 1,
       "levelLabel": "Developing",
       "maxLevel": 3,
-      "canDo": "Determine half-life T1/2 from decay data, clean t = 0 graphs, and cropped t > 0 monitoring curves.",
+      "canDo": "Determine half-life T½ from decay data, clean t = 0 graphs, and cropped t > 0 monitoring curves.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
@@ -1121,12 +1121,12 @@ export const QUESTION_BANK = {
       "lessonRef": "Lesson 6",
       "stageOrder": 4,
       "label": "Non-exact fractional powers & logarithms",
-      "description": "Apply fractional powers N = N₀(½)^n and logarithms n = log(N/N₀)/log(0.5) for non-exact half-lives.",
+      "description": "Apply fractional powers N = N₀(½)ⁿ and logarithms n = log(N/N₀)/log(0.5) for non-exact half-lives.",
       "minChecks": 1,
       "level": 3,
       "levelLabel": "Extending",
       "maxLevel": 3,
-      "canDo": "Apply fractional powers N = N0(1/2)^n and logarithms n = log(N/N0)/log(0.5) for non-exact half-lives.",
+      "canDo": "Apply fractional powers N = N₀(½)ⁿ and logarithms n = log(N/N₀)/log(0.5) for non-exact half-lives.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
@@ -6309,7 +6309,7 @@ export const QUESTION_BANK = {
         "sourceSlideIds": [
           "half-life-calc-fractional"
         ],
-        "groundingNote": "Non-exact half-life remaining-mass calculation using N = N0(1/2)^n (Lesson 6 Slide 10).",
+        "groundingNote": "Non-exact half-life remaining-mass calculation using N = N₀(½)ⁿ (Lesson 6 Slide 10).",
         "sourceSlideHashes": {
           "half-life-calc-fractional": "3fdc83002572"
         }

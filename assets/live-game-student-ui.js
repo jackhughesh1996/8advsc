@@ -1204,7 +1204,7 @@ export function createStudentLiveGameController() {
           ${
             goldPhase === 'result'
               ? `
-                <div class="lg-result-banner" style="font-weight:900;font-size:1.05rem;color:var(--ink);">${escapeHtml(resultBanner)}</div>
+                <div class="lg-result-banner">${escapeHtml(resultBanner)}</div>
                 <button type="button" class="lg-d-btn btn-gold btn-sheen" data-lg-next-question>Next Question &rarr;</button>
               `
               : ''

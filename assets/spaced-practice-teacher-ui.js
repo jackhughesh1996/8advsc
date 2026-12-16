@@ -928,7 +928,18 @@ export function createTeacherSpacedPracticeController() {
                         </div>
                       </section>
                     `
-                    : '';
+                    : `
+                      <section class="sp-class-reactor is-off" data-sp-teacher-reactor-setup style="margin-top: 14px;" aria-label="Weekly Class Reactor setup">
+                        <div class="sp-reactor-head">
+                          <div>
+                            <div class="kicker">Class Reactor · ${escapeHtml(reactor.weekKey)}</div>
+                            <strong class="sp-reactor-title">Weekly Class Co-op Goal is off</strong>
+                            <p class="pilot-muted" style="margin: 4px 0 0; font-size: 0.85rem;">Turn on a shared weekly review target so students see a live Class Reactor battery on Today’s Desk.</p>
+                          </div>
+                          <button type="button" class="pilot-btn pilot-btn-sm" data-sp-open-reactor-settings>Enable in Class Settings &rarr;</button>
+                        </div>
+                      </section>
+                    `;
                   const clubHtml = `
                     <section class="sp-consistency-club" data-sp-consistency-club style="margin-top: 14px;" aria-label="Weekly Consistency Club">
                       <div class="sp-consistency-head">
@@ -1039,6 +1050,18 @@ export function createTeacherSpacedPracticeController() {
         state.viewMode = 'settings';
         render();
       }
+    });
+
+    mountEl.querySelector('[data-sp-open-reactor-settings]')?.addEventListener('click', () => {
+      if (typeof state.onOpenSettings === 'function') {
+        state.onOpenSettings('bank', undefined, 'class-settings');
+      } else {
+        state.viewMode = 'settings';
+        render();
+      }
+      const goalInput = document.querySelector('[data-sp-goal-enabled]');
+      goalInput?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      goalInput?.focus?.({ preventScroll: true });
     });
 
     mountEl.querySelector('#sp-preview-student-btn')?.addEventListener('click', () => {

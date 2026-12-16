@@ -5426,54 +5426,134 @@ body.portal-shell-page progress.sp-session-progress::-moz-progress-bar {
   }
 }
 
-body.portal-shell-page .sp-celebrations {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+body.portal-shell-page .sp-celebrations,
+body.portal-shell-page .sp-summary-ledger-wrap {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
   margin-top: 14px;
 }
 
-body.portal-shell-page .sp-celebration-pill {
+body.portal-shell-page .sp-credits-highlight {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 13px;
-  border-radius: 8px;
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
-  font-size: 12.5px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f0fdf4 100%);
+  border: 1.5px solid var(--soc-green, #0f6644);
 }
 
-body.portal-shell-page .sp-celebration-pill strong {
+body.portal-shell-page .sp-credits-highlight-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+body.portal-shell-page .sp-credits-glyph {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--soc-green, #0f6644);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+body.portal-shell-page .sp-credits-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+body.portal-shell-page .sp-credits-copy strong {
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: 15.5px;
   color: var(--ink-obsidian, #141618);
 }
 
-body.portal-shell-page .sp-celebration-pill.is-goal {
-  background: #ecfdf5;
-  border-color: #10b981;
+body.portal-shell-page .sp-credits-copy span {
+  font-size: 12.5px;
+  color: var(--ink-muted, #5c636c);
 }
 
-body.portal-shell-page .sp-celebration-pill.is-shield {
+body.portal-shell-page .sp-achievement-ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+body.portal-shell-page .sp-achievement-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline, #e2e8f0);
+  background: #ffffff;
+}
+
+body.portal-shell-page .sp-achievement-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-achievement-icon.is-goal {
+  background: #dcfce7;
+  color: #166534;
+}
+
+body.portal-shell-page .sp-achievement-icon.is-shield {
   background: #e0f2fe;
-  border-color: #0284c7;
+  color: #075985;
 }
 
-body.portal-shell-page .sp-celebration-pill.is-comeback {
-  background: #fff7ed;
-  border-color: #f97316;
+body.portal-shell-page .sp-achievement-icon.is-comeback {
+  background: #fef3c7;
+  color: #92400e;
 }
 
-body.portal-shell-page .sp-celebration-pill.is-mastery,
-body.portal-shell-page .sp-celebration-pill.is-badge {
+body.portal-shell-page .sp-achievement-icon.is-mastery,
+body.portal-shell-page .sp-achievement-icon.is-badge {
   background: #fef9c3;
-  border-color: #eab308;
+  color: #854d0e;
 }
 
-body.portal-shell-page .sp-celebration-pill.is-credits {
-  background: #eef2ff;
-  border-color: #6366f1;
+body.portal-shell-page .sp-achievement-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+body.portal-shell-page .sp-achievement-copy strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-achievement-copy span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-muted, #5c636c);
 }
 
 body.portal-shell-page .sp-element-grid-wrap {
@@ -5823,6 +5903,27 @@ body.portal-shell-page .sp-class-reactor.is-unlocked {
   border-color: #ca8a04;
 }
 
+body.portal-shell-page .sp-class-reactor.is-off {
+  background: var(--bg-surface, #ffffff);
+  border: 1px dashed var(--border-strong, #cbd5e1);
+}
+
+body.portal-shell-page .sp-class-reactor.is-preview {
+  border-style: dashed;
+}
+
+body.portal-shell-page .sp-reactor-preview-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: var(--ink-body, #334155);
+  border: 1px solid var(--border-hairline, #cbd5e1);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
 body.portal-shell-page .sp-reactor-head {
   display: flex;
   align-items: center;
@@ -5968,6 +6069,88 @@ body.portal-shell-page .sp-class-goal-form h4 {
   margin: 0 0 4px;
   font-family: var(--font-display);
   font-size: 15px;
+}
+
+body.portal-shell-page .sp-synthesis-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #d8dce2);
+  border-radius: 10px;
+}
+
+body.portal-shell-page .sp-synthesis-shortcut-copy {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+body.portal-shell-page .sp-synthesis-shortcut-title {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--ink-obsidian, #141618);
+}
+
+body.portal-shell-page .sp-synthesis-shortcut-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-muted, #5c636c);
+}
+
+body.portal-shell-page .sp-synthesis-shortcut-meter {
+  flex: 1 1 180px;
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+body.portal-shell-page .sp-synthesis-shortcut-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted, #5c636c);
+}
+
+body.portal-shell-page .sp-synthesis-shortcut-stats strong {
+  color: var(--ink-obsidian, #141618);
+  font-size: 13px;
+}
+
+body.portal-shell-page progress.sp-synthesis-progress {
+  inline-size: 100%;
+  block-size: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  border: 0 solid;
+  border-radius: 999px;
+  overflow: clip;
+  background: #e2e8f0;
+}
+
+body.portal-shell-page progress.sp-synthesis-progress::-webkit-progress-bar {
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+
+body.portal-shell-page progress.sp-synthesis-progress::-webkit-progress-value {
+  background: var(--soc-green, #0f6644);
+  border-radius: 999px;
+}
+
+body.portal-shell-page progress.sp-synthesis-progress::-moz-progress-bar {
+  background: var(--soc-green, #0f6644);
+  border-radius: 999px;
 }
 
 

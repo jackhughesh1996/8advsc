@@ -18,6 +18,7 @@ import {
   applyPracticeReviewUpdate,
   applyPracticeSessionSummaryUpdate,
   computePracticeActivityHeatmap,
+  computeWeeklyStudentContrib,
 } from './spaced-practice-engine.js';
 import { loadClassPracticeConfig } from './spaced-practice-service.js';
 import {
@@ -404,6 +405,13 @@ export function createTeacherStudentSandboxController() {
         navigateSandboxSection(target, { resetActive: true });
       });
     });
+    container.querySelectorAll('[data-focus-open-synthesis]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateSandboxSection('mastery', { resetActive: true, masteryTab: 'sc' });
+        const gridEl = mountEl?.querySelector('[data-sp-element-grid]');
+        gridEl?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      });
+    });
     container.querySelectorAll('[data-focus-start-plain], [data-overview-start-practice]').forEach((btn) => {
       btn.addEventListener('click', () => {
         navigateSandboxSection('practice', { resetActive: false });
@@ -493,13 +501,33 @@ export function createTeacherStudentSandboxController() {
       </header>
     `;
 
+    const localContrib = computeWeeklyStudentContrib({
+      progressDoc: host.data.progress,
+      nowMs: effectiveNowMs(),
+    });
+    const previewTarget = 250;
+    const previewReviews = localContrib.reviewCount;
+    const previewClassReactor = {
+      enabled: true,
+      isPreview: true,
+      weekKey: localContrib.weekKey,
+      targetReviews: previewTarget,
+      totalReviews: previewReviews,
+      pct: Math.min(100, Math.round((previewReviews / previewTarget) * 100)),
+      goalMet: previewReviews >= previewTarget,
+      contributorCount: previewReviews > 0 ? 1 : 0,
+      myContribution: previewReviews,
+      myDailyGoalsHit: localContrib.dailyGoalsHit,
+      rewardLabel: '5-min Science Trivia on Friday (Preview)',
+    };
+
     const deskHtml = renderStudentDeskInner({
       mode: 'sandbox',
       hasClass: true,
       activeClass: scoped,
       assignments: [],
       practiceSnapshot: host.latestSnapshot,
-      classReactor: null,
+      classReactor: previewClassReactor,
       sandboxMeta: {
         scopeLabel: activeScopeTitle,
         poolLabel: host.data.includeDrafts ? 'Approved + Drafts' : 'Approved only',

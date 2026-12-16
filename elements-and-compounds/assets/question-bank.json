@@ -522,7 +522,7 @@
       "lessonRef": "Lesson 6",
       "stageOrder": 4,
       "label": "Non-exact fractional powers & logarithms",
-      "description": "Apply fractional powers N = N₀(½)^n and logarithms n = log(N/N₀)/log(0.5) for non-exact half-lives.",
+      "description": "Apply fractional powers N = N₀(½)ⁿ and logarithms n = log(N/N₀)/log(0.5) for non-exact half-lives.",
       "minChecks": 1
     },
     {
@@ -3609,7 +3609,7 @@
       "eligibility": { "formative": true, "spacedPractice": true },
       "grounding": {
         "sourceSlideIds": ["half-life-calc-fractional"],
-        "groundingNote": "Non-exact half-life remaining-mass calculation using N = N0(1/2)^n (Lesson 6 Slide 10)."
+        "groundingNote": "Non-exact half-life remaining-mass calculation using N = N₀(½)ⁿ (Lesson 6 Slide 10)."
       }
     },
     {

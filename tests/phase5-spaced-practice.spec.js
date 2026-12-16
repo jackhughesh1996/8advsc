@@ -1466,9 +1466,9 @@ test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celeb
   await page.locator('#sp-exit-session-btn').click();
   const celebrations = page.locator('[data-sp-celebrations]');
   await expect(celebrations).toBeVisible();
-  await expect(celebrations).toContainText('Daily Study Goal Complete!');
-  await expect(celebrations).toContainText('Comeback!');
-  await expect(celebrations).toContainText('+55 Lab Credits');
+  await expect(celebrations.locator('[data-sp-credits-highlight]')).toContainText('+55 Lab Credits');
+  await expect(celebrations.locator('.sp-achievement-ledger')).toContainText('Daily Study Goal Complete!');
+  await expect(celebrations.locator('.sp-achievement-ledger')).toContainText('Comeback!');
 
   // 3. Open Lab Locker from Summary, verify credits (95 + 55 = 150), unlock Synthwave theme (60), close
   await page.locator('[data-sp-open-locker]').first().click();
@@ -1486,6 +1486,9 @@ test('Phase 3 E2E: Desk & rail habit indicators, Plain Practice progress & celeb
   // 4. Mastery & Review -> Element Synthesis Grid click expands closed lesson and highlights target SC card
   await page.locator('[data-student-tab="mastery"]').click();
   await expect(page.locator('[data-sp-element-grid]')).toBeVisible();
+  await expect(page.locator('[data-sp-tile-sc="lesson-5::sc-1"]')).toContainText('E = mc²');
+  await expect(page.locator('[data-sp-element-grid]')).not.toContainText('<sup>');
+  await expect(page.locator('[data-sp-element-grid]')).not.toContainText('mc^2');
   const l6Group = page.locator('[data-sp-lesson-group="lesson-6"]');
   if ((await l6Group.getAttribute('open')) !== null) {
     await l6Group.locator('summary').click();
@@ -1781,9 +1784,9 @@ test('Phase 4 E2E: Weekly Class Reactor teacher config preserves skills, Consist
     await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
     await expect(teacherPage.locator('[data-sp-consistency-club]')).toContainText('Zoe Club');
     await expect(teacherPage.locator('[data-sp-consistency-club]')).toContainText('4/7 days');
+    await expect(teacherPage.locator('[data-sp-teacher-reactor-setup]')).toBeVisible();
 
-    await teacherPage.locator('[data-teacher-tab="bank"]').click();
-    await teacherPage.locator('[data-bank-subtab="class-settings"]').click();
+    await teacherPage.locator('[data-sp-open-reactor-settings]').click();
     await teacherPage.locator('[data-sp-goal-enabled]').check();
     await teacherPage.locator('[data-sp-goal-target]').fill('200');
     await teacherPage.locator('[data-sp-goal-reward]').fill('Trivia Friday');
@@ -1801,13 +1804,17 @@ test('Phase 4 E2E: Weekly Class Reactor teacher config preserves skills, Consist
     await teacherPage.locator('[data-teacher-tab="practice-insights"]').click();
     await expect(teacherPage.locator('[data-sp-teacher-reactor]')).toContainText('33 / 200');
 
-    // 2. Student opens Today's Desk, sees [data-class-reactor] with zero peer names/grades, finishes a review
+    // 2. Student opens Today's Desk, sees [data-class-reactor] + [data-desk-synthesis-shortcut], finishes a review
     await studentPage.goto('/my-classes.html');
     const reactor = studentPage.locator('[data-class-reactor]');
     await expect(reactor).toBeVisible();
     await expect(reactor).toContainText('33 / 200');
     await expect(reactor).toContainText('Trivia Friday');
     await expect(reactor).not.toContainText('Zoe Club');
+    await expect(studentPage.locator('[data-desk-synthesis-shortcut]')).toBeVisible();
+    await studentPage.locator('[data-focus-open-synthesis]').click();
+    await expect(studentPage.locator('[data-sp-element-grid]')).toBeVisible();
+    await studentPage.locator('[data-student-tab="overview"]').click();
 
     await studentPage.locator('[data-focus-start-plain]').click();
     await expect(studentPage.locator('[data-sp-active-mode="plain"]')).toBeVisible();

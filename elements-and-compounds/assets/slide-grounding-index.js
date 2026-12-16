@@ -52,7 +52,7 @@ export const SLIDE_GROUNDING_INDEX = {
       {
         "id": "sc-2",
         "label": "Particle diagrams & subscripts",
-        "text": "Distinguish single atoms, molecules, and lattices in particle diagrams, and explain what chemical subscripts (such as O<sub>2</sub> and H<sub>2</sub>O) mean.",
+        "text": "Distinguish single atoms, molecules, and lattices in particle diagrams, and explain what chemical subscripts (such as O₂ and H₂O) mean.",
         "maxLevel": 2,
         "subCriteria": [
           {
@@ -61,7 +61,7 @@ export const SLIDE_GROUNDING_INDEX = {
             "levelLabel": "Foundation",
             "maxLevel": 2,
             "label": "Read chemical subscripts",
-            "canDo": "Interpret chemical subscripts in formulas such as O2, H2O, and CO2 as atom counts per molecule.",
+            "canDo": "Interpret chemical subscripts in formulas such as O₂, H₂O, and CO₂ as atom counts per molecule.",
             "requiredModes": {
               "spacedPractice": true,
               "formative": true
@@ -935,7 +935,7 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Radiation: Alpha, Beta & Gamma Decay",
     "status": "published",
     "href": "./decay-radiation-health.html",
-    "summary": "Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.",
+    "summary": "Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.",
     "deckExists": true,
     "successCriteria": [
       {
@@ -996,7 +996,7 @@ export const SLIDE_GROUNDING_INDEX = {
       {
         "id": "sc-2",
         "label": "Balancing decay equations",
-        "text": "Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β<sup>−</sup>, β<sup>+</sup>, and γ equations.",
+        "text": "Describe what leaves the nucleus and balance mass number (A) and proton number (Z) in α, β⁻, β⁺, and γ equations.",
         "maxLevel": 3,
         "subCriteria": [
           {
@@ -1348,13 +1348,13 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Nuclear Fission, Fusion & the Curve of Binding Energy",
     "status": "published",
     "href": "./fission-fusion-binding.html",
-    "summary": "Explain mass defect and E = mc<sup>2</sup>, read the Curve of Binding Energy peaking at Iron-56, balance fission and fusion equations, and compare reactor physics.",
+    "summary": "Explain mass defect and E = mc², read the Curve of Binding Energy peaking at Iron-56, balance fission and fusion equations, and compare reactor physics.",
     "deckExists": true,
     "successCriteria": [
       {
         "id": "sc-1",
-        "label": "Mass defect & E = mc<sup>2</sup>",
-        "text": "I can explain how a tiny loss of nuclear mass (mass defect) releases huge energy according to E = mc<sup>2</sup>.",
+        "label": "Mass defect & E = mc²",
+        "text": "I can explain how a tiny loss of nuclear mass (mass defect) releases huge energy according to E = mc².",
         "maxLevel": 2,
         "subCriteria": [
           {
@@ -1362,8 +1362,8 @@ export const SLIDE_GROUNDING_INDEX = {
             "level": 1,
             "levelLabel": "Foundation",
             "maxLevel": 2,
-            "label": "Mass defect concept & E = mc^2",
-            "canDo": "Connect conserved nucleon counts with tiny nuclear mass loss converted to energy via E = mc^2.",
+            "label": "Mass defect concept & E = mc²",
+            "canDo": "Connect conserved nucleon counts with tiny nuclear mass loss converted to energy via E = mc².",
             "requiredModes": {
               "spacedPractice": true,
               "formative": true
@@ -1691,7 +1691,7 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Half-life and random decay",
     "status": "published",
     "href": "./half-life-random-decay.html",
-    "summary": "Model how random individual decays produce a predictable half-life curve, derive and apply N = N<sub>0</sub>(½)<sup>n</sup> for exact and non-exact half-lives (fractional powers and logarithms) across proportions, age, and half-life, and connect isotope scales to dating, tracers, and waste.",
+    "summary": "Model how random individual decays produce a predictable half-life curve, derive and apply N = N₀(½)ⁿ for exact and non-exact half-lives (fractional powers and logarithms) across proportions, age, and half-life, and connect isotope scales to dating, tracers, and waste.",
     "deckExists": true,
     "successCriteria": [
       {
@@ -1737,7 +1737,7 @@ export const SLIDE_GROUNDING_INDEX = {
       {
         "id": "sc-2",
         "label": "Decay graphs & calculations",
-        "text": "I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T<sub>½</sub>) for both exact and non-exact half-lives.",
+        "text": "I can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T½) for both exact and non-exact half-lives.",
         "maxLevel": 3,
         "subCriteria": [
           {
@@ -1746,7 +1746,7 @@ export const SLIDE_GROUNDING_INDEX = {
             "levelLabel": "Developing",
             "maxLevel": 3,
             "label": "Read & calculate half-life (incl. cropped t > 0)",
-            "canDo": "Determine half-life T1/2 from decay data, clean t = 0 graphs, and cropped t > 0 monitoring curves.",
+            "canDo": "Determine half-life T½ from decay data, clean t = 0 graphs, and cropped t > 0 monitoring curves.",
             "requiredModes": {
               "spacedPractice": true,
               "formative": true
@@ -1792,7 +1792,7 @@ export const SLIDE_GROUNDING_INDEX = {
             "levelLabel": "Extending",
             "maxLevel": 3,
             "label": "Non-exact fractional powers & logarithms",
-            "canDo": "Apply fractional powers N = N0(1/2)^n and logarithms n = log(N/N0)/log(0.5) for non-exact half-lives.",
+            "canDo": "Apply fractional powers N = N₀(½)ⁿ and logarithms n = log(N/N₀)/log(0.5) for non-exact half-lives.",
             "requiredModes": {
               "spacedPractice": true,
               "formative": true
