@@ -1460,40 +1460,18 @@ export const QUESTION_BANK = {
       ]
     },
     {
-      "skillId": "l11-sc1-lavoisier-def",
+      "skillId": "l11-sc1-01",
       "lessonId": "lesson-11",
       "scId": "sc-1",
       "lessonRef": "Lesson 5",
       "stageOrder": 1,
-      "label": "Classical ideas vs. Lavoisier’s element definition",
-      "description": "Contrast the four classical elements with Lavoisier’s experimental definition of an element.",
+      "label": "Native metals vs. reactive metals",
+      "description": "Identify elements known in antiquity because they occur uncombined as native metals.",
       "minChecks": 1,
       "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Contrast the four classical elements with Lavoisier’s experimental definition of an element as a substance that cannot be broken down chemically.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l11-sc1-decompose-evidence",
-      "lessonId": "lesson-11",
-      "scId": "sc-1",
-      "lessonRef": "Lesson 5",
-      "stageOrder": 2,
-      "label": "Interpret decomposition & mass evidence",
-      "description": "Use quantitative heating and decomposition mass data to classify a substance as an element or compound.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Use quantitative heating and decomposition mass data to classify a substance as an element or compound.",
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify elements known in antiquity because they occur uncombined as native metals.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
@@ -1503,238 +1481,396 @@ export const QUESTION_BANK = {
       ]
     },
     {
-      "skillId": "l11-sc2-reactivity-barrier",
+      "skillId": "l11-sc1-02",
       "lessonId": "lesson-11",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 5",
-      "stageOrder": 1,
-      "label": "Why reactive metals resisted smelting",
-      "description": "Explain why sodium, potassium, and calcium do not appear as native nuggets and resisted charcoal smelting.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Explain why sodium, potassium, and calcium do not appear as native nuggets and resisted charcoal smelting.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l11-sc2-davy-electrolysis",
-      "lessonId": "lesson-11",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 5",
-      "stageOrder": 2,
-      "label": "Explain Davy’s electrolysis breakthrough",
-      "description": "Explain how passing electric current through molten salts enabled Humphry Davy to isolate reactive Group 1 and 2 metals.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Explain how passing electric current through molten salts enabled Humphry Davy to isolate reactive Group 1 and Group 2 metals.",
-      "requiredModes": {
-        "spacedPractice": false,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "written_synthesis",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l11-sc3-spectral-fingerprint",
-      "lessonId": "lesson-11",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 5",
-      "stageOrder": 1,
-      "label": "Emission lines as element fingerprints",
-      "description": "Recognise that each element emits unique light wavelengths allowing remote identification.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Recognise that each element emits unique light wavelengths allowing identification from a distance.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_auto",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l11-sc3-spectroscopy-helium",
-      "lessonId": "lesson-11",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 5",
-      "stageOrder": 2,
-      "label": "Decode solar spectra & Helium’s discovery",
-      "description": "Compare emission line data to explain how Helium was identified in sunlight before isolation on Earth.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Compare emission line data to explain how Helium was identified in sunlight before isolation on Earth.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l12-sc1-democritus-dalton",
-      "lessonId": "lesson-12",
       "scId": "sc-1",
-      "lessonRef": "Lesson 6",
-      "stageOrder": 1,
-      "label": "Democritus vs. Dalton’s experimental theory",
-      "description": "Distinguish Democritus’s philosophical atomos from Dalton’s mass-ratio atomic model.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Core",
-      "maxLevel": 1,
-      "canDo": "Distinguish Democritus’s non-experimental philosophy from Dalton’s mass-ratio atomic model.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l12-sc2-thomson-plum-pudding",
-      "lessonId": "lesson-12",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 6",
-      "stageOrder": 1,
-      "label": "Cathode rays & Thomson’s Plum Pudding model",
-      "description": "Identify J. J. Thomson’s discovery of negatively charged electrons and the Plum Pudding model.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Identify J. J. Thomson’s discovery of negatively charged electrons and the Plum Pudding model.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l12-sc2-rutherford-inference",
-      "lessonId": "lesson-12",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 6",
+      "lessonRef": "Lesson 5",
       "stageOrder": 2,
-      "label": "Infer nuclear structure from gold foil data",
-      "description": "Explain why straight-through and 1-in-8000 backward alpha deflections refuted Plum Pudding and proved a tiny dense nucleus.",
+      "label": "Role of chemical reduction in smelting",
+      "description": "Identify oxygen as the element removed when charcoal smelts metal ores.",
       "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Explain why straight-through and 1-in-8000 backward alpha deflections refuted Plum Pudding and proved a tiny dense positive nucleus.",
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify oxygen as the element removed when charcoal smelts metal ores.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
       },
       "recommendedFormats": [
-        "static_mcq",
-        "written_synthesis"
+        "static_mcq"
       ]
     },
     {
-      "skillId": "l12-sc3-model-timeline",
-      "lessonId": "lesson-12",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 6",
-      "stageOrder": 1,
-      "label": "Sequence Bohr, Chadwick & Schrödinger discoveries",
-      "description": "Match Bohr (shells), Chadwick (neutrons), and Schrödinger (probability clouds) to their atomic contributions.",
+      "skillId": "l11-sc1-03",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 3,
+      "label": "Davy’s electrolysis invention",
+      "description": "Identify the voltaic pile as the invention enabling Humphry Davy’s 1807 electrolysis discoveries.",
       "minChecks": 1,
       "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Match Bohr (shells), Chadwick (neutrons), and Schrödinger (probability clouds) to their atomic contributions.",
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify the voltaic pile as the invention enabling Humphry Davy’s 1807 electrolysis discoveries.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-04",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 4,
+      "label": "Name Davy’s isolated metals",
+      "description": "Recall reactive Group 1 or Group 2 metals isolated by Humphry Davy via molten-salt electrolysis.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Recall reactive Group 1 or Group 2 metals isolated by Humphry Davy via molten-salt electrolysis.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
       },
       "recommendedFormats": [
-        "short_clozes",
         "short_auto"
       ]
     },
     {
-      "skillId": "l12-sc3-bohr-schrodinger",
+      "skillId": "l11-sc1-05",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 5,
+      "label": "Define emission spectroscopy",
+      "description": "Identify how Bunsen and Kirchhoff used coloured emission lines to discover caesium and rubidium.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify how Bunsen and Kirchhoff used coloured emission lines to discover caesium and rubidium.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-06",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 6,
+      "label": "Helium’s solar discovery",
+      "description": "Identify helium as the element first detected in sunlight by spectroscopy before Earth isolation.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify helium as the element first detected in sunlight by spectroscopy before Earth isolation.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-07",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 7,
+      "label": "Radiochemical separation (Curies)",
+      "description": "Identify radioactivity as the property Marie and Pierre Curie tracked to isolate polonium and radium.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify radioactivity as the property Marie and Pierre Curie tracked to isolate polonium and radium.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-08",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 8,
+      "label": "Mendeleev’s predictive gaps",
+      "description": "State how Mendeleev’s Periodic Table gaps guided the discovery of gallium and germanium.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "State how Mendeleev’s Periodic Table gaps guided the discovery of gallium and germanium.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-09",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 9,
+      "label": "Why electrolysis beat smelting for Na & K",
+      "description": "Explain why abundant sodium and potassium resisted ancient smelting and required Davy’s electrolysis.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 3,
+      "canDo": "Explain why abundant sodium and potassium resisted ancient smelting and required Davy’s electrolysis.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-10",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 10,
+      "label": "Why spectroscopy counted as discovery",
+      "description": "Explain why an unmatched yellow solar spectral line served as evidence for helium before lab isolation.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 3,
+      "canDo": "Explain why an unmatched yellow solar spectral line served as evidence for helium before lab isolation.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l11-sc1-11",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 11,
+      "label": "Chronology & enabling technologies",
+      "description": "Order copper, potassium, helium, and radium chronologically and link each to its enabling technology.",
+      "minChecks": 1,
+      "level": 3,
+      "levelLabel": "Extending",
+      "maxLevel": 3,
+      "canDo": "Order copper, potassium, helium, and radium chronologically and link each to its enabling technology.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l11-sc2-01",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 12,
+      "label": "Ancient four-element model",
+      "description": "Identify Aristotle’s classical four elements and distinguish them from modern chemical elements.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify Aristotle’s classical four elements and distinguish them from modern chemical elements.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l11-sc2-02",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 13,
+      "label": "Lavoisier’s operational definition",
+      "description": "State Lavoisier’s operational definition of an element as a substance that cannot be broken down chemically.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "State Lavoisier’s operational definition of an element as a substance that cannot be broken down chemically.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_clozes"
+      ]
+    },
+    {
+      "skillId": "l11-sc2-03",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 14,
+      "label": "Spot errors in Lavoisier’s 1789 list",
+      "description": "Identify a compound (lime) mistakenly included on Lavoisier’s 1789 element list.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify a compound (lime) mistakenly included on Lavoisier’s 1789 element list.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l11-sc2-04",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 15,
+      "label": "Modern atomic definition of an element",
+      "description": "State that atomic number (proton count) defines whether two atoms belong to the same element.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "State that atomic number (proton count) defines whether two atoms belong to the same element.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l11-sc2-05",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 16,
+      "label": "Compound error vs. non-matter error",
+      "description": "Explain the distinct reasons lime (CaO) and caloric (heat) were wrongly placed on Lavoisier’s list.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain the distinct reasons lime (CaO) and caloric (heat) were wrongly placed on Lavoisier’s list.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l11-sc2-06",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 5",
+      "stageOrder": 17,
+      "label": "Operational vs. atomic definition",
+      "description": "Compare Lavoisier’s operational definition with both Aristotle’s four elements and modern atomic number.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Compare Lavoisier’s operational definition with both Aristotle’s four elements and modern atomic number.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-01",
       "lessonId": "lesson-12",
-      "scId": "sc-3",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 1,
+      "label": "Chronological sequence of atomic models",
+      "description": "Order Democritus, Dalton, Thomson, Rutherford, Bohr, and Schrödinger chronologically.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Order Democritus, Dalton, Thomson, Rutherford, Bohr, and Schrödinger chronologically.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-02",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
       "lessonRef": "Lesson 6",
       "stageOrder": 2,
-      "label": "Explain why new evidence revised the model",
-      "description": "Explain the puzzles solved by Bohr’s quantised shells, Chadwick’s neutral nucleon, and Schrödinger’s 3D orbitals.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Explain the puzzles solved by Bohr’s quantised shells, Chadwick’s neutral nucleon, and Schrödinger’s 3D orbitals.",
-      "requiredModes": {
-        "spacedPractice": false,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "static_mcq",
-        "written_synthesis"
-      ]
-    },
-    {
-      "skillId": "l13-sc1-mendeleev-gaps",
-      "lessonId": "lesson-13",
-      "scId": "sc-1",
-      "lessonRef": "Lesson 10",
-      "stageOrder": 1,
-      "label": "Mendeleev’s property gaps & predictions",
-      "description": "Explain why Mendeleev left blank spaces and how his predictions for undiscovered elements were confirmed.",
+      "label": "Dalton’s solid-sphere model",
+      "description": "State the key structural feature of Dalton’s 1803 atomic model.",
       "minChecks": 1,
       "level": 1,
       "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Explain why Mendeleev left blank spaces and how his predictions for undiscovered elements were confirmed.",
+      "canDo": "State the key structural feature of Dalton’s 1803 atomic model.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
       },
       "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
+        "short_auto"
       ]
     },
     {
-      "skillId": "l13-sc1-mass-to-z",
-      "lessonId": "lesson-13",
+      "skillId": "l12-sc1-03",
+      "lessonId": "lesson-12",
       "scId": "sc-1",
-      "lessonRef": "Lesson 10",
-      "stageOrder": 2,
-      "label": "Moseley’s Z ordering & Te/I, Ar/K inversions",
-      "description": "Explain how Moseley’s proton-number ordering resolved mass inversions such as Argon/Potassium and Tellurium/Iodine.",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 3,
+      "label": "Thomson’s cathode-ray discovery",
+      "description": "Identify what J. J. Thomson’s cathode-ray experiments proved existed inside atoms.",
       "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
+      "level": 1,
+      "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Explain how Moseley’s proton-number ordering resolved mass inversions such as Argon/Potassium and Tellurium/Iodine.",
+      "canDo": "Identify what J. J. Thomson’s cathode-ray experiments proved existed inside atoms.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
@@ -1744,61 +1880,18 @@ export const QUESTION_BANK = {
       ]
     },
     {
-      "skillId": "l13-sc2-h-he-positions",
-      "lessonId": "lesson-13",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 10",
-      "stageOrder": 1,
-      "label": "Identify Hydrogen & Helium classification traits",
-      "description": "State the electron-shell and chemical-property traits that create ambiguity for Hydrogen and Helium.",
+      "skillId": "l12-sc1-04",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 4,
+      "label": "Plum-pudding model structure",
+      "description": "Describe Thomson’s plum-pudding arrangement of negative electrons in a positive sphere.",
       "minChecks": 1,
       "level": 1,
       "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "State the electron-shell and chemical-property traits that create ambiguity for Hydrogen and Helium.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l13-sc2-h-he-debate",
-      "lessonId": "lesson-13",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 10",
-      "stageOrder": 2,
-      "label": "Evaluate Hydrogen & Helium placement arguments",
-      "description": "Weigh evidence for and against placing Hydrogen in Group 1 or Group 17 and Helium above Neon or Beryllium.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Weigh evidence for and against placing Hydrogen in Group 1 or Group 17 and Helium above Neon or Beryllium.",
-      "requiredModes": {
-        "spacedPractice": false,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "written_synthesis"
-      ]
-    },
-    {
-      "skillId": "l13-sc3-fblock-cutout",
-      "lessonId": "lesson-13",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 10",
-      "stageOrder": 1,
-      "label": "Why the f-block is normally placed below",
-      "description": "Explain why lanthanides and actinides are separated below the 18-column chart and where they belong in atomic number order.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Explain why lanthanides and actinides are separated below the 18-column chart and where they belong in atomic number order.",
+      "canDo": "Describe Thomson’s plum-pudding arrangement of negative electrons in a positive sphere.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
@@ -1808,18 +1901,18 @@ export const QUESTION_BANK = {
       ]
     },
     {
-      "skillId": "l13-sc3-alternate-layouts",
-      "lessonId": "lesson-13",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 10",
-      "stageOrder": 2,
-      "label": "Compare 32-column, Left-Step & spiral tables",
-      "description": "Compare what 32-column, Janet Left-Step, and spiral layouts highlight compared with the standard 18-column table.",
+      "skillId": "l12-sc1-05",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 5,
+      "label": "Rutherford: straight-through alpha paths",
+      "description": "Interpret straight-through alpha particles in the gold-foil experiment as evidence of empty space.",
       "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
+      "level": 1,
+      "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Compare what 32-column, Janet Left-Step, and spiral layouts highlight compared with the standard 18-column table.",
+      "canDo": "Interpret straight-through alpha particles in the gold-foil experiment as evidence of empty space.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
@@ -1829,280 +1922,795 @@ export const QUESTION_BANK = {
       ]
     },
     {
-      "skillId": "l14-sc1-excitation-emission",
-      "lessonId": "lesson-14",
+      "skillId": "l12-sc1-06",
+      "lessonId": "lesson-12",
       "scId": "sc-1",
-      "lessonRef": "Lesson 11",
-      "stageOrder": 1,
-      "label": "Three-step excitation & photon emission",
-      "description": "Sequence heat absorption, electron jump to an excited shell, and photon emission on return to a lower shell.",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 6,
+      "label": "Rutherford: rebounding alpha particles",
+      "description": "Interpret rare backward alpha deflections as evidence for a tiny, dense, positive nucleus.",
       "minChecks": 1,
       "level": 1,
-      "levelLabel": "Core",
-      "maxLevel": 1,
-      "canDo": "Sequence heat absorption, electron jump to an excited shell, and photon emission on return to a lower shell.",
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Interpret rare backward alpha deflections as evidence for a tiny, dense, positive nucleus.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-07",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 7,
+      "label": "Bohr’s quantised energy levels",
+      "description": "State the new structural feature Niels Bohr added to Rutherford’s nuclear atom in 1913.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "State the new structural feature Niels Bohr added to Rutherford’s nuclear atom in 1913.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
       },
       "recommendedFormats": [
-        "short_clozes",
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-08",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 8,
+      "label": "Chadwick’s neutron discovery",
+      "description": "Identify the neutron discovered by James Chadwick (1932) and why its zero charge delayed detection.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify the neutron discovered by James Chadwick (1932) and why its zero charge delayed detection.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-09",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 9,
+      "label": "Schrödinger’s quantum orbital model",
+      "description": "Identify how Schrödinger’s 1926 model represents electron locations as 3D probability orbitals.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify how Schrödinger’s 1926 model represents electron locations as 3D probability orbitals.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
         "static_mcq"
       ]
     },
     {
-      "skillId": "l14-sc2-flame-colours",
+      "skillId": "l12-sc1-10",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 10,
+      "label": "How Thomson refuted Dalton",
+      "description": "Explain which specific assumption of Dalton’s model was disproved by Thomson’s electron discovery.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain which specific assumption of Dalton’s model was disproved by Thomson’s electron discovery.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-11",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 11,
+      "label": "How Rutherford refuted Thomson",
+      "description": "Explain why large-angle alpha rebounds in the gold-foil experiment disproved Thomson’s plum-pudding model.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain why large-angle alpha rebounds in the gold-foil experiment disproved Thomson’s plum-pudding model.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-12",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 12,
+      "label": "How Bohr improved on Rutherford",
+      "description": "Explain the spiralling-electron flaw in Rutherford’s model and how Bohr’s quantised shells and spectra addressed it.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain the spiralling-electron flaw in Rutherford’s model and how Bohr’s quantised shells and spectra addressed it.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l12-sc1-13",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 13,
+      "label": "Missing-mass evidence for Chadwick",
+      "description": "Explain how helium’s charge-to-mass ratio hinted at the existence of the uncharged neutron.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain how helium’s charge-to-mass ratio hinted at the existence of the uncharged neutron.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l12-sc2-01",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 14,
+      "label": "Democritus vs. Dalton (MCQ)",
+      "description": "Distinguish why Dalton’s theory is a scientific model while Democritus’s atomos is philosophy.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Distinguish why Dalton’s theory is a scientific model while Democritus’s atomos is philosophy.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l12-sc2-02",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 15,
+      "label": "Recognise Schrödinger vs. Bohr models",
+      "description": "Identify a shaded 3D probability cloud representation as Schrödinger’s quantum model.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify a shaded 3D probability cloud representation as Schrödinger’s quantum model.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l12-sc2-03",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 16,
+      "label": "Explain testability: Democritus vs. Dalton",
+      "description": "Explain how experimental mass ratios made Dalton’s atomic theory testable and revisable unlike Democritus’s idea.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain how experimental mass ratios made Dalton’s atomic theory testable and revisable unlike Democritus’s idea.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l12-sc2-04",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 6",
+      "stageOrder": 17,
+      "label": "Why Bohr shells are still taught",
+      "description": "Explain why chemists and Year 8 classes still use simplified Bohr shells despite Schrödinger’s greater accuracy.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain why chemists and Year 8 classes still use simplified Bohr shells despite Schrödinger’s greater accuracy.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-01",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 1,
+      "label": "Mendeleev’s atomic-mass ordering",
+      "description": "Identify atomic mass as the property Mendeleev primarily used to order his 1869 Periodic Table.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify atomic mass as the property Mendeleev primarily used to order his 1869 Periodic Table.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-02",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 2,
+      "label": "Mendeleev’s Te/I mass inversion",
+      "description": "Identify why Mendeleev deliberately swapped tellurium and iodine out of strict mass order.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify why Mendeleev deliberately swapped tellurium and iodine out of strict mass order.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-03",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 3,
+      "label": "Moseley’s atomic-number discovery",
+      "description": "Identify atomic number (proton count, Z) as the ordering property established by Henry Moseley in 1913.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify atomic number (proton count, Z) as the ordering property established by Henry Moseley in 1913.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-04",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 4,
+      "label": "Why the f-block is pulled below",
+      "description": "Explain the practical printing reason lanthanides and actinides sit beneath the standard 18-column table.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Explain the practical printing reason lanthanides and actinides sit beneath the standard 18-column table.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-05",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 5,
+      "label": "Name an alternate Periodic Table layout",
+      "description": "Name one alternate Periodic Table layout (32-column, Left-Step, or spiral) and describe its shape.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Name one alternate Periodic Table layout (32-column, Left-Step, or spiral) and describe its shape.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-06",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 6,
+      "label": "How Moseley resolved mass inversions",
+      "description": "Explain how Moseley’s X-ray work resolved the Te/I and Ar/K mass inversions while preserving Mendeleev’s chemistry.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain how Moseley’s X-ray work resolved the Te/I and Ar/K mass inversions while preserving Mendeleev’s chemistry.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-07",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 7,
+      "label": "Evaluate 18-column vs. 32-column tables",
+      "description": "Compare a scientific advantage of the 32-column table with a practical advantage of the 18-column layout.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Compare a scientific advantage of the 32-column table with a practical advantage of the 18-column layout.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l13-sc1-08",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 8,
+      "label": "Evaluate spiral or Left-Step layouts",
+      "description": "Compare one relationship highlighted better and one usability drawback of Benfey’s Spiral or Janet’s Left-Step Table.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Compare one relationship highlighted better and one usability drawback of Benfey’s Spiral or Janet’s Left-Step Table.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l13-sc2-01",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 9,
+      "label": "Hydrogen as Group 1 argument",
+      "description": "Identify the valence-electron and +1 ion argument for placing hydrogen in Group 1.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify the valence-electron and +1 ion argument for placing hydrogen in Group 1.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc2-02",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 10,
+      "label": "Hydrogen as Group 17 argument",
+      "description": "Identify the diatomic non-metal and 1-electron-shortfall argument for placing hydrogen in Group 17.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify the diatomic non-metal and 1-electron-shortfall argument for placing hydrogen in Group 17.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc2-03",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 11,
+      "label": "Hydrogen as Group 14 argument",
+      "description": "Identify the half-filled shell and moderate electronegativity argument linking hydrogen to Group 14.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify the half-filled shell and moderate electronegativity argument linking hydrogen to Group 14.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc2-04",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 12,
+      "label": "Helium Group 2 vs. Group 18 argument",
+      "description": "Identify the 2-valence-electron s-subshell argument for placing helium above beryllium in Group 2.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify the 2-valence-electron s-subshell argument for placing helium above beryllium in Group 2.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l13-sc2-05",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 13,
+      "label": "Argue hydrogen’s best placement",
+      "description": "Weigh evidence for and against Group 1, Group 17, or detached placement of hydrogen.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Weigh evidence for and against Group 1, Group 17, or detached placement of hydrogen.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l13-sc2-06",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 10",
+      "stageOrder": 14,
+      "label": "Argue helium’s Group 2 vs. 18 placement",
+      "description": "Contrast helium’s electron count (Group 2) with its full-shell chemical inertness (Group 18).",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Contrast helium’s electron count (Group 2) with its full-shell chemical inertness (Group 18).",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-01",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 1,
+      "label": "Heat absorption & excitation step",
+      "description": "Identify that electrons absorb heat energy first and jump to higher energy levels.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify that electrons absorb heat energy first and jump to higher energy levels.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-02",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 2,
+      "label": "Relaxation & photon emission step",
+      "description": "Complete the mechanism explaining photon emission when an excited electron drops to a lower level.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Complete the mechanism explaining photon emission when an excited electron drops to a lower level.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_clozes"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-03",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 3,
+      "label": "Metal cation causes the flame colour",
+      "description": "Deduce from NaCl, Na₂CO₃, and KCl results that the metal cation determines flame colour.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Deduce from NaCl, Na₂CO₃, and KCl results that the metal cation determines flame colour.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-04",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 4,
+      "label": "Why elements produce different colours",
+      "description": "Identify unique electron energy-level spacing as the reason different elements emit distinct colours.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify unique electron energy-level spacing as the reason different elements emit distinct colours.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-05",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 5,
+      "label": "Link flame colour to photon energy",
+      "description": "Rank flame colours to identify lilac-violet (potassium) as the highest-energy visible photon emission.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Rank flame colours to identify lilac-violet (potassium) as the highest-energy visible photon emission.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-06",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 6,
+      "label": "Full causal explanation of flame colour",
+      "description": "Explain step by step how heating copper(II) chloride produces a blue-green flame.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain step by step how heating copper(II) chloride produces a blue-green flame.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l14-sc1-07",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 7,
+      "label": "Compare red vs. lilac energy jumps",
+      "description": "Infer relative electron energy-level gap sizes from lithium’s red flame versus potassium’s lilac flame.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Infer relative electron energy-level gap sizes from lithium’s red flame versus potassium’s lilac flame.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l14-sc2-01",
       "lessonId": "lesson-14",
       "scId": "sc-2",
       "lessonRef": "Lesson 11",
-      "stageOrder": 1,
+      "stageOrder": 8,
+      "label": "Bunsen burner flame setting",
+      "description": "Select the pale blue heating flame (air hole partly open) for observing flame test colours.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Select the pale blue heating flame (air hole partly open) for observing flame test colours.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l14-sc2-02",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 9,
+      "label": "Purpose of the blank control test",
+      "description": "Explain why testing a clean wire loop or damp splint before a salt serves as a contamination control.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Explain why testing a clean wire loop or damp splint before a salt serves as a contamination control.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l14-sc2-03",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 10,
       "label": "Recall characteristic metal flame colours",
-      "description": "Match Li⁺, Na⁺, K⁺, Ca²⁺, Cu²⁺, and Ba²⁺ to their characteristic flame test colours.",
+      "description": "Match Na⁺, K⁺, Cu²⁺, and Li⁺ to their characteristic flame test colours.",
       "minChecks": 1,
       "level": 1,
       "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Match Li⁺, Na⁺, K⁺, Ca²⁺, Cu²⁺, and Ba²⁺ to their characteristic flame test colours.",
+      "canDo": "Match Na⁺, K⁺, Cu²⁺, and Li⁺ to their characteristic flame test colours.",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
       },
       "recommendedFormats": [
-        "short_auto",
         "short_clozes"
       ]
     },
     {
-      "skillId": "l14-sc2-identify-metal-ions",
+      "skillId": "l14-sc2-04",
       "lessonId": "lesson-14",
       "scId": "sc-2",
       "lessonRef": "Lesson 11",
-      "stageOrder": 2,
-      "label": "Identify unknown salts & cation causation",
-      "description": "Identify unknown metal ions from flame observations and verify that the metal cation causes the colour.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Identify unknown metal ions from flame observations and verify that the metal cation (not chloride/nitrate anion) causes the colour.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_auto",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l14-sc3-safety-cleaning",
-      "lessonId": "lesson-14",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 11",
-      "stageOrder": 1,
-      "label": "Loop cleaning & safety controls",
-      "description": "Explain why HCl washing and roaring-flame burn-off are required between flame tests.",
+      "stageOrder": 11,
+      "label": "Identify an unknown metal ion",
+      "description": "Identify Cu²⁺ from an uncontaminated bright blue-green flame observation.",
       "minChecks": 1,
       "level": 1,
       "levelLabel": "Foundation",
       "maxLevel": 2,
-      "canDo": "Explain why HCl washing and roaring-flame burn-off are required between flame tests.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l14-sc3-controls-and-errors",
-      "lessonId": "lesson-14",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 11",
-      "stageOrder": 2,
-      "label": "Diagnose sodium masking & mixed-salt errors",
-      "description": "Diagnose sodium contamination masking potassium’s lilac flame and explain how cobalt-blue glass resolves it.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Diagnose sodium contamination masking potassium’s lilac flame and explain how cobalt-blue glass resolves it.",
+      "canDo": "Identify Cu²⁺ from an uncontaminated bright blue-green flame observation.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
       },
       "recommendedFormats": [
-        "written_synthesis",
         "static_mcq"
       ]
     },
     {
-      "skillId": "l15-sc1-spacing-vs-bonds",
-      "lessonId": "lesson-15",
-      "scId": "sc-1",
-      "lessonRef": "Lesson 14",
-      "stageOrder": 1,
-      "label": "Particle spacing vs. bond rearrangement",
-      "description": "Contrast changes in particle spacing/motion (physical) with breaking and forming chemical bonds (chemical).",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Contrast changes in particle spacing/motion (physical) with breaking and forming chemical bonds (chemical).",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes"
-      ]
-    },
-    {
-      "skillId": "l15-sc1-particle-rearrangement",
-      "lessonId": "lesson-15",
-      "scId": "sc-1",
-      "lessonRef": "Lesson 14",
-      "stageOrder": 2,
-      "label": "Classify before/after particle diagrams",
-      "description": "Classify before-and-after particle diagrams as physical or chemical changes using intact vs. rearranged molecules.",
+      "skillId": "l14-sc2-05",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 12,
+      "label": "Sodium masking & cobalt blue glass",
+      "description": "Explain why trace sodium masks potassium’s lilac flame and how cobalt blue glass solves this.",
       "minChecks": 1,
       "level": 2,
       "levelLabel": "Proficient",
       "maxLevel": 2,
-      "canDo": "Classify before-and-after particle diagrams as physical or chemical changes and justify using intact vs. rearranged molecules.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "static_mcq",
-        "short_clozes"
-      ]
-    },
-    {
-      "skillId": "l15-sc2-evidence-clues",
-      "lessonId": "lesson-15",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 14",
-      "stageOrder": 1,
-      "label": "Identify chemical change evidence clues",
-      "description": "Recognise gas effervescence, precipitate formation, permanent colour change, and energy release as reaction clues.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Recognise gas effervescence, precipitate formation, permanent colour change, and energy release as reaction clues.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l15-sc2-evidence-misconceptions",
-      "lessonId": "lesson-15",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 14",
-      "stageOrder": 2,
-      "label": "Test boiling, dissolving & reversibility claims",
-      "description": "Distinguish boiling/dissolving/crushing from chemical reactions and critique the claim that physical changes are always reversible.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Distinguish boiling/dissolving/crushing from chemical reactions and critique the claim that physical changes are always reversible.",
-      "requiredModes": {
-        "spacedPractice": false,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "static_mcq",
-        "written_synthesis"
-      ]
-    },
-    {
-      "skillId": "l16-sc1-atom-conservation",
-      "lessonId": "lesson-16",
-      "scId": "sc-1",
-      "lessonRef": "Lesson 15",
-      "stageOrder": 1,
-      "label": "Why atoms & mass stay conserved",
-      "description": "Explain that total mass stays constant in reactions because the same atoms simply rearrange.",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Explain that total mass stays constant in reactions because the same atoms simply rearrange.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes"
-      ]
-    },
-    {
-      "skillId": "l16-sc1-closed-mass-calc",
-      "lessonId": "lesson-16",
-      "scId": "sc-1",
-      "lessonRef": "Lesson 15",
-      "stageOrder": 2,
-      "label": "Calculate missing mass in sealed systems",
-      "description": "Calculate unknown reactant or product masses from closed-system experimental data tables.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Calculate unknown reactant or product masses from closed-system experimental data tables.",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_auto",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l16-sc2-open-mass-direction",
-      "lessonId": "lesson-16",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 15",
-      "stageOrder": 1,
-      "label": "Gas escape vs. oxygen uptake direction",
-      "description": "Predict whether an open reaction balance reading increases (metal oxidation) or decreases (escaping gas).",
-      "minChecks": 1,
-      "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Predict whether an open reaction balance reading increases (metal oxidation) or decreases (escaping gas).",
-      "requiredModes": {
-        "spacedPractice": true,
-        "formative": true
-      },
-      "recommendedFormats": [
-        "short_clozes",
-        "static_mcq"
-      ]
-    },
-    {
-      "skillId": "l16-sc2-open-vs-closed",
-      "lessonId": "lesson-16",
-      "scId": "sc-2",
-      "lessonRef": "Lesson 15",
-      "stageOrder": 2,
-      "label": "Explain open-system mass anomalies",
-      "description": "Explain apparent mass loss from escaping gas and mass gain from atmospheric oxygen uptake using atom conservation.",
-      "minChecks": 1,
-      "level": 2,
-      "levelLabel": "Proficient",
-      "maxLevel": 2,
-      "canDo": "Explain apparent mass loss from escaping gas and mass gain from atmospheric oxygen uptake using atom conservation.",
+      "canDo": "Explain why trace sodium masks potassium’s lilac flame and how cobalt blue glass solves this.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
@@ -2112,40 +2720,648 @@ export const QUESTION_BANK = {
       ]
     },
     {
-      "skillId": "l16-sc3-select-controls",
-      "lessonId": "lesson-16",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 15",
+      "skillId": "l14-sc2-06",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 13,
+      "label": "Overlapping colours & spectroscopy",
+      "description": "Explain why naked-eye flame tests cannot separate lithium from strontium and identify spectroscopy as the solution.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain why naked-eye flame tests cannot separate lithium from strontium and identify spectroscopy as the solution.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l14-sc2-07",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 11",
+      "stageOrder": 14,
+      "label": "Diagnose contamination & anion limits",
+      "description": "Identify two flaws in concluding an orange-yellow flame proves a powder is pure NaCl.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Identify two flaws in concluding an orange-yellow flame proves a powder is pure NaCl.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-01",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
       "stageOrder": 1,
-      "label": "Select controls & sealing apparatus",
-      "description": "Identify variables and sealed apparatus (balloon/stopper) needed to capture escaping gases on a balance.",
+      "label": "Macro classification: physical change",
+      "description": "Identify melting solid candle wax as a physical change among everyday examples.",
       "minChecks": 1,
       "level": 1,
-      "levelLabel": "Foundation",
-      "maxLevel": 2,
-      "canDo": "Identify variables and sealed apparatus (balloon/stopper) needed to capture escaping gases on a balance.",
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify melting solid candle wax as a physical change among everyday examples.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-02",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 2,
+      "label": "Macro classification: chemical change",
+      "description": "Identify frying a raw egg as a chemical change among everyday examples.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify frying a raw egg as a chemical change among everyday examples.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-03",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 3,
+      "label": "Particle model: physical spacing change",
+      "description": "Classify intact bonded pairs spreading apart as a physical state change.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Classify intact bonded pairs spreading apart as a physical state change.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-04",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 4,
+      "label": "Particle model: bond rearrangement",
+      "description": "Classify atoms breaking bonds and forming new combinations as a chemical reaction.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Classify atoms breaking bonds and forming new combinations as a chemical reaction.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-05",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 5,
+      "label": "Define physical vs. chemical change",
+      "description": "Contrast unchanged particle identity (physical) with atom rearrangement into new substances (chemical).",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Contrast unchanged particle identity (physical) with atom rearrangement into new substances (chemical).",
       "requiredModes": {
         "spacedPractice": true,
         "formative": true
       },
       "recommendedFormats": [
-        "short_clozes",
+        "short_clozes"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-06",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 6,
+      "label": "Distinguish nuclear change",
+      "description": "Identify changes to protons or neutrons inside the nucleus as a nuclear change.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Developing",
+      "maxLevel": 3,
+      "canDo": "Identify changes to protons or neutrons inside the nucleus as a nuclear change.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
         "static_mcq"
       ]
     },
     {
-      "skillId": "l16-sc3-design-fair-test",
-      "lessonId": "lesson-16",
-      "scId": "sc-3",
-      "lessonRef": "Lesson 15",
-      "stageOrder": 2,
-      "label": "Design a fair mass & reaction test",
-      "description": "Design a fair investigation proving both new-substance formation and total mass conservation.",
+      "skillId": "l15-sc1-07",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 7,
+      "label": "Compare boiling vs. electrolysis of water",
+      "description": "Contrast boiling water with electrolysing water into H₂ and O₂ at the particle and bond level.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 3,
+      "canDo": "Contrast boiling water with electrolysing water into H₂ and O₂ at the particle and bond level.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l15-sc1-08",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 8,
+      "label": "Three-way contrast: physical, chemical, nuclear",
+      "description": "Compare melting ice, burning hydrogen, and solar nuclear fusion in terms of what changes and stays conserved.",
+      "minChecks": 1,
+      "level": 3,
+      "levelLabel": "Extending",
+      "maxLevel": 3,
+      "canDo": "Compare melting ice, burning hydrogen, and solar nuclear fusion in terms of what changes and stays conserved.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-01",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 9,
+      "label": "Closed-system mass prediction",
+      "description": "Predict unchanged total mass when water freezes inside a sealed container.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Predict unchanged total mass when water freezes inside a sealed container.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-02",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 10,
+      "label": "Open-system gas mass calculation",
+      "description": "Calculate the mass of escaping gas from open-beaker vinegar and bicarbonate balance readings.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Calculate the mass of escaping gas from open-beaker vinegar and bicarbonate balance readings.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-03",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 11,
+      "label": "Open-system mass gain (oxidation)",
+      "description": "Explain why heated iron wool gains measured mass without violating conservation of mass.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Explain why heated iron wool gains measured mass without violating conservation of mass.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-04",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 12,
+      "label": "Counterexample to reversibility myth",
+      "description": "Identify smashing a glass sheet as a physical change that is not easily reversible.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify smashing a glass sheet as a physical change that is not easily reversible.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-05",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 13,
+      "label": "Counterexample to bubbles myth",
+      "description": "Identify boiling pure water as a physical change that produces bubbles.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify boiling pure water as a physical change that produces bubbles.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-06",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 14,
+      "label": "Explain open-system mass loss (burning)",
+      "description": "Explain why burning wood leaves lighter ash without destroying matter.",
       "minChecks": 1,
       "level": 2,
       "levelLabel": "Proficient",
       "maxLevel": 2,
-      "canDo": "Design a fair investigation proving both new-substance formation and total mass conservation.",
+      "canDo": "Explain why burning wood leaves lighter ash without destroying matter.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l15-sc2-07",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 14",
+      "stageOrder": 15,
+      "label": "Critique dye-colour & tearing-paper myths",
+      "description": "Use particle-level reasoning to critique claims that food dye dilution and ripping paper are chemical changes.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Use particle-level reasoning to critique claims that food dye dilution and ripping paper are chemical changes.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-01",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 1,
+      "label": "Identify precipitate indicator",
+      "description": "Identify an insoluble solid formed by mixing two clear solutions as a precipitate.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify an insoluble solid formed by mixing two clear solutions as a precipitate.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-02",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 2,
+      "label": "Expected vs. unexpected colour change",
+      "description": "Distinguish an unexpected new colour from clear reactants against physical dilution or painting.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Distinguish an unexpected new colour from clear reactants against physical dilution or painting.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-03",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 3,
+      "label": "Recall classic chemical indicators",
+      "description": "Recall observable indicators of chemical change (gas evolution, precipitate, colour, temperature).",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Recall observable indicators of chemical change (gas evolution, precipitate, colour, temperature).",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_clozes"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-04",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 4,
+      "label": "Physical stage in a burning candle",
+      "description": "Identify melting solid wax into a liquid pool as a physical change occurring in a lit candle.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Identify melting solid wax into a liquid pool as a physical change occurring in a lit candle.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-05",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 5,
+      "label": "Classify recoverable dissolved salt",
+      "description": "Classify dissolving table salt that can be recovered by evaporation as a physical change.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Classify dissolving table salt that can be recovered by evaporation as a physical change.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-06",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 6,
+      "label": "Justify using multiple lines of evidence",
+      "description": "Explain why colour change plus limewater-milky gas from heated copper(II) carbonate confirms a chemical reaction.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain why colour change plus limewater-milky gas from heated copper(II) carbonate confirms a chemical reaction.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-07",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 7,
+      "label": "Boundary case: caramelising sugar",
+      "description": "Separate the physical melting stage from the chemical caramelisation stage when heating sugar.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Separate the physical melting stage from the chemical caramelisation stage when heating sugar.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l16-sc1-08",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 8,
+      "label": "Boundary case: burning candle",
+      "description": "Identify both a physical change and a chemical change occurring simultaneously in a burning candle with evidence.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Identify both a physical change and a chemical change occurring simultaneously in a burning candle with evidence.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l16-sc2-01",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 9,
+      "label": "Identify exothermic from temperature rise",
+      "description": "Classify a reaction raising solution temperature from 22 °C to 34 °C as exothermic.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Classify a reaction raising solution temperature from 22 °C to 34 °C as exothermic.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l16-sc2-02",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 10,
+      "label": "Identify endothermic from temperature drop",
+      "description": "Classify a process lowering solution temperature from 21 °C to 13 °C as endothermic.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Classify a process lowering solution temperature from 21 °C to 13 °C as endothermic.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_auto"
+      ]
+    },
+    {
+      "skillId": "l16-sc2-03",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 11,
+      "label": "Define exothermic vs. endothermic",
+      "description": "Contrast energy release (temperature rise) in exothermic changes with energy absorption (temperature drop) in endothermic changes.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Contrast energy release (temperature rise) in exothermic changes with energy absorption (temperature drop) in endothermic changes.",
+      "requiredModes": {
+        "spacedPractice": true,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "short_clozes"
+      ]
+    },
+    {
+      "skillId": "l16-sc2-04",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 12,
+      "label": "Why compound properties differ (NaCl)",
+      "description": "Explain why NaCl has completely different properties from metallic sodium and chlorine gas.",
+      "minChecks": 1,
+      "level": 1,
+      "levelLabel": "Foundation",
+      "maxLevel": 2,
+      "canDo": "Explain why NaCl has completely different properties from metallic sodium and chlorine gas.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "static_mcq"
+      ]
+    },
+    {
+      "skillId": "l16-sc2-05",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 13,
+      "label": "Link macro properties to bond rearrangement",
+      "description": "Explain how electron and bond rearrangement produces new melting points, colours, and reactivities.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Explain how electron and bond rearrangement produces new melting points, colours, and reactivities.",
+      "requiredModes": {
+        "spacedPractice": false,
+        "formative": true
+      },
+      "recommendedFormats": [
+        "written_synthesis"
+      ]
+    },
+    {
+      "skillId": "l16-sc2-06",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "lessonRef": "Lesson 15",
+      "stageOrder": 14,
+      "label": "System vs. surroundings energy transfer",
+      "description": "Use system, surroundings, endothermic, and exothermic to explain why cold packs feel cold and hand warmers feel hot.",
+      "minChecks": 1,
+      "level": 2,
+      "levelLabel": "Proficient",
+      "maxLevel": 2,
+      "canDo": "Use system, surroundings, endothermic, and exothermic to explain why cold packs feel cold and hand warmers feel hot.",
       "requiredModes": {
         "spacedPractice": false,
         "formative": true
@@ -2390,6 +3606,126 @@ export const QUESTION_BANK = {
       "title": "Thinking mass is created or destroyed when an open beaker or crucible changes reading",
       "explanation": "Total mass is always conserved; apparent drops occur when gas escapes into air, and apparent gains occur when oxygen from air bonds to the solid.",
       "tip": "Count the gases entering from or escaping to the room."
+    },
+    "abundance-means-early-discovery": {
+      "title": "Assuming more abundant elements were discovered earlier",
+      "explanation": "Reactivity, not abundance, controlled early discovery: unreactive gold occurred native, whereas abundant sodium and potassium stayed locked in stable compounds until electrolysis.",
+      "tip": "Check how strongly an element bonds to oxygen or other non-metals."
+    },
+    "smelting-works-on-all-metals": {
+      "title": "Thinking charcoal smelting can extract any metal from its ore",
+      "explanation": "Carbon reduction only extracts less reactive metals such as copper or iron; very reactive alkali and alkaline-earth metals require electrolysis of molten salts.",
+      "tip": "Reactive Group 1 and 2 metals hold onto other atoms too tightly for charcoal smelting."
+    },
+    "wrong-discovery-tool-match": {
+      "title": "Confusing which laboratory tool enabled a specific element discovery",
+      "explanation": "Each discovery era relied on a distinct tool: the voltaic pile enabled electrolysis (Davy), the spectroscope enabled emission-line analysis (Bunsen, Kirchhoff, helium), and electroscopes tracked radioactivity (Curies).",
+      "tip": "Match the physical signal being used—current, light lines, or radiation—to the tool."
+    },
+    "spectroscopy-needs-lab-sample": {
+      "title": "Thinking an element cannot be discovered without isolating a physical sample first",
+      "explanation": "Each element emits a unique set of spectral lines, so an unmatched solar line can identify a new element before it is isolated on Earth.",
+      "tip": "Emission spectra act like unique atomic fingerprints across space."
+    },
+    "lavoisier-list-error-free": {
+      "title": "Assuming all items on Lavoisier's 1789 list are modern elements",
+      "explanation": "Lavoisier's operational test misclassified hard-to-decompose compounds like lime (CaO) and non-matter concepts like caloric (heat) as elements.",
+      "tip": "Operational tests depend on the decomposition tools available at the time."
+    },
+    "atomic-model-order-swap": {
+      "title": "Swapping the chronological order of atomic model discoveries",
+      "explanation": "Models progressed as new evidence arrived: Democritus → Dalton → Thomson (electron) → Rutherford (nucleus) → Bohr (shells) → Chadwick (neutron) / Schrödinger (orbitals).",
+      "tip": "Remember: electrons were found before the nucleus, and the nucleus before shells and orbitals."
+    },
+    "thomson-found-nucleus-or-neutrons": {
+      "title": "Confusing Thomson's cathode-ray electron discovery with later nuclear discoveries",
+      "explanation": "J. J. Thomson discovered negatively charged electrons inside atoms; the nucleus (Rutherford) and neutron (Chadwick) came later.",
+      "tip": "Cathode rays bent toward the positive plate, revealing tiny negative electrons."
+    },
+    "solid-sphere-alpha-model": {
+      "title": "Treating atoms as solid spheres rather than mostly empty space",
+      "explanation": "Nearly all alpha particles passed straight through gold foil undeflected, proving most of the atom's volume is empty space.",
+      "tip": "Straight-through alpha paths mean almost nothing blocked them."
+    },
+    "bohr-orbits-vs-schrodinger-orbitals": {
+      "title": "Confusing Bohr's fixed circular orbits with Schrödinger's 3D probability orbitals",
+      "explanation": "Bohr pictured fixed circular paths, whereas Schrödinger's quantum model describes 3D probability clouds (orbitals) where electrons are likely found.",
+      "tip": "Orbit = flat track; orbital = 3D probability cloud."
+    },
+    "democritus-had-experimental-data": {
+      "title": "Assuming Democritus tested atoms experimentally like Dalton",
+      "explanation": "Democritus argued philosophically without lab measurements, whereas Dalton built his atomic model on quantitative chemical mass ratios.",
+      "tip": "Scientific models are grounded in testable experimental measurements."
+    },
+    "fblock-separate-for-chemistry": {
+      "title": "Thinking lanthanides and actinides sit below the table because they are unrelated or synthetic",
+      "explanation": "They belong inline inside Periods 6 and 7 by atomic number, but are pulled underneath mainly so the 18-column table fits cleanly on a page.",
+      "tip": "Check atomic numbers 57–71 and 89–103: they slot directly into the main table."
+    },
+    "hydrogen-halogen-confusion": {
+      "title": "Misidentifying why hydrogen is sometimes linked to Group 17 or Group 14",
+      "explanation": "Hydrogen shares Group 17's non-metal diatomic nature and 1-electron shortfall, and Group 14's half-filled outer shell and intermediate electronegativity.",
+      "tip": "Separate electron-count arguments from physical and chemical property arguments."
+    },
+    "helium-group2-reactivity-myth": {
+      "title": "Thinking helium belongs in Group 2 because it behaves like an alkaline-earth metal",
+      "explanation": "Helium is placed in Group 2 on some tables strictly for its 2 outer s-electrons, not because it reacts like metals; its full outer shell makes it chemically inert like Group 18.",
+      "tip": "Helium's chemical inertness matches Group 18 even though it has 2 valence electrons."
+    },
+    "flame-colour-from-combustion-or-decay": {
+      "title": "Thinking flame test colours come from nuclear decay or burning oxygen rather than electron jumps",
+      "explanation": "Flame colours arise when heat excites electrons to higher energy levels and they emit specific photons upon dropping back down.",
+      "tip": "Each element's unique energy-level gaps produce its characteristic colour."
+    },
+    "flame-energy-spectrum-reversed": {
+      "title": "Reversing the visible spectrum energy order (thinking red is higher energy than violet)",
+      "explanation": "In the visible spectrum, energy increases from red to violet, so lilac-violet photons carry more energy than red or yellow-orange photons.",
+      "tip": "ROYGBIV runs from lower-energy red to higher-energy violet."
+    },
+    "yellow-flame-for-flame-test": {
+      "title": "Using the luminous yellow safety flame instead of a pale blue flame for flame tests",
+      "explanation": "The yellow safety flame glows brightly from unburnt carbon and masks metal emission colours; a pale blue flame gives a clean background.",
+      "tip": "Open the air hole to get a non-luminous blue flame before testing salts."
+    },
+    "flame-colour-ion-mixup": {
+      "title": "Mixing up characteristic flame test colours for common metal cations",
+      "explanation": "Each metal ion has a distinct colour: Li⁺ crimson/red, Na⁺ yellow-orange, K⁺ lilac, Cu²⁺ blue-green.",
+      "tip": "Copper gives blue-green, sodium yellow-orange, potassium lilac, lithium crimson."
+    },
+    "physical-vs-chemical-macro-mixup": {
+      "title": "Misclassifying everyday state changes or mixtures as chemical changes (or vice versa)",
+      "explanation": "Melting, freezing, dissolving, and crushing keep the same substance intact (physical), whereas rusting, burning, and cooking form new substances (chemical).",
+      "tip": "Ask whether a brand-new substance with different chemical bonds formed."
+    },
+    "chemical-vs-nuclear-mixup": {
+      "title": "Confusing chemical bond rearrangement with nuclear changes to protons and neutrons",
+      "explanation": "Chemical changes rearrange valence electrons and bonds between intact atoms; nuclear changes alter protons or neutrons inside the nucleus to create new elements.",
+      "tip": "Nucleus unchanged = physical or chemical; nucleus altered = nuclear."
+    },
+    "bubbles-always-chemical-myth": {
+      "title": "Assuming any gas bubbles automatically prove a chemical reaction",
+      "explanation": "Boiling water forms bubbles of water vapour (a physical state change) without creating a new chemical substance.",
+      "tip": "Check whether the gas is a new substance or just the same liquid turning to vapour."
+    },
+    "colour-dilution-is-chemical-myth": {
+      "title": "Confusing dye mixing or dilution with an unexpected chemical colour change",
+      "explanation": "Diluting cordial or stirring dye spreads existing coloured particles physically; an unexpected new colour from colourless reactants indicates a chemical reaction.",
+      "tip": "Ask whether the colour was already present in one of the starting materials."
+    },
+    "precipitate-term-confusion": {
+      "title": "Confusing a precipitate with a solute, suspension, or distillate",
+      "explanation": "A precipitate is an insoluble solid newly formed when two clear solutions react chemically.",
+      "tip": "Clear + clear → cloudy solid = precipitation reaction."
+    },
+    "exo-endo-sign-reversed": {
+      "title": "Reversing exothermic and endothermic based on thermometer direction",
+      "explanation": "Exothermic reactions release heat to the surroundings (thermometer rises); endothermic reactions absorb heat from the surroundings (thermometer drops).",
+      "tip": "Exothermic = heat exits into surroundings (temperature goes up)."
+    },
+    "compound-averages-element-properties": {
+      "title": "Thinking a compound simply averages the properties of its component elements",
+      "explanation": "Forming new chemical bonds creates a compound with a completely different structure and properties from its constituent elements.",
+      "tip": "NaCl is safe edible salt even though Na and Cl₂ are both hazardous."
     }
   },
   "items": [
@@ -8435,38 +9771,253 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l11_sc1_lavoisier_cloze",
+      "itemId": "qb_l11_sc1_01",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-11",
       "scId": "sc-1",
-      "skillId": "l11-sc1-lavoisier-def",
-      "blueprintTargetId": "bp_l11_lavoisier_elements",
-      "isAnchor": true,
+      "skillId": "l11-sc1-01",
       "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the summary comparing ancient element ideas with Lavoisier's experimental definition.",
-      "fields": [
-        {
-          "key": "notElement",
-          "label": "Water is not an element because it splits into hydrogen and",
-          "placeholder": "Element name",
-          "acceptedAnswers": [
-            "oxygen",
-            "o2"
-          ]
-        },
-        {
-          "key": "lavoisierTest",
-          "label": "Lavoisier defined an element as a substance that cannot be broken down",
-          "placeholder": "Adverb",
-          "acceptedAnswers": [
-            "chemically",
-            "further"
-          ]
-        }
+      "kind": "static_mcq",
+      "prompt": "Which element was known in antiquity specifically because it occurs uncombined as a native metal?",
+      "options": [
+        "Sodium",
+        "Gold",
+        "Magnesium",
+        "Potassium"
       ],
-      "explanation": "Lavoisier showed water is a compound of hydrogen and oxygen and defined elements experimentally as substances that cannot be broken down into simpler substances by chemical reactions.",
-      "misconceptionId": "classical-four-elements-confusion",
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "abundance-means-early-discovery",
+        null,
+        "abundance-means-early-discovery",
+        "abundance-means-early-discovery"
+      ],
+      "explanation": "Gold is chemically unreactive, so it occurs naturally as pure metallic nuggets, whereas sodium, magnesium, and potassium stay tightly bonded in compounds.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc1_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-02",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Smelting copper or iron ores with charcoal isolates the metal by removing which element from the ore?",
+      "options": [
+        "Carbon",
+        "Oxygen",
+        "Sulfur",
+        "Silicon"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "smelting-works-on-all-metals",
+        null,
+        "smelting-works-on-all-metals",
+        "smelting-works-on-all-metals"
+      ],
+      "explanation": "Charcoal (carbon) reacts with oxygen in metal oxide ores to form carbon dioxide gas, leaving the pure metal behind.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc1_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which invention first allowed Humphry Davy to isolate potassium and sodium in 1807?",
+      "options": [
+        "The spectroscope",
+        "The voltaic pile",
+        "The vacuum pump",
+        "The blast furnace"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "wrong-discovery-tool-match",
+        null,
+        "wrong-discovery-tool-match",
+        "smelting-works-on-all-metals"
+      ],
+      "explanation": "Alessandro Volta’s voltaic pile provided the continuous electric current Davy needed to electrolyse molten potash and soda.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc1_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-04",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "Name one Group 1 alkali metal that Humphry Davy first isolated by passing electricity through molten compounds in 1807.",
+      "acceptedAnswers": [
+        "potassium",
+        "sodium",
+        "k",
+        "na"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Element name",
+      "explanation": "Humphry Davy used electrolysis on molten potash and caustic soda in 1807 to isolate potassium and sodium.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "misconceptionId": "electrolysis-creates-elements"
+    },
+    {
+      "itemId": "qb_l11_sc1_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-05",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Bunsen and Kirchhoff discovered caesium and rubidium by analysing what?",
+      "options": [
+        "Masses of ash formed after burning samples",
+        "Coloured lines emitted by heated samples",
+        "Gases released when samples met acids",
+        "Voltages produced by molten salt samples"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "wrong-discovery-tool-match",
+        null,
+        "wrong-discovery-tool-match",
+        "wrong-discovery-tool-match"
+      ],
+      "explanation": "Using a spectroscope, Bunsen and Kirchhoff spotted unique coloured emission lines (sky-blue for caesium, deep-red for rubidium) in heated mineral waters.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc1_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-06",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "Which element was first detected via spectroscopy in sunlight in 1868, decades before it was isolated on Earth?",
+      "acceptedAnswers": [
+        "helium",
+        "he"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Element name",
+      "explanation": "Helium (named after Helios, the Sun) was inferred from an unknown yellow spectral line during the 1868 solar eclipse before being isolated from uranium ore in 1895.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "misconceptionId": "solar-sampling-misconception"
+    },
+    {
+      "itemId": "qb_l11_sc1_07",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-07",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Marie and Pierre Curie discovered polonium and radium in pitchblende by tracking which property during separation?",
+      "options": [
+        "Atomic mass measurements",
+        "Characteristic flame colours",
+        "Emitted nuclear radiation",
+        "Electrical conductivity"
+      ],
+      "correctOptionIndex": 2,
+      "optionMisconceptions": [
+        "wrong-discovery-tool-match",
+        "wrong-discovery-tool-match",
+        null,
+        "wrong-discovery-tool-match"
+      ],
+      "explanation": "The Curies measured radioactivity with an electrometer at each chemical separation step, concentrating trace amounts of intensely radioactive polonium and radium.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc1_08",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-08",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "In one word, what feature did Mendeleev deliberately leave in his Periodic Table to predict undiscovered elements like gallium and germanium?",
+      "acceptedAnswers": [
+        "gaps",
+        "gap",
+        "spaces",
+        "blanks",
+        "blank spaces",
+        "empty spaces"
+      ],
+      "caseSensitive": false,
+      "inputHint": "One or two words",
+      "explanation": "Mendeleev left intentional gaps in his Periodic Table and predicted the atomic masses and chemical properties of the missing elements.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -8479,52 +10030,322 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l11_sc1_decompose_mcq",
+      "itemId": "qb_l11_sc1_09",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-11",
       "scId": "sc-1",
-      "skillId": "l11-sc1-decompose-evidence",
+      "skillId": "l11-sc1-09",
       "tier": 2,
-      "kind": "static_mcq",
-      "prompt": "Examine the experimental mass table below. Which conclusion is best supported by Lavoisier's evidence?",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Lavoisier Sealed Heating & Decomposition Evidence",
-        "headers": [
-          "Experiment",
-          "Starting substance",
-          "Products measured",
-          "Mass check"
-        ],
-        "rows": [
-          [
-            "1",
-            "10.0 g red mercury calx",
-            "9.26 g mercury + 0.74 g oxygen gas",
-            "9.26 + 0.74 = 10.00 g"
-          ],
-          [
-            "2",
-            "18.0 g pure water",
-            "2.0 g hydrogen + 16.0 g oxygen",
-            "2.0 + 16.0 = 18.0 g"
-          ]
-        ]
+      "kind": "written_synthesis",
+      "prompt": "Sodium and potassium are far more abundant in Earth's crust than gold or silver, yet they were not isolated until 1807.",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
       },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Explain why sodium and potassium were not found as native nuggets and could not be extracted by charcoal smelting.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Both are very reactive and exist locked in stable compounds rather than as free metals. 1 mark: Charcoal/carbon cannot chemically strip oxygen or anions away from such strongly bonded metals."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain how Humphry Davy's 1807 electrolysis method succeeded where smelting failed.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Passing electric current from a voltaic pile through molten salts supplied enough electrical energy to decompose the compounds into pure metals."
+        }
+      ],
+      "misconceptionId": "electrolysis-creates-elements",
+      "blueprintTargetId": "bp_l11_davy_electrolysis",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l11_sc1_10",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-10",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Janssen and Lockyer identified helium from a bright yellow spectral line in sunlight without ever holding a sample in a bottle. Explain why scientists accepted this spectral line as evidence of a new element rather than a known one.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: State that every element emits a unique set of spectral wavelengths (an atomic fingerprint). 1 mark: Explain that the bright yellow solar line (D3) did not match the exact wavelength of sodium or any known terrestrial element, indicating a new element.",
+      "misconceptionId": "solar-sampling-misconception",
+      "blueprintTargetId": "bp_l11_helium_spectroscopy",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l11_sc1_11",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-1",
+      "skillId": "l11-sc1-11",
+      "tier": 3,
+      "kind": "written_synthesis",
+      "prompt": "Consider the historical discovery of four elements: copper, potassium, helium, and radium.",
+      "maxMarks": 4,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Place copper, potassium, helium, and radium in chronological order of discovery (earliest to latest).",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Copper → potassium → helium → radium."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain the enabling tool or method that made potassium possible to isolate in 1807.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Potassium required electrolysis of molten salts powered by a voltaic pile."
+        },
+        {
+          "label": "c",
+          "prompt": "Explain the enabling tool or method that made each of helium and radium possible to discover.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Helium required spectroscopy to detect its unmatched yellow emission line in sunlight. 1 mark: Radium required tracking emitted radioactivity during chemical separation of pitchblende."
+        }
+      ]
+    },
+    {
+      "itemId": "qb_l11_sc2_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "skillId": "l11-sc2-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which substance was included in Aristotle's classical four 'elements'?",
       "options": [
-        "Both red mercury calx and water are compounds because each breaks down into simpler substances of equal total mass",
-        "Water is a true element because hydrogen and oxygen only appear after heat creates brand-new mass inside the tube",
-        "Mercury calx is an element because its solid product weighs less than the starting red powder before heating",
-        "Both experiments prove fire is an element because heating adds invisible phlogiston weight to the final container"
+        "Sulfur",
+        "Air",
+        "Mercury",
+        "Carbon"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "classical-four-elements-confusion",
+        null,
+        "classical-four-elements-confusion",
+        "classical-four-elements-confusion"
+      ],
+      "explanation": "Aristotle’s four classical elements were earth, water, air, and fire—none of which are chemical elements in modern chemistry.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc2_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "skillId": "l11-sc2-02",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Complete Lavoisier's operational definition of a chemical element.",
+      "fields": [
+        {
+          "key": "brokenDown",
+          "label": "Lavoisier defined an element as a substance that cannot be",
+          "placeholder": "Two-word verb phrase",
+          "acceptedAnswers": [
+            "broken down",
+            "decomposed",
+            "split",
+            "separated"
+          ]
+        },
+        {
+          "key": "means",
+          "label": "into simpler substances by",
+          "placeholder": "Adjective",
+          "acceptedAnswers": [
+            "chemical",
+            "experimental",
+            "laboratory"
+          ]
+        }
+      ],
+      "explanation": "Lavoisier’s operational definition treated any substance that resisted chemical decomposition as an element.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "misconceptionId": "classical-four-elements-confusion",
+      "blueprintTargetId": "bp_l11_lavoisier_elements",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l11_sc2_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "skillId": "l11-sc2-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which item from Lavoisier's 1789 list of 33 'elements' is actually a compound?",
+      "options": [
+        "Phosphorus",
+        "Mercury",
+        "Lime",
+        "Antimony"
+      ],
+      "correctOptionIndex": 2,
+      "optionMisconceptions": [
+        "lavoisier-list-error-free",
+        "lavoisier-list-error-free",
+        null,
+        "lavoisier-list-error-free"
+      ],
+      "explanation": "Lime is calcium oxide (CaO), a compound that Lavoisier’s lab tools could not decompose; phosphorus, mercury, and antimony are true elements.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc2_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "skillId": "l11-sc2-04",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "In modern chemistry, what single subatomic count defines whether two atoms belong to the same element?",
+      "acceptedAnswers": [
+        "protons",
+        "number of protons",
+        "proton number",
+        "atomic number",
+        "z"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Subatomic count or term",
+      "explanation": "All atoms of a given element have the same number of protons (atomic number, Z), regardless of their neutron or electron count.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l11_sc2_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "skillId": "l11-sc2-05",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Lavoisier wrongly included both lime (CaO) and caloric (heat) on his element list. Explain the different reason each one turned out not to be a modern element.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Lime (CaO) is a chemical compound whose bonds were too strong for 1789 chemical tools to split (later decomposed by Davy’s electrolysis). 1 mark: Caloric (heat) is energy rather than matter/atoms at all, so it cannot be a chemical element.",
+      "misconceptionId": "lavoisier-list-error-free"
+    },
+    {
+      "itemId": "qb_l11_sc2_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-11",
+      "scId": "sc-2",
+      "skillId": "l11-sc2-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Explain why Lavoisier's operational definition was a major scientific improvement over Aristotle's four elements, yet still inferior to the modern definition based on atomic number.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Lavoisier’s definition was testable in the lab via decomposition and mass measurement, eliminating mixtures/compounds like water and air. 1 mark: Because it depended on current lab technology, it misclassified strongly bonded compounds (like lime) and non-matter (caloric), whereas atomic number (proton count) gives a definitive, technology-independent identity."
+    },
+    {
+      "itemId": "qb_l12_sc1_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which sequence places these atomic models in correct chronological order?",
+      "options": [
+        "Democritus → Dalton → Thomson → Rutherford → Bohr → Schrödinger",
+        "Democritus → Dalton → Rutherford → Thomson → Bohr → Schrödinger",
+        "Democritus → Thomson → Dalton → Rutherford → Schrödinger → Bohr",
+        "Democritus → Dalton → Thomson → Bohr → Rutherford → Schrödinger"
       ],
       "correctOptionIndex": 0,
       "optionMisconceptions": [
         null,
-        "classical-four-elements-confusion",
-        "open-system-mass-destroyed",
-        "classical-four-elements-confusion"
+        "atomic-model-order-swap",
+        "atomic-model-order-swap",
+        "atomic-model-order-swap"
       ],
-      "explanation": "Both substances decomposed into two simpler products whose combined mass matched the starting mass, proving neither is an element and refuting phlogiston.",
+      "explanation": "Atomic models progressed from Democritus (antiquity) to Dalton (1803), Thomson (1897), Rutherford (1911), Bohr (1913), and Schrödinger (1926).",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -8537,232 +10358,23 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l11_sc2_reactivity_cloze",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-11",
-      "scId": "sc-2",
-      "skillId": "l11-sc2-reactivity-barrier",
-      "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the explanation for why reactive metals such as sodium and potassium were discovered centuries later than gold and copper.",
-      "fields": [
-        {
-          "key": "goldReason",
-          "label": "Unreactive metals like gold exist as uncombined",
-          "placeholder": "Word",
-          "acceptedAnswers": [
-            "elements",
-            "metals",
-            "nuggets"
-          ]
-        },
-        {
-          "key": "davyMethod",
-          "label": "Reactive metals required electric current in a process called",
-          "placeholder": "Process name",
-          "acceptedAnswers": [
-            "electrolysis"
-          ]
-        }
-      ],
-      "explanation": "Unreactive metals occur naturally as pure elements or are freed by charcoal smelting, whereas highly reactive Group 1 and 2 metals stay tightly bonded in salts until separated by electrolysis.",
-      "misconceptionId": "electrolysis-creates-elements",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l11_sc2_davy_written",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-11",
-      "scId": "sc-2",
-      "skillId": "l11-sc2-davy-electrolysis",
-      "blueprintTargetId": "bp_l11_davy_electrolysis",
-      "isAnchor": true,
-      "tier": 2,
-      "kind": "written_synthesis",
-      "maxMarks": 2,
-      "prompt": "Use the discovery timeline table below to explain why sodium and potassium remained hidden until Humphry Davy's 1807 experiments.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Metal Discovery Methods Across History",
-        "headers": [
-          "Metal",
-          "Reactivity",
-          "Earliest isolation method"
-        ],
-        "rows": [
-          [
-            "Gold (Au)",
-            "Very low",
-            "Found as native nuggets (ancient)"
-          ],
-          [
-            "Iron (Fe)",
-            "Moderate",
-            "Smelting ore with hot charcoal (~1200 BCE)"
-          ],
-          [
-            "Potassium (K) & Sodium (Na)",
-            "Very high",
-            "Electrolysis of molten salts (1807)"
-          ]
-        ]
-      },
-      "markingGuide": "1 mark: Sodium and potassium are so reactive that they bond tightly in compounds and cannot be freed by charcoal heating. 1 mark: Davy passed an electric current through molten salts (electrolysis) using a voltaic battery to separate the metal ions into pure metal.",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": false
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l11_sc3_spectral_short",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-11",
-      "scId": "sc-3",
-      "skillId": "l11-sc3-spectral-fingerprint",
-      "tier": 1,
-      "kind": "short_auto",
-      "prompt": "Name the laboratory technique that spreads light into unique bright wavelength lines to identify elements from afar, such as in sunlight.",
-      "acceptedAnswers": [
-        "spectroscopy",
-        "emission spectroscopy",
-        "atomic spectroscopy"
-      ],
-      "caseSensitive": false,
-      "inputHint": "Enter the technique name",
-      "explanation": "Spectroscopy separates light by wavelength; every element produces a unique pattern of spectral lines like a chemical barcode.",
-      "misconceptionId": "solar-sampling-misconception",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l11_sc3_helium_cloze",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-11",
-      "scId": "sc-3",
-      "skillId": "l11-sc3-spectroscopy-helium",
-      "blueprintTargetId": "bp_l11_helium_spectroscopy",
-      "isAnchor": true,
-      "tier": 2,
-      "kind": "short_clozes",
-      "prompt": "Use the spectral wavelength table below to complete the summary of Helium's discovery.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Emission Wavelengths Observed in 1868 and 1895",
-        "headers": [
-          "Source",
-          "Bright yellow line (nm)",
-          "Matched element"
-        ],
-        "rows": [
-          [
-            "Sodium vapour lamp",
-            "589.0 / 589.6",
-            "Sodium (Na)"
-          ],
-          [
-            "Solar eclipse light (1868)",
-            "587.5",
-            "Unknown solar element"
-          ],
-          [
-            "Gas trapped in cleveite rock (1895)",
-            "587.5",
-            "Matches 1868 solar line"
-          ]
-        ]
-      },
-      "fields": [
-        {
-          "key": "location",
-          "label": "Astronomers first detected the 587.5 nm line in light from the",
-          "placeholder": "Celestial body",
-          "acceptedAnswers": [
-            "sun",
-            "solar corona"
-          ]
-        },
-        {
-          "key": "elementName",
-          "label": "William Ramsay later matched that exact line to Earth-isolated",
-          "placeholder": "Element",
-          "acceptedAnswers": [
-            "helium",
-            "he"
-          ]
-        }
-      ],
-      "explanation": "Janssen and Lockyer observed an unmatched 587.5 nm spectral line in sunlight (named Helium from Greek helios) 27 years before Ramsay isolated the same gas from uranium-bearing rock on Earth.",
-      "misconceptionId": "solar-sampling-misconception",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l12_sc1_dalton_cloze",
+      "itemId": "qb_l12_sc1_02",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-12",
       "scId": "sc-1",
-      "skillId": "l12-sc1-democritus-dalton",
-      "blueprintTargetId": "bp_l12_dalton_vs_democritus",
-      "isAnchor": true,
+      "skillId": "l12-sc1-02",
       "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the comparison between Democritus and John Dalton.",
-      "fields": [
-        {
-          "key": "democritusBasis",
-          "label": "Democritus proposed indivisible atomos through philosophy without",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "experiments",
-            "experimentation",
-            "evidence",
-            "data"
-          ]
-        },
-        {
-          "key": "daltonBasis",
-          "label": "Dalton used measured reacting",
-          "placeholder": "Property",
-          "acceptedAnswers": [
-            "masses",
-            "mass",
-            "mass ratios",
-            "weights"
-          ]
-        }
+      "kind": "short_auto",
+      "prompt": "In John Dalton's 1803 atomic model, atoms were pictured as solid, indivisible ______.",
+      "acceptedAnswers": [
+        "spheres",
+        "balls",
+        "billiard balls",
+        "particles"
       ],
-      "explanation": "Democritus reasoned philosophically without laboratory measurements, whereas Dalton anchored solid-sphere atoms in fixed reacting mass ratios.",
+      "caseSensitive": false,
+      "inputHint": "One or two words",
+      "explanation": "Dalton pictured atoms as solid, indivisible spheres with identical mass and properties for any given element.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -8775,17 +10387,52 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l12_sc2_thomson_cloze",
+      "itemId": "qb_l12_sc1_03",
       "unitId": "elements-and-compounds",
-      "scId": "sc-2",
-      "skillId": "l12-sc2-thomson-plum-pudding",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "What did J. J. Thomson's cathode-ray tube experiments prove existed inside atoms?",
+      "options": [
+        "Dense positive particles inside the atomic nucleus",
+        "Neutral particles with the same mass as protons",
+        "Negative particles far smaller than a whole atom",
+        "Quantised shells where electrons orbit the nucleus"
+      ],
+      "correctOptionIndex": 2,
+      "optionMisconceptions": [
+        "thomson-found-nucleus-or-neutrons",
+        "thomson-found-nucleus-or-neutrons",
+        null,
+        "thomson-found-nucleus-or-neutrons"
+      ],
+      "explanation": "Cathode rays deflected toward the positive plate and had a tiny mass-to-charge ratio, proving atoms contain negatively charged electrons.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l12_sc1_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-04",
       "tier": 1,
       "kind": "short_clozes",
-      "prompt": "Complete the description of J. J. Thomson's 1897 atomic discovery.",
+      "prompt": "Complete the description of J. J. Thomson's plum-pudding model.",
       "fields": [
         {
-          "key": "particle",
-          "label": "Cathode-ray bending proved atoms contain negatively charged",
+          "key": "neg",
+          "label": "In Thomson’s plum-pudding model, negatively charged",
           "placeholder": "Subatomic particle",
           "acceptedAnswers": [
             "electrons",
@@ -8793,17 +10440,16 @@ export const QUESTION_BANK = {
           ]
         },
         {
-          "key": "modelName",
-          "label": "Thomson pictured negative particles embedded in positive dough, called the",
-          "placeholder": "Two-word model name",
+          "key": "pos",
+          "label": "were embedded throughout a diffuse sphere of",
+          "placeholder": "Charge sign",
           "acceptedAnswers": [
-            "plum pudding",
-            "plum pudding model"
+            "positive",
+            "+"
           ]
         }
       ],
-      "explanation": "Thomson showed cathode rays consisted of tiny negatively charged electrons, proving atoms were divisible and leading to the Plum Pudding model.",
-      "misconceptionId": "plum-pudding-nuclear-mixup",
+      "explanation": "Thomson proposed negatively charged electrons embedded inside a diffuse sphere of positive charge so the whole atom stayed electrically neutral.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -8814,169 +10460,65 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-12"
+      "misconceptionId": "plum-pudding-nuclear-mixup"
     },
     {
-      "itemId": "qb_l12_sc2_rutherford_written",
+      "itemId": "qb_l12_sc1_05",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-12",
-      "scId": "sc-2",
-      "skillId": "l12-sc2-rutherford-inference",
-      "blueprintTargetId": "bp_l12_thomson_rutherford",
-      "isAnchor": true,
-      "tier": 2,
-      "kind": "written_synthesis",
-      "maxMarks": 3,
-      "prompt": "Examine the gold foil experiment observations in the table below and answer parts (a) and (b).",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Rutherford, Geiger & Marsden Alpha-Scattering Results",
-        "headers": [
-          "Alpha particle path",
-          "Observed proportion",
-          "Thomson Plum Pudding prediction"
-        ],
-        "rows": [
-          [
-            "Straight through foil",
-            "Nearly all (~99.98%)",
-            "Almost all pass straight through"
-          ],
-          [
-            "Deflected > 90° backward",
-            "About 1 in 8,000",
-            "Should never bounce backward"
-          ]
-        ]
-      },
-      "parts": [
-        {
-          "label": "a",
-          "prompt": "Explain why Thomson's Plum Pudding model could not cause heavy alpha particles to bounce backward.",
-          "maxMarks": 1,
-          "markingGuide": "1 mark: In Thomson's model positive charge is spread thinly across the whole atom, so the electric repulsion is far too weak to bounce back fast heavy alpha particles."
-        },
-        {
-          "label": "b",
-          "prompt": "State two conclusions Rutherford made about atomic structure from the straight-through and 1-in-8,000 bounce-back results.",
-          "maxMarks": 2,
-          "markingGuide": "1 mark: Most of the atom is empty space (most alphas pass straight through). 1 mark: Nearly all mass and all positive charge sit in a tiny, dense central nucleus."
-        }
-      ],
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": false
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l12_sc3_timeline_cloze",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-12",
-      "scId": "sc-3",
-      "skillId": "l12-sc3-model-timeline",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-05",
       "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Match the post-Rutherford atomic discoveries to the correct scientists.",
-      "fields": [
-        {
-          "key": "shellsScientist",
-          "label": "Placed electrons in quantised energy shells to explain line spectra:",
-          "placeholder": "Surname",
-          "acceptedAnswers": [
-            "bohr",
-            "niels bohr"
-          ]
-        },
-        {
-          "key": "neutronScientist",
-          "label": "Discovered the uncharged neutron in the nucleus (1932):",
-          "placeholder": "Surname",
-          "acceptedAnswers": [
-            "chadwick",
-            "james chadwick"
-          ]
-        },
-        {
-          "key": "cloudScientist",
-          "label": "Modelled electrons as 3D probability clouds/orbitals:",
-          "placeholder": "Surname",
-          "acceptedAnswers": [
-            "schrodinger",
-            "schrödinger",
-            "erwin schrodinger",
-            "erwin schrödinger"
-          ]
-        }
-      ],
-      "explanation": "Bohr introduced quantised electron shells, Chadwick discovered neutral neutrons in the nucleus, and Schrödinger formulated 3D quantum probability orbitals.",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l12_sc3_revision_mcq",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-12",
-      "scId": "sc-3",
-      "skillId": "l12-sc3-bohr-schrodinger",
-      "blueprintTargetId": "bp_l12_bohr_chadwick_schrodinger",
-      "isAnchor": true,
-      "tier": 2,
       "kind": "static_mcq",
-      "prompt": "Which statement correctly links an unresolved puzzle after Rutherford's experiment to the model revision that solved it?",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Post-Rutherford Atomic Model Revisions",
-        "headers": [
-          "Unresolved Puzzle",
-          "Scientist",
-          "Year"
-        ],
-        "rows": [
-          [
-            "Why heated gases emit sharp colour lines instead of collapsing",
-            "Niels Bohr",
-            "1913"
-          ],
-          [
-            "Why electrons behave like standing waves rather than flat circular tracks",
-            "Erwin Schrödinger",
-            "1926"
-          ],
-          [
-            "Why helium nuclei have four times hydrogen's mass but only twice its charge",
-            "James Chadwick",
-            "1932"
-          ]
-        ]
-      },
+      "prompt": "In Rutherford's gold-foil experiment, what did the fact that most alpha particles passed straight through show?",
       "options": [
-        "Chadwick showed neutrons add nuclear mass without extra positive charge, while Bohr restricted electrons to discrete energy levels",
-        "Bohr placed protons into outer shells to stop collapse, while Schrödinger removed all empty space from inside atoms",
-        "Schrödinger proved electrons follow rigid flat planetary rings, while Chadwick showed electrons carry neutral nuclear charge",
-        "Chadwick replaced positive protons with neutral electrons, while Bohr merged the nucleus and electron shells into one sphere"
+        "Atoms are mostly made of empty space",
+        "Atoms contain equal numbers of positive charges",
+        "Alpha particles are lighter than single electrons",
+        "Gold nuclei absorb most incoming alpha particles"
       ],
       "correctOptionIndex": 0,
       "optionMisconceptions": [
         null,
         "plum-pudding-nuclear-mixup",
         "alpha-bounced-off-electrons",
+        "solid-sphere-alpha-model"
+      ],
+      "explanation": "Because nearly all alpha particles crossed the foil undeflected, Rutherford concluded the atom’s volume is mostly empty space.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l12_sc1_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-06",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "What did the rare alpha particles bouncing almost straight back from the gold foil prove?",
+      "options": [
+        "Electrons carry enough charge to repel alpha particles",
+        "Most mass and positive charge sit in a tiny nucleus",
+        "Atoms consist of solid, closely packed positive spheres",
+        "Alpha particles split gold nuclei into lighter atoms"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "alpha-bounced-off-electrons",
+        null,
+        "solid-sphere-alpha-model",
         "plum-pudding-nuclear-mixup"
       ],
-      "explanation": "Bohr explained sharp emission spectra using quantised electron shells, Chadwick discovered neutral neutrons accounting for extra nuclear mass, and Schrödinger replaced flat rings with 3D probability orbitals.",
+      "explanation": "Only a tiny, extremely dense, positively charged core (the nucleus) could exert enough electrostatic force and inertia to rebound heavy alpha particles.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -8989,38 +10531,27 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l13_sc1_mendeleev_cloze",
+      "itemId": "qb_l12_sc1_07",
       "unitId": "elements-and-compounds",
-      "lessonId": "lesson-13",
+      "lessonId": "lesson-12",
       "scId": "sc-1",
-      "skillId": "l13-sc1-mendeleev-gaps",
+      "skillId": "l12-sc1-07",
       "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the summary of Dmitri Mendeleev's 1869 Periodic Table breakthrough.",
-      "fields": [
-        {
-          "key": "blankSpaces",
-          "label": "Instead of forcing mismatched elements together, Mendeleev left",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "gaps",
-            "spaces",
-            "blank spaces"
-          ]
-        },
-        {
-          "key": "predictedProps",
-          "label": "His bold predictions were confirmed when newly discovered elements matched his predicted",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "properties",
-            "masses",
-            "densities"
-          ]
-        }
+      "kind": "short_auto",
+      "prompt": "What key feature did Niels Bohr add to Rutherford's nuclear atom in 1913 to explain why electrons do not spiral into the nucleus?",
+      "acceptedAnswers": [
+        "shells",
+        "electron shells",
+        "energy levels",
+        "quantised shells",
+        "quantized shells",
+        "quantised energy levels",
+        "quantized energy levels",
+        "fixed orbits"
       ],
-      "explanation": "Mendeleev left gaps where chemical properties skipped a column and accurately predicted the properties of undiscovered elements such as gallium and germanium.",
-      "misconceptionId": "periodic-mass-order-myth",
+      "caseSensitive": false,
+      "inputHint": "Short phrase",
+      "explanation": "Bohr proposed that electrons occupy fixed, quantised energy levels (shells) and only emit or absorb energy when jumping between them.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9033,54 +10564,56 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l13_sc1_moseley_mcq",
+      "itemId": "qb_l12_sc1_08",
       "unitId": "elements-and-compounds",
-      "lessonId": "lesson-13",
+      "lessonId": "lesson-12",
       "scId": "sc-1",
-      "skillId": "l13-sc1-mass-to-z",
-      "blueprintTargetId": "bp_l13_mendeleev_moseley",
-      "isAnchor": true,
-      "tier": 2,
+      "skillId": "l12-sc1-08",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "Which subatomic particle did James Chadwick discover in 1932, solving the puzzle of the atom's missing nuclear mass?",
+      "acceptedAnswers": [
+        "neutron",
+        "neutrons",
+        "the neutron"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Subatomic particle",
+      "explanation": "James Chadwick discovered the uncharged neutron in 1932; its zero electric charge made it far harder to detect than protons or electrons.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l12_sc1_09",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-09",
+      "tier": 1,
       "kind": "static_mcq",
-      "prompt": "Look at the Argon/Potassium and Tellurium/Iodine data in the table below. How did Henry Moseley resolve these mass-order reversals?",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Mass-Order Reversals Resolved by Moseley",
-        "headers": [
-          "Element pair",
-          "Relative atomic mass",
-          "Atomic number (Z)",
-          "Chemical family"
-        ],
-        "rows": [
-          [
-            "Argon (Ar) vs. Potassium (K)",
-            "39.95 vs. 39.10",
-            "18 vs. 19",
-            "Noble gas vs. Alkali metal"
-          ],
-          [
-            "Tellurium (Te) vs. Iodine (I)",
-            "127.60 vs. 126.90",
-            "52 vs. 53",
-            "Chalcogen vs. Halogen"
-          ]
-        ]
-      },
+      "prompt": "How does Schrödinger's quantum mechanical model (1926) describe where electrons are found?",
       "options": [
-        "Moseley measured X-rays to order elements by proton number Z rather than atomic mass",
-        "Moseley averaged neutron counts to move potassium before argon in the noble gas column",
-        "Moseley removed heavy isotopes from iodine so its atomic mass dropped below tellurium",
-        "Moseley ignored chemical properties and placed elements strictly from lightest to heaviest mass"
+        "Fixed circular paths arranged around the nucleus",
+        "Uniformly scattered throughout a positive sphere",
+        "Three-dimensional probability regions called orbitals",
+        "Paired tightly with neutrons inside the nucleus"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
+        "bohr-orbits-vs-schrodinger-orbitals",
+        "plum-pudding-nuclear-mixup",
         null,
-        "periodic-mass-order-myth",
-        "periodic-mass-order-myth",
-        "hydrogen-alkali-metal-myth"
+        "plum-pudding-nuclear-mixup"
       ],
-      "explanation": "Moseley proved atomic number (number of protons Z) is the true organising principle: Te (Z = 52) precedes I (Z = 53) even though Te has more neutrons on average.",
+      "explanation": "Schrödinger replaced Bohr’s flat circular tracks with wave equations defining 3D regions of high probability called orbitals.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9093,88 +10626,75 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l13_sc2_h_he_cloze",
+      "itemId": "qb_l12_sc1_10",
       "unitId": "elements-and-compounds",
-      "lessonId": "lesson-13",
-      "scId": "sc-2",
-      "skillId": "l13-sc2-h-he-positions",
-      "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the summary of why Hydrogen and Helium spark placement debates on the Periodic Table.",
-      "fields": [
-        {
-          "key": "hShared",
-          "label": "Hydrogen has 1 valence electron like Group 1, yet it can gain 1 electron to fill its shell like Group",
-          "placeholder": "Group number",
-          "numericAnswer": 17,
-          "acceptedAnswers": [
-            "17",
-            "seventeen"
-          ]
-        },
-        {
-          "key": "heGroup",
-          "label": "Helium has 2 outer s-electrons like Group 2, yet its full first shell gives it unreactive properties like Group",
-          "placeholder": "Group number",
-          "numericAnswer": 18,
-          "acceptedAnswers": [
-            "18",
-            "eighteen"
-          ]
-        }
-      ],
-      "explanation": "Hydrogen fits Group 1 by valence count (1) and Group 17 by being 1 electron short of a full shell; Helium fits Group 2 by orbital count (2s²) and Group 18 by having a full, inert outer shell.",
-      "misconceptionId": "hydrogen-alkali-metal-myth",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l13_sc2_debate_written",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-13",
-      "scId": "sc-2",
-      "skillId": "l13-sc2-h-he-debate",
-      "blueprintTargetId": "bp_l13_hydrogen_helium_debate",
-      "isAnchor": true,
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-10",
       "tier": 2,
       "kind": "written_synthesis",
+      "prompt": "Which specific assumption of Dalton's atomic model was disproved by Thomson's discovery of the electron, and why?",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Identify Dalton’s assumption that atoms are indivisible (cannot be broken into smaller parts). 1 mark: Explain that cathode rays showed negatively charged particles much smaller than whole atoms came out of atoms of every tested element, proving atoms have internal subatomic parts."
+    },
+    {
+      "itemId": "qb_l12_sc1_11",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-11",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "In 1909–1911, Rutherford's team fired alpha particles at ultra-thin gold foil to test Thomson's plum-pudding model.",
       "maxMarks": 3,
-      "prompt": "Use the Periodic Table excerpt below to evaluate the ongoing debate over where Hydrogen belongs.",
-      "stimulus": {
-        "kind": "periodic_snippet",
-        "highlightSymbols": [
-          "H",
-          "Li",
-          "Na",
-          "F",
-          "Cl",
-          "He",
-          "Ne"
-        ],
-        "caption": "Hydrogen (H) compared with Group 1 metals, Group 17 halogens, and Noble Gases"
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
       },
       "parts": [
         {
           "label": "a",
-          "prompt": "Give one argument supporting placing Hydrogen above Group 1 (Li, Na).",
+          "prompt": "Explain why Thomson's plum-pudding model predicted only tiny deflections of fast alpha particles.",
           "maxMarks": 1,
-          "markingGuide": "1 mark: Hydrogen has 1 valence electron and can lose it to form an H⁺ ion just like Group 1 elements form +1 ions."
+          "markingGuide": "1 mark: In Thomson's model, positive charge is spread thinly across the whole atom, creating too weak an electric field to strongly deflect heavy, fast alpha particles."
         },
         {
           "label": "b",
-          "prompt": "Give one argument against placing Hydrogen in Group 1 (or in favour of Group 17 / floating placement).",
+          "prompt": "Explain what the rare large-angle and backward alpha deflections (~1 in 8000) forced Rutherford to conclude about atomic structure.",
           "maxMarks": 2,
-          "markingGuide": "1 mark: Hydrogen is a diatomic non-metal gas rather than a reactive metal. 1 mark: Hydrogen is 1 electron short of a full shell and can form H⁻ hydride ions like halogens, so some tables float it separately."
+          "markingGuide": "1 mark: Almost all positive charge and atomic mass must be concentrated in a tiny, extremely dense central nucleus. 1 mark: Because most alpha particles still passed straight through, the rest of the atom must be mostly empty space."
         }
       ],
+      "misconceptionId": "alpha-bounced-off-electrons",
+      "blueprintTargetId": "bp_l12_thomson_rutherford",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l12_sc1_12",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-12",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Niels Bohr revised Rutherford's nuclear model of the atom in 1913.",
+      "maxMarks": 3,
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9184,100 +10704,105 @@ export const QUESTION_BANK = {
         "sourceSlideIds": [],
         "groundingNote": "",
         "sourceSlideHashes": {}
-      }
-    },
-    {
-      "itemId": "qb_l13_sc3_fblock_cloze",
-      "unitId": "elements-and-compounds",
-      "lessonId": "lesson-13",
-      "scId": "sc-3",
-      "skillId": "l13-sc3-fblock-cutout",
-      "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the explanation of why the standard 18-column Periodic Table separates the two bottom rows.",
-      "fields": [
+      },
+      "parts": [
         {
-          "key": "rowsNames",
-          "label": "The two detached bottom rows are the lanthanides and",
-          "placeholder": "Series name",
-          "acceptedAnswers": [
-            "actinides"
-          ]
+          "label": "a",
+          "prompt": "State the major stability flaw classical physics predicted for electrons orbiting in Rutherford's model.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Accelerating orbiting electrons should continuously radiate energy and spiral into the nucleus, collapsing the atom."
         },
         {
-          "key": "whyCut",
-          "label": "Inserting them inline makes the chart 32 columns wide, so separating them saves",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "space",
-            "width",
-            "room"
-          ]
+          "label": "b",
+          "prompt": "Explain how Bohr's quantised energy levels solved this problem and how atomic emission spectra supported his idea.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Bohr proposed electrons occupy fixed, quantised energy levels without continuously losing energy. 1 mark: Sharp coloured lines in atomic emission spectra correspond to fixed photon energies released when electrons jump between specific levels."
         }
       ],
-      "explanation": "The lanthanides and actinides belong inside Periods 6 and 7 in atomic-number order, but are printed underneath in 18-column tables so the chart fits cleanly on a page or wall.",
+      "blueprintTargetId": "bp_l12_bohr_chadwick_schrodinger",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l12_sc1_13",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-1",
+      "skillId": "l12-sc1-13",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Before 1932, helium had twice the positive charge of hydrogen (Z = 2 vs. Z = 1) but roughly four times the mass. Explain how this discrepancy hinted at the existence of the neutron.",
+      "maxMarks": 2,
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
-        "spacedPractice": true
+        "spacedPractice": false
       },
       "grounding": {
         "sourceSlideIds": [],
         "groundingNote": "",
         "sourceSlideHashes": {}
-      }
+      },
+      "markingGuide": "1 mark: If protons alone supplied both nuclear charge and nuclear mass, helium (2 protons) should have only about twice hydrogen’s mass. 1 mark: The extra ~2 units of mass with zero additional positive charge pointed to uncharged massive particles (neutrons) inside the nucleus."
     },
     {
-      "itemId": "qb_l13_sc3_layouts_mcq",
+      "itemId": "qb_l12_sc2_01",
       "unitId": "elements-and-compounds",
-      "lessonId": "lesson-13",
-      "scId": "sc-3",
-      "skillId": "l13-sc3-alternate-layouts",
-      "blueprintTargetId": "bp_l13_alternate_layouts",
-      "isAnchor": true,
-      "tier": 2,
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "skillId": "l12-sc2-01",
+      "tier": 1,
       "kind": "static_mcq",
-      "prompt": "Compare the Periodic Table designs in the table below. Why do chemists use alternate layouts such as 32-column or Left-Step tables alongside the standard 18-column chart?",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Comparing Periodic Table Layouts",
-        "headers": [
-          "Layout",
-          "Key structural feature",
-          "Helium & f-block placement"
-        ],
-        "rows": [
-          [
-            "Standard 18-column",
-            "Groups elements by chemical family",
-            "He above Ne; f-block pulled below"
-          ],
-          [
-            "32-column inline",
-            "Preserves unbroken Z sequence",
-            "He above Ne; f-block inline"
-          ],
-          [
-            "Janet Left-Step",
-            "Groups strictly by electron orbital blocks",
-            "He above Be; s-block on right"
-          ]
-        ]
-      },
+      "prompt": "Why is Dalton's atomic theory considered a scientific model whereas Democritus's atomos is considered philosophy?",
       "options": [
-        "Each layout highlights a different pattern—such as unbroken atomic number or orbital symmetry—without changing periodic law",
-        "Alternate layouts change the proton counts of elements so metals and non-metals swap positions randomly",
-        "The 32-column table proves lanthanides are completely unrelated to the main elements in Periods 6 and 7",
-        "Janet's Left-Step table moves Helium above Beryllium because Helium reacts vigorously with cold water"
+        "Dalton used mass ratios from chemical experiments",
+        "Dalton directly imaged atoms with a microscope",
+        "Dalton discovered the electron and the nucleus",
+        "Dalton described elements using Latin symbols"
       ],
       "correctOptionIndex": 0,
       "optionMisconceptions": [
         null,
-        "periodic-mass-order-myth",
-        "periodic-mass-order-myth",
-        "hydrogen-alkali-metal-myth"
+        "democritus-had-experimental-data",
+        "thomson-found-nucleus-or-neutrons",
+        "democritus-had-experimental-data"
       ],
-      "explanation": "All valid Periodic Tables show the same elements and periodic law, but different geometries trade off page compactness against unbroken atomic-number flow or orbital-block symmetry.",
+      "explanation": "Dalton grounded his atomic model in quantitative chemical mass-ratio laws that could be tested experimentally, whereas Democritus reasoned philosophically without lab evidence.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "blueprintTargetId": "bp_l12_dalton_vs_democritus",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l12_sc2_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "skillId": "l12-sc2-02",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "An atomic model shows fuzzy shaded probability clouds around a central nucleus instead of crisp concentric rings. Which scientist's model is this?",
+      "options": [
+        "Dalton",
+        "Thomson",
+        "Bohr",
+        "Schrödinger"
+      ],
+      "correctOptionIndex": 3,
+      "optionMisconceptions": [
+        "atomic-model-order-swap",
+        "plum-pudding-nuclear-mixup",
+        "bohr-orbits-vs-schrodinger-orbitals",
+        null
+      ],
+      "explanation": "Schrödinger’s quantum mechanical model depicts electrons as 3D probability clouds (orbitals) rather than Bohr’s sharp concentric rings.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9290,40 +10815,67 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l14_sc1_excitation_cloze",
+      "itemId": "qb_l12_sc2_03",
       "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "skillId": "l12-sc2-03",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Outline how experimental evidence (such as the law of definite proportions) allowed Dalton's model to be tested and revised in a way Democritus's ideas could not.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Dalton’s model made quantitative predictions about fixed mass ratios in compounds that could be checked on a balance. 1 mark: Because it was tied to measurable data, later anomalies (like cathode rays) could falsify and refine specific parts of the model rather than leaving it as untestable speculation."
+    },
+    {
+      "itemId": "qb_l12_sc2_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-12",
+      "scId": "sc-2",
+      "skillId": "l12-sc2-04",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "If Schrödinger's 3D probability cloud model is more accurate than Bohr's 2D circular rings, explain why chemists and Year 8 classes still routinely draw Bohr shell diagrams when explaining periodic trends and chemical bonding.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Scientific models are chosen for usefulness as well as accuracy; Bohr shells are clear and quick to draw in 2D. 1 mark: Bohr shells accurately predict valence-electron counts, shell numbers, and ionic/covalent bonding for main-group elements without requiring advanced quantum mathematics."
+    },
+    {
+      "itemId": "qb_l13_sc1_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
       "scId": "sc-1",
-      "skillId": "l14-sc1-excitation-emission",
-      "blueprintTargetId": "bp_l14_flame_mechanism",
-      "isAnchor": true,
+      "skillId": "l13-sc1-01",
       "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the three-step mechanism explaining how metal ions produce coloured light in a flame test.",
-      "fields": [
-        {
-          "key": "absorb",
-          "label": "1) Electrons absorb heat energy and jump to a higher",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "shell",
-            "energy level",
-            "orbit",
-            "orbital"
-          ]
-        },
-        {
-          "key": "drop",
-          "label": "2) Excited electrons quickly fall back down to a lower shell and emit a",
-          "placeholder": "Light packet",
-          "acceptedAnswers": [
-            "photon",
-            "wave",
-            "light wave"
-          ]
-        }
+      "kind": "short_auto",
+      "prompt": "What measurable property did Mendeleev primarily use to order the elements in his 1869 Periodic Table?",
+      "acceptedAnswers": [
+        "atomic mass",
+        "atomic weight",
+        "relative atomic mass",
+        "mass"
       ],
-      "explanation": "Heat excites electrons to higher shells; light of a characteristic colour is emitted when those electrons drop back down and release the shell energy gap as a photon.",
-      "misconceptionId": "flame-absorption-emission-reversed",
+      "caseSensitive": false,
+      "inputHint": "Two words",
+      "explanation": "Mendeleev ordered known elements primarily by increasing atomic mass while grouping chemically similar elements into columns.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9334,20 +10886,736 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-14"
+      "misconceptionId": "periodic-mass-order-myth"
     },
     {
-      "itemId": "qb_l14_sc2_colours_short",
+      "itemId": "qb_l13_sc1_02",
       "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-02",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Why did Mendeleev deliberately swap tellurium (mass 127.6) and iodine (mass 126.9) out of strict mass order?",
+      "options": [
+        "To keep elements in strict order of atomic radius",
+        "To group elements with matching chemical properties",
+        "To separate reactive metals from non-metal gases",
+        "To match measured values of electrical conductivity"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "periodic-mass-order-myth",
+        null,
+        "periodic-mass-order-myth",
+        "periodic-mass-order-myth"
+      ],
+      "explanation": "Mendeleev prioritised chemical periodicity, placing iodine with the halogens (Group 17) and tellurium with oxygen/sulfur (Group 16) despite their inverted masses.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc1_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "In 1913, Henry Moseley used X-ray spectra to prove that the Periodic Table should be ordered by what property?",
+      "options": [
+        "Relative atomic mass",
+        "Atomic proton number",
+        "Outer electron radius",
+        "Total neutron number"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "periodic-mass-order-myth",
+        null,
+        "periodic-mass-order-myth",
+        "periodic-mass-order-myth"
+      ],
+      "explanation": "Moseley’s X-ray frequencies increased step-by-step with nuclear charge (atomic number Z, the number of protons), establishing Z as the true ordering rule.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc1_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-04",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Why are the lanthanides and actinides usually placed in two separate rows beneath the main 18-column Periodic Table?",
+      "options": [
+        "They share chemical properties with the noble gases",
+        "They keep the table narrow enough to print cleanly",
+        "They are synthetic elements not found in nature",
+        "They lack valence electrons in their outer shells"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "fblock-separate-for-chemistry",
+        null,
+        "fblock-separate-for-chemistry",
+        "fblock-separate-for-chemistry"
+      ],
+      "explanation": "Inserting the 14-column f-block inline stretches the table to 32 columns, making text tiny on standard pages and classroom walls.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc1_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-05",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "Name one alternate version of the Periodic Table besides the standard 18-column form (for example, based on its column count or geometry).",
+      "acceptedAnswers": [
+        "32-column",
+        "32 column",
+        "long form",
+        "long-form",
+        "left-step",
+        "left step",
+        "janet",
+        "janet's left-step",
+        "spiral",
+        "benfey",
+        "benfey's spiral",
+        "circular",
+        "3d"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Table layout name",
+      "explanation": "Common alternate layouts include the 32-column long form, Janet’s Left-Step Table, and Benfey’s Spiral Table.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc1_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Explain how Moseley's X-ray work resolved the tellurium/iodine (and argon/potassium) ordering problem without changing where Mendeleev had put those elements chemically.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Moseley proved elements should be ordered by atomic number (proton count, Z) rather than atomic mass. 1 mark: Tellurium (Z=52) has fewer protons than iodine (Z=53) and argon (Z=18) fewer than potassium (Z=19)—their higher masses come from extra neutrons—so Z-ordering automatically puts them in Mendeleev’s chemically correct columns.",
+      "misconceptionId": "periodic-mass-order-myth",
+      "blueprintTargetId": "bp_l13_mendeleev_moseley",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l13_sc1_07",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-07",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Give one scientific advantage of the 32-column long-form Periodic Table and one practical advantage of the standard 18-column table with the f-block detached.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Scientific advantage of 32-column—shows continuous atomic number order with no artificial break for lanthanides/actinides. 1 mark: Practical advantage of 18-column—compact aspect ratio keeps element symbols readable on printed sheets and wall posters."
+    },
+    {
+      "itemId": "qb_l13_sc1_08",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-1",
+      "skillId": "l13-sc1-08",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Choose either Benfey's Spiral or Janet's Left-Step Table. Explain one relationship between elements that it shows better than the standard table, and one feature that makes it harder for students to use.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Valid strength (e.g., Benfey’s Spiral removes artificial row breaks between noble gases and alkali metals and puts H at the centre; Janet’s Left-Step groups strictly by orbital subshell blocks s/p/d/f and places He cleanly in s-block). 1 mark: Valid usability drawback (e.g., unfamiliar reading direction, curved text, or separating He from the other noble gases).",
+      "blueprintTargetId": "bp_l13_alternate_layouts",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l13_sc2_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
       "scId": "sc-2",
-      "skillId": "l14-sc2-flame-colours",
+      "skillId": "l13-sc2-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which property is the strongest argument for placing hydrogen in Group 1 above lithium?",
+      "options": [
+        "It reacts vigorously with cold water to form a base",
+        "It has one valence electron and can form a +1 ion",
+        "It forms shiny metallic crystals when cooled down",
+        "It readily donates electrons to conduct electricity"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "hydrogen-alkali-metal-myth",
+        null,
+        "hydrogen-alkali-metal-myth",
+        "hydrogen-alkali-metal-myth"
+      ],
+      "explanation": "Hydrogen has 1 valence electron and forms H⁺ ions like Group 1 alkali metals, even though it is a non-metal gas at room temperature.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc2_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "skillId": "l13-sc2-02",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which property is the strongest argument for placing hydrogen in Group 17 above fluorine?",
+      "options": [
+        "It is a diatomic non-metal needing one outer electron",
+        "It forms brightly coloured vapours at room temperature",
+        "It reacts with noble gases to form stable compounds",
+        "It exists as a soft, dark solid under normal pressure"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "hydrogen-halogen-confusion",
+        "hydrogen-halogen-confusion",
+        "hydrogen-halogen-confusion"
+      ],
+      "explanation": "Like the halogens (F₂, Cl₂), hydrogen exists as a diatomic non-metal molecule (H₂) that needs just 1 electron to complete its outer shell (forming H⁻ hydrides).",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc2_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "skillId": "l13-sc2-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Why do some chemists argue hydrogen resembles Group 14 (above carbon)?",
+      "options": [
+        "It has a half-filled outer shell and moderate pull",
+        "It conducts electricity better than most metals",
+        "It forms extended four-bond covalent crystal networks",
+        "It sits halfway in mass between lithium and carbon"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "hydrogen-alkali-metal-myth",
+        "hydrogen-halogen-confusion",
+        "periodic-mass-order-myth"
+      ],
+      "explanation": "Hydrogen’s first shell holds 2 electrons, so 1 electron is half-filled (like carbon’s 4 of 8), giving it intermediate electronegativity and predominantly covalent bonding.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc2_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "skillId": "l13-sc2-04",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "What is the main reason some alternate tables place helium in Group 2 above beryllium instead of Group 18 above neon?",
+      "options": [
+        "It has two outer electrons filling an s-subshell",
+        "It forms +2 ions when combined with strong acids",
+        "It shares similar melting points with soft metals",
+        "It reacts violently when exposed to open oxygen"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "helium-group2-reactivity-myth",
+        "helium-group2-reactivity-myth",
+        "helium-group2-reactivity-myth"
+      ],
+      "explanation": "On strict electronic-block tables (such as Janet’s Left-Step), helium’s 2 s-electrons match Group 2’s filled s-subshell, even though chemically it is an inert noble gas.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l13_sc2_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "skillId": "l13-sc2-05",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Chemists debate whether hydrogen belongs in Group 1, Group 17, or floating detached above the Periodic Table.",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Choose one placement (Group 1, Group 17, or detached) as most defensible for Year 8 chemistry and give one piece of supporting evidence.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Clear placement choice. 1 mark: Accurate supporting evidence (e.g., 1 valence electron / H+ for Group 1; diatomic non-metal 1 electron short of full shell for Group 17; unique non-metal properties not matching either family for detached)."
+        },
+        {
+          "label": "b",
+          "prompt": "Give one scientific objection against one of the alternative placements.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Valid counter-argument (e.g., hydrogen is not an alkali metal like Group 1, or has much lower electronegativity than Group 17 halogens)."
+        }
+      ],
+      "misconceptionId": "hydrogen-alkali-metal-myth",
+      "blueprintTargetId": "bp_l13_hydrogen_helium_debate",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l13_sc2_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-13",
+      "scId": "sc-2",
+      "skillId": "l13-sc2-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Explain the conflict between placing helium by electron count (Group 2) versus chemical reactivity and full outer shell (Group 18). Why do most chemists keep helium in Group 18?",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Helium has 2 valence electrons (matching Group 2’s count), yet its 1st shell is completely full at 2 electrons. 1 mark: Most chemists prioritise chemical behaviour—helium is an unreactive noble gas like neon and argon, not a reactive alkaline-earth metal.",
+      "misconceptionId": "helium-group2-reactivity-myth"
+    },
+    {
+      "itemId": "qb_l14_sc1_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "When a metal atom enters a hot Bunsen flame, what happens to its electrons first?",
+      "options": [
+        "Electrons absorb heat and move to higher levels",
+        "Electrons drop inward and emit coloured photons",
+        "Protons absorb heat and leave the atomic nucleus",
+        "Ions break apart into uncharged separate atoms"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "flame-absorption-emission-reversed",
+        "flame-colour-from-combustion-or-decay",
+        "flame-colour-from-combustion-or-decay"
+      ],
+      "explanation": "First, electrons absorb thermal energy from the flame and jump to higher (excited) energy levels; light is emitted only when they fall back down.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "blueprintTargetId": "bp_l14_flame_mechanism",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l14_sc1_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-02",
       "tier": 1,
       "kind": "short_clozes",
-      "prompt": "Match the characteristic Bunsen flame colours for three common metal ions.",
+      "prompt": "Complete the explanation of how a heated atom emits coloured light.",
       "fields": [
         {
-          "key": "sodium",
-          "label": "Sodium (Na⁺) burns bright",
+          "key": "level",
+          "label": "When an excited electron falls back to a",
+          "placeholder": "Adjective",
+          "acceptedAnswers": [
+            "lower",
+            "ground",
+            "inner"
+          ]
+        },
+        {
+          "key": "light",
+          "label": "energy level, it releases the energy difference as a",
+          "placeholder": "Particle of light",
+          "acceptedAnswers": [
+            "photon",
+            "light photon",
+            "quantum"
+          ]
+        }
+      ],
+      "explanation": "Falling from a higher energy level to a lower one releases a photon whose energy (and colour/wavelength) matches the gap between those levels.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "misconceptionId": "flame-absorption-emission-reversed"
+    },
+    {
+      "itemId": "qb_l14_sc1_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Both NaCl and Na₂CO₃ produce a yellow-orange flame, whereas KCl produces lilac. Which part of the compound determines the flame colour?",
+      "options": [
+        "The negative non-metal ion",
+        "The positive metal ion",
+        "The total compound mass",
+        "The water used to dissolve"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "flame-anion-causes-colour",
+        null,
+        "flame-anion-causes-colour",
+        "flame-anion-causes-colour"
+      ],
+      "explanation": "Changing the anion (Cl⁻ vs. CO₃²⁻) kept the colour identical for sodium salts, whereas changing the metal cation (Na⁺ vs. K⁺) changed the colour.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "blueprintTargetId": "bp_l14_unknown_cation",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l14_sc1_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-04",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Why do copper, sodium, and potassium each produce a different flame colour?",
+      "options": [
+        "Each element emits photons from a different nuclear decay",
+        "Each element has uniquely spaced electron energy levels",
+        "Each element burns at a different Bunsen flame temperature",
+        "Each element reacts differently with oxygen in the air"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "flame-colour-from-combustion-or-decay",
+        null,
+        "flame-colour-from-combustion-or-decay",
+        "flame-colour-from-combustion-or-decay"
+      ],
+      "explanation": "Every element has its own nuclear charge and electron arrangement, creating unique energy gaps between shells and therefore distinct emitted photon wavelengths.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l14_sc1_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-05",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which flame colour corresponds to the highest-energy photons emitted?",
+      "options": [
+        "Red (lithium)",
+        "Yellow-orange (sodium)",
+        "Blue-green (copper)",
+        "Lilac-violet (potassium)"
+      ],
+      "correctOptionIndex": 3,
+      "optionMisconceptions": [
+        "flame-energy-spectrum-reversed",
+        "flame-energy-spectrum-reversed",
+        "flame-energy-spectrum-reversed",
+        null
+      ],
+      "explanation": "In the visible spectrum (ROYGBIV), violet/lilac light has the shortest wavelength and highest photon energy, while red has the lowest.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l14_sc1_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "A sample of copper(II) chloride is held in a pale blue Bunsen flame and produces a vivid blue-green colour.",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Describe what happens to electrons in the copper ions when they absorb heat energy from the flame.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Electrons absorb thermal energy and jump to higher (excited) energy levels."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain how the blue-green light is produced as those electrons return to lower energy levels.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Excited electrons drop back to lower energy levels and emit photons. 1 mark: The photon energy matches copper's specific energy-level gap, corresponding to blue-green visible wavelengths."
+        }
+      ],
+      "misconceptionId": "flame-absorption-emission-reversed"
+    },
+    {
+      "itemId": "qb_l14_sc1_07",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-1",
+      "skillId": "l14-sc1-07",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Lithium emits a red flame while potassium emits a lilac flame. Explain what this tells you about the relative size of the electron energy-level jumps in those two elements.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Lilac/violet light carries more energy per photon than red light. 1 mark: Therefore, the electron transition producing potassium’s lilac light involves a larger energy-level drop than the transition producing lithium’s red light.",
+      "misconceptionId": "flame-energy-spectrum-reversed"
+    },
+    {
+      "itemId": "qb_l14_sc2_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "skillId": "l14-sc2-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which Bunsen flame setting should be used when observing a metal salt's flame colour?",
+      "options": [
+        "Yellow safety flame with air hole closed",
+        "Pale blue flame with air hole partly open",
+        "Low pilot flame at minimum gas supply",
+        "Unlit gas jet held near a warm wire"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "yellow-flame-for-flame-test",
+        null,
+        "yellow-flame-for-flame-test",
+        "yellow-flame-for-flame-test"
+      ],
+      "explanation": "A pale blue, non-luminous flame is hot enough to excite metal electrons without adding bright yellow carbon soot glow that would obscure the salt’s colour.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l14_sc2_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "skillId": "l14-sc2-02",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "In one or two words, what type of test is holding a clean wire loop or damp splint in the blue flame before dipping it into a salt solution?",
+      "acceptedAnswers": [
+        "control",
+        "control test",
+        "blank",
+        "blank test",
+        "contamination check"
+      ],
+      "caseSensitive": false,
+      "inputHint": "One or two words",
+      "explanation": "Testing the clean loop or damp splint first acts as a blank control to verify there is no leftover contamination colouring the flame.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l14_sc2_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "skillId": "l14-sc2-03",
+      "tier": 1,
+      "kind": "short_clozes",
+      "prompt": "Complete the reference flame colours for these four common metal ions.",
+      "fields": [
+        {
+          "key": "na",
+          "label": "Sodium (Na⁺) produces an intense",
           "placeholder": "Colour",
           "acceptedAnswers": [
             "yellow",
@@ -9357,30 +11625,39 @@ export const QUESTION_BANK = {
           ]
         },
         {
-          "key": "potassium",
-          "label": "Potassium (K⁺) burns pale",
+          "key": "k",
+          "label": "Potassium (K⁺) produces a pale",
           "placeholder": "Colour",
           "acceptedAnswers": [
             "lilac",
-            "purple",
-            "light purple",
-            "violet"
+            "violet",
+            "purple"
           ]
         },
         {
-          "key": "copper",
-          "label": "Copper(II) (Cu²⁺) burns bright",
+          "key": "cu",
+          "label": "Copper (Cu²⁺) produces a bright",
           "placeholder": "Colour",
           "acceptedAnswers": [
             "blue-green",
-            "green-blue",
             "green",
+            "green-blue",
             "turquoise"
+          ]
+        },
+        {
+          "key": "li",
+          "label": "Lithium (Li⁺) produces a vivid",
+          "placeholder": "Colour",
+          "acceptedAnswers": [
+            "crimson",
+            "red",
+            "crimson-red",
+            "carmine"
           ]
         }
       ],
-      "explanation": "Li⁺ gives crimson red, Na⁺ gives intense yellow-orange, K⁺ gives lilac, Ca²⁺ gives brick-red, Ba²⁺ gives apple-green, and Cu²⁺ gives blue-green.",
-      "misconceptionId": "flame-anion-causes-colour",
+      "explanation": "Standard flame test colours: Na⁺ yellow-orange, K⁺ lilac, Cu²⁺ blue-green, and Li⁺ crimson/red.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9391,94 +11668,31 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-14"
+      "misconceptionId": "flame-colour-ion-mixup"
     },
     {
-      "itemId": "qb_l14_sc2_unknown_short",
-      "unitId": "elements-and-compounds",
-      "scId": "sc-2",
-      "skillId": "l14-sc2-identify-metal-ions",
-      "blueprintTargetId": "bp_l14_unknown_cation",
-      "isAnchor": true,
-      "tier": 2,
-      "kind": "short_auto",
-      "prompt": "Use the lab observation table below. Identify the metal element present in Unknown nitrate salt X.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Flame Test Reference & Unknown Observation",
-        "headers": [
-          "Salt tested",
-          "Observed flame colour"
-        ],
-        "rows": [
-          [
-            "LiCl",
-            "Crimson red"
-          ],
-          [
-            "NaCl",
-            "Bright yellow-orange"
-          ],
-          [
-            "KCl",
-            "Lilac"
-          ],
-          [
-            "CuCl₂",
-            "Blue-green"
-          ],
-          [
-            "Unknown X(NO₃)₂",
-            "Blue-green"
-          ]
-        ]
-      },
-      "acceptedAnswers": [
-        "copper",
-        "cu",
-        "cu2+",
-        "cu²⁺",
-        "copper(ii)"
-      ],
-      "caseSensitive": false,
-      "inputHint": "Enter the metal name or symbol",
-      "explanation": "The metal cation produces the flame colour regardless of whether the anion is chloride or nitrate, so a blue-green flame identifies copper (Cu²⁺).",
-      "misconceptionId": "flame-anion-causes-colour",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-14"
-    },
-    {
-      "itemId": "qb_l14_sc2_cation_mcq",
+      "itemId": "qb_l14_sc2_04",
       "unitId": "elements-and-compounds",
       "lessonId": "lesson-14",
       "scId": "sc-2",
-      "skillId": "l14-sc2-identify-metal-ions",
-      "tier": 2,
+      "skillId": "l14-sc2-04",
+      "tier": 1,
       "kind": "static_mcq",
-      "prompt": "A student flame-tests both sodium chloride (NaCl) and sodium nitrate (NaNO₃) and observes bright yellow-orange both times. What does this prove?",
+      "prompt": "An unknown white solid gives a bright blue-green flame with no contamination in the control. Which ion is most likely present?",
       "options": [
-        "The sodium metal cation Na⁺ produces the flame colour while chloride and nitrate anions do not",
-        "Both chloride and nitrate ions emit identical yellow light when heated in a blue flame",
-        "Nitrate and chloride ions react together inside the wire loop to create fresh sodium atoms",
-        "Only sodium compounds can change colour in a flame because anions never absorb heat energy"
+        "Na⁺",
+        "K⁺",
+        "Cu²⁺",
+        "Li⁺"
       ],
-      "correctOptionIndex": 0,
+      "correctOptionIndex": 2,
       "optionMisconceptions": [
+        "flame-colour-ion-mixup",
+        "flame-colour-ion-mixup",
         null,
-        "flame-anion-causes-colour",
-        "electrolysis-creates-elements",
-        "flame-absorption-emission-reversed"
+        "flame-colour-ion-mixup"
       ],
-      "explanation": "Changing the anion from Cl⁻ to NO₃⁻ leaves the flame colour unchanged because the visible emission comes from electron shell transitions in the Na⁺ metal cation.",
+      "explanation": "A bright blue-green flame is characteristic of copper(II) ions (Cu²⁺).",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9491,98 +11705,15 @@ export const QUESTION_BANK = {
       }
     },
     {
-      "itemId": "qb_l14_sc3_cleaning_cloze",
+      "itemId": "qb_l14_sc2_05",
       "unitId": "elements-and-compounds",
-      "scId": "sc-3",
-      "skillId": "l14-sc3-safety-cleaning",
-      "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the procedure for preventing cross-contamination when reusing a nichrome wire loop.",
-      "fields": [
-        {
-          "key": "acidDip",
-          "label": "Dip the loop into dilute hydrochloric",
-          "placeholder": "Reagent type",
-          "acceptedAnswers": [
-            "acid",
-            "hcl"
-          ]
-        },
-        {
-          "key": "flameCheck",
-          "label": "Hold the loop in a roaring blue flame until no extra",
-          "placeholder": "Observation",
-          "acceptedAnswers": [
-            "colour",
-            "color",
-            "flame colour"
-          ]
-        }
-      ],
-      "explanation": "Dipping in dilute HCl converts remaining salts into volatile chlorides that vaporise cleanly in a roaring blue Bunsen flame until the loop produces no colour.",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-14"
-    },
-    {
-      "itemId": "qb_l14_sc3_masking_written",
-      "unitId": "elements-and-compounds",
-      "scId": "sc-3",
-      "skillId": "l14-sc3-controls-and-errors",
-      "blueprintTargetId": "bp_l14_contamination_masking",
-      "isAnchor": true,
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "skillId": "l14-sc2-05",
       "tier": 2,
       "kind": "written_synthesis",
-      "maxMarks": 3,
-      "prompt": "Use the student's flame test log below to diagnose the error in Trial 2 and explain how Trial 3 solves it.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Potassium Chloride Contamination Check",
-        "headers": [
-          "Trial",
-          "Sample & viewing method",
-          "Observed flame"
-        ],
-        "rows": [
-          [
-            "1",
-            "Clean loop + pure KCl (naked eye)",
-            "Lilac"
-          ],
-          [
-            "2",
-            "Uncleaned NaCl loop + KCl (naked eye)",
-            "Bright yellow-orange"
-          ],
-          [
-            "3",
-            "Uncleaned NaCl loop + KCl (cobalt-blue glass)",
-            "Violet / lilac visible"
-          ]
-        ]
-      },
-      "parts": [
-        {
-          "label": "a",
-          "prompt": "Explain why Trial 2 looked bright yellow-orange instead of lilac.",
-          "maxMarks": 1,
-          "markingGuide": "1 mark: Trace sodium ions left on the uncleaned loop emitted intense yellow-orange light that masked potassium's fainter lilac flame."
-        },
-        {
-          "label": "b",
-          "prompt": "Explain how cobalt-blue glass (Trial 3) or proper HCl loop cleaning resolves this problem.",
-          "maxMarks": 2,
-          "markingGuide": "1 mark: Cobalt-blue glass absorbs/filters out the yellow sodium light so potassium's lilac emission passes through. 1 mark: Cleaning the loop in dilute HCl and roaring flame removes sodium residue beforehand."
-        }
-      ],
+      "prompt": "A student suspects an unknown sample contains both sodium and potassium, but only sees a bright yellow-orange flame. Explain why potassium's lilac colour is invisible here, and how viewing through cobalt blue glass solves the problem.",
+      "maxMarks": 2,
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9593,191 +11724,180 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-14"
+      "markingGuide": "1 mark: Sodium’s intense yellow-orange emission overwhelms (masks) potassium’s much fainter lilac flame. 1 mark: Cobalt blue glass absorbs/filters out the yellow-orange sodium light while letting potassium’s lilac-violet wavelengths pass through.",
+      "blueprintTargetId": "bp_l14_contamination_masking",
+      "isAnchor": true
     },
     {
-      "itemId": "qb_l15_sc1_spacing_cloze",
+      "itemId": "qb_l14_sc2_06",
       "unitId": "elements-and-compounds",
-      "scId": "sc-1",
-      "skillId": "l15-sc1-spacing-vs-bonds",
-      "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the particle-level contrast between physical and chemical changes.",
-      "fields": [
-        {
-          "key": "physChange",
-          "label": "In a physical change, particle spacing or state changes, while molecules stay",
-          "placeholder": "Adjective",
-          "acceptedAnswers": [
-            "intact",
-            "unchanged",
-            "the same",
-            "identical"
-          ]
-        },
-        {
-          "key": "chemChange",
-          "label": "In a chemical change, chemical bonds break and atoms rearrange into new",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "substances",
-            "compounds",
-            "molecules",
-            "products"
-          ]
-        }
-      ],
-      "explanation": "Physical changes alter arrangement, motion, or spacing without altering the particles themselves; chemical changes break and form bonds to create new substances.",
-      "misconceptionId": "dissolving-is-chemical-myth",
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "skillId": "l14-sc2-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Both lithium salts and strontium salts produce bright red/crimson flames to the naked eye. Explain why a simple flame test cannot conclusively distinguish them, and name one tool or method that could separate them.",
+      "maxMarks": 2,
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
-        "spacedPractice": true
+        "spacedPractice": false
       },
       "grounding": {
         "sourceSlideIds": [],
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-15"
+      "markingGuide": "1 mark: The human eye blends emitted wavelengths into similar shades of red, so qualitative colour alone is ambiguous. 1 mark: Use a spectroscope (or atomic emission spectroscopy) to separate the light into each element’s exact, unique line spectrum."
     },
     {
-      "itemId": "qb_l15_sc1_particle_mcq",
+      "itemId": "qb_l14_sc2_07",
       "unitId": "elements-and-compounds",
-      "scId": "sc-1",
-      "skillId": "l15-sc1-particle-rearrangement",
-      "blueprintTargetId": "bp_l15_particle_rearrangement",
-      "isAnchor": true,
+      "lessonId": "lesson-14",
+      "scId": "sc-2",
+      "skillId": "l14-sc2-07",
       "tier": 2,
-      "kind": "static_mcq",
-      "prompt": "Inspect the particle diagram below showing diatomic molecules splitting and bonding into triatomic molecules. Which classification and reason is correct?",
-      "stimulus": {
-        "kind": "particle_box",
-        "caption": "After change: blue-and-white triatomic molecules formed from former separate H₂ and O₂ molecules",
-        "species": [
-          {
-            "id": "O",
-            "label": "Oxygen atom",
-            "color": "red",
-            "radius": 10
-          },
-          {
-            "id": "H",
-            "label": "Hydrogen atom",
-            "color": "white",
-            "radius": 7
-          }
-        ],
-        "particles": [
-          {
-            "x": 85,
-            "y": 65,
-            "atoms": [
-              {
-                "species": "O",
-                "dx": 0,
-                "dy": -4
-              },
-              {
-                "species": "H",
-                "dx": -11,
-                "dy": 7
-              },
-              {
-                "species": "H",
-                "dx": 11,
-                "dy": 7
-              }
-            ],
-            "bonds": [
-              [
-                0,
-                1
-              ],
-              [
-                0,
-                2
-              ]
-            ]
-          },
-          {
-            "x": 180,
-            "y": 110,
-            "atoms": [
-              {
-                "species": "O",
-                "dx": 0,
-                "dy": -4
-              },
-              {
-                "species": "H",
-                "dx": -11,
-                "dy": 7
-              },
-              {
-                "species": "H",
-                "dx": 11,
-                "dy": 7
-              }
-            ],
-            "bonds": [
-              [
-                0,
-                1
-              ],
-              [
-                0,
-                2
-              ]
-            ]
-          },
-          {
-            "x": 270,
-            "y": 60,
-            "atoms": [
-              {
-                "species": "O",
-                "dx": 0,
-                "dy": -4
-              },
-              {
-                "species": "H",
-                "dx": -11,
-                "dy": 7
-              },
-              {
-                "species": "H",
-                "dx": 11,
-                "dy": 7
-              }
-            ],
-            "bonds": [
-              [
-                0,
-                1
-              ],
-              [
-                0,
-                2
-              ]
-            ]
-          }
-        ]
+      "kind": "written_synthesis",
+      "prompt": "A student sees an orange-yellow flame from an unknown white powder and concludes: 'This powder must be pure sodium chloride.' Give two distinct flaws in that conclusion.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
       },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Flame tests only indicate the metal cation, not the anion—so even if sodium is present, it could be Na₂CO₃, NaNO₃, Na₂SO₄, etc. 1 mark: Trace sodium contamination (from fingers, glassware, or an uncleaned wire) can produce a bright yellow-orange flame that masks another metal ion actually dominating the sample.",
+      "misconceptionId": "flame-anion-causes-colour"
+    },
+    {
+      "itemId": "qb_l15_sc1_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which of the following is a physical change?",
       "options": [
-        "Chemical change, because bonds broke and atoms rearranged into new bonded molecules",
-        "Physical change, because the same oxygen and hydrogen atoms are still present inside the box",
-        "Physical change, because liquids and gases can always move molecules closer together",
-        "Chemical change, because heating water simply spreads existing H₂O molecules further apart"
+        "Rusting an iron nail",
+        "Digesting a piece of bread",
+        "Melting solid candle wax",
+        "Burning magnesium ribbon"
+      ],
+      "correctOptionIndex": 2,
+      "optionMisconceptions": [
+        "physical-vs-chemical-macro-mixup",
+        "physical-vs-chemical-macro-mixup",
+        null,
+        "physical-vs-chemical-macro-mixup"
+      ],
+      "explanation": "Melting wax only changes its state from solid to liquid without forming a new substance; rusting, digestion, and burning all create new chemical compounds.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc1_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-02",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which of the following is a chemical change?",
+      "options": [
+        "Freezing orange juice",
+        "Dissolving table sugar",
+        "Frying a raw egg",
+        "Crushing white chalk"
+      ],
+      "correctOptionIndex": 2,
+      "optionMisconceptions": [
+        "physical-vs-chemical-macro-mixup",
+        "dissolving-is-chemical-myth",
+        null,
+        "physical-vs-chemical-macro-mixup"
+      ],
+      "explanation": "Frying an egg permanently alters its proteins into new chemical structures; freezing, dissolving sugar, and crushing chalk leave the chemical identities unchanged.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc1_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "A before-and-after particle model shows discrete blue-red pairs clustered tightly together at the start, and the same blue-red pairs spread far apart at the end. What occurred?",
+      "options": [
+        "Physical state change (molecules spread apart)",
+        "Chemical synthesis (new bonded pairs formed)",
+        "Chemical decomposition (bonded pairs split apart)",
+        "Nuclear fission (nuclei split into new elements)"
       ],
       "correctOptionIndex": 0,
       "optionMisconceptions": [
         null,
-        "dissolving-is-chemical-myth",
-        "reversibility-defines-change",
-        "dissolving-is-chemical-myth"
+        "physical-vs-chemical-macro-mixup",
+        "physical-vs-chemical-macro-mixup",
+        "chemical-vs-nuclear-mixup"
       ],
-      "explanation": "Even though total atom counts stay the same, forming new bonds between different atom partners creates a brand-new substance, defining a chemical change.",
+      "explanation": "Because every blue-red molecule stayed chemically intact and only their spacing changed, this is a physical state change (such as evaporation or boiling).",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc1_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-04",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "A before-and-after particle model starts with two red atoms bonded together and two white atoms bonded together, and ends with each red atom bonded to two white atoms. What occurred?",
+      "options": [
+        "Physical state change",
+        "Chemical reaction",
+        "Physical mixing",
+        "Nuclear decay"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "physical-vs-chemical-macro-mixup",
+        null,
+        "physical-vs-chemical-macro-mixup",
+        "chemical-vs-nuclear-mixup"
+      ],
+      "explanation": "Existing bonds broke and atoms rearranged into brand-new molecules, which is the defining feature of a chemical reaction.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9788,121 +11908,191 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-15"
+      "blueprintTargetId": "bp_l15_particle_rearrangement",
+      "isAnchor": true
     },
     {
-      "itemId": "qb_l15_sc1_particle_cloze",
+      "itemId": "qb_l15_sc1_05",
       "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
       "scId": "sc-1",
-      "skillId": "l15-sc1-particle-rearrangement",
-      "tier": 2,
+      "skillId": "l15-sc1-05",
+      "tier": 1,
       "kind": "short_clozes",
-      "prompt": "Look at the particle diagram of intact triatomic molecules spread far apart. Identify the change when liquid water boils into this gas state.",
-      "stimulus": {
-        "kind": "particle_box",
-        "caption": "After heating: widely spaced intact triatomic molecules",
-        "species": [
-          {
-            "id": "O",
-            "label": "Oxygen atom",
-            "color": "red",
-            "radius": 10
-          },
-          {
-            "id": "H",
-            "label": "Hydrogen atom",
-            "color": "white",
-            "radius": 7
-          }
-        ],
-        "particles": [
-          {
-            "x": 75,
-            "y": 55,
-            "atoms": [
-              {
-                "species": "O",
-                "dx": 0,
-                "dy": -4
-              },
-              {
-                "species": "H",
-                "dx": -11,
-                "dy": 7
-              },
-              {
-                "species": "H",
-                "dx": 11,
-                "dy": 7
-              }
-            ],
-            "bonds": [
-              [
-                0,
-                1
-              ],
-              [
-                0,
-                2
-              ]
-            ]
-          },
-          {
-            "x": 255,
-            "y": 120,
-            "atoms": [
-              {
-                "species": "O",
-                "dx": 0,
-                "dy": -4
-              },
-              {
-                "species": "H",
-                "dx": -11,
-                "dy": 7
-              },
-              {
-                "species": "H",
-                "dx": 11,
-                "dy": 7
-              }
-            ],
-            "bonds": [
-              [
-                0,
-                1
-              ],
-              [
-                0,
-                2
-              ]
-            ]
-          }
-        ]
-      },
+      "prompt": "Complete the particle-level definition of physical versus chemical change.",
       "fields": [
         {
-          "key": "changeType",
-          "label": "Boiling water is an example of a",
-          "placeholder": "physical or chemical",
+          "key": "same",
+          "label": "In a physical change, the chemical identity of the particles stays the",
+          "placeholder": "One word",
           "acceptedAnswers": [
-            "physical",
-            "physical change"
+            "same",
+            "unchanged",
+            "intact"
           ]
         },
         {
-          "key": "bondsState",
-          "label": "The covalent bonds inside each H₂O molecule remain",
-          "placeholder": "Adjective",
+          "key": "new",
+          "label": "in a chemical change, atoms rearrange their bonds to form",
+          "placeholder": "One word",
           "acceptedAnswers": [
-            "intact",
-            "unbroken",
-            "unchanged"
+            "new",
+            "different"
           ]
         }
       ],
-      "explanation": "Boiling overcomes attractions between molecules so they spread apart, while covalent bonds inside each H₂O molecule remain intact.",
-      "misconceptionId": "dissolving-is-chemical-myth",
+      "explanation": "Physical changes alter arrangement, state, or shape without changing particle identity; chemical changes break and form bonds to create new substances.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc1_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-06",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which statement describes a nuclear change rather than a physical or chemical change?",
+      "options": [
+        "Molecules spread further apart as temperature rises",
+        "Electrons are transferred or shared between atoms",
+        "Protons or neutrons change to form a new element",
+        "Weak forces between separate molecules are broken"
+      ],
+      "correctOptionIndex": 2,
+      "optionMisconceptions": [
+        "chemical-vs-nuclear-mixup",
+        "chemical-vs-nuclear-mixup",
+        null,
+        "chemical-vs-nuclear-mixup"
+      ],
+      "explanation": "Physical changes alter intermolecular spacing, chemical changes rearrange valence electrons/bonds, and only nuclear changes alter protons or neutrons inside the nucleus.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc1_07",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-07",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Compare boiling water and electrolysing water into hydrogen and oxygen gas at the particle and bond level.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Boiling water is a physical change—H₂O molecules gain kinetic energy and move farther apart, but the covalent bonds inside each H₂O molecule stay intact. 1 mark: Electrolysis is a chemical change—covalent bonds inside H₂O break and atoms rearrange to form new H₂ and O₂ molecules."
+    },
+    {
+      "itemId": "qb_l15_sc1_08",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-1",
+      "skillId": "l15-sc1-08",
+      "tier": 3,
+      "kind": "written_synthesis",
+      "prompt": "Compare three processes involving hydrogen and water: (1) melting ice, (2) burning hydrogen gas in oxygen, and (3) nuclear fusion of hydrogen in the Sun.",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Classify each process as physical, chemical, or nuclear, and state what changes at the particle or subatomic level in melting ice and burning hydrogen.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: Melting ice is physical—H2O molecules stay intact while spacing/motion changes. 1 mark: Burning H2 in O2 is chemical—valence bonds break and form new H2O molecules while H and O nuclei remain unchanged."
+        },
+        {
+          "label": "b",
+          "prompt": "Explain how nuclear fusion in the Sun differs from both of those processes at the nuclear level.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: Fusion is nuclear—hydrogen nuclei merge to form helium nuclei, changing proton count and element identity."
+        }
+      ]
+    },
+    {
+      "itemId": "qb_l15_sc2_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "skillId": "l15-sc2-01",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "50 g of liquid water is frozen solid inside a tightly sealed bottle. What is the mass of the ice in grams?",
+      "acceptedAnswers": [
+        "50",
+        "50 g",
+        "50g",
+        "50.0",
+        "50.0 g"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Mass in grams",
+      "explanation": "Freezing changes volume and state, not the number or mass of water molecules, so the mass remains 50 g.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc2_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "skillId": "l15-sc2-02",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "When 10.0 g of vinegar and 2.0 g of bicarbonate soda react in an open beaker, the final mass on the balance is 11.1 g. How many grams of carbon dioxide gas escaped?",
+      "acceptedAnswers": [
+        "0.9",
+        "0.9 g",
+        "0.9g",
+        ".9",
+        ".9 g"
+      ],
+      "caseSensitive": false,
+      "inputHint": "Mass in grams",
+      "explanation": "Total starting mass was 12.0 g; subtracting the remaining 11.1 g shows 0.9 g of CO₂ gas escaped into the air.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9913,68 +12103,281 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-15"
+      "misconceptionId": "open-system-mass-destroyed",
+      "blueprintTargetId": "bp_l16_closed_mass_conservation",
+      "isAnchor": true
     },
     {
-      "itemId": "qb_l15_sc2_clues_cloze",
+      "itemId": "qb_l15_sc2_03",
       "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
       "scId": "sc-2",
-      "skillId": "l15-sc2-evidence-clues",
+      "skillId": "l15-sc2-03",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Iron wool is heated in air and its measured mass increases. Why does this not violate conservation of mass?",
+      "options": [
+        "Heat absorbed during heating adds measurable mass",
+        "Oxygen atoms from air bonded onto the iron atoms",
+        "Iron expands in volume and presses down harder",
+        "Moisture evaporates and concentrates the iron mass"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "open-system-mass-destroyed",
+        null,
+        "open-system-mass-destroyed",
+        "open-system-mass-destroyed"
+      ],
+      "explanation": "In an open system, atmospheric oxygen atoms combined chemically with the iron to form iron oxide, adding their mass to the balance reading.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc2_04",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "skillId": "l15-sc2-04",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which example disproves the rule 'physical changes are always easily reversible'?",
+      "options": [
+        "Melting an ice cube",
+        "Smashing a glass sheet",
+        "Dissolving table salt",
+        "Condensing hot steam"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "reversibility-defines-change",
+        null,
+        "dissolving-is-chemical-myth",
+        "reversibility-defines-change"
+      ],
+      "explanation": "Smashing glass does not create a new chemical substance (it is still glass), yet it is practically irreversible—showing reversibility is an unreliable test.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc2_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "skillId": "l15-sc2-05",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which example disproves the rule 'seeing bubbles always proves a chemical reaction occurred'?",
+      "options": [
+        "Acid added to chalk",
+        "Boiling pure water",
+        "Magnesium in acid",
+        "Vinegar with soda"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "bubbles-always-chemical-myth",
+        null,
+        "bubbles-always-chemical-myth",
+        "bubbles-always-chemical-myth"
+      ],
+      "explanation": "Boiling water produces bubbles of water vapour (still H₂O), proving bubbles alone do not guarantee a chemical reaction.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l15_sc2_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "skillId": "l15-sc2-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "A student burns a 15 g wooden splint on a balance and measures only 1.5 g of ash left behind. They conclude that '13.5 g of matter was destroyed.' Explain what actually happened to the missing mass.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: State that matter/atoms were conserved, not destroyed. 1 mark: Explain that in an open system, carbon and hydrogen atoms reacted with oxygen and escaped into the air as invisible gases (CO₂ and water vapour), accounting for the apparent mass drop.",
+      "misconceptionId": "open-system-mass-destroyed",
+      "blueprintTargetId": "bp_l16_open_system_anomalies",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l15_sc2_07",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-15",
+      "scId": "sc-2",
+      "skillId": "l15-sc2-07",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "A classmate says: 'Adding blue food dye to water is a chemical change because the colour changed, and ripping up paper is a chemical change because you can't put it back together.' Critique both claims using particle-level reasoning.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Blue dye simply spreads/mixes among water molecules without forming new chemical bonds (no unexpected new substance). 1 mark: Ripping paper only separates cellulose fibres mechanically without changing their molecules, proving irreversibility does not define a chemical change.",
+      "misconceptionId": "reversibility-defines-change",
+      "blueprintTargetId": "bp_l15_dissolving_reversibility",
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l16_sc1_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Two clear, colourless solutions are mixed at room temperature and form a cloudy white solid that sinks to the bottom. What is this solid called?",
+      "options": [
+        "A solute",
+        "A precipitate",
+        "A suspension",
+        "A distillate"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "precipitate-term-confusion",
+        null,
+        "precipitate-term-confusion",
+        "precipitate-term-confusion"
+      ],
+      "explanation": "An insoluble solid that forms suddenly when two clear solutions react chemically is called a precipitate.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l16_sc1_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-02",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "Which colour change gives the strongest evidence of a chemical reaction?",
+      "options": [
+        "Adding water turns dark red cordial pale pink",
+        "Mixing two clear liquids creates bright yellow",
+        "Stirring blue dye into clear water turns it blue",
+        "Melting dark chocolate gives a glossy brown pool"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "colour-dilution-is-chemical-myth",
+        null,
+        "colour-dilution-is-chemical-myth",
+        "physical-vs-chemical-macro-mixup"
+      ],
+      "explanation": "An unexpected new colour appearing from colourless reactants signals a new substance formed, whereas dilution, dye mixing, and melting do not.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
       "blueprintTargetId": "bp_l15_evidence_clues",
-      "isAnchor": true,
+      "isAnchor": true
+    },
+    {
+      "itemId": "qb_l16_sc1_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-03",
       "tier": 1,
       "kind": "short_clozes",
-      "prompt": "Use the comparison table below to identify key evidence clues for chemical reactions versus boiling.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Distinguishing Reaction Clues from State Changes",
-        "headers": [
-          "Observation",
-          "Example",
-          "Physical or Chemical?"
-        ],
-        "rows": [
-          [
-            "Insoluble solid settles from two clear liquids",
-            "Yellow lead iodide forms",
-            "Chemical"
-          ],
-          [
-            "Gas bubbles form from acid + carbonate",
-            "CO₂ effervescence",
-            "Chemical"
-          ],
-          [
-            "Gas bubbles rise inside heated pure water",
-            "Steam bubbles at 100 °C",
-            "Physical"
-          ]
-        ]
-      },
+      "prompt": "Complete these four classic observable indicators of a chemical reaction.",
       "fields": [
         {
-          "key": "solidName",
-          "label": "An insoluble solid formed when two clear solutions mix is called a",
-          "placeholder": "Chemistry term",
+          "key": "gas",
+          "label": "Production of a new",
+          "placeholder": "State of matter",
+          "acceptedAnswers": [
+            "gas",
+            "gas bubbles",
+            "bubbles"
+          ]
+        },
+        {
+          "key": "ppt",
+          "label": "Formation of an insoluble solid called a",
+          "placeholder": "Term",
           "acceptedAnswers": [
             "precipitate"
           ]
         },
         {
-          "key": "steamFormula",
-          "label": "Bubbles formed in boiling water contain gas-phase",
-          "placeholder": "Substance name or formula",
+          "key": "colour",
+          "label": "An unexpected, permanent change in",
+          "placeholder": "Property",
           "acceptedAnswers": [
-            "water",
-            "steam",
-            "h2o",
-            "water vapour",
-            "water vapor"
+            "colour",
+            "color"
+          ]
+        },
+        {
+          "key": "temp",
+          "label": "A noticeable shift in light or",
+          "placeholder": "Measured quantity",
+          "acceptedAnswers": [
+            "temperature",
+            "heat",
+            "energy"
           ]
         }
       ],
-      "explanation": "A precipitate, unexpected gas formation (new substance), permanent colour change, or energy release signals a chemical reaction; boiling only turns liquid water into gaseous H₂O.",
-      "misconceptionId": "dissolving-is-chemical-myth",
+      "explanation": "Multiple clues—new gas evolution, precipitate formation, unexpected permanent colour change, and temperature/light shifts—support classifying a change as chemical.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -9984,60 +12387,86 @@ export const QUESTION_BANK = {
         "sourceSlideIds": [],
         "groundingNote": "",
         "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-15"
+      }
     },
     {
-      "itemId": "qb_l15_sc2_misconceptions_written",
+      "itemId": "qb_l16_sc1_04",
       "unitId": "elements-and-compounds",
-      "scId": "sc-2",
-      "skillId": "l15-sc2-evidence-misconceptions",
-      "blueprintTargetId": "bp_l15_dissolving_reversibility",
-      "isAnchor": true,
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-04",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "When a wax candle burns, which part of the process is a physical change?",
+      "options": [
+        "Wax vapour reacting with oxygen in the flame",
+        "Solid wax melting into a liquid pool at the top",
+        "Carbon particles rising from the flame as soot",
+        "Hot gases releasing light and thermal energy"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "physical-vs-chemical-macro-mixup",
+        null,
+        "physical-vs-chemical-macro-mixup",
+        "physical-vs-chemical-macro-mixup"
+      ],
+      "explanation": "Melting solid wax into liquid wax only changes its physical state; combustion of wax vapour with oxygen into CO₂, H₂O, and soot is chemical.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l16_sc1_05",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-05",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "When table salt (NaCl) disappears into water and is recovered unchanged by evaporating the water, this is a:",
+      "options": [
+        "Physical change",
+        "Chemical synthesis",
+        "Chemical decomposition",
+        "Precipitation reaction"
+      ],
+      "correctOptionIndex": 0,
+      "optionMisconceptions": [
+        null,
+        "dissolving-is-chemical-myth",
+        "dissolving-is-chemical-myth",
+        "precipitate-term-confusion"
+      ],
+      "explanation": "Dissolving salt separates its ions into solution without creating a new compound, and evaporating the water recovers the original NaCl unchanged.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l16_sc1_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-06",
       "tier": 2,
       "kind": "written_synthesis",
-      "maxMarks": 3,
-      "prompt": "Use the investigation table below to critique a student's claim that 'dissolving salt is chemical because it disappears, and shattering glass is chemical because you cannot easily reverse it.'",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Testing Everyday Claims Against New-Substance Evidence",
-        "headers": [
-          "Change",
-          "New substance formed?",
-          "Easily reversed?"
-        ],
-        "rows": [
-          [
-            "Dissolving NaCl in water",
-            "No (NaCl recovered by evaporation)",
-            "Yes"
-          ],
-          [
-            "Shattering glass beaker",
-            "No (still SiO₂ particles)",
-            "No"
-          ],
-          [
-            "Rechargeable lithium battery",
-            "Yes (electrode compounds change)",
-            "Yes (via charger)"
-          ]
-        ]
-      },
-      "parts": [
-        {
-          "label": "a",
-          "prompt": "Explain why dissolving salt in water is a physical change even though the crystals disappear.",
-          "maxMarks": 1,
-          "markingGuide": "1 mark: No new substance forms; salt ions simply disperse in water and solid NaCl is recovered intact by evaporating the water."
-        },
-        {
-          "label": "b",
-          "prompt": "Use shattering glass and rechargeable batteries from the table to explain why 'reversible vs. irreversible' is an unreliable test.",
-          "maxMarks": 2,
-          "markingGuide": "1 mark: Shattering glass is hard to reverse yet stays a physical change (same SiO₂). 1 mark: Rechargeable batteries involve reversible chemical reactions, proving only new-substance formation defines a chemical change."
-        }
-      ],
+      "prompt": "When green copper(II) carbonate powder is heated strongly in a test tube, it turns black and gives off a gas that turns limewater milky. Explain why both observations together prove a chemical reaction occurred, rather than simply a physical change caused by heating.",
+      "maxMarks": 2,
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -10048,147 +12477,164 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-15"
+      "markingGuide": "1 mark: The permanent colour change from green to black indicates a new solid (copper(II) oxide) with different properties formed. 1 mark: The gas turning limewater milky positively identifies a new chemical product (CO₂), ruling out simple melting or evaporation.",
+      "blueprintTargetId": "bp_l16_design_investigation",
+      "isAnchor": true
     },
     {
-      "itemId": "qb_l16_sc1_atom_cloze",
+      "itemId": "qb_l16_sc1_07",
       "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
       "scId": "sc-1",
-      "skillId": "l16-sc1-atom-conservation",
+      "skillId": "l16-sc1-07",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "Heating white sugar first turns it into a clear liquid, then dark brown with a caramel smell and tiny bubbles, and it cools into a hard brittle brown solid that no longer tastes like raw sugar. Identify the physical stage and the chemical stage, citing evidence for each.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Physical stage—white sugar melting into a clear liquid (state change only, still sugar). 1 mark: Chemical stage—browning, new caramel odour, gas bubbles, and permanent change in flavour/properties upon cooling confirm thermal decomposition into new substances."
+    },
+    {
+      "itemId": "qb_l16_sc1_08",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-1",
+      "skillId": "l16-sc1-08",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "A lit candle gets shorter over time, wax drips down the side, and a glowing flame releases heat and black soot. Identify one physical change and one chemical change occurring simultaneously, and explain your evidence for each.",
+      "maxMarks": 2,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "markingGuide": "1 mark: Physical change—solid wax melting into liquid and resolidifying as drips (state change only, substance remains wax). 1 mark: Chemical change—wax vapour burning with oxygen in the flame (evidence: light/heat released, candle mass consumed, new soot/gases produced)."
+    },
+    {
+      "itemId": "qb_l16_sc2_01",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "skillId": "l16-sc2-01",
+      "tier": 1,
+      "kind": "static_mcq",
+      "prompt": "A student mixes two solutions in a beaker and the thermometer rises from 22 °C to 34 °C. This process is:",
+      "options": [
+        "Endothermic reaction",
+        "Exothermic reaction",
+        "Physical evaporation",
+        "Thermal decomposition"
+      ],
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "exo-endo-sign-reversed",
+        null,
+        "physical-vs-chemical-macro-mixup",
+        "exo-endo-sign-reversed"
+      ],
+      "explanation": "A temperature rise in the thermometer shows the reaction released thermal energy to the surroundings, making it exothermic.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      }
+    },
+    {
+      "itemId": "qb_l16_sc2_02",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "skillId": "l16-sc2-02",
+      "tier": 1,
+      "kind": "short_auto",
+      "prompt": "Ammonium chloride dissolves in water and the temperature drops from 21 °C to 13 °C. Is this process exothermic or endothermic?",
+      "acceptedAnswers": [
+        "endothermic"
+      ],
+      "caseSensitive": false,
+      "inputHint": "One word",
+      "explanation": "Because the surroundings cooled down, the process absorbed thermal energy from the water and is endothermic.",
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": true
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "misconceptionId": "exo-endo-sign-reversed"
+    },
+    {
+      "itemId": "qb_l16_sc2_03",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "skillId": "l16-sc2-03",
       "tier": 1,
       "kind": "short_clozes",
-      "prompt": "Complete the statement of the Law of Conservation of Mass.",
+      "prompt": "Complete the contrast between exothermic and endothermic processes.",
       "fields": [
         {
-          "key": "notCreated",
-          "label": "During a chemical reaction, atoms are neither created nor",
+          "key": "exo",
+          "label": "An",
+          "placeholder": "Term",
+          "acceptedAnswers": [
+            "exothermic"
+          ]
+        },
+        {
+          "key": "rise",
+          "label": "process releases energy to the surroundings, making the thermometer reading",
           "placeholder": "Verb",
           "acceptedAnswers": [
-            "destroyed",
-            "lost"
-          ]
-        },
-        {
-          "key": "totalMass",
-          "label": "Because the same atoms simply rearrange, total product mass equals total",
-          "placeholder": "Noun",
-          "acceptedAnswers": [
-            "reactant mass",
-            "reactants",
-            "starting mass",
-            "initial mass"
-          ]
-        }
-      ],
-      "explanation": "Chemical reactions only rearrange existing atoms into new bonds, so the total mass of all reactants equals the total mass of all products.",
-      "misconceptionId": "open-system-mass-destroyed",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-16"
-    },
-    {
-      "itemId": "qb_l16_sc1_mass_calc_short",
-      "unitId": "elements-and-compounds",
-      "scId": "sc-1",
-      "skillId": "l16-sc1-closed-mass-calc",
-      "blueprintTargetId": "bp_l16_closed_mass_conservation",
-      "isAnchor": true,
-      "tier": 2,
-      "kind": "short_auto",
-      "prompt": "Use the sealed-flask reaction table below. Calculate the mass (in grams) of carbon dioxide gas produced.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Sealed Flask Mass Balance Data",
-        "headers": [
-          "Substance",
-          "Before or after?",
-          "Measured mass (g)"
-        ],
-        "rows": [
-          [
-            "Sodium carbonate",
-            "Reactant (before)",
-            "10.6"
-          ],
-          [
-            "Hydrochloric acid",
-            "Reactant (before)",
-            "7.3"
-          ],
-          [
-            "Salt + water mixture",
-            "Product (after)",
-            "11.7"
-          ],
-          [
-            "Carbon dioxide gas (trapped)",
-            "Product (after)",
-            "?"
-          ]
-        ]
-      },
-      "numericAnswer": 6.2,
-      "numericTolerance": 0.05,
-      "acceptedAnswers": [
-        "6.2",
-        "6.2 g",
-        "6.2g"
-      ],
-      "inputHint": "Enter mass in grams",
-      "explanation": "Total reactant mass is 10.6 + 7.3 = 17.9 g. Subtracting the 11.7 g solution leaves 6.2 g of trapped CO₂ gas.",
-      "misconceptionId": "open-system-mass-destroyed",
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": true
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-16"
-    },
-    {
-      "itemId": "qb_l16_sc2_direction_cloze",
-      "unitId": "elements-and-compounds",
-      "scId": "sc-2",
-      "skillId": "l16-sc2-open-mass-direction",
-      "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Predict how an electronic balance reading changes in two open-container reactions.",
-      "fields": [
-        {
-          "key": "acidFizz",
-          "label": "Marble chips fizzing in an open acid beaker show an apparent mass",
-          "placeholder": "increase or decrease",
-          "acceptedAnswers": [
-            "decrease",
-            "drop",
-            "loss"
-          ]
-        },
-        {
-          "key": "mgBurn",
-          "label": "Magnesium burning in an open crucible gains oxygen from air and shows an apparent mass",
-          "placeholder": "increase or decrease",
-          "acceptedAnswers": [
+            "rise",
             "increase",
-            "gain",
-            "rise"
+            "go up"
+          ]
+        },
+        {
+          "key": "endo",
+          "label": "whereas an",
+          "placeholder": "Term",
+          "acceptedAnswers": [
+            "endothermic"
+          ]
+        },
+        {
+          "key": "drop",
+          "label": "process absorbs energy from the surroundings, making the thermometer reading",
+          "placeholder": "Verb",
+          "acceptedAnswers": [
+            "drop",
+            "fall",
+            "decrease",
+            "go down"
           ]
         }
       ],
-      "explanation": "Escaping gas makes an open container read lighter, whereas bonding with oxygen gas from the surrounding air makes an open crucible read heavier.",
-      "misconceptionId": "open-system-mass-destroyed",
+      "explanation": "Exothermic processes release energy to the surroundings (temperature rises); endothermic processes absorb energy from the surroundings (temperature drops).",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -10199,134 +12645,52 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-16"
+      "misconceptionId": "exo-endo-sign-reversed"
     },
     {
-      "itemId": "qb_l16_sc2_open_written",
+      "itemId": "qb_l16_sc2_04",
       "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
       "scId": "sc-2",
-      "skillId": "l16-sc2-open-vs-closed",
-      "blueprintTargetId": "bp_l16_open_system_anomalies",
-      "isAnchor": true,
-      "tier": 2,
-      "kind": "written_synthesis",
-      "maxMarks": 3,
-      "prompt": "Use the two open-system balance logs below to explain why both results still obey the Law of Conservation of Mass.",
-      "stimulus": {
-        "kind": "data_table",
-        "title": "Open-System Mass Changes on an Electronic Balance",
-        "headers": [
-          "Experiment (open to air)",
-          "Start mass (g)",
-          "End mass (g)"
-        ],
-        "rows": [
-          [
-            "A: Burning magnesium ribbon in open crucible",
-            "0.24",
-            "0.40"
-          ],
-          [
-            "B: Marble chips + hydrochloric acid in open beaker",
-            "50.0",
-            "48.2"
-          ]
-        ]
-      },
-      "parts": [
-        {
-          "label": "a",
-          "prompt": "Explain why Experiment A's balance reading increased from 0.24 g to 0.40 g.",
-          "maxMarks": 1,
-          "markingGuide": "1 mark: Magnesium chemically combined with 0.16 g of oxygen gas from the surrounding air to form solid magnesium oxide."
-        },
-        {
-          "label": "b",
-          "prompt": "Explain why Experiment B's balance reading dropped from 50.0 g to 48.2 g, and how both systems conserve total mass.",
-          "maxMarks": 2,
-          "markingGuide": "1 mark: 1.8 g of carbon dioxide gas escaped from the open beaker into the room. 1 mark: When surrounding air (O₂) and escaped CO₂ are included, total mass of reactants equals total mass of products."
-        }
-      ],
-      "defaultReviewStatus": "draft",
-      "eligibility": {
-        "formative": true,
-        "spacedPractice": false
-      },
-      "grounding": {
-        "sourceSlideIds": [],
-        "groundingNote": "",
-        "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-16"
-    },
-    {
-      "itemId": "qb_l16_sc3_controls_cloze",
-      "unitId": "elements-and-compounds",
-      "scId": "sc-3",
-      "skillId": "l16-sc3-select-controls",
+      "skillId": "l16-sc2-04",
       "tier": 1,
-      "kind": "short_clozes",
-      "prompt": "Complete the checklist for sealing an effervescent reaction to verify conservation of mass.",
-      "fields": [
-        {
-          "key": "trapTool",
-          "label": "Stretch a deflated",
-          "placeholder": "Apparatus",
-          "acceptedAnswers": [
-            "balloon",
-            "rubber balloon"
-          ]
-        },
-        {
-          "key": "whenWeigh",
-          "label": "Include the flask, water, tablet, and trap together before mixing and",
-          "placeholder": "Timing word",
-          "acceptedAnswers": [
-            "after",
-            "afterward",
-            "afterwards"
-          ]
-        }
+      "kind": "static_mcq",
+      "prompt": "Why does table salt (NaCl) have completely different properties from soft, reactive sodium metal (Na) and toxic green chlorine gas (Cl₂)?",
+      "options": [
+        "Mixing a metal and gas averages out their traits",
+        "New chemical bonds form a different compound",
+        "Sodium protons transfer into the chlorine nuclei",
+        "The solid state always suppresses gas toxicity"
       ],
-      "explanation": "Attaching a balloon over the flask neck traps escaping gas inside a closed system; weighing the complete assembly before and after shows identical total mass.",
-      "misconceptionId": "open-system-mass-destroyed",
+      "correctOptionIndex": 1,
+      "optionMisconceptions": [
+        "compound-averages-element-properties",
+        null,
+        "chemical-vs-nuclear-mixup",
+        "compound-averages-element-properties"
+      ],
+      "explanation": "Electron transfer creates Na⁺ and Cl⁻ ions locked in a stable ionic lattice, giving NaCl completely new properties unrelated to elemental Na or Cl₂.",
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
-        "spacedPractice": true
+        "spacedPractice": false
       },
       "grounding": {
         "sourceSlideIds": [],
         "groundingNote": "",
         "sourceSlideHashes": {}
-      },
-      "lessonId": "lesson-16"
+      }
     },
     {
-      "itemId": "qb_l16_sc3_design_written",
+      "itemId": "qb_l16_sc2_05",
       "unitId": "elements-and-compounds",
-      "scId": "sc-3",
-      "skillId": "l16-sc3-design-fair-test",
-      "blueprintTargetId": "bp_l16_design_investigation",
-      "isAnchor": true,
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "skillId": "l16-sc2-05",
       "tier": 2,
       "kind": "written_synthesis",
-      "maxMarks": 3,
-      "prompt": "A class wants to prove that dropping an effervescent tablet into water is a chemical change AND obeys conservation of mass using a conical flask, balloon, and digital balance.",
-      "parts": [
-        {
-          "label": "a",
-          "prompt": "Describe how to set up and seal the apparatus and what two balance readings to record.",
-          "maxMarks": 2,
-          "markingGuide": "1 mark: Place the tablet inside a balloon stretched over a flask of water (or drop and immediately seal) and record initial total mass of flask + water + tablet + balloon. 1 mark: Mix without removing the balloon and record the final total mass after fizzing stops."
-        },
-        {
-          "label": "b",
-          "prompt": "State the two observations that prove both a chemical change and conservation of mass.",
-          "maxMarks": 1,
-          "markingGuide": "1 mark: Gas inflates the balloon (proving a new gas formed) while initial and final balance masses remain equal (proving mass conservation)."
-        }
-      ],
+      "prompt": "Explain why new substances formed in a chemical reaction have different melting points, colours, and reactivities from the reactants, using ideas about electron arrangements and chemical bonds from Lesson 8.",
+      "maxMarks": 2,
       "defaultReviewStatus": "draft",
       "eligibility": {
         "formative": true,
@@ -10337,7 +12701,43 @@ export const QUESTION_BANK = {
         "groundingNote": "",
         "sourceSlideHashes": {}
       },
-      "lessonId": "lesson-16"
+      "markingGuide": "1 mark: During a chemical reaction, valence electrons are transferred or shared in new ways, breaking old bonds and forming new ones. 1 mark: The resulting compound has a new bonding structure (e.g., ionic lattice vs. covalent molecule) and electron arrangement, which directly governs its melting point, light absorption, and chemical stability."
+    },
+    {
+      "itemId": "qb_l16_sc2_06",
+      "unitId": "elements-and-compounds",
+      "lessonId": "lesson-16",
+      "scId": "sc-2",
+      "skillId": "l16-sc2-06",
+      "tier": 2,
+      "kind": "written_synthesis",
+      "prompt": "A disposable cold pack becomes cold when squeezed, while a chemical hand warmer becomes hot.",
+      "maxMarks": 3,
+      "defaultReviewStatus": "draft",
+      "eligibility": {
+        "formative": true,
+        "spacedPractice": false
+      },
+      "grounding": {
+        "sourceSlideIds": [],
+        "groundingNote": "",
+        "sourceSlideHashes": {}
+      },
+      "parts": [
+        {
+          "label": "a",
+          "prompt": "Identify what acts as the system and what acts as the surroundings when you hold either pack.",
+          "maxMarks": 1,
+          "markingGuide": "1 mark: The reacting chemicals inside the pack are the system; your hand, pouch, and surrounding air are the surroundings."
+        },
+        {
+          "label": "b",
+          "prompt": "Using the terms endothermic and exothermic, explain the direction of thermal energy transfer that makes one feel cold and the other feel hot.",
+          "maxMarks": 2,
+          "markingGuide": "1 mark: The cold pack is endothermic—the system absorbs thermal energy from your hand (surroundings), making it feel cold. 1 mark: The hand warmer is exothermic—the system releases thermal energy to your hand (surroundings), making it feel hot."
+        }
+      ],
+      "misconceptionId": "exo-endo-sign-reversed"
     }
   ]
 };

@@ -22,8 +22,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-11",
-        "scId": "sc-1",
-        "skillId": "l11-sc1-lavoisier-def",
+        "scId": "sc-2",
+        "skillId": "l11-sc2-02",
         "rubricLevel": 1
       }
     },
@@ -41,8 +41,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-11",
-        "scId": "sc-2",
-        "skillId": "l11-sc2-davy-electrolysis",
+        "scId": "sc-1",
+        "skillId": "l11-sc1-09",
         "rubricLevel": 2
       }
     },
@@ -60,8 +60,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-11",
-        "scId": "sc-3",
-        "skillId": "l11-sc3-spectroscopy-helium",
+        "scId": "sc-1",
+        "skillId": "l11-sc1-10",
         "rubricLevel": 2
       }
     },
@@ -79,8 +79,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-12",
-        "scId": "sc-1",
-        "skillId": "l12-sc1-democritus-dalton",
+        "scId": "sc-2",
+        "skillId": "l12-sc2-01",
         "rubricLevel": 1
       }
     },
@@ -98,8 +98,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-12",
-        "scId": "sc-2",
-        "skillId": "l12-sc2-rutherford-inference",
+        "scId": "sc-1",
+        "skillId": "l12-sc1-11",
         "rubricLevel": 2
       }
     },
@@ -117,8 +117,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-12",
-        "scId": "sc-3",
-        "skillId": "l12-sc3-bohr-schrodinger",
+        "scId": "sc-1",
+        "skillId": "l12-sc1-12",
         "rubricLevel": 2
       }
     },
@@ -137,7 +137,7 @@ export const UNIT_BLUEPRINT = {
       "mapping": {
         "lessonId": "lesson-13",
         "scId": "sc-1",
-        "skillId": "l13-sc1-mass-to-z",
+        "skillId": "l13-sc1-06",
         "rubricLevel": 2
       }
     },
@@ -156,7 +156,7 @@ export const UNIT_BLUEPRINT = {
       "mapping": {
         "lessonId": "lesson-13",
         "scId": "sc-2",
-        "skillId": "l13-sc2-h-he-debate",
+        "skillId": "l13-sc2-05",
         "rubricLevel": 2
       }
     },
@@ -174,8 +174,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-13",
-        "scId": "sc-3",
-        "skillId": "l13-sc3-alternate-layouts",
+        "scId": "sc-1",
+        "skillId": "l13-sc1-08",
         "rubricLevel": 2
       }
     },
@@ -194,7 +194,7 @@ export const UNIT_BLUEPRINT = {
       "mapping": {
         "lessonId": "lesson-14",
         "scId": "sc-1",
-        "skillId": "l14-sc1-excitation-emission",
+        "skillId": "l14-sc1-01",
         "rubricLevel": 1
       }
     },
@@ -212,9 +212,9 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-14",
-        "scId": "sc-2",
-        "skillId": "l14-sc2-identify-metal-ions",
-        "rubricLevel": 2
+        "scId": "sc-1",
+        "skillId": "l14-sc1-03",
+        "rubricLevel": 1
       }
     },
     {
@@ -231,8 +231,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-14",
-        "scId": "sc-3",
-        "skillId": "l14-sc3-controls-and-errors",
+        "scId": "sc-2",
+        "skillId": "l14-sc2-05",
         "rubricLevel": 2
       }
     },
@@ -251,8 +251,8 @@ export const UNIT_BLUEPRINT = {
       "mapping": {
         "lessonId": "lesson-15",
         "scId": "sc-1",
-        "skillId": "l15-sc1-particle-rearrangement",
-        "rubricLevel": 2
+        "skillId": "l15-sc1-04",
+        "rubricLevel": 1
       }
     },
     {
@@ -270,7 +270,7 @@ export const UNIT_BLUEPRINT = {
       "mapping": {
         "lessonId": "lesson-15",
         "scId": "sc-2",
-        "skillId": "l15-sc2-evidence-misconceptions",
+        "skillId": "l15-sc2-07",
         "rubricLevel": 2
       }
     },
@@ -287,9 +287,9 @@ export const UNIT_BLUEPRINT = {
         "Confusing food dye spreading in water with a chemical colour change."
       ],
       "mapping": {
-        "lessonId": "lesson-15",
-        "scId": "sc-2",
-        "skillId": "l15-sc2-evidence-clues",
+        "lessonId": "lesson-16",
+        "scId": "sc-1",
+        "skillId": "l16-sc1-02",
         "rubricLevel": 1
       }
     },
@@ -306,10 +306,10 @@ export const UNIT_BLUEPRINT = {
         "Believing mass is lost whenever a solid dissolves or reacts."
       ],
       "mapping": {
-        "lessonId": "lesson-16",
-        "scId": "sc-1",
-        "skillId": "l16-sc1-closed-mass-calc",
-        "rubricLevel": 2
+        "lessonId": "lesson-15",
+        "scId": "sc-2",
+        "skillId": "l15-sc2-02",
+        "rubricLevel": 1
       }
     },
     {
@@ -325,9 +325,9 @@ export const UNIT_BLUEPRINT = {
         "Thinking magnesium somehow creates extra matter from heat rather than bonding with atmospheric oxygen."
       ],
       "mapping": {
-        "lessonId": "lesson-16",
+        "lessonId": "lesson-15",
         "scId": "sc-2",
-        "skillId": "l16-sc2-open-vs-closed",
+        "skillId": "l15-sc2-06",
         "rubricLevel": 2
       }
     },
@@ -345,8 +345,8 @@ export const UNIT_BLUEPRINT = {
       ],
       "mapping": {
         "lessonId": "lesson-16",
-        "scId": "sc-3",
-        "skillId": "l16-sc3-design-fair-test",
+        "scId": "sc-1",
+        "skillId": "l16-sc1-06",
         "rubricLevel": 2
       }
     }
