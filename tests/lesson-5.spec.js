@@ -15,15 +15,15 @@ test('Lesson 5 renders 12 slides, 2 mounted NucleusToolkit sims, LEARN plan, and
   await expect(card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './fission-fusion-binding-plan.html');
   await expect(card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './fission-fusion-binding-worksheet.html');
   await expect(card.getByRole('button', { name: 'Compass HTML' })).toBeVisible();
-  await expect(card.getByRole('link', { name: 'Open Lesson 5' })).toHaveAttribute('href', './fission-fusion-binding.html');
+  await expect(card.getByRole('link', { name: 'Open Lesson 7' })).toHaveAttribute('href', './fission-fusion-binding.html');
 
-  await card.getByRole('link', { name: 'Open Lesson 5' }).click();
+  await card.getByRole('link', { name: 'Open Lesson 7' }).click();
   await page.locator('.projector-bottombar').waitFor();
   await expect(page.locator('.slide')).toHaveCount(12);
   await expect(page.locator('[data-activity-id="l5-sim-binding-curve"]')).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.slide.is-active')).toContainText('Lesson 05 of 10');
+  await expect(page.locator('.slide.is-active')).toContainText('Lesson 07 of 16');
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './fission-fusion-binding-plan.html');
   await expect(page.locator('.projector-topbar').getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './fission-fusion-binding-worksheet.html');
 

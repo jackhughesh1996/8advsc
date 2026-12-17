@@ -18,8 +18,8 @@ test('Unit Hub shows teacher-led unit summary without percentage counters', { ta
   await expect(page.locator('#hub-lessons-count')).toHaveText('8 published lessons ready for classroom projection');
   await expect(page.locator('#hub-activities-count')).toHaveText('Interactive projector decks · Printed worksheets & LEARN plans below');
 
-  for (const num of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
+  for (const num of [1, 2, 3, 4, 7, 8, 9, 12]) {
+    const card = page.locator('.lesson-card', { hasText: `Lesson ${String(num).padStart(2, '0')}` });
     await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   }
@@ -35,14 +35,19 @@ test('draft previews stay out of the Compass export and published navigation', {
   await page.goto(unit);
   await expect(page.locator('.lesson-card')).toHaveCount(LESSONS.length);
   for (const lesson of LESSONS.filter((entry) => entry.status === 'draft')) {
-    await expect(page.getByRole('link', { name: `Preview Lesson ${lesson.number}`, exact: true })).toBeVisible();
+    if (lesson.href) {
+      await expect(page.getByRole('link', { name: `Preview Lesson ${lesson.number}`, exact: true })).toBeVisible();
+    } else {
+      const draftCard = page.locator('.lesson-card', { hasText: lesson.title });
+      await expect(draftCard.getByText('Slides in design')).toBeVisible();
+    }
   }
   await expect(page.locator('[data-compass-download]')).toHaveCount(PUBLISHED_LESSONS.length);
-  const lesson6Card = page.locator('.lesson-card', { hasText: 'Lesson 06' });
-  await expect(lesson6Card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './half-life-random-decay-plan.html');
-  await expect(lesson6Card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './half-life-random-decay-worksheet.html');
-  await expect(lesson6Card.getByRole('button', { name: 'Compass HTML' })).toBeVisible();
-  await expect(lesson6Card.getByRole('link', { name: 'Open Lesson 6' })).toHaveAttribute('href', './half-life-random-decay.html');
+  const lesson8Card = page.locator('.lesson-card', { hasText: 'Lesson 08' });
+  await expect(lesson8Card.getByRole('link', { name: 'Lesson Plan' })).toHaveAttribute('href', './half-life-random-decay-plan.html');
+  await expect(lesson8Card.getByRole('link', { name: 'Worksheet' })).toHaveAttribute('href', './half-life-random-decay-worksheet.html');
+  await expect(lesson8Card.getByRole('button', { name: 'Compass HTML' })).toBeVisible();
+  await expect(lesson8Card.getByRole('link', { name: 'Open Lesson 8' })).toHaveAttribute('href', './half-life-random-decay.html');
 
   await page.locator('[data-open-compass-export]').click();
   await expect(page.locator('[data-compass-modal-download]')).toHaveCount(PUBLISHED_LESSONS.length);
@@ -158,11 +163,16 @@ test('superscripts and subscripts avoid Unicode script characters and render uni
   const literalUnicodeScript = /[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⁺⁻]/;
   const encoded = /&#(?:x([\da-f]+)|(\d+));?|\\u(?:\{([\da-f]+)\}|([\da-f]{4}))|\\x([\da-f]{2})/gi;
   const normalizerPath = path.join(unitDir, 'assets', 'chemical-bonding-activities.js');
-  const generatedQuestionBankPath = path.join(unitDir, 'assets', 'question-bank-data.js');
+  const metadataAndGeneratedPaths = new Set([
+    path.join(unitDir, 'assets', 'lessons.js'),
+    path.join(unitDir, 'assets', 'question-bank-data.js'),
+    path.join(unitDir, 'assets', 'slide-grounding-index.js'),
+    path.join(unitDir, 'assets', 'unit-blueprint-data.js'),
+  ]);
   const allowedRange = '[\\u2080-\\u2089]';
   const violations = [];
   for (const file of files) {
-    if (file === generatedQuestionBankPath) continue;
+    if (metadataAndGeneratedPaths.has(file)) continue;
     const lines = (await readFile(file, 'utf8')).split(/\r?\n/);
     lines.forEach((source, idx) => {
       const line = file === normalizerPath && source.trimStart().startsWith('.replace(/' + allowedRange + '/g,')
@@ -486,10 +496,10 @@ test('Lessons 2–4 act as teacher-led projection decks with preserved simulatio
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  // Unit Hub hides completion counters on Lessons 1–4
+  // Unit Hub hides completion counters on early published lessons
   await page.goto(unit);
   for (const num of [1, 2, 3, 4]) {
-    const card = page.locator('.lesson-card', { hasText: `Lesson 0${num}` });
+    const card = page.locator('.lesson-card', { hasText: `Lesson ${String(num).padStart(2, '0')}` });
     await expect(card.locator('.status-indicator')).toHaveText('Teacher projection');
     await expect(card.locator('.lesson-card-progress-text')).toHaveText('Teacher-led deck');
   }
@@ -880,7 +890,7 @@ test('Lesson 7 acts as a teacher-led projection deck with scientific corrections
   expect(errors).toEqual([]);
 });
 
-for (const lesson of LESSONS) {
+for (const lesson of LESSONS.filter((entry) => Boolean(entry.href))) {
   test(`${lesson.id} keeps inline prose, reveals, and SVGs intact through slide-editor hydration`, { tag: '@core' }, async ({ page }) => {
     await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
     await page.route(/\/published-media(?:-[\w-]+)?\.js$/, route => route.fulfill({

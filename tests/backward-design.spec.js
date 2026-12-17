@@ -390,26 +390,31 @@ test('Backward Design Studio UI: Draft lessons, Unit Blueprint tab, Stage 3 Slid
     await teacherPage.locator('#pilot-email-submit').click();
     await teacherPage.locator('[data-teacher-tab="bank"]').click();
 
-    // 1. Default Coverage Matrix shows L1-L8; clicking Show Draft Lessons reveals L9 & L10
+    // 1. Default Coverage Matrix auto-shows drafts when blueprint/draft items exist; clicking toggle hides and restores them
     await teacherPage.locator('#qb-toggle-matrix-btn').click();
     await expect(teacherPage.locator('[data-qb-coverage-matrix]')).toBeVisible();
+    await expect(teacherPage.locator('[data-qb-matrix-row][data-lesson-id="lesson-9"]').first()).toContainText('(Draft)');
+    await expect(teacherPage.locator('[data-qb-matrix-row][data-lesson-id="lesson-10"]').first()).toContainText('(Draft)');
+
+    await teacherPage.locator('[data-qb-coverage-matrix] [data-qb-toggle-draft-lessons]').click();
     await expect(teacherPage.locator('[data-qb-matrix-row][data-lesson-id="lesson-9"]')).toHaveCount(0);
 
     await teacherPage.locator('[data-qb-coverage-matrix] [data-qb-toggle-draft-lessons]').click();
     await expect(teacherPage.locator('[data-qb-matrix-row][data-lesson-id="lesson-9"]').first()).toContainText('(Draft)');
     await expect(teacherPage.locator('[data-qb-matrix-row][data-lesson-id="lesson-10"]').first()).toContainText('(Draft)');
 
-    // 2. Unit Blueprint tab renders clean guidance when a unit does not yet define unit-blueprint.json
+    // 2. Unit Blueprint tab renders active Elements unit-blueprint.json goals & traceability targets
     await teacherPage.locator('[data-qb-matrix-tab="blueprint"]').click();
-    await expect(teacherPage.locator('[data-qb-blueprint-view]')).toContainText('unit-blueprint.json');
+    await expect(teacherPage.locator('[data-qb-blueprint-view]')).toContainText('Unit Goals');
+    await expect(teacherPage.locator('[data-qb-blueprint-row="bp_l11_lavoisier_elements"]')).toContainText('L5');
 
-    // 3. Jump directly from Coverage Matrix Slide Brief button for Draft Lesson 9 into Stage 3 Slide Brief drawer
+    // 3. Jump directly from Coverage Matrix Slide Brief button for Draft Lesson 13 (lesson-9) into Stage 3 Slide Brief drawer
     await teacherPage.locator('[data-qb-matrix-tab="coverage"]').click();
     await teacherPage.locator('[data-qb-open-slide-brief="lesson-9"]').click();
     await expect(teacherPage.locator('[data-qb-brief-drawer]')).toBeVisible();
     await expect(teacherPage.locator('[data-qb-slide-brief-readiness]')).toContainText('Status: draft');
     const slideBrief = await teacherPage.locator('#qb-brief-preview').inputValue();
-    expect(slideBrief).toContain('Stage 3 Slide Authoring Brief — Lesson 9');
+    expect(slideBrief).toContain('Stage 3 Slide Authoring Brief — Lesson 13');
     expect(slideBrief).toContain('elements-and-compounds/metal-properties-plan.html');
     expect(slideBrief).not.toContain('lesson-9-plan.html');
     await teacherPage.keyboard.press('Escape');

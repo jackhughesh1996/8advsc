@@ -64,7 +64,7 @@ test(
   { tag: '@core' },
   async ({ page }) => {
     // 1. Validate every Slide 03+ across all lessons resolves cleanly to a registered section
-    for (const lesson of LESSONS) {
+    for (const lesson of LESSONS.filter((entry) => Boolean(entry.href))) {
       await page.goto(unit + lesson.href.replace('./', ''));
       await page.locator('.projector-bottombar').waitFor();
       const sectionMeta = await page.evaluate(() =>

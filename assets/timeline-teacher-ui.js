@@ -213,7 +213,7 @@ export function createTeacherTimelineController() {
           });
           plan = saved.plan;
           planExists = true;
-          statusMessage = 'Auto-upgraded class timeline to 2027 1-period pacing (L1–L4 Step Up, 6-unit order, and open lesson slots).';
+          statusMessage = 'Auto-upgraded class timeline to the 2027 1-period pacing & updated Elements & Compounds sequence.';
         } catch {
           // Keep upgraded in-memory projection visible if write permissions or network defer
         }
@@ -974,7 +974,7 @@ export function createTeacherTimelineController() {
         <div class="tl-drawer-head">
           <div>
             <h3>Load 08ADVSCA 2027 Preset &amp; SOC Key Dates?</h3>
-            <p>Applies the 2027 South Oakleigh College 4-term calendar (with Swimming Carnival, Walkathon, Year 8 Camp, Conferences, Exam Weeks, and Public Holidays auto-cancelled inline), your Mon P5 / Tue P3 / Thu P1 / Fri P1 timetable, L1–L4 completed in 2026 Step Up (so L5 is next), and the 6 pre-exam units: Elements &amp; Compounds, Energy, Electromagnetism, Cells, Body Systems, and Plate Tectonics.</p>
+            <p>Applies the 2027 South Oakleigh College 4-term calendar (with Swimming Carnival, Walkathon, Year 8 Camp, Conferences, Exam Weeks, and Public Holidays auto-cancelled inline), your Mon P5 / Tue P3 / Thu P1 / Fri P1 timetable, 4 foundational lessons completed in 2026 Step Up (so L5 starts Term 1), and the 6 pre-exam units: Elements &amp; Compounds, Energy, Electromagnetism, Cells, Body Systems, and Plate Tectonics.</p>
           </div>
           <div class="tl-drawer-actions">
             <button type="button" class="btn btn-primary btn-sm" data-tl-confirm-preset ${saving ? 'disabled' : ''}>Confirm Load Preset</button>
@@ -992,7 +992,7 @@ export function createTeacherTimelineController() {
         <div class="tl-drawer-head">
           <div>
             <h3>Reset Timeline to 08ADVSCA 2027 Baseline?</h3>
-            <p>This restores the 2027 Week A/B timetable and SOC Key Dates, keeps L1–L4 marked completed from 2026 Step Up, clears logged missed classes, and reloads the 6-unit pre-exam sequence.</p>
+            <p>This restores the 2027 Week A/B timetable and SOC Key Dates, keeps the 4 Step-Up lessons marked completed from 2026, clears logged missed classes, and reloads the 6-unit pre-exam sequence.</p>
           </div>
           <div class="tl-drawer-actions">
             <button type="button" class="btn btn-danger btn-sm" data-tl-confirm-reset ${saving ? 'disabled' : ''}>Confirm Reset</button>

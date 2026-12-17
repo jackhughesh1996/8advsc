@@ -47,7 +47,7 @@ test('unit hub accurately reports published and draft lesson counts without stal
   await expect(page.locator('#create-class-form')).toBeVisible();
 
   await page.goto('/elements-and-compounds/index.html');
-  await expect(page.locator('#hub-unit-count')).toHaveText('8 Published · 2 Drafts');
+  await expect(page.locator('#hub-unit-count')).toHaveText('8 Published · 8 Drafts');
   await expect(page.locator('body')).not.toContainText('10-Lesson Classroom Unit');
 });
 

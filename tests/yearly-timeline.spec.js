@@ -31,7 +31,7 @@ test('Yearly Timeline: Week A/B timetable, outline paste with unit buffers, miss
   await page.locator('#invite-student-form button[type="submit"]').click();
   await expect(page.getByRole('status')).toContainText('Invitation ready');
 
-  // Open Yearly Timeline and verify 2027 08ADVSCA baseline (L1-L4 2026 Step Up -> L5 next, reordered 6 pre-exam units, inline auto-cancelled events)
+  // Open Yearly Timeline and verify 2027 08ADVSCA baseline (4 Step Up lessons in 2026 -> L5 next, reordered 6 pre-exam units, inline auto-cancelled events)
   await page.locator('[data-teacher-tab="timeline"]').click();
   const tlRoot = page.locator('[data-teacher-timeline-root]');
   await expect(tlRoot).toBeVisible();
@@ -43,11 +43,11 @@ test('Yearly Timeline: Week A/B timetable, outline paste with unit buffers, miss
   await expect(tlRoot).toContainText('Unit 6: Plate Tectonics & Sem 2 Exam (Draft)');
   await expect(tlRoot.locator('[role="alert"]')).toHaveCount(0);
 
-  // L1-L4 completed in Nov-Dec 2026 Step Up, so Next Scheduled Class starts at L5 on Mon 1 Feb
-  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('L5: Nuclear Fission');
+  // 4 lessons completed in Nov-Dec 2026 Step Up (L1-L4), so Next Scheduled Class starts at L5 on Mon 1 Feb
+  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('L5: How the Elements Were Discovered');
   await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('Mon, 1 Feb');
   await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('Open Lesson Slots');
-  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('37');
+  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('31');
   await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('+18 post-exam');
 
   const baseU1Card = tlRoot.locator('[data-tl-unit-id="u1-elements"]');
@@ -56,8 +56,9 @@ test('Yearly Timeline: Week A/B timetable, outline paste with unit buffers, miss
   await expect(baseU1Card).toContainText('30 Nov 2026');
   await expect(baseU1Card).toContainText('4 Dec 2026');
   await expect(baseU1Card).toContainText('Completed · 2026 Step Up');
-  await expect(baseU1Card).toContainText('6 lessons to fill');
-  await expect(baseU1Card).toContainText('Open Lesson Slot (1/6)');
+  await expect(baseU1Card).not.toContainText('Open Lesson Slot');
+  await expect(baseU1Card).toContainText('L5: How the Elements Were Discovered');
+  await expect(baseU1Card).toContainText('L16: Elements, Compounds, Mixtures & Chemical Reactions');
   await expect(baseU1Card).toContainText('Auto-Cancelled · Non-school day');
   await expect(baseU1Card).toContainText('Auto-Cancelled · Whole school event');
   await expect(baseU1Card).toContainText('Buffer 3/3p remaining');
@@ -195,7 +196,7 @@ Unit 2: Cells & Body Systems (Term 2)
 
   await studentCtx.close();
 
-  // 3. Teacher returns, loads 08ADVSCA 2027 Preset, fills an Open Lesson Slot in Unit 1, and checks Student Sandbox
+  // 3. Teacher returns, loads 08ADVSCA 2027 Preset, fills an Open Lesson Slot in Unit 2, and checks Student Sandbox
   await page.locator('[data-pilot-tab="teacher"]').click();
   await page.locator('[data-teacher-tab="timeline"]').click();
   await tlRoot.locator('[data-tl-setup-menu] > summary').click();
@@ -205,19 +206,19 @@ Unit 2: Cells & Body Systems (Term 2)
   await expect(tlRoot).toContainText('Unit 6: Plate Tectonics & Sem 2 Exam (Draft)');
   await expect(tlRoot.locator('[role="alert"]')).toHaveCount(0);
 
-  // Fill one Open Lesson Slot in Unit 1 -> drops 6 lessons to fill -> 5 lessons to fill while preserving Buffer 3/3p and CAT 1 on 4 Mar
-  await baseU1Card.locator('[data-tl-fill-slot="u1-elements"]').first().click();
-  await page.locator('#tl-add-item-form input[name="title"]').fill('L10: Balancing Simple Chemical Equations');
+  // Fill one Open Lesson Slot in Unit 2 -> drops 5 lessons to fill -> 4 lessons to fill while preserving Buffer 3/3p and CAT 2 on 22 Apr
+  await baseU2Card.locator('[data-tl-fill-slot="u2-energy"]').first().click();
+  await page.locator('#tl-add-item-form input[name="title"]').fill('L8: Thermal Conductivity Mini-Lab');
   await page.locator('#tl-add-item-form button[type="submit"]').click();
-  await expect(baseU1Card).toContainText('5 lessons to fill');
-  await expect(baseU1Card).toContainText('Buffer 3/3p remaining');
-  await expect(baseU1Card).toContainText('L10: Balancing Simple Chemical Equations');
-  await expect(baseU1Card.locator('.tl-row-pinned')).toContainText('4 Mar');
-  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('36');
+  await expect(baseU2Card).toContainText('4 lessons to fill');
+  await expect(baseU2Card).toContainText('Buffer 3/3p remaining');
+  await expect(baseU2Card).toContainText('L8: Thermal Conductivity Mini-Lab');
+  await expect(baseU2Card.locator('.tl-row-pinned').first()).toContainText('22 Apr');
+  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('30');
 
   await page.locator('[data-pilot-tab="student"]').click();
   await page.locator('[data-sandbox-section="timeline"]').click();
-  await expect(sandboxTl.locator('.tl-kpi-strip')).toContainText('L5: Nuclear Fission');
+  await expect(sandboxTl.locator('.tl-kpi-strip')).toContainText('L5: How the Elements Were Discovered');
   await expect(sandboxTl).toContainText('Completed · 2026 Step Up');
   await expect(sandboxTl).toContainText('Auto-Cancelled · Year 8 Camp');
   await expect(sandboxTl).toContainText('To Be Announced · Open Lesson Slot');
@@ -226,7 +227,7 @@ Unit 2: Cells & Body Systems (Term 2)
   await expect(sandboxTl).toContainText('Part 1/3');
 });
 
-test('Yearly Timeline: auto-upgrades saved legacy schemaVersion 1 preset plans on Teacher load and persists schemaVersion 2', async ({ page, baseURL }) => {
+test('Yearly Timeline: auto-upgrades saved legacy schemaVersion 1, 2, and 3 preset plans on Teacher load and persists schemaVersion 4', async ({ page, baseURL }) => {
   test.skip(!baseURL?.includes(':4173'), 'Runs full bundle verification on production build');
   const harness = createVirtualFirebaseHarness();
 
@@ -274,7 +275,7 @@ test('Yearly Timeline: auto-upgrades saved legacy schemaVersion 1 preset plans o
     ],
   });
 
-  // Opening Yearly Timeline auto-upgrades the legacy preset doc to schemaVersion 2 on load
+  // Opening Yearly Timeline auto-upgrades the legacy preset doc to schemaVersion 4 on load
   await page.locator('[data-teacher-tab="timeline"]').click();
   const tlRoot = page.locator('[data-teacher-timeline-root]');
   await expect(tlRoot).toBeVisible();
@@ -290,15 +291,78 @@ test('Yearly Timeline: auto-upgrades saved legacy schemaVersion 1 preset plans o
     'Unit 5: Body Systems (Draft)',
     'Unit 6: Plate Tectonics & Sem 2 Exam (Draft)',
   ]);
-  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('L5: Nuclear Fission');
+  await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('L5: How the Elements Were Discovered');
   await expect(tlRoot.locator('.tl-kpi-strip')).toContainText('Mon, 1 Feb');
   await expect(tlRoot).toContainText('Preserved excursion');
 
-  // Verify persisted plan in VirtualFirebaseHarness is upgraded to schemaVersion 2 and keeps the missed slot
-  await expect.poll(() => harness.getState().subDocs.get(`classes/${classId}/timeline/plan`)?.schemaVersion).toBe(2);
+  // Verify persisted plan in VirtualFirebaseHarness is upgraded to schemaVersion 4 and keeps the missed slot
+  await expect.poll(() => harness.getState().subDocs.get(`classes/${classId}/timeline/plan`)?.schemaVersion).toBe(4);
   const persisted = harness.getState().subDocs.get(`classes/${classId}/timeline/plan`);
   expect(persisted.missedSlots).toHaveLength(1);
   expect(persisted.missedSlots[0].note).toBe('Preserved excursion');
+
+  // Now verify non-destructive schemaVersion 3 -> 4 sync keeps existing notes/items and updates L1..L4, L5..L16 & default bufferNote
+  await page.locator('[data-teacher-tab="roster"]').click();
+  await page.locator('[data-teacher-class-toggle]').click();
+  await page.locator('[data-teacher-toggle-create-class]').click();
+  await page.locator('#new-class-name').fill('8ADVSC V3 Sync');
+  await page.locator('#create-class-form button[type="submit"]').click();
+  await expect(page.locator('#active-class-heading')).toHaveText('8ADVSC V3 Sync');
+  const v3ClassId = harness.getState().classes.find((c) => c.name === '8ADVSC V3 Sync')?.id;
+  expect(v3ClassId).toBeTruthy();
+
+  harness.seedSubDoc(`classes/${v3ClassId}/timeline/plan`, {
+    classId: v3ClassId,
+    schemaVersion: 3,
+    schoolYear: 2027,
+    timezone: 'Australia/Melbourne',
+    terms: [
+      { id: 't1', name: 'Term 1', startDate: '2027-01-25', endDate: '2027-03-25', startCycle: 'A' },
+      { id: 't2', name: 'Term 2', startDate: '2027-04-12', endDate: '2027-06-25', startCycle: 'A' },
+      { id: 't3', name: 'Term 3', startDate: '2027-07-12', endDate: '2027-09-17', startCycle: 'A' },
+      { id: 't4', name: 'Term 4', startDate: '2027-10-04', endDate: '2027-12-17', startCycle: 'A' },
+    ],
+    timetableSlots: [
+      { id: 'b-mon-p5', cycle: 'B', weekday: 1, periodLabel: 'P5', startTime: '14:10', weight: 1 },
+      { id: 'a-mon-p5', cycle: 'A', weekday: 1, periodLabel: 'P5', startTime: '14:10', weight: 1 },
+    ],
+    holidays: [],
+    missedSlots: [],
+    units: [
+      {
+        id: 'u1-elements',
+        title: 'Unit 1: Elements & Compounds',
+        order: 1,
+        preferredTermId: 't1',
+        bufferPeriods: 3,
+        bufferNote: 'L1, L3, L5 & L6 completed in 2026 Step Up; Term 1 covers L2, L4, and L7–L16 (1p each) + 2p rev + CAT 1 with a 3p safety buffer.',
+      },
+    ],
+    items: [
+      { id: 'item-u1-l1', unitId: 'u1-elements', order: 1, title: 'L1: What is an Element?', kind: 'lesson', periodsNeeded: 1, completedDate: '2026-11-24', status: 'completed', unitRepoId: 'elements-and-compounds', resourceId: 'lesson-1' },
+      { id: 'item-u1-l11', unitId: 'u1-elements', order: 2, title: 'L2: How the Elements Were Discovered', kind: 'lesson', periodsNeeded: 1, completedDate: null, status: 'draft', unitRepoId: 'elements-and-compounds', resourceId: 'lesson-11' },
+      { id: 'item-u1-l5', unitId: 'u1-elements', order: 7, title: 'L7: Nuclear Fission, Fusion & the Curve of Binding Energy', kind: 'lesson', periodsNeeded: 1, completedDate: '2027-02-01', status: 'completed', unitRepoId: 'elements-and-compounds', resourceId: 'lesson-5' },
+      { id: 'item-u1-cat', unitId: 'u1-elements', order: 18, title: 'CAT 1: Elements, Compounds & Reactions Test', kind: 'assessment', periodsNeeded: 1, pinnedDate: '2027-03-04', status: 'pinned-assessment' },
+    ],
+  });
+  harness.seedSubDoc(`classes/${v3ClassId}/timeline/notes`, {
+    classId: v3ClassId,
+    notesByItemId: {
+      'item-u1-l5': 'Bring binding energy poster',
+    },
+  });
+
+  await page.locator('[data-teacher-tab="timeline"]').click();
+  await expect(tlRoot.locator('[role="status"]')).toContainText('Auto-upgraded class timeline');
+  await expect(tlRoot).toContainText('Bring binding energy poster');
+  await expect.poll(() => harness.getState().subDocs.get(`classes/${v3ClassId}/timeline/plan`)?.schemaVersion).toBe(4);
+  const upgradedV3 = harness.getState().subDocs.get(`classes/${v3ClassId}/timeline/plan`);
+  expect(upgradedV3.items.some((i) => i.id === 'item-u1-l11' && i.title.includes('L5:'))).toBe(true);
+  expect(upgradedV3.items.some((i) => i.id === 'item-u1-l2' && i.title.includes('L2:'))).toBe(true);
+  expect(upgradedV3.items.some((i) => i.id === 'item-u1-l14' && i.kind === 'practical')).toBe(true);
+  expect(upgradedV3.items.find((i) => i.id === 'item-u1-l5')?.completedDate).toBe('2027-02-01');
+  expect(upgradedV3.items.find((i) => i.id === 'item-u1-l5')?.title).toContain('L7:');
+  expect(upgradedV3.units.find((u) => u.id === 'u1-elements')?.bufferNote).toContain('L1–L4 completed in 2026 Step Up');
 });
 
 test('Yearly Timeline: unified release drawer, direct lesson plan links, Log Class observations, strict student privacy, and Mid-Semester Reports CSV export', async ({ page, browser, baseURL }) => {
@@ -415,10 +479,11 @@ test('Yearly Timeline: unified release drawer, direct lesson plan links, Log Cla
     expect(studentAccessProbe.readDraft).toContain('permissions');
     expect(studentAccessProbe.writeLog).toContain('permissions');
 
-    // 5. Open Mid-Semester Reports tab, inspect rollup + evidence, override, draft comment, finalise, toggle rubric, export CSV
+    // 5. Open Marking & Reports -> Mid-Semester Reports (5x5) sub-tab, inspect rollup + evidence, override, draft comment, finalise, toggle rubric, export CSV
     await page.locator('[data-teacher-tab="reports"]').click();
     const repRoot = page.locator('[data-teacher-reports-root]');
     await expect(repRoot).toBeVisible();
+    await repRoot.locator('[data-rep-subtab="behaviour"]').click();
     await expect(repRoot.locator('.tl-kpi-strip')).toContainText('1');
     const studentRow = repRoot.locator(`[data-rep-student-row="${sUid}"]`);
     await expect(studentRow).toContainText('Maya Patel');

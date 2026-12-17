@@ -854,6 +854,41 @@
       },
       "required": ["periodId", "classId", "students", "updatedByUid", "updatedAt"]
     },
+    "CatAssessment": {
+      "title": "CatAssessment",
+      "description": "Teacher-private Common Assessment Task definition with rubric criteria, 5-level Compass thresholds/descriptors, and optional question map (never student readable).",
+      "type": "object",
+      "properties": {
+        "catId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timelineItemId": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "unitId": { "type": "string", "maxLength": 64 },
+        "termId": { "type": "string", "enum": ["t1", "t2", "t3", "t4"] },
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "mode": { "type": "string", "enum": ["question_test", "direct_rubric"] },
+        "archived": { "type": "boolean" },
+        "criteria": { "type": "array" },
+        "questions": { "type": "array" },
+        "commentTemplate": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["catId", "classId", "timelineItemId", "title", "unitId", "termId", "dueDate", "mode", "archived", "criteria", "questions", "commentTemplate", "updatedByUid", "updatedAt"]
+    },
+    "CatMarkbook": {
+      "title": "CatMarkbook",
+      "description": "Teacher-private CAT spreadsheet marks, criterion overrides, 5-level Compass rubric states, and Compass comments keyed by studentUid (never student readable).",
+      "type": "object",
+      "properties": {
+        "catId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "students": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["catId", "classId", "students", "updatedByUid", "updatedAt"]
+    },
     "LiveGameCode": {
       "title": "LiveGameCode",
       "description": "6-character join code lookup document pointing verified My Classes students to an active class live game room.",
@@ -1045,6 +1080,14 @@
     "/classes/{classId}/reportDrafts/{periodId}": {
       "schema": { "$ref": "#/entities/ClassReportDraft" },
       "description": "Teacher/Admin-only Mid-Semester Report criterion overrides, drafts, and finalisation flags per reporting period."
+    },
+    "/classes/{classId}/catAssessments/{catId}": {
+      "schema": { "$ref": "#/entities/CatAssessment" },
+      "description": "Teacher/Admin-only Common Assessment Task definitions, criteria, 5-level Compass thresholds, and question mappings."
+    },
+    "/classes/{classId}/catMarkbooks/{catId}": {
+      "schema": { "$ref": "#/entities/CatMarkbook" },
+      "description": "Teacher/Admin-only CAT spreadsheet question marks, criterion overrides, and Compass comments per student."
     },
     "/privateLessonCatalog/{resourceId}": {
       "schema": { "$ref": "#/entities/PrivateLessonCatalogEntry" },

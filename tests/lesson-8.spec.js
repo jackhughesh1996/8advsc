@@ -18,11 +18,11 @@ test('Lesson 8 is published with 13 slides as a teacher-led deck and aligned cla
   const download = page.waitForEvent('download');
   await card.getByRole('button', { name: 'Compass HTML' }).click();
   const compassDownload = await download;
-  expect(compassDownload.suggestedFilename()).toBe('lesson-8-compass.html');
+  expect(compassDownload.suggestedFilename()).toBe('lesson-12-compass.html');
   const compassHtml = await readFile(await compassDownload.path(), 'utf8');
   expect(compassHtml).toContain('https://jackhughesh1996.github.io/8advsc/elements-and-compounds/chemical-bonding.html');
 
-  await card.getByRole('link', { name: 'Open Lesson 8' }).click();
+  await card.getByRole('link', { name: 'Open Lesson 12' }).click();
   await expect(page.locator('.slide')).toHaveCount(13);
   await expect(page.locator('#proj-next-slide')).toBeVisible();
   await expect(page.locator('.proj-progress-wrap')).toHaveCount(0);

@@ -203,8 +203,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "a7d877d94d44",
-        "excerpt": "Slide 02 · Lesson 01 of 10\nWhat is an Element?\nLesson Overview\nDiscover what matter is built from, compare composition and arrangement using\nparticle diagrams and chemical subscripts, and explore the first 20 elements.\nComposition & Arrangement\nElements, compounds, mixtures & particle patterns\nElements 1–20\nNames, symbols & subscripts (O2, H2O)\nOpen Periodic Table Reference\nSuccess Criteria (click or press → / ↓ to reveal)\n·\nDefine an element, a compound, and a mixture in terms of the kinds of atoms and particles present.\n·\nDistinguish single atoms, molecules, and lattices in particle diagrams, and explain wha…"
+        "textHash": "2e1bd3d40b0f",
+        "excerpt": "Slide 02 · Lesson 01 of 16\nWhat is an Element?\nLesson Overview\nDiscover what matter is built from, compare composition and arrangement using\nparticle diagrams and chemical subscripts, and explore the first 20 elements.\nComposition & Arrangement\nElements, compounds, mixtures & particle patterns\nElements 1–20\nNames, symbols & subscripts (O2, H2O)\nOpen Periodic Table Reference\nSuccess Criteria (click or press → / ↓ to reveal)\n·\nDefine an element, a compound, and a mixture in terms of the kinds of atoms and particles present.\n·\nDistinguish single atoms, molecules, and lattices in particle diagrams, and explain wha…"
       },
       {
         "slideId": "what-is-an-element",
@@ -264,8 +264,8 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "",
         "hasVisual": true,
-        "textHash": "be0dbe3a43ee",
-        "excerpt": "Slide 07 · Particle Arrangements\nHow Atoms Arrange in Elements & Compounds\nAtoms can arrange themselves in three distinct structural patterns:\nNe Ne Ne Ne\nSingle Atoms\nIndividual atoms that do not bond to each other—they drift freely apart (e.g., Neon\nand Helium gas).\nH H H H H H\nMolecules\nSmall groups of two or more atoms bonded tightly together, separated from other\nmolecules (e.g., H2, O2, H2O).\nAu Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au\nLattices\nAll atoms bonded continuously with neighbouring atoms in a huge regular grid (e.g.,\nGold, Sodium, Iron, Copper).\nLooking ahead: In Lessons 7–8, yo…"
+        "textHash": "d92eb0aca5cb",
+        "excerpt": "Slide 07 · Particle Arrangements\nHow Atoms Arrange in Elements & Compounds\nAtoms can arrange themselves in three distinct structural patterns:\nNe Ne Ne Ne\nSingle Atoms\nIndividual atoms that do not bond to each other—they drift freely apart (e.g., Neon\nand Helium gas).\nH H H H H H\nMolecules\nSmall groups of two or more atoms bonded tightly together, separated from other\nmolecules (e.g., H2, O2, H2O).\nAu Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au Au\nLattices\nAll atoms bonded continuously with neighbouring atoms in a huge regular grid (e.g.,\nGold, Sodium, Iron, Copper).\nLooking ahead: In Lessons 9 and 1…"
       },
       {
         "slideId": "particle-arrangement-check",
@@ -527,8 +527,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "3eec94bd135f",
-        "excerpt": "Slide 02 · Lesson 02 of 10\nInside the Atom & Fundamental Forces\nLesson Overview\nZoom inside the atom to map protons, neutrons, and electron shells—then explore how\nthe strong nuclear force and electrostatic force hold every atom together.\n2, 8, 8, 2\nFirst 20 (from 2, 8, 8, 18, 18, 32, 32)\n2 Core Forces\nElectrostatic & strong nuclear\nOpen Periodic Table Reference\nPrintable Worksheet\nSuccess Criteria (press → or ↓ to reveal)\n·\nState the relative mass and charge of protons, neutrons, and electrons.\n·\nUse the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.\n·\nE…"
+        "textHash": "2323aa9aea7c",
+        "excerpt": "Slide 02 · Lesson 02 of 16\nInside the Atom & Fundamental Forces\nLesson Overview\nZoom inside the atom to map protons, neutrons, and electron shells—then explore how\nthe strong nuclear force and electrostatic force hold every atom together.\n2, 8, 8, 2\nFirst 20 (from 2, 8, 8, 18, 18, 32, 32)\n2 Core Forces\nElectrostatic & strong nuclear\nOpen Periodic Table Reference\nPrintable Worksheet\nSuccess Criteria (press → or ↓ to reveal)\n·\nState the relative mass and charge of protons, neutrons, and electrons.\n·\nUse the 2, 8, 8, 18, 18, 32, 32 pattern (2, 8, 8, 2 for the first 20 elements) to arrange electrons in shells.\n·\nE…"
       },
       {
         "slideId": "label-the-atom-1-5",
@@ -788,8 +788,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "b58f01d11489",
-        "excerpt": "Slide 02 · Lesson 03 of 10\nWhere Elements Come From & Why Abundances Vary\nLesson Overview\nFollow the chronological story of the elements—from free protons and neutrons after the\nBig Bang to gravity-formed stars, supernovae, nuclear stability limits, and Earth’s rocky crust.\n75% H · 25% He\nBig Bang head start before stars formed\nOddo–Harkins\nEven-Z peaks, nuclear limits & Earth’s crust\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nExplain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.\n·\nExplain why light and even-a…"
+        "textHash": "f9de14660936",
+        "excerpt": "Slide 02 · Lesson 03 of 16\nWhere Elements Come From & Why Abundances Vary\nLesson Overview\nFollow the chronological story of the elements—from free protons and neutrons after the\nBig Bang to gravity-formed stars, supernovae, nuclear stability limits, and Earth’s rocky crust.\n75% H · 25% He\nBig Bang head start before stars formed\nOddo–Harkins\nEven-Z peaks, nuclear limits & Earth’s crust\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nExplain how nuclei formed in the Big Bang, how gravity formed the first stars, and how stars and supernovae build heavier elements.\n·\nExplain why light and even-a…"
       },
       {
         "slideId": "cosmic-origins-timeline",
@@ -935,7 +935,7 @@ export const SLIDE_GROUNDING_INDEX = {
     "title": "Radiation: Alpha, Beta & Gamma Decay",
     "status": "published",
     "href": "./decay-radiation-health.html",
-    "summary": "Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.",
+    "summary": "Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.",
     "deckExists": true,
     "successCriteria": [
       {
@@ -1163,8 +1163,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "9bfd19e84479",
-        "excerpt": "Slide 02 · Lesson 04 of 10\nRadiation: Alpha, Beta & Gamma Decay\nLesson Overview\nStay focused right inside the atomic nucleus: see how isotopes differ, why\nimbalanced or oversized nuclei decay, how nuclear equations balance, and how\nshielding, tissue exposure and radiation dose work.\n4 Emissions\nα, β−, β+ particles & γ rays\nNucleus First\nBefore Periodic Trends & electrons\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nExplain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.\n·\nDescribe what leaves the nucleus and balance mass number (A) and proton numbe…"
+        "textHash": "9d89d26b9da8",
+        "excerpt": "Slide 02 · Lesson 04 of 16\nRadiation: Alpha, Beta & Gamma Decay\nLesson Overview\nStay focused right inside the atomic nucleus: see how isotopes differ, why\nimbalanced or oversized nuclei decay, how nuclear equations balance, and how\nshielding, tissue exposure and radiation dose work.\n4 Emissions\nα, β−, β+ particles & γ rays\nNucleus First\nBefore Periodic Trends & electrons\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nExplain why an unstable nucleus decays in terms of proton-to-neutron balance and nuclear forces.\n·\nDescribe what leaves the nucleus and balance mass number (A) and proton numbe…"
       },
       {
         "slideId": "decay-2",
@@ -1337,14 +1337,261 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "e4f22e0fec79",
+        "textHash": "13346bf96887",
         "excerpt": "Slide 16 · Summary & Exit Ticket\nKey Ideas Summary & Exit Ticket\nIsotopes & Instability: Isotopes share Z and differ in N. A heavy nucleus or an imbalance between neutrons and protons can make a nucleus unstable.\nBalanced Equations: Both A (top) and Z (bottom) balance across α (42He), β− (0−1e), β+ (0+1e), and γ (00γ) decay.\nShielding & Safety: Alpha deposits energy over a short track. Beta usually penetrates farther. Thick shielding reduces gamma intensity.\nActivity and dose: Activity is measured in Bq. Absorbed dose is measured in Gy and depends on how much energy reaches and is absorbed by tissue.\nExit Tick…"
       }
     ]
   },
+  "lesson-11": {
+    "lessonId": "lesson-11",
+    "lessonNumber": 5,
+    "title": "How the Elements Were Discovered",
+    "status": "draft",
+    "href": "",
+    "summary": "Trace how Antoine Lavoisier redefined elements through mass measurements, how Humphry Davy used electrolysis to isolate reactive metals, and how solar spectroscopy revealed Helium before it was found on Earth.",
+    "deckExists": false,
+    "successCriteria": [
+      {
+        "id": "sc-1",
+        "label": "Lavoisier & redefining elements",
+        "text": "Contrast the four classical elements with Lavoisier’s experimental definition of an element using decomposition and mass evidence.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l11-sc1-lavoisier-def",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Classical ideas vs. Lavoisier’s element definition",
+            "canDo": "Contrast the four classical elements with Lavoisier’s experimental definition of an element as a substance that cannot be broken down chemically.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l11-sc1-decompose-evidence",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Interpret decomposition & mass evidence",
+            "canDo": "Use quantitative heating and decomposition mass data to classify a substance as an element or compound.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-2",
+        "label": "Electrolysis & reactive metals",
+        "text": "Explain why reactive metals stayed hidden until Humphry Davy used electrolysis on molten salts.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l11-sc2-reactivity-barrier",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Why reactive metals resisted smelting",
+            "canDo": "Explain why sodium, potassium, and calcium do not appear as native nuggets and resisted charcoal smelting.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l11-sc2-davy-electrolysis",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Explain Davy’s electrolysis breakthrough",
+            "canDo": "Explain how passing electric current through molten salts enabled Humphry Davy to isolate reactive Group 1 and Group 2 metals.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "written_synthesis",
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-3",
+        "label": "Spectroscopy & Helium’s discovery",
+        "text": "Explain how emission spectroscopy acts as an atomic fingerprint and how Helium was discovered in the Sun before Earth.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l11-sc3-spectral-fingerprint",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Emission lines as element fingerprints",
+            "canDo": "Recognise that each element emits unique light wavelengths allowing identification from a distance.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_auto",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l11-sc3-spectroscopy-helium",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Decode solar spectra & Helium’s discovery",
+            "canDo": "Compare emission line data to explain how Helium was identified in sunlight before isolation on Earth.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          }
+        ]
+      }
+    ],
+    "slides": []
+  },
+  "lesson-12": {
+    "lessonId": "lesson-12",
+    "lessonNumber": 6,
+    "title": "How the Atom & Its Structure Were Discovered",
+    "status": "draft",
+    "href": "",
+    "summary": "Follow the experimental chain from Democritus and Dalton’s solid spheres through Thomson’s electrons, Rutherford’s gold foil, Bohr’s shells, Chadwick’s neutron, and Schrödinger’s electron clouds.",
+    "deckExists": false,
+    "successCriteria": [
+      {
+        "id": "sc-1",
+        "label": "Philosophical vs. Daltonian atoms",
+        "text": "Compare Democritus’s philosophical atomos with John Dalton’s evidence-based atomic theory.",
+        "maxLevel": 1,
+        "subCriteria": [
+          {
+            "id": "l12-sc1-democritus-dalton",
+            "level": 1,
+            "levelLabel": "Core",
+            "maxLevel": 1,
+            "label": "Democritus vs. Dalton’s experimental theory",
+            "canDo": "Distinguish Democritus’s non-experimental philosophy from Dalton’s mass-ratio atomic model.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-2",
+        "label": "Thomson, Rutherford & nuclear evidence",
+        "text": "Explain how cathode-ray and gold-foil experiments replaced the Plum Pudding model with a tiny, dense, positive nucleus.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l12-sc2-thomson-plum-pudding",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Cathode rays & Thomson’s Plum Pudding model",
+            "canDo": "Identify J. J. Thomson’s discovery of negatively charged electrons and the Plum Pudding model.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l12-sc2-rutherford-inference",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Infer nuclear structure from gold foil data",
+            "canDo": "Explain why straight-through and 1-in-8000 backward alpha deflections refuted Plum Pudding and proved a tiny dense positive nucleus.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq",
+              "written_synthesis"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-3",
+        "label": "Bohr, Chadwick & Schrödinger",
+        "text": "Explain how Bohr’s energy shells, Chadwick’s neutron, and Schrödinger’s probability clouds refined Rutherford’s nuclear model.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l12-sc3-model-timeline",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Sequence Bohr, Chadwick & Schrödinger discoveries",
+            "canDo": "Match Bohr (shells), Chadwick (neutrons), and Schrödinger (probability clouds) to their atomic contributions.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "short_auto"
+            ]
+          },
+          {
+            "id": "l12-sc3-bohr-schrodinger",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Explain why new evidence revised the model",
+            "canDo": "Explain the puzzles solved by Bohr’s quantised shells, Chadwick’s neutral nucleon, and Schrödinger’s 3D orbitals.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq",
+              "written_synthesis"
+            ]
+          }
+        ]
+      }
+    ],
+    "slides": []
+  },
   "lesson-5": {
     "lessonId": "lesson-5",
-    "lessonNumber": 5,
+    "lessonNumber": 7,
     "title": "Nuclear Fission, Fusion & the Curve of Binding Energy",
     "status": "published",
     "href": "./fission-fusion-binding.html",
@@ -1555,8 +1802,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": true,
-        "textHash": "7cd21749acdc",
-        "excerpt": "Slide 02 · Lesson 05 of 10\nNuclear Fission, Fusion & the Curve of Binding Energy\nNuclear Trilogy Finale\nIn Lesson 3, stellar fusion stopped at Iron (Z = 26). In Lesson 4, oversized nuclei like Uranium broke apart. How can joining tiny nuclei and splitting giant nuclei both release immense nuclear energy?\nE = mc2\nMissing nuclear mass becomes energy\nIron-56 Peak\nFusion climbs left · Fission climbs right\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nI can explain how a tiny loss of nuclear mass (mass defect) releases huge energy according to E = mc2.\n·\nI can use the Curve of Binding Energy (p…"
+        "textHash": "07130000d63b",
+        "excerpt": "Slide 02 · Lesson 07 of 16\nNuclear Fission, Fusion & the Curve of Binding Energy\nNuclear Trilogy Finale\nIn Lesson 3, stellar fusion stopped at Iron (Z = 26). In Lesson 4, oversized nuclei like Uranium broke apart. How can joining tiny nuclei and splitting giant nuclei both release immense nuclear energy?\nE = mc2\nMissing nuclear mass becomes energy\nIron-56 Peak\nFusion climbs left · Fission climbs right\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nI can explain how a tiny loss of nuclear mass (mass defect) releases huge energy according to E = mc2.\n·\nI can use the Curve of Binding Energy (p…"
       },
       {
         "slideId": "mass-defect-puzzle",
@@ -1680,14 +1927,14 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "5276082449b6",
-        "excerpt": "Slide 12 · Summary & Exit Ticket\nKey Ideas Summary & Exit Ticket\nMass Defect & E = mc2: Nucleon counts (A) stay conserved, while tighter binding lowers total mass—converting tiny missing mass into huge energy via c2.\nCurve Peak at Iron-56: Joining light nuclei (fusion) climbs uphill from the left; splitting heavy nuclei (fission) climbs uphill from the right.\nConditions & Control: Fusion needs extreme temperature to overcome proton repulsion; fission uses uncharged neutrons regulated by moderators and control rods.\nNext in the nuclear sequence: Lesson 6 follows radioactive samples over time. Lesson 7 returns t…"
+        "textHash": "88ac2c03fd7b",
+        "excerpt": "Slide 12 · Summary & Exit Ticket\nKey Ideas Summary & Exit Ticket\nMass Defect & E = mc2: Nucleon counts (A) stay conserved, while tighter binding lowers total mass—converting tiny missing mass into huge energy via c2.\nCurve Peak at Iron-56: Joining light nuclei (fusion) climbs uphill from the left; splitting heavy nuclei (fission) climbs uphill from the right.\nConditions & Control: Fusion needs extreme temperature to overcome proton repulsion; fission uses uncharged neutrons regulated by moderators and control rods.\nNext in the nuclear sequence: Lesson 8 follows radioactive samples over time. Lesson 9 returns t…"
       }
     ]
   },
   "lesson-6": {
     "lessonId": "lesson-6",
-    "lessonNumber": 6,
+    "lessonNumber": 8,
     "title": "Half-life and random decay",
     "status": "published",
     "href": "./half-life-random-decay.html",
@@ -1862,8 +2109,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "63b352df2016",
-        "excerpt": "Slide 02 · Lesson 06 of 10\nHalf-Life and Random Decay\nNuclear Arc · Timing the Nucleus\nIn Lesson 4, unstable nuclei emitted α, β−, and γ radiation. Today we model how random individual decays build predictable exponential curves.\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nI can explain how random nuclear decays produce a predictable half-life pattern and conserve total parent + daughter nuclei.\n·\nI can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T½) for both exact and non-exact half-lives.\n·\nI can connect an isotope’s half-life to…"
+        "textHash": "058cf3f8c53a",
+        "excerpt": "Slide 02 · Lesson 08 of 16\nHalf-Life and Random Decay\nNuclear Arc · Timing the Nucleus\nIn Lesson 4, unstable nuclei emitted α, β−, and γ radiation. Today we model how random individual decays build predictable exponential curves.\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nI can explain how random nuclear decays produce a predictable half-life pattern and conserve total parent + daughter nuclei.\n·\nI can read a decay table or graph and calculate remaining proportions, elapsed time (age), and half-life (T½) for both exact and non-exact half-lives.\n·\nI can connect an isotope’s half-life to…"
       },
       {
         "slideId": "half-life-definition",
@@ -2018,8 +2265,8 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "fe41647c9f59",
-        "excerpt": "Slide 15 · Choosing & Containing Isotopes\nWhy half-life dictates medical safety and waste storage\nMedical Tracer · Technetium-99m (T½ = 6 hours)\nInjected into patients for bone and organ imaging. Emits low-ionising gamma (γ) rays that escape the body to reach a hospital camera.\nLong enough to prepare the dose and complete the scan.\nShort enough that after 2 days (8 half-lives), less than 0.4% remains.\n(12)8 = 1256 ≈ 0.39%\nReactor Fission Waste (Lesson 5 Link)\nSplitting 23592U creates radioactive daughters like Caesium-137 (T½ = 30 yr) and Plutonium-239 (T½ = 24,100 yr).\nEven after 300 years (10 half-lives of C…"
+        "textHash": "27aeaad9bae4",
+        "excerpt": "Slide 15 · Choosing & Containing Isotopes\nWhy half-life dictates medical safety and waste storage\nMedical Tracer · Technetium-99m (T½ = 6 hours)\nInjected into patients for bone and organ imaging. Emits low-ionising gamma (γ) rays that escape the body to reach a hospital camera.\nLong enough to prepare the dose and complete the scan.\nShort enough that after 2 days (8 half-lives), less than 0.4% remains.\n(12)8 = 1256 ≈ 0.39%\nReactor Fission Waste (Lesson 7 Link)\nSplitting 23592U creates radioactive daughters like Caesium-137 (T½ = 30 yr) and Plutonium-239 (T½ = 24,100 yr).\nEven after 300 years (10 half-lives of C…"
       },
       {
         "slideId": "half-life-cropped-graph",
@@ -2057,14 +2304,14 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "5f4060f30f2e",
+        "textHash": "957124c90821",
         "excerpt": "Slide 18 · Summary, Exit Ticket & Unit Bridge\nKey Ideas Summary & Exit Ticket\nRandom Yet Predictable: Individual decays are random and memoryless (50% per T½), while large samples reliably conserve Parent + Daughter and follow N = N0 × (12)tT½.\nExact & Non-Exact Calculations: Solve exact proportion, age, and half-life problems first; use fractional powers forward and logarithmic ratios backward for non-exact half-lives.\nRight Isotope for the Job: Short T½ suits medical tracers (Tc-99m, 6 h); long T½ enables dating (C-14, U-238) and waste containment.\nExit Ticket (exercise book): (1) A sample starts with 640 pa…"
       }
     ]
   },
   "lesson-7": {
     "lessonId": "lesson-7",
-    "lessonNumber": 7,
+    "lessonNumber": 9,
     "title": "Trends in the Periodic Table",
     "status": "published",
     "href": "./periodic-trends.html",
@@ -2207,8 +2454,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "e13c738c4d76",
-        "excerpt": "Slide 02 · Lesson 07 of 10\nTrends in the Periodic Table\nLesson Overview\nZoom back out from the nucleus (Lessons 3–6) to the electron shells (Lesson 2).\nUse Groups, Periods, and electrostatic attraction\nto explain why atomic mass, atomic radius, electronegativity, and the tendency to gain or lose electrons follow clear Periodic Table patterns.\n4 Core Trends\nMass, radius, electronegativity & e− pull\n2 Key Families\nLosing e− (Group 1) vs. gaining e− (Group 17)\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nIdentify Groups (columns = valence electrons/similar properties) and Periods (rows = num…"
+        "textHash": "6b6ead699aa2",
+        "excerpt": "Slide 02 · Lesson 09 of 16\nTrends in the Periodic Table\nLesson Overview\nZoom back out from the nucleus (Lessons 3–4 & 7–8) to the electron shells (Lesson 2).\nUse Groups, Periods, and electrostatic attraction\nto explain why atomic mass, atomic radius, electronegativity, and the tendency to gain or lose electrons follow clear Periodic Table patterns.\n4 Core Trends\nMass, radius, electronegativity & e− pull\n2 Key Families\nLosing e− (Group 1) vs. gaining e− (Group 17)\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nIdentify Groups (columns = valence electrons/similar properties) and Periods (rows…"
       },
       {
         "slideId": "groups-periods-electron-shells",
@@ -2317,14 +2564,258 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "af9ec20f3ffb",
+        "textHash": "6745dda00498",
         "excerpt": "Slide 11 · Summary & Exit Ticket\nKey Ideas Summary & Exit Ticket\nGroups & Periods: Columns give valence electrons; rows give occupied electron shells. Shells hold up to 2, 8, 18, 32 (Shell 3 is not full at 8), though an outer octet of 8 is stable.\nMass & Radius: Mass increases across and down; radius shrinks across a Period (stronger nuclear charge on the same shell count) and grows down a Group (new shells + shielding).\nElectrostatic Pull: Atoms do not “want” shells—electrostatic pull acts. Down Group 1 (Li → Na → K), distance and shielding weaken inward pull; in Group 17, Cl releases slightly more energy gai…"
       }
     ]
   },
+  "lesson-13": {
+    "lessonId": "lesson-13",
+    "lessonNumber": 10,
+    "title": "Alternate Periodic Tables & Arrangement Debates",
+    "status": "draft",
+    "href": "",
+    "summary": "Compare Mendeleev’s mass-based gaps and Moseley’s atomic-number ordering, evaluate debates over Hydrogen and Helium placement, and inspect 32-column, Left-Step, and spiral tables.",
+    "deckExists": false,
+    "successCriteria": [
+      {
+        "id": "sc-1",
+        "label": "From atomic mass to atomic number",
+        "text": "Contrast Mendeleev’s atomic-mass table with Henry Moseley’s atomic-number (Z) ordering and explain mass-order swaps.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l13-sc1-mendeleev-gaps",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Mendeleev’s property gaps & predictions",
+            "canDo": "Explain why Mendeleev left blank spaces and how his predictions for undiscovered elements were confirmed.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l13-sc1-mass-to-z",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Moseley’s Z ordering & Te/I, Ar/K inversions",
+            "canDo": "Explain how Moseley’s proton-number ordering resolved mass inversions such as Argon/Potassium and Tellurium/Iodine.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-2",
+        "label": "Hydrogen & Helium placement debates",
+        "text": "Evaluate competing arguments for placing Hydrogen (Group 1, Group 17, or floating) and Helium (Group 18 vs. Group 2).",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l13-sc2-h-he-positions",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Identify Hydrogen & Helium classification traits",
+            "canDo": "State the electron-shell and chemical-property traits that create ambiguity for Hydrogen and Helium.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l13-sc2-h-he-debate",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Evaluate Hydrogen & Helium placement arguments",
+            "canDo": "Weigh evidence for and against placing Hydrogen in Group 1 or Group 17 and Helium above Neon or Beryllium.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "written_synthesis"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-3",
+        "label": "Alternate Periodic Table designs",
+        "text": "Compare the 18-column Periodic Table with 32-column inline, Janet Left-Step, and spiral designs.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l13-sc3-fblock-cutout",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Why the f-block is normally placed below",
+            "canDo": "Explain why lanthanides and actinides are separated below the 18-column chart and where they belong in atomic number order.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes"
+            ]
+          },
+          {
+            "id": "l13-sc3-alternate-layouts",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Compare 32-column, Left-Step & spiral tables",
+            "canDo": "Compare what 32-column, Janet Left-Step, and spiral layouts highlight compared with the standard 18-column table.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq"
+            ]
+          }
+        ]
+      }
+    ],
+    "slides": []
+  },
+  "lesson-14": {
+    "lessonId": "lesson-14",
+    "lessonNumber": 11,
+    "title": "Flame Test Practical: Identifying Metals by Light",
+    "status": "draft",
+    "href": "",
+    "summary": "Connect Bohr electron shell jumps and Group 1/2 metals to flame test colours, identify unknown salts, and diagnose contamination and sodium-masking errors.",
+    "deckExists": false,
+    "successCriteria": [
+      {
+        "id": "sc-1",
+        "label": "Electron excitation & emission",
+        "text": "Explain how absorbing heat excites electrons to higher shells and dropping back emits characteristic coloured light.",
+        "maxLevel": 1,
+        "subCriteria": [
+          {
+            "id": "l14-sc1-excitation-emission",
+            "level": 1,
+            "levelLabel": "Core",
+            "maxLevel": 1,
+            "label": "Three-step excitation & photon emission",
+            "canDo": "Sequence heat absorption, electron jump to an excited shell, and photon emission on return to a lower shell.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-2",
+        "label": "Identifying metal ions by flame colour",
+        "text": "Recall characteristic flame colours and identify unknown metal cations while confirming that the metal cation produces the colour.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l14-sc2-flame-colours",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Recall characteristic metal flame colours",
+            "canDo": "Match Li⁺, Na⁺, K⁺, Ca²⁺, Cu²⁺, and Ba²⁺ to their characteristic flame test colours.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_auto",
+              "short_clozes"
+            ]
+          },
+          {
+            "id": "l14-sc2-identify-metal-ions",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Identify unknown salts & cation causation",
+            "canDo": "Identify unknown metal ions from flame observations and verify that the metal cation (not chloride/nitrate anion) causes the colour.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_auto",
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-3",
+        "label": "Practical controls & error diagnosis",
+        "text": "Apply wire-loop/splint cleaning procedures and diagnose sodium masking and mixed-salt limitations.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l14-sc3-safety-cleaning",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Loop cleaning & safety controls",
+            "canDo": "Explain why HCl washing and roaring-flame burn-off are required between flame tests.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l14-sc3-controls-and-errors",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Diagnose sodium masking & mixed-salt errors",
+            "canDo": "Diagnose sodium contamination masking potassium’s lilac flame and explain how cobalt-blue glass resolves it.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "written_synthesis",
+              "static_mcq"
+            ]
+          }
+        ]
+      }
+    ],
+    "slides": []
+  },
   "lesson-8": {
     "lessonId": "lesson-8",
-    "lessonNumber": 8,
+    "lessonNumber": 12,
     "title": "Chemical Bonding & Basic Formulas",
     "status": "published",
     "href": "./chemical-bonding.html",
@@ -2483,8 +2974,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "4bac813c3dfa",
-        "excerpt": "Slide 02 · Lesson 08 of 10\nChemical Bonding & Basic Formulas\nWhy Do Atoms Stick Together?\nIn Lesson 1, we saw that noble gases exist as single atoms, while most other elements form molecules or repeating lattices. Why don’t all atoms stay alone?\nLink to Lesson 7: Atoms settle into stable outer-shell arrangements (such as an outer octet of 8), and their electronegativity measures how strongly they pull on shared bonding electrons.\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nI can use Periodic Table position and electronegativity to predict ionic, covalent, or metallic bonding and explain…"
+        "textHash": "c4f1a514cf5e",
+        "excerpt": "Slide 02 · Lesson 12 of 16\nChemical Bonding & Basic Formulas\nWhy Do Atoms Stick Together?\nIn Lesson 1, we saw that noble gases exist as single atoms, while most other elements form molecules or repeating lattices. Why don’t all atoms stay alone?\nLink to Lesson 9: Atoms settle into stable outer-shell arrangements (such as an outer octet of 8), and their electronegativity measures how strongly they pull on shared bonding electrons.\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·\nI can use Periodic Table position and electronegativity to predict ionic, covalent, or metallic bonding and explain…"
       },
       {
         "slideId": "recap-bridge",
@@ -2495,8 +2986,8 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "f9543198ea3d",
-        "excerpt": "Slide 03 · Lesson 7 Recap Bridge\nPosition, Valence Electrons & Electronegativity\nAn element’s location on the Periodic Table predicts its outer-shell fullness and how hard its nucleus pulls on electrons.\nInteractive Periodic Table · Bonding Zones\nAll (118)\nMetals\nNon-metals\nNoble Gases (G18)\nMetalloids\nElectronegativity increases across a Period → and up a Group ↑\nPeak: F = 3.98\nMetals (low EN)\nMetalloid boundary (B, Si, Ge, As, Sb, Te, At)\nNon-metals (high EN)\nNoble Gases (rarely bond)\nMetals (Left & Middle)\nFew valence e− · Low electronegativity\nWeak inward pull on outer electrons → lose valence electrons ea…"
+        "textHash": "0d7fbb0d6202",
+        "excerpt": "Slide 03 · Lesson 9 Recap Bridge\nPosition, Valence Electrons & Electronegativity\nAn element’s location on the Periodic Table predicts its outer-shell fullness and how hard its nucleus pulls on electrons.\nInteractive Periodic Table · Bonding Zones\nAll (118)\nMetals\nNon-metals\nNoble Gases (G18)\nMetalloids\nElectronegativity increases across a Period → and up a Group ↑\nPeak: F = 3.98\nMetals (low EN)\nMetalloid boundary (B, Si, Ge, As, Sb, Te, At)\nNon-metals (high EN)\nNoble Gases (rarely bond)\nMetals (Left & Middle)\nFew valence e− · Low electronegativity\nWeak inward pull on outer electrons → lose valence electrons ea…"
       },
       {
         "slideId": "predict-bonding",
@@ -2617,14 +3108,14 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "b943efa3b59a",
+        "textHash": "2b22c95d5a81",
         "excerpt": "Slide 13 · Synthesis Challenge & Exit Check\nSynthesis Challenge & Exit Check\nCombine all 3 Success Criteria: locate each pair on the Periodic Table, compare electronegativity, explain electron behaviour and structure, and write the formula or symbol.\nExit Check (write in your exercise book): For each pair below, write the bond type, what valence electrons do, lattice vs. molecule, and the final formula or symbol with reasoning.\n1. Potassium + Oxygen\nK (Group 1, EN 0.82) + O (Group 16, EN 3.44)\nIonic · K2O\nLarge ΔEN (2.62): K transfers e− to O forming a 3D lattice. Two K+ (+1 each) balance one O2− (−2) → simple…"
       }
     ]
   },
   "lesson-9": {
     "lessonId": "lesson-9",
-    "lessonNumber": 9,
+    "lessonNumber": 13,
     "title": "Macro-Scale Properties of Metals & Non-Metals",
     "status": "draft",
     "href": "./metal-properties.html",
@@ -2641,7 +3132,7 @@ export const SLIDE_GROUNDING_INDEX = {
       {
         "id": "sc-2",
         "label": "Explaining properties with models",
-        "text": "Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 7, and 8.",
+        "text": "Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 9, and 12.",
         "maxLevel": 1,
         "subCriteria": []
       }
@@ -2664,8 +3155,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "d99174ca222f",
-        "excerpt": "Slide 02 · Lesson 09 of 10\nMacro-Scale Properties of Metals & Non-Metals\nLesson Overview\nConnect invisible micro-level bonding models to the everyday properties we observe\nin the lab: conductivity, lustre, malleability, brittleness, and melting point.\nMicro → Macro\nDelocalized electrons vs. locked bonds\nLab Detective\nConductivity tests & Cu/Au explanations\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·Describe the macro-scale properties of metals and non-metals (conductivity, lustre, malleability/brittleness, melting point).\n·Explain these macro-scale properties using atomic structure, peri…"
+        "textHash": "4f8ada46671e",
+        "excerpt": "Slide 02 · Lesson 13 of 16\nMacro-Scale Properties of Metals & Non-Metals\nLesson Overview\nConnect invisible micro-level bonding models to the everyday properties we observe\nin the lab: conductivity, lustre, malleability, brittleness, and melting point.\nMicro → Macro\nDelocalized electrons vs. locked bonds\nLab Detective\nConductivity tests & Cu/Au explanations\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·Describe the macro-scale properties of metals and non-metals (conductivity, lustre, malleability/brittleness, melting point).\n·Explain these macro-scale properties using atomic structure, peri…"
       },
       {
         "slideId": "lesson-activities-placeholder",
@@ -2677,14 +3168,234 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "460268e8469e",
-        "excerpt": "Slide 03 · Placeholder\nLesson Activities\nLesson 9 Ready for Stage 4\nThis lesson deck is wired to the shared slideshow stage, step reveals, timer, Periodic\nTable modal, local auto-save, and export tools. The Micro-to-Macro Explorer,\nConductivity Lab Table, Unknown Detective, and Copper/Gold scaffolds will be\npopulated in Stage 4.\nPrint / Export Summary\nReset My Progress\nPrev: Lesson 8\nNext: Lesson 10"
+        "textHash": "83aa0c3f720f",
+        "excerpt": "Slide 03 · Placeholder\nLesson Activities\nLesson 13 Ready for Stage 4\nThis lesson deck is wired to the shared slideshow stage, step reveals, timer, Periodic\nTable modal, local auto-save, and export tools. The Micro-to-Macro Explorer,\nConductivity Lab Table, Unknown Detective, and Copper/Gold scaffolds will be\npopulated in Stage 4.\nPrint / Export Summary\nReset My Progress\nPrev: Lesson 12\nNext: Lesson 16"
       }
     ]
   },
+  "lesson-15": {
+    "lessonId": "lesson-15",
+    "lessonNumber": 14,
+    "title": "Physical vs. Chemical Change I: Particle Rearrangement & Evidence",
+    "status": "draft",
+    "href": "",
+    "summary": "Distinguish physical changes (spacing/state changes) from chemical reactions (bond breaking and atom rearrangement) using particle diagrams, reaction clues, and misconception checks.",
+    "deckExists": false,
+    "successCriteria": [
+      {
+        "id": "sc-1",
+        "label": "Particle-level difference",
+        "text": "Distinguish physical and chemical changes by whether molecules/ions stay intact or break bonds and rearrange into new substances.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l15-sc1-spacing-vs-bonds",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Particle spacing vs. bond rearrangement",
+            "canDo": "Contrast changes in particle spacing/motion (physical) with breaking and forming chemical bonds (chemical).",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes"
+            ]
+          },
+          {
+            "id": "l15-sc1-particle-rearrangement",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Classify before/after particle diagrams",
+            "canDo": "Classify before-and-after particle diagrams as physical or chemical changes and justify using intact vs. rearranged molecules.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq",
+              "short_clozes"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-2",
+        "label": "Macroscopic clues & misconceptions",
+        "text": "Use evidence of new-substance formation to classify changes and refute misconceptions about boiling, dissolving, and reversibility.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l15-sc2-evidence-clues",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Identify chemical change evidence clues",
+            "canDo": "Recognise gas effervescence, precipitate formation, permanent colour change, and energy release as reaction clues.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l15-sc2-evidence-misconceptions",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Test boiling, dissolving & reversibility claims",
+            "canDo": "Distinguish boiling/dissolving/crushing from chemical reactions and critique the claim that physical changes are always reversible.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "static_mcq",
+              "written_synthesis"
+            ]
+          }
+        ]
+      }
+    ],
+    "slides": []
+  },
+  "lesson-16": {
+    "lessonId": "lesson-16",
+    "lessonNumber": 15,
+    "title": "Physical vs. Chemical Change II: Conservation of Mass & Investigations",
+    "status": "draft",
+    "href": "",
+    "summary": "Apply atomic conservation to closed-system mass calculations, explain apparent mass gains or losses in open systems, and design fair-test investigations that trap gases.",
+    "deckExists": false,
+    "successCriteria": [
+      {
+        "id": "sc-1",
+        "label": "Closed-system mass conservation",
+        "text": "Apply the Law of Conservation of Mass using atom conservation to calculate missing reactant or product masses in closed systems.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l16-sc1-atom-conservation",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Why atoms & mass stay conserved",
+            "canDo": "Explain that total mass stays constant in reactions because the same atoms simply rearrange.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes"
+            ]
+          },
+          {
+            "id": "l16-sc1-closed-mass-calc",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Calculate missing mass in sealed systems",
+            "canDo": "Calculate unknown reactant or product masses from closed-system experimental data tables.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_auto",
+              "static_mcq"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-2",
+        "label": "Open vs. closed system mass anomalies",
+        "text": "Explain why apparent mass rises or drops in open-system reactions without violating conservation of mass.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l16-sc2-open-mass-direction",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Gas escape vs. oxygen uptake direction",
+            "canDo": "Predict whether an open reaction balance reading increases (metal oxidation) or decreases (escaping gas).",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l16-sc2-open-vs-closed",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Explain open-system mass anomalies",
+            "canDo": "Explain apparent mass loss from escaping gas and mass gain from atmospheric oxygen uptake using atom conservation.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "written_synthesis"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc-3",
+        "label": "Designing fair classification tests",
+        "text": "Design controlled investigations that test for new-substance formation and trap gases to verify conservation of mass.",
+        "maxLevel": 2,
+        "subCriteria": [
+          {
+            "id": "l16-sc3-select-controls",
+            "level": 1,
+            "levelLabel": "Foundation",
+            "maxLevel": 2,
+            "label": "Select controls & sealing apparatus",
+            "canDo": "Identify variables and sealed apparatus (balloon/stopper) needed to capture escaping gases on a balance.",
+            "requiredModes": {
+              "spacedPractice": true,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "short_clozes",
+              "static_mcq"
+            ]
+          },
+          {
+            "id": "l16-sc3-design-fair-test",
+            "level": 2,
+            "levelLabel": "Proficient",
+            "maxLevel": 2,
+            "label": "Design a fair mass & reaction test",
+            "canDo": "Design a fair investigation proving both new-substance formation and total mass conservation.",
+            "requiredModes": {
+              "spacedPractice": false,
+              "formative": true
+            },
+            "recommendedFormats": [
+              "written_synthesis"
+            ]
+          }
+        ]
+      }
+    ],
+    "slides": []
+  },
   "lesson-10": {
     "lessonId": "lesson-10",
-    "lessonNumber": 10,
+    "lessonNumber": 16,
     "title": "Elements, Compounds, Mixtures & Chemical Reactions",
     "status": "draft",
     "href": "./chemical-reactions.html",
@@ -2731,8 +3442,8 @@ export const SLIDE_GROUNDING_INDEX = {
         "scIds": [],
         "scMode": "",
         "hasVisual": false,
-        "textHash": "b2a62e3d7915",
-        "excerpt": "Slide 02 · Lesson 10 of 10 (Capstone)\nElements, Compounds, Mixtures & Chemical Reactions\nLesson Overview\nBring the whole unit together: distinguish pure substances from mixtures using\nparticle diagrams, track reactants and products, and test Hydrogen and Oxygen gas.\n9 Particle Boxes\nElements, compounds & mixtures (A–I)\n3 Lab Practicals\nCopper sulfate + H2 & O2 gas tests\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·Distinguish between elements, compounds, and mixtures using particle diagrams.\n·Describe a basic chemical reaction in terms of reactants, products, and changing properties.\n·Desc…"
+        "textHash": "e428592847b3",
+        "excerpt": "Slide 02 · Lesson 16 of 16 (Capstone)\nElements, Compounds, Mixtures & Chemical Reactions\nLesson Overview\nBring the whole unit together: distinguish pure substances from mixtures using\nparticle diagrams, track reactants and products, and test Hydrogen and Oxygen gas.\n9 Particle Boxes\nElements, compounds & mixtures (A–I)\n3 Lab Practicals\nCopper sulfate + H2 & O2 gas tests\nOpen Periodic Table Reference\nSuccess Criteria (click to reveal)\n·Distinguish between elements, compounds, and mixtures using particle diagrams.\n·Describe a basic chemical reaction in terms of reactants, products, and changing properties.\n·Desc…"
       },
       {
         "slideId": "lesson-activities-placeholder",
@@ -2745,8 +3456,8 @@ export const SLIDE_GROUNDING_INDEX = {
         ],
         "scMode": "review",
         "hasVisual": false,
-        "textHash": "35d9b791c64a",
-        "excerpt": "Slide 03 · Placeholder\nLesson Activities\nLesson 10 Capstone Ready for Stage 5\nThis lesson deck is wired to the shared slideshow stage, step reveals, timer, Periodic\nTable modal, local auto-save, and export tools. The Matter Tree, 9-Box Particle\nClassifier, Copper Sulfate practical, and Gas Tests will be populated in Stage 5.\nPrint / Export Summary\nReset My Progress\nPrev: Lesson 9\nBack to Unit Hub"
+        "textHash": "71274593fd72",
+        "excerpt": "Slide 03 · Placeholder\nLesson Activities\nLesson 16 Capstone Ready for Stage 5\nThis lesson deck is wired to the shared slideshow stage, step reveals, timer, Periodic\nTable modal, local auto-save, and export tools. The Matter Tree, 9-Box Particle\nClassifier, Copper Sulfate practical, and Gas Tests will be populated in Stage 5.\nPrint / Export Summary\nReset My Progress\nPrev: Lesson 13\nBack to Unit Hub"
       }
     ]
   }

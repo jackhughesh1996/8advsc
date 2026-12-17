@@ -53,3 +53,9 @@ Adaptive banks are accessible to authorised staff and the dedicated adaptive Wor
 1. **Join Code Enumeration Prevention**: `/liveGameCodes/{code}` allows single-document `get` only for verified accounts and disables collection `list` (`allow list: if false`) so unrelated users cannot scrape active room codes.
 2. **Class-Scoped Participation & Anti-Cheat**: Only active members of `classId` (or the owning teacher) can read `/classes/{classId}/liveGames/{gameId}` or create their own `/players/{uid}` document starting at zero score. Students can never modify `adjustmentDelta`, `shieldedUntilMs`, or other students' `players` documents, and `totalScore` is bound mathematically to `max(0, rawScore + adjustmentDelta)`.
 3. **Host-Authoritative Steal & Swap Transactions**: Gold Quest steals and swaps are submitted as `status: 'pending'` documents in `/actions/{actionId}` (`actorUid == request.auth.uid`, `actorUid != targetUid`, `resolvedAmount == 0`) and resolved atomically inside a teacher host transaction updating actor/target `adjustmentDelta`, shields, cooldowns, and `recentFeed`.
+
+## 6. CAT Markbook & Compass Reporting Invariants
+
+1. **Strict Teacher/Admin Privacy**: `/classes/{classId}/catAssessments/{catId}` and `/classes/{classId}/catMarkbooks/{catId}` (containing question-level test marks, 5-level Compass rubric scores/overrides, private teacher notes, and draft Compass comments) are readable and writable exclusively by verified Admins or the owning Teacher (`isClassOwner(classId)`). Students receive `PERMISSION_DENIED` on all `get`, `list`, `create`, `update`, and `delete` operations.
+2. **Bounded Payloads & Immutable Keys**: Rules enforce strict `hasAll`/`hasOnly` schemas, `isValidId` path checks, bounded criteria (`1..12`), bounded questions (`<= 80`), bounded student markbook maps (`<= 60`), `updatedByUid == request.auth.uid`, `updatedAt == request.time`, and immutable `catId`/`classId` on update.
+

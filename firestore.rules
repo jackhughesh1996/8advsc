@@ -787,6 +787,67 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidCatAssessment(data, classId, catId) {
+      return data.keys().hasAll([
+          'catId', 'classId', 'timelineItemId', 'title', 'unitId', 'termId',
+          'dueDate', 'mode', 'archived', 'criteria', 'questions',
+          'commentTemplate', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'catId', 'classId', 'timelineItemId', 'title', 'unitId', 'termId',
+          'dueDate', 'mode', 'archived', 'criteria', 'questions',
+          'commentTemplate', 'updatedByUid', 'updatedAt'
+        ])
+        && isValidId(data.catId)
+        && data.catId == catId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.timelineItemId is string
+        && data.timelineItemId.size() <= 64
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.unitId is string
+        && data.unitId.size() <= 64
+        && data.termId in ['t1', 't2', 't3', 't4']
+        && data.dueDate is string
+        && (data.dueDate == '' || data.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && data.mode in ['question_test', 'direct_rubric']
+        && data.archived is bool
+        && data.criteria is list
+        && data.criteria.size() >= 1
+        && data.criteria.size() <= 12
+        && data.criteria[0] is map
+        && data.questions is list
+        && data.questions.size() <= 80
+        && (data.questions.size() == 0 || data.questions[0] is map)
+        && data.commentTemplate is map
+        && data.commentTemplate.keys().hasAll(['includePercentage', 'includeQuestionTopics', 'verbosity'])
+        && data.commentTemplate.keys().hasOnly(['includePercentage', 'includeQuestionTopics', 'verbosity'])
+        && data.commentTemplate.includePercentage is bool
+        && data.commentTemplate.includeQuestionTopics is bool
+        && data.commentTemplate.verbosity in ['concise', 'standard']
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCatMarkbook(data, classId, catId) {
+      return data.keys().hasAll(['catId', 'classId', 'students', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['catId', 'classId', 'students', 'updatedByUid', 'updatedAt'])
+        && isValidId(data.catId)
+        && data.catId == catId
+        && isValidId(data.classId)
+        && data.classId == classId
+        && data.students is map
+        && data.students.size() <= 60
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function isValidLiveGameCode(data, code) {
       return data.keys().hasAll(['code', 'classId', 'gameId', 'teacherUid', 'mode', 'status', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['code', 'classId', 'gameId', 'teacherUid', 'mode', 'status', 'createdAt', 'updatedAt'])
@@ -1849,6 +1910,75 @@ service cloud.firestore {
           && isValidReportDraft(incoming(), classId, periodId);
         allow delete: if isValidId(classId)
           && periodId in ['t1', 'sem1', 't3', 'sem2', 'year']
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      // Teacher/Admin-only Common Assessment Tasks (CATs) and CAT spreadsheet markbooks (strictly private, zero student access)
+      match /catAssessments/{catId} {
+        allow get: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow create: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidCatAssessment(incoming(), classId, catId);
+        allow update: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidCatAssessment(incoming(), classId, catId)
+          && incoming().catId == existing().catId
+          && incoming().classId == existing().classId
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'timelineItemId', 'title', 'unitId', 'termId', 'dueDate',
+            'mode', 'archived', 'criteria', 'questions', 'commentTemplate',
+            'updatedByUid', 'updatedAt'
+          ]);
+        allow delete: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+      }
+
+      match /catMarkbooks/{catId} {
+        allow get: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow list: if isValidId(classId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId));
+        allow create: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidCatMarkbook(incoming(), classId, catId);
+        allow update: if isValidId(classId)
+          && isValidId(catId)
+          && isVerifiedUser()
+          && isClassTeacherRole()
+          && (isEditorAdmin() || isClassOwner(classId))
+          && isValidCatMarkbook(incoming(), classId, catId)
+          && incoming().catId == existing().catId
+          && incoming().classId == existing().classId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['students', 'updatedByUid', 'updatedAt']);
+        allow delete: if isValidId(classId)
+          && isValidId(catId)
           && isVerifiedUser()
           && isClassTeacherRole()
           && (isEditorAdmin() || isClassOwner(classId));

@@ -621,7 +621,7 @@ export function renderTeacherWorkspace({ ui, ctx }) {
                     <div id="teacher-practice-mount"></div>
                   </section>
 
-                  <section data-teacher-panel="reports" aria-label="Mid-Semester Reports" hidden>
+                  <section data-teacher-panel="reports" aria-label="Marking and Reports" hidden>
                     <div id="teacher-reports-mount"></div>
                   </section>
 

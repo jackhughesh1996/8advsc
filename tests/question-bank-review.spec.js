@@ -800,11 +800,11 @@ test('groupItemsByLessonAndSc orders strictly by Lesson -> SC -> itemId and buil
   expect(brief).toContain('1 flagged question(s) · 1 SC gap request(s) · 1 verified');
   expect(brief).toContain('## Global Teacher Instructions');
   expect(brief).toContain('Prioritise visual stimulus additions first.');
-  expect(brief).toContain('### `sp_l6_sc2_from_data_param` — Lesson 6 · SC-2');
+  expect(brief).toContain('### `sp_l6_sc2_from_data_param` — Lesson 8 · SC-2');
   expect(brief).toContain('**Requested Target SC**: SC-3');
   expect(brief).toContain('Wrong SC (`wrong_sc`), Needs visual (`needs_visual`)');
   expect(brief).toContain('Move this to SC-3 and add a half-life decay curve stimulus.');
-  expect(brief).toContain('### Lesson 8 · SC-3');
+  expect(brief).toContain('### Lesson 12 · SC-3');
   expect(brief).toContain('Add 2 ionic formula cloze items pairing Group 2 and Group 17 ions.');
   expect(brief).toContain('`note_l8_gap`');
 });

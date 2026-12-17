@@ -2,7 +2,7 @@
 import { LESSONS as ELEMENTS_LESSONS } from '../elements-and-compounds/assets/lessons.js';
 
 export const TIMELINE_TIMEZONE = 'Australia/Melbourne';
-export const TIMELINE_SCHEMA_VERSION = 2;
+export const TIMELINE_SCHEMA_VERSION = 4;
 export const DEFAULT_TIMELINE_SCHOOL_YEAR = 2027;
 
 export const WEEKDAYS = [
@@ -148,17 +148,17 @@ function toElementsRootHref(href) {
   return clean;
 }
 
-const STEP_UP_2026_COMPLETIONS = /** @type {Record<number, string>} */ ({
-  1: '2026-11-24',
-  2: '2026-11-27',
-  3: '2026-11-30',
-  4: '2026-12-04',
+const STEP_UP_2026_COMPLETIONS = /** @type {Record<string, string>} */ ({
+  'lesson-1': '2026-11-24',
+  'lesson-2': '2026-11-27',
+  'lesson-3': '2026-11-30',
+  'lesson-4': '2026-12-04',
 });
 
 /**
  * Build the 08ADVSCA 2027 preset (also used as the default baseline for newly created classes).
  * Combines the uploaded 2027 SOC Key Dates CSVs, 08ADVSCA Mon/Tue/Thu/Fri timetable,
- * 2026 Step-Up completions (L1-L4 so L5 starts Term 1), and the reordered 6-unit pre-exam sequence:
+ * 2026 Step-Up completions (lesson-1..4 so the next uncompleted lesson starts Term 1), and the reordered 6-unit pre-exam sequence:
  * (1) Elements & Compounds, (2) Energy, (3) Electromagnetism, (4) Cells, (5) Body Systems, (6) Plate Tectonics.
  * @param {{ classId: string, schoolYear?: number }} opts
  */
@@ -168,16 +168,17 @@ export function create08Advsca2027Preset({ classId, schoolYear = DEFAULT_TIMELIN
   const holidays = createDefaultHolidays(year);
   const timetableSlots = createDefaultTimetableSlots();
 
-  // Unit 1: Elements & Compounds (L1-L4 completed in 2026 Step Up; 6x1p lessons + 2p rev + 6p open + 3p buffer + 1p CAT 1 = 18p)
-  const u1Items = ELEMENTS_LESSONS.map((lesson) => {
+  // Unit 1: Elements & Compounds (4 Step Up lessons in 2026; 12x1p Term 1 lessons + 2p rev + 3p buffer + 1p CAT 1 = 18p)
+  const u1Items = ELEMENTS_LESSONS.map((lesson, idx) => {
     const isPublished = lesson.status === 'published';
-    const completedDate = STEP_UP_2026_COMPLETIONS[lesson.number] || null;
+    const completedDate = STEP_UP_2026_COMPLETIONS[lesson.id] || null;
+    const shortId = lesson.id.replace('lesson-', 'l');
     return {
-      id: `item-u1-l${lesson.number}`,
+      id: `item-u1-${shortId}`,
       unitId: 'u1-elements',
-      order: lesson.number,
+      order: idx + 1,
       title: `L${lesson.number}: ${lesson.title}`,
-      kind: lesson.number === 10 ? 'practical' : 'lesson',
+      kind: lesson.id === 'lesson-10' || lesson.id === 'lesson-14' ? 'practical' : 'lesson',
       periodsNeeded: 1,
       pinnedDate: /** @type {string | null} */ (null),
       pinnedSlotId: /** @type {string | null} */ (null),
@@ -417,7 +418,7 @@ export function create08Advsca2027Preset({ classId, schoolYear = DEFAULT_TIMELIN
       preferredTermId: 't1',
       targetPeriods: 18,
       bufferPeriods: 3,
-      bufferNote: 'L1-L4 completed in 2026 Step Up; Term 1 starts at L5 with 1p per lesson, 6 open lesson slots, and a 3p safety buffer.',
+      bufferNote: 'L1–L4 completed in 2026 Step Up; Term 1 covers L5–L16 (1p each) + 2p rev + CAT 1 with a 3p safety buffer.',
     },
     {
       id: 'u2-energy',
@@ -481,8 +482,8 @@ export function create08Advsca2027Preset({ classId, schoolYear = DEFAULT_TIMELIN
 }
 
 /**
- * Detect whether a saved Firestore timeline plan was seeded with the legacy schemaVersion 1 preset
- * so it can auto-upgrade to schemaVersion 2 (L1-L4 Step Up, reordered 6 units, 1p lessons + open slots).
+ * Detect whether a saved Firestore timeline plan was seeded with an earlier preset schema version
+ * so it can auto-upgrade to TIMELINE_SCHEMA_VERSION (4: locked L1–L4 Step Up + L5–L16 Term 1 sequence).
  * Custom teacher-pasted outlines (which use `unit-*` IDs) return false and stay untouched.
  * @param {any} rawPlan
  * @returns {boolean}
@@ -496,38 +497,127 @@ export function isLegacyPresetTimelinePlan(rawPlan) {
 }
 
 /**
- * Auto-upgrade a legacy schemaVersion 1 preset plan to the schemaVersion 2 2027 baseline,
- * preserving valid manually-logged missed classes.
+ * Auto-upgrade a legacy preset plan (schemaVersion 1 -> 4 full baseline reset keeping missedSlots;
+ * schemaVersion 2/3 -> 4 non-destructive Unit 1 sync preserving teacher state and updating 1..16 numbering).
  * @param {string} classId
  * @param {any} rawPlan
  */
 export function upgradeLegacyTimelinePlan(classId, rawPlan) {
+  const version = Number(rawPlan?.schemaVersion) || 1;
   const year = Number.isFinite(Number(rawPlan?.schoolYear))
     ? Math.min(2035, Math.max(2024, Math.trunc(Number(rawPlan.schoolYear))))
     : DEFAULT_TIMELINE_SCHOOL_YEAR;
   const fresh = create08Advsca2027Preset({ classId, schoolYear: year });
-  const rawMissed = Array.isArray(rawPlan?.missedSlots) ? rawPlan.missedSlots : [];
-  const seenMissed = new Set();
-  /** @type {Array<any>} */
-  const preservedMissed = [];
-  for (const m of rawMissed) {
-    const slotKey = String(m?.slotKey || '').trim().slice(0, 96);
-    const date = String(m?.date || '').trim();
-    if (!slotKey || !/^\d{4}-\d{2}-\d{2}$/.test(date) || seenMissed.has(slotKey)) continue;
-    seenMissed.add(slotKey);
-    preservedMissed.push({
-      slotKey,
-      date,
-      slotId: String(m?.slotId || '').trim().slice(0, 40),
-      periodLabel: String(m?.periodLabel || '').trim().slice(0, 24),
-      reason: String(m?.reason || 'other').trim().slice(0, 40),
-      note: String(m?.note || '').trim().slice(0, 160),
-    });
-    if (preservedMissed.length >= 120) break;
+
+  if (version < 2) {
+    const rawMissed = Array.isArray(rawPlan?.missedSlots) ? rawPlan.missedSlots : [];
+    const seenMissed = new Set();
+    /** @type {Array<any>} */
+    const preservedMissed = [];
+    for (const m of rawMissed) {
+      const slotKey = String(m?.slotKey || '').trim().slice(0, 96);
+      const date = String(m?.date || '').trim();
+      if (!slotKey || !/^\d{4}-\d{2}-\d{2}$/.test(date) || seenMissed.has(slotKey)) continue;
+      seenMissed.add(slotKey);
+      preservedMissed.push({
+        slotKey,
+        date,
+        slotId: String(m?.slotId || '').trim().slice(0, 40),
+        periodLabel: String(m?.periodLabel || '').trim().slice(0, 24),
+        reason: String(m?.reason || 'other').trim().slice(0, 40),
+        note: String(m?.note || '').trim().slice(0, 160),
+      });
+      if (preservedMissed.length >= 120) break;
+    }
+    return {
+      ...fresh,
+      missedSlots: preservedMissed,
+    };
   }
+
+  // schemaVersion 2/3 -> 4: sync u1-elements items non-destructively while keeping teacher state intact
+  const freshU1Unit = fresh.units.find((u) => u.id === 'u1-elements');
+  const freshU1Items = fresh.items.filter((it) => it.unitId === 'u1-elements');
+  const freshU1Lessons = freshU1Items.filter((it) => Boolean(it.resourceId));
+  const freshU1LessonIds = new Set(freshU1Lessons.map((it) => it.resourceId));
+  const freshU1Rev = freshU1Items.find((it) => it.id === 'item-u1-rev');
+  const freshU1Cat = freshU1Items.find((it) => it.id === 'item-u1-cat');
+
+  const rawUnits = Array.isArray(rawPlan?.units) ? rawPlan.units : [];
+  const nextUnits = rawUnits.map((/** @type {any} */ u) => {
+    if (String(u?.id || '') !== 'u1-elements' || !freshU1Unit) return u;
+    const prevNote = String(u?.bufferNote || '').trim();
+    const isOldDefaultNote =
+      !prevNote ||
+      prevNote.startsWith('L1-L4 completed in 2026 Step Up') ||
+      prevNote.startsWith('L1, L3, L5 & L6 completed in 2026 Step Up');
+    return {
+      ...u,
+      bufferNote: isOldDefaultNote ? freshU1Unit.bufferNote : prevNote,
+    };
+  });
+
+  const rawItems = Array.isArray(rawPlan?.items) ? rawPlan.items : [];
+  const otherItems = rawItems.filter((/** @type {any} */ it) => String(it?.unitId || '') !== 'u1-elements');
+  const rawU1Items = rawItems.filter((/** @type {any} */ it) => String(it?.unitId || '') === 'u1-elements');
+
+  /** @type {Map<string, any>} */
+  const existingByResource = new Map();
+  let existingRev = null;
+  let existingCat = null;
+  /** @type {Array<any>} */
+  const customU1Unpinned = [];
+  /** @type {Array<any>} */
+  const customU1Pinned = [];
+
+  for (const it of rawU1Items) {
+    const rid = String(it?.resourceId || '').trim();
+    const id = String(it?.id || '').trim();
+    if (rid && freshU1LessonIds.has(rid) && !existingByResource.has(rid)) {
+      existingByResource.set(rid, it);
+    } else if (id === 'item-u1-rev') {
+      existingRev = it;
+    } else if (id === 'item-u1-cat') {
+      existingCat = it;
+    } else if (it?.pinnedDate) {
+      customU1Pinned.push(it);
+    } else {
+      customU1Unpinned.push(it);
+    }
+  }
+
+  const syncedU1Lessons = freshU1Lessons.map((/** @type {any} */ freshIt) => {
+    const prev = existingByResource.get(freshIt.resourceId);
+    if (!prev) return { ...freshIt };
+    return {
+      ...prev,
+      id: prev.id || freshIt.id,
+      title: freshIt.title,
+      kind: freshIt.kind,
+      publicLessonHref: freshIt.publicLessonHref,
+      planHref: freshIt.planHref || '',
+      worksheetHref: freshIt.worksheetHref || '',
+      sourceSummary: freshIt.sourceSummary,
+    };
+  });
+
+  const mergedU1Items = [
+    ...syncedU1Lessons,
+    ...customU1Unpinned,
+    ...(existingRev ? [existingRev] : freshU1Rev ? [freshU1Rev] : []),
+    ...(existingCat ? [existingCat] : freshU1Cat ? [freshU1Cat] : []),
+    ...customU1Pinned,
+  ].map((it, idx) => ({
+    ...it,
+    order: idx + 1,
+  }));
+
   return {
-    ...fresh,
-    missedSlots: preservedMissed,
+    ...rawPlan,
+    classId: String(classId || rawPlan?.classId || 'draft-class'),
+    schemaVersion: TIMELINE_SCHEMA_VERSION,
+    units: nextUnits,
+    items: [...mergedU1Items, ...otherItems],
   };
 }
 

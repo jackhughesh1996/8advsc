@@ -1569,14 +1569,14 @@ function applyTeacherTabLayout({
       if (teacherReportsCtrl) {
         teacherReportsCtrl.mount(reportsMountEl, mountOpts);
       } else {
-        reportsMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading Mid-Semester Reports…</p></div>`;
+        reportsMountEl.innerHTML = `<div class="tcd-sub-panel"><p class="tl-muted-hint">Loading Marking &amp; Reports…</p></div>`;
         ensureTeacherReportsCtrl()
           .then((ctrl) => {
             if (ui.teacherTab !== 'reports' || !rootEl?.contains(reportsMountEl)) return;
             ctrl.mount(reportsMountEl, mountOpts);
           })
           .catch((err) => {
-            reportsMountEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load Mid-Semester Reports.')}</div>`;
+            reportsMountEl.innerHTML = `<div class="tl-banner tl-banner-danger" role="alert">${escapeHtml(err?.message || 'Could not load Marking & Reports.')}</div>`;
           });
       }
     }

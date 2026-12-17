@@ -235,7 +235,7 @@ export async function loadClassTimelinePlan(classId, opts = {}) {
       const data = snap.data();
       const needsLegacyUpgrade = isLegacyPresetTimelinePlan(data);
       const nextPlan = needsLegacyUpgrade
-        ? upgradeLegacyTimelinePlan(classId, data)
+        ? sanitizeTimelinePlan(classId, upgradeLegacyTimelinePlan(classId, data))
         : sanitizeTimelinePlan(classId, data);
       const result = {
         exists: true,

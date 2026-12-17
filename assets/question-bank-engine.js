@@ -133,6 +133,12 @@ export function groupItemsByLessonAndSc({ items = [], slideIndex = {}, includeDr
     });
   }
 
+  groups.sort((a, b) =>
+    a.lessonNumber !== b.lessonNumber
+      ? a.lessonNumber - b.lessonNumber
+      : String(a.scId || '').localeCompare(String(b.scId || ''), undefined, { numeric: true })
+  );
+
   return groups;
 }
 

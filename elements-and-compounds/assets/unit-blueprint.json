@@ -1,0 +1,353 @@
+{
+  "unitId": "elements-and-compounds",
+  "unitGoals": [
+    "Trace how experimental evidence (decomposition, electrolysis, spectroscopy, cathode rays, and alpha scattering) uncovered the elements and the internal structure of the atom.",
+    "Evaluate how the Periodic Table evolved from mass-based groupings to atomic number and why edge cases such as Hydrogen and Helium spark ongoing arrangement debates.",
+    "Connect electron shell transitions and metal families to observed flame test spectra and diagnose practical errors.",
+    "Distinguish physical and chemical changes using particle rearrangement, experimental evidence, and conservation of mass across open and closed systems."
+  ],
+  "targetQuestions": [
+    {
+      "targetId": "bp_l11_lavoisier_elements",
+      "theme": "How the Elements Were Discovered",
+      "prompt": "Antoine Lavoisier heated mercury in sealed air, forming red calx, and later decomposed water into hydrogen and oxygen. Explain how this quantitative evidence disproved the four classical elements (earth, air, fire, water).",
+      "expectedAnswer": "Water could be split into two simpler substances (hydrogen and oxygen) whose combined mass equalled the water, and air was shown to be a mixture containing oxygen rather than a single indivisible element.",
+      "cognitiveLevel": "explain",
+      "suggestedFormat": "static_mcq",
+      "visualIdea": "Two-column comparison table showing mass before and after Lavoisier's sealed heating and water decomposition experiments.",
+      "misconceptions": [
+        "Confusing mixtures like air or compounds like water with pure elements.",
+        "Believing heat or fire (phlogiston) has negative mass or is a material element."
+      ],
+      "mapping": {
+        "lessonId": "lesson-11",
+        "scId": "sc-1",
+        "skillId": "l11-sc1-lavoisier-def",
+        "rubricLevel": 1
+      }
+    },
+    {
+      "targetId": "bp_l11_davy_electrolysis",
+      "theme": "How the Elements Were Discovered",
+      "prompt": "Why were reactive metals such as sodium, potassium, and calcium discovered only after Humphry Davy passed electric current through molten salts (electrolysis) in 1807, rather than by heating ores with charcoal?",
+      "expectedAnswer": "Sodium, potassium, and calcium bond so strongly to oxygen and halogens that charcoal heating cannot pull them apart; electrical energy from a voltaic pile was needed to force electrons back onto the metal ions.",
+      "cognitiveLevel": "explain",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Data table comparing discovery year and isolation method (native metal, charcoal smelting, electrolysis) for Au, Fe, Na, and K.",
+      "misconceptions": [
+        "Assuming all metals exist naturally as shiny uncombined nuggets underground.",
+        "Thinking electrolysis creates new elements rather than separating bonded ions."
+      ],
+      "mapping": {
+        "lessonId": "lesson-11",
+        "scId": "sc-2",
+        "skillId": "l11-sc2-davy-electrolysis",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l11_helium_spectroscopy",
+      "theme": "How the Elements Were Discovered",
+      "prompt": "In 1868, Janssen and Lockyer observed a bright yellow emission line in sunlight at 587.5 nm that matched no known element on Earth. How does spectral data identify an unseen element such as Helium?",
+      "expectedAnswer": "Every element emits a unique set of wavelengths (spectral barcode); an unmatched line in sunlight revealed an undiscovered element (Helium) 27 years before William Ramsay isolated it from uranium minerals on Earth.",
+      "cognitiveLevel": "apply",
+      "suggestedFormat": "short_clozes",
+      "visualIdea": "Data table comparing emission line wavelengths (nm) of Hydrogen, Sodium, Unknown Solar Gas, and Earth-isolated Helium.",
+      "misconceptions": [
+        "Assuming astronomers had to collect a physical gas sample from the Sun to discover Helium.",
+        "Confusing Helium's yellow spectral line (587.5 nm) with Sodium's double yellow line (589 nm)."
+      ],
+      "mapping": {
+        "lessonId": "lesson-11",
+        "scId": "sc-3",
+        "skillId": "l11-sc3-spectroscopy-helium",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l12_dalton_vs_democritus",
+      "theme": "How the Atom & Its Structure Were Discovered",
+      "prompt": "How did John Dalton's 1808 atomic theory differ from Democritus's ancient Greek idea of atomos?",
+      "expectedAnswer": "Democritus proposed philosophical ideas without experiments, whereas Dalton used measured reacting mass ratios to show each element has identical atoms of characteristic mass that combine in fixed whole-number ratios.",
+      "cognitiveLevel": "recall",
+      "suggestedFormat": "short_clozes",
+      "visualIdea": "Timeline comparison table contrasting Democritus (~400 BCE) and Dalton (1808) evidence bases.",
+      "misconceptions": [
+        "Thinking Democritus performed laboratory experiments with gases or balances.",
+        "Believing Dalton already knew about protons, neutrons, and electrons."
+      ],
+      "mapping": {
+        "lessonId": "lesson-12",
+        "scId": "sc-1",
+        "skillId": "l12-sc1-democritus-dalton",
+        "rubricLevel": 1
+      }
+    },
+    {
+      "targetId": "bp_l12_thomson_rutherford",
+      "theme": "How the Atom & Its Structure Were Discovered",
+      "prompt": "In Ernest Rutherford's gold foil experiment, almost all alpha particles passed straight through, yet about 1 in 8,000 bounced steeply backward. Explain why J. J. Thomson's Plum Pudding model could not explain these large-angle deflections and what Rutherford concluded instead.",
+      "expectedAnswer": "In Thomson's model, positive charge was spread thinly across the whole atom, too weak to repel heavy fast alpha particles; backward bounces proved positive charge and nearly all mass are concentrated in a tiny dense nucleus surrounded mostly by empty space.",
+      "cognitiveLevel": "explain",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Particle-box comparison showing Plum Pudding weak spread charge vs. Rutherford tiny dense central nucleus deflecting one alpha path.",
+      "misconceptions": [
+        "Thinking alpha particles bounced off electrons rather than the dense positive nucleus.",
+        "Assuming most alpha particles bounced back instead of passing straight through empty space."
+      ],
+      "mapping": {
+        "lessonId": "lesson-12",
+        "scId": "sc-2",
+        "skillId": "l12-sc2-rutherford-inference",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l12_bohr_chadwick_schrodinger",
+      "theme": "How the Atom & Its Structure Were Discovered",
+      "prompt": "Match Niels Bohr (1913), James Chadwick (1932), and Erwin Schrödinger (1926) to the atomic puzzle each solved beyond Rutherford's nuclear model.",
+      "expectedAnswer": "Bohr placed electrons in fixed energy levels/shells to explain line spectra; Chadwick discovered uncharged neutrons to explain extra nuclear mass; Schrödinger described electrons as 3D probability clouds (orbitals) rather than flat circular tracks.",
+      "cognitiveLevel": "apply",
+      "suggestedFormat": "static_mcq",
+      "visualIdea": "Summary table linking unexplained puzzle (line spectra, missing nuclear mass, wave behaviour) to scientist and model revision.",
+      "misconceptions": [
+        "Thinking electrons literally orbit like solid planets on rigid circular rings in the quantum model.",
+        "Forgetting that Chadwick discovered the neutron after Bohr proposed electron shells."
+      ],
+      "mapping": {
+        "lessonId": "lesson-12",
+        "scId": "sc-3",
+        "skillId": "l12-sc3-bohr-schrodinger",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l13_mendeleev_moseley",
+      "theme": "Alternate Periodic Tables & Arrangement Debates",
+      "prompt": "Why did Dmitri Mendeleev swap Tellurium (mass 127.6) and Iodine (mass 126.9) out of atomic mass order, and how did Henry Moseley later prove Mendeleev's placement was correct?",
+      "expectedAnswer": "Mendeleev prioritised repeating chemical properties so Iodine aligned with the halogens; Moseley measured X-ray frequencies to find atomic number (Z = protons), proving Te (Z = 52) genuinely precedes I (Z = 53).",
+      "cognitiveLevel": "explain",
+      "suggestedFormat": "static_mcq",
+      "visualIdea": "Data table comparing atomic mass, proton number Z, and chemical family for Ar/K and Te/I.",
+      "misconceptions": [
+        "Believing the modern Periodic Table is ordered by atomic mass rather than proton number Z.",
+        "Thinking Mendeleev knew about protons when he left gaps and swapped Te and I."
+      ],
+      "mapping": {
+        "lessonId": "lesson-13",
+        "scId": "sc-1",
+        "skillId": "l13-sc1-mass-to-z",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l13_hydrogen_helium_debate",
+      "theme": "Alternate Periodic Tables & Arrangement Debates",
+      "prompt": "Why is Hydrogen often placed above Group 1, sometimes placed above Group 17, or floated separately at the top of the Periodic Table? Evaluate one reason supporting Group 1 and one reason opposing it.",
+      "expectedAnswer": "Hydrogen has 1 valence electron and can form a +1 ion (like Group 1 alkali metals), yet it is a diatomic non-metal gas that can also gain 1 electron to form hydride (H⁻) like Group 17 halogens and lacks metallic properties.",
+      "cognitiveLevel": "evaluate",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Periodic Table snippet highlighting Hydrogen, Group 1 (Li, Na), and Group 17 (F, Cl), plus Helium above Be vs. Ne.",
+      "misconceptions": [
+        "Assuming Hydrogen is an alkali metal simply because it sits at the top of Group 1.",
+        "Thinking there is a single settled consensus on Hydrogen's placement in all chemistry diagrams."
+      ],
+      "mapping": {
+        "lessonId": "lesson-13",
+        "scId": "sc-2",
+        "skillId": "l13-sc2-h-he-debate",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l13_alternate_layouts",
+      "theme": "Alternate Periodic Tables & Arrangement Debates",
+      "prompt": "Compare the standard 18-column Periodic Table with a 32-column inline table or Charles Janet's Left-Step Periodic Table. What advantage does each alternate design offer, and why do classrooms still prefer the 18-column layout?",
+      "expectedAnswer": "A 32-column table keeps atomic number continuity without cutting out the lanthanides and actinides, and Janet's Left-Step groups elements strictly by filling orbital blocks (placing He above Be); however, the 18-column chart fits wall/page proportions while keeping chemically inert Helium with the Noble Gases.",
+      "cognitiveLevel": "evaluate",
+      "suggestedFormat": "static_mcq",
+      "visualIdea": "Comparison table of 18-column, 32-column, Left-Step, and Spiral Periodic Tables showing what each emphasises.",
+      "misconceptions": [
+        "Thinking the lanthanides and actinides at the bottom are a separate disconnected group of elements.",
+        "Believing alternate periodic tables contain different elements or break periodic law."
+      ],
+      "mapping": {
+        "lessonId": "lesson-13",
+        "scId": "sc-3",
+        "skillId": "l13-sc3-alternate-layouts",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l14_flame_mechanism",
+      "theme": "Flame Test Practical: Identifying Metals by Light",
+      "prompt": "Explain in three steps how heating a metal salt in a Bunsen flame produces a specific coloured flame.",
+      "expectedAnswer": "1) Electrons absorb heat energy and jump to a higher, excited energy shell; 2) they quickly fall back down to a lower shell; 3) they release that exact energy gap as a photon of a specific colour/wavelength unique to that metal ion.",
+      "cognitiveLevel": "explain",
+      "suggestedFormat": "short_clozes",
+      "visualIdea": "Data table comparing energy shell jump size and emitted flame colour across Li⁺, Na⁺, and Cu²⁺.",
+      "misconceptions": [
+        "Thinking the flame colour comes from the metal burning/oxidising like wood.",
+        "Thinking light is emitted when electrons absorb heat and jump up, rather than when they drop back down."
+      ],
+      "mapping": {
+        "lessonId": "lesson-14",
+        "scId": "sc-1",
+        "skillId": "l14-sc1-excitation-emission",
+        "rubricLevel": 1
+      }
+    },
+    {
+      "targetId": "bp_l14_unknown_cation",
+      "theme": "Flame Test Practical: Identifying Metals by Light",
+      "prompt": "A student tests four chloride solutions (LiCl, NaCl, KCl, CuCl₂) plus an unknown nitrate solution that burns bright blue-green. Identify the metal ion in the unknown and explain why changing from chloride to nitrate does not change the flame colour.",
+      "expectedAnswer": "The unknown contains copper(II) ions (Cu²⁺); the metal cation produces the characteristic flame colour because its valence electron energy gaps emit visible wavelengths, whereas chloride and nitrate anions do not produce those visible colours.",
+      "cognitiveLevel": "apply",
+      "suggestedFormat": "short_auto",
+      "visualIdea": "Lab observation data table showing flame colours for LiCl, NaCl, KCl, CaCl₂, CuCl₂, and Unknown X(NO₃)₂.",
+      "misconceptions": [
+        "Assuming the non-metal anion (chloride or nitrate) determines the flame test colour.",
+        "Confusing copper's blue-green flame with barium's pale apple-green or potassium's lilac."
+      ],
+      "mapping": {
+        "lessonId": "lesson-14",
+        "scId": "sc-2",
+        "skillId": "l14-sc2-identify-metal-ions",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l14_contamination_masking",
+      "theme": "Flame Test Practical: Identifying Metals by Light",
+      "prompt": "During a flame test prac, a student tests potassium chloride using an uncleaned wire loop previously dipped in sodium chloride, and observes bright yellow-orange instead of lilac. Diagnose the error and explain how cobalt-blue glass or proper loop cleaning fixes it.",
+      "expectedAnswer": "Trace sodium ions contaminated the loop and sodium's intense 589 nm yellow-orange emission masked potassium's fainter lilac flame. Cleaning the loop in HCl and roaring flame until colourless removes residue, and viewing through cobalt-blue glass filters out yellow sodium light so lilac potassium can be seen.",
+      "cognitiveLevel": "evaluate",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Observation log table comparing clean KCl, contaminated KCl, and contaminated KCl viewed through cobalt-blue glass.",
+      "misconceptions": [
+        "Thinking potassium turns yellow when hot enough.",
+        "Using water alone on a nichrome wire and expecting non-volatile salt residue to vanish."
+      ],
+      "mapping": {
+        "lessonId": "lesson-14",
+        "scId": "sc-3",
+        "skillId": "l14-sc3-controls-and-errors",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l15_particle_rearrangement",
+      "theme": "Physical vs. Chemical Change I: Particle Rearrangement & Evidence",
+      "prompt": "Compare two before-and-after particle diagrams: Sample A shows H₂O molecules moving closer together into an ordered lattice, while Sample B shows H₂O molecules splitting and recombining into H₂ and O₂ molecules. Which is a chemical change and why?",
+      "expectedAnswer": "Sample B is a chemical change because chemical bonds break and atoms rearrange into new substances (H₂ and O₂); Sample A is a physical change (freezing) because the H₂O molecules themselves remain chemically intact.",
+      "cognitiveLevel": "apply",
+      "suggestedFormat": "static_mcq",
+      "visualIdea": "Particle box showing intact water molecules in ordered lattice vs. dissociated/recombined diatomic H₂ and O₂ molecules.",
+      "misconceptions": [
+        "Thinking freezing or boiling breaks covalent bonds inside water molecules to form H₂ and O₂ gas.",
+        "Assuming any bubble formation in a beaker must be a chemical reaction."
+      ],
+      "mapping": {
+        "lessonId": "lesson-15",
+        "scId": "sc-1",
+        "skillId": "l15-sc1-particle-rearrangement",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l15_dissolving_reversibility",
+      "theme": "Physical vs. Chemical Change I: Particle Rearrangement & Evidence",
+      "prompt": "A student argues: 'Dissolving table salt in water must be a chemical change because the white crystals disappear, whereas shattering a glass beaker is chemical because you cannot easily put it back together.' Critique both claims using particle and new-substance evidence.",
+      "expectedAnswer": "Both claims are incorrect: dissolving salt is a physical change because no new chemical substance forms and solid NaCl is recovered by evaporating water; shattering glass is also physical because SiO₂ particles stay chemically identical even though reassembly is impractical—reversibility is not a reliable rule.",
+      "cognitiveLevel": "evaluate",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Data table testing five everyday changes (boiling water, dissolving salt, shattering glass, frying egg, rusting iron) against 'new substance?' and 'easily reversible?'.",
+      "misconceptions": [
+        "Using 'easy to reverse = physical, hard to reverse = chemical' as a universal definition.",
+        "Treating dissolving a solid until invisible as chemical reaction rather than physical dispersion."
+      ],
+      "mapping": {
+        "lessonId": "lesson-15",
+        "scId": "sc-2",
+        "skillId": "l15-sc2-evidence-misconceptions",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l15_evidence_clues",
+      "theme": "Physical vs. Chemical Change I: Particle Rearrangement & Evidence",
+      "prompt": "Identify four macroscopic observations that give strong evidence of a chemical reaction (new substance formation), and contrast gas bubbling from a chemical reaction with boiling water.",
+      "expectedAnswer": "Evidence clues include unexpected gas production, formation of an insoluble precipitate, permanent colour change, and noticeable heat/light emission. Boiling water forms bubbles of liquid water changing state to steam (same H₂O molecules), whereas chemical effervescence produces a brand-new gas substance such as CO₂ or H₂.",
+      "cognitiveLevel": "recall",
+      "suggestedFormat": "short_clozes",
+      "visualIdea": "Comparison table contrasting boiling water bubbles vs. vinegar + baking soda effervescence.",
+      "misconceptions": [
+        "Equating every gas bubble or temperature change (such as warming water on a hotplate) with a chemical reaction.",
+        "Confusing food dye spreading in water with a chemical colour change."
+      ],
+      "mapping": {
+        "lessonId": "lesson-15",
+        "scId": "sc-2",
+        "skillId": "l15-sc2-evidence-clues",
+        "rubricLevel": 1
+      }
+    },
+    {
+      "targetId": "bp_l16_closed_mass_conservation",
+      "theme": "Physical vs. Chemical Change II: Conservation of Mass & Investigations",
+      "prompt": "In a sealed flask, 10.6 g of sodium carbonate reacts completely with 7.3 g of hydrochloric acid to form 11.7 g of sodium chloride solution/water mixture and carbon dioxide gas. Calculate the mass of carbon dioxide formed and explain why total mass is conserved.",
+      "expectedAnswer": "Total reactant mass = 10.6 + 7.3 = 17.9 g; mass of CO₂ = 17.9 - 11.7 = 6.2 g. Total mass stays constant because atoms are neither created nor destroyed—the same atoms simply rearrange into new products.",
+      "cognitiveLevel": "apply",
+      "suggestedFormat": "short_auto",
+      "visualIdea": "Balance data table listing reactant masses before mixing and sealed product masses after reaction.",
+      "misconceptions": [
+        "Thinking gases have zero or negative mass.",
+        "Believing mass is lost whenever a solid dissolves or reacts."
+      ],
+      "mapping": {
+        "lessonId": "lesson-16",
+        "scId": "sc-1",
+        "skillId": "l16-sc1-closed-mass-calc",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l16_open_system_anomalies",
+      "theme": "Physical vs. Chemical Change II: Conservation of Mass & Investigations",
+      "prompt": "On an electronic balance, burning magnesium ribbon in an open crucible gains mass (0.24 g → 0.40 g), whereas reacting marble chips with acid in an open beaker loses apparent mass (50.0 g → 48.2 g). Explain both observations without violating the Law of Conservation of Mass.",
+      "expectedAnswer": "In the open crucible, magnesium chemically bonds with oxygen gas from the surrounding air, so the solid product magnesium oxide includes the added oxygen mass. In the open beaker, carbon dioxide gas escapes into the room; in both cases total mass of all reactants and products is conserved if air/escaped gas is included.",
+      "cognitiveLevel": "explain",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Side-by-side mass-over-time data table comparing open Mg burning vs. open CaCO₃ + HCl vs. sealed balloon flask.",
+      "misconceptions": [
+        "Thinking burning always destroys mass or turns matter into nothingness.",
+        "Thinking magnesium somehow creates extra matter from heat rather than bonding with atmospheric oxygen."
+      ],
+      "mapping": {
+        "lessonId": "lesson-16",
+        "scId": "sc-2",
+        "skillId": "l16-sc2-open-vs-closed",
+        "rubricLevel": 2
+      }
+    },
+    {
+      "targetId": "bp_l16_design_investigation",
+      "theme": "Physical vs. Chemical Change II: Conservation of Mass & Investigations",
+      "prompt": "Design a controlled experiment using a conical flask, balloon, effervescent tablet, water, and digital balance to prove both that a chemical change occurred and that total mass is conserved.",
+      "expectedAnswer": "Weigh the flask with water, dry tablet, and uninflated balloon together before mixing; drop the tablet in and immediately seal the neck with the balloon to trap escaping gas; observe new gas inflating the balloon and re-weigh the sealed system to confirm final mass equals initial mass.",
+      "cognitiveLevel": "evaluate",
+      "suggestedFormat": "written_synthesis",
+      "visualIdea": "Experimental setup table comparing open beaker vs. balloon-sealed conical flask measurements.",
+      "misconceptions": [
+        "Weighing only the flask after letting gas escape and concluding mass is not conserved.",
+        "Forgetting to include the balloon's mass in the initial 'before' reading."
+      ],
+      "mapping": {
+        "lessonId": "lesson-16",
+        "scId": "sc-3",
+        "skillId": "l16-sc3-design-fair-test",
+        "rubricLevel": 2
+      }
+    }
+  ]
+}

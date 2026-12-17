@@ -224,7 +224,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       return subDocs.get(pathStr) ?? null;
     }
 
-    if (parts.length === 4 && parts[0] === 'classes' && (parts[2] === 'lessonLogs' || parts[2] === 'reportDrafts')) {
+    if (parts.length === 4 && parts[0] === 'classes' && (parts[2] === 'lessonLogs' || parts[2] === 'reportDrafts' || parts[2] === 'catAssessments' || parts[2] === 'catMarkbooks')) {
       const classId = parts[1];
       if (!isVerified) throw permError();
       if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
@@ -407,7 +407,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
       docs = [...subDocs.entries()]
         .filter(([p]) => p.startsWith(prefix) && p.slice(prefix.length).indexOf('/') === -1)
         .map(([p, data]) => ({ id: p.split('/').pop(), data }));
-    } else if (parts.length === 3 && parts[0] === 'classes' && (parts[2] === 'lessonLogs' || parts[2] === 'reportDrafts')) {
+    } else if (parts.length === 3 && parts[0] === 'classes' && (parts[2] === 'lessonLogs' || parts[2] === 'reportDrafts' || parts[2] === 'catAssessments' || parts[2] === 'catMarkbooks')) {
       const classId = parts[1];
       if (!(isAdmin || (isTeacher && isClassOwner(classId)))) throw permError();
       const prefix = `${colPath}/`;
@@ -692,7 +692,7 @@ export function createVirtualFirebaseHarness({ initialNowMs = Date.now() } = {})
         if (op.type === 'delete') subDocs.delete(op.path);
         else subDocs.set(op.path, op.type === 'update' ? { ...subDocs.get(op.path), ...op.data } : op.data);
         continue;
-      } else if (parts.length === 4 && parts[0] === 'classes' && (parts[2] === 'lessonLogs' || parts[2] === 'reportDrafts')) {
+      } else if (parts.length === 4 && parts[0] === 'classes' && (parts[2] === 'lessonLogs' || parts[2] === 'reportDrafts' || parts[2] === 'catAssessments' || parts[2] === 'catMarkbooks')) {
         const classId = parts[1];
         if (!isTeacher || (!isAdmin && !isClassOwner(classId))) throw permError();
         if (parts[2] === 'reportDrafts' && !['t1', 'sem1', 't3', 'sem2', 'year'].includes(parts[3])) {

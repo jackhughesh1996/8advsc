@@ -49,8 +49,8 @@ export const RARE_AVATARS = [
     accent: '#3F37C9',
     bg: '#EDE9FE',
     costCredits: 160,
-    milestoneLessonNumber: 5,
-    milestoneDesc: 'Master Lesson 5 or unlock for 160 Credits',
+    milestoneLessonNumber: 7,
+    milestoneDesc: 'Master Lesson 7 or unlock for 160 Credits',
   },
   {
     id: 'crystal-crown',
@@ -59,8 +59,8 @@ export const RARE_AVATARS = [
     accent: '#06B6D4',
     bg: '#CFFAFE',
     costCredits: 180,
-    milestoneLessonNumber: 6,
-    milestoneDesc: 'Master Lesson 6 or unlock for 180 Credits',
+    milestoneLessonNumber: 8,
+    milestoneDesc: 'Master Lesson 8 or unlock for 180 Credits',
   },
   {
     id: 'quantum-cat',

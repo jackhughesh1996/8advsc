@@ -646,7 +646,7 @@ export function getWorkspaceNavGroups({
         divider: false,
         items: [
           { id: 'practice-insights', label: 'Practice Insights', icon: 'practice-insights', tabAttr: 'data-teacher-tab' },
-          { id: 'reports', label: 'Mid-Semester Reports', icon: 'reports', tabAttr: 'data-teacher-tab' },
+          { id: 'reports', label: 'Marking & Reports', icon: 'reports', tabAttr: 'data-teacher-tab' },
         ],
       },
       {

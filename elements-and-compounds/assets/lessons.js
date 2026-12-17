@@ -334,7 +334,7 @@ export const LESSONS = [
     planHref: './decay-radiation-health-plan.html',
     worksheetHref: './decay-radiation-health-worksheet.html',
     summary:
-      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β⁻, β⁺, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.',
+      'Focus inside unstable nuclei to compare isotopes, nuclide notation, balanced α, β<sup>−</sup>, β<sup>+</sup>, and γ decay equations, ionisation, shielding, tissue exposure and radiation dose.',
     successCriteria: [
       {
         id: 'sc-1',
@@ -455,10 +455,160 @@ export const LESSONS = [
     ],
   },
   {
+    id: 'lesson-11',
+    status: 'draft',
+    number: 5,
+    title: 'How the Elements Were Discovered',
+    summary:
+      'Trace how Antoine Lavoisier redefined elements through mass measurements, how Humphry Davy used electrolysis to isolate reactive metals, and how solar spectroscopy revealed Helium before it was found on Earth.',
+    successCriteria: [
+      {
+        id: 'sc-1',
+        label: 'Lavoisier & redefining elements',
+        text: 'Contrast the four classical elements with Lavoisier’s experimental definition of an element using decomposition and mass evidence.',
+        subCriteria: [
+          {
+            id: 'l11-sc1-lavoisier-def',
+            level: 1,
+            label: 'Classical ideas vs. Lavoisier’s element definition',
+            canDo: 'Contrast the four classical elements with Lavoisier’s experimental definition of an element as a substance that cannot be broken down chemically.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l11-sc1-decompose-evidence',
+            level: 2,
+            label: 'Interpret decomposition & mass evidence',
+            canDo: 'Use quantitative heating and decomposition mass data to classify a substance as an element or compound.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-2',
+        label: 'Electrolysis & reactive metals',
+        text: 'Explain why reactive metals stayed hidden until Humphry Davy used electrolysis on molten salts.',
+        subCriteria: [
+          {
+            id: 'l11-sc2-reactivity-barrier',
+            level: 1,
+            label: 'Why reactive metals resisted smelting',
+            canDo: 'Explain why sodium, potassium, and calcium do not appear as native nuggets and resisted charcoal smelting.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l11-sc2-davy-electrolysis',
+            level: 2,
+            label: 'Explain Davy’s electrolysis breakthrough',
+            canDo: 'Explain how passing electric current through molten salts enabled Humphry Davy to isolate reactive Group 1 and Group 2 metals.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['written_synthesis', 'static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-3',
+        label: 'Spectroscopy & Helium’s discovery',
+        text: 'Explain how emission spectroscopy acts as an atomic fingerprint and how Helium was discovered in the Sun before Earth.',
+        subCriteria: [
+          {
+            id: 'l11-sc3-spectral-fingerprint',
+            level: 1,
+            label: 'Emission lines as element fingerprints',
+            canDo: 'Recognise that each element emits unique light wavelengths allowing identification from a distance.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_auto', 'static_mcq'],
+          },
+          {
+            id: 'l11-sc3-spectroscopy-helium',
+            level: 2,
+            label: 'Decode solar spectra & Helium’s discovery',
+            canDo: 'Compare emission line data to explain how Helium was identified in sunlight before isolation on Earth.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-12',
+    status: 'draft',
+    number: 6,
+    title: 'How the Atom & Its Structure Were Discovered',
+    summary:
+      'Follow the experimental chain from Democritus and Dalton’s solid spheres through Thomson’s electrons, Rutherford’s gold foil, Bohr’s shells, Chadwick’s neutron, and Schrödinger’s electron clouds.',
+    successCriteria: [
+      {
+        id: 'sc-1',
+        label: 'Philosophical vs. Daltonian atoms',
+        text: 'Compare Democritus’s philosophical atomos with John Dalton’s evidence-based atomic theory.',
+        subCriteria: [
+          {
+            id: 'l12-sc1-democritus-dalton',
+            level: 1,
+            label: 'Democritus vs. Dalton’s experimental theory',
+            canDo: 'Distinguish Democritus’s non-experimental philosophy from Dalton’s mass-ratio atomic model.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-2',
+        label: 'Thomson, Rutherford & nuclear evidence',
+        text: 'Explain how cathode-ray and gold-foil experiments replaced the Plum Pudding model with a tiny, dense, positive nucleus.',
+        subCriteria: [
+          {
+            id: 'l12-sc2-thomson-plum-pudding',
+            level: 1,
+            label: 'Cathode rays & Thomson’s Plum Pudding model',
+            canDo: 'Identify J. J. Thomson’s discovery of negatively charged electrons and the Plum Pudding model.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l12-sc2-rutherford-inference',
+            level: 2,
+            label: 'Infer nuclear structure from gold foil data',
+            canDo: 'Explain why straight-through and 1-in-8000 backward alpha deflections refuted Plum Pudding and proved a tiny dense positive nucleus.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['static_mcq', 'written_synthesis'],
+          },
+        ],
+      },
+      {
+        id: 'sc-3',
+        label: 'Bohr, Chadwick & Schrödinger',
+        text: 'Explain how Bohr’s energy shells, Chadwick’s neutron, and Schrödinger’s probability clouds refined Rutherford’s nuclear model.',
+        subCriteria: [
+          {
+            id: 'l12-sc3-model-timeline',
+            level: 1,
+            label: 'Sequence Bohr, Chadwick & Schrödinger discoveries',
+            canDo: 'Match Bohr (shells), Chadwick (neutrons), and Schrödinger (probability clouds) to their atomic contributions.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'short_auto'],
+          },
+          {
+            id: 'l12-sc3-bohr-schrodinger',
+            level: 2,
+            label: 'Explain why new evidence revised the model',
+            canDo: 'Explain the puzzles solved by Bohr’s quantised shells, Chadwick’s neutral nucleon, and Schrödinger’s 3D orbitals.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['static_mcq', 'written_synthesis'],
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'lesson-5',
     status: 'published',
     projectionDeck: true,
-    number: 5,
+    number: 7,
     title: 'Nuclear Fission, Fusion & the Curve of Binding Energy',
     href: './fission-fusion-binding.html',
     planHref: './fission-fusion-binding-plan.html',
@@ -580,7 +730,7 @@ export const LESSONS = [
     id: 'lesson-6',
     status: 'published',
     projectionDeck: true,
-    number: 6,
+    number: 8,
     title: 'Half-life and random decay',
     href: './half-life-random-decay.html',
     planHref: './half-life-random-decay-plan.html',
@@ -679,7 +829,7 @@ export const LESSONS = [
     id: 'lesson-7',
     status: 'published',
     projectionDeck: true,
-    number: 7,
+    number: 9,
     title: 'Trends in the Periodic Table',
     href: './periodic-trends.html',
     summary:
@@ -757,10 +907,160 @@ export const LESSONS = [
     ],
   },
   {
+    id: 'lesson-13',
+    status: 'draft',
+    number: 10,
+    title: 'Alternate Periodic Tables & Arrangement Debates',
+    summary:
+      'Compare Mendeleev’s mass-based gaps and Moseley’s atomic-number ordering, evaluate debates over Hydrogen and Helium placement, and inspect 32-column, Left-Step, and spiral tables.',
+    successCriteria: [
+      {
+        id: 'sc-1',
+        label: 'From atomic mass to atomic number',
+        text: 'Contrast Mendeleev’s atomic-mass table with Henry Moseley’s atomic-number (Z) ordering and explain mass-order swaps.',
+        subCriteria: [
+          {
+            id: 'l13-sc1-mendeleev-gaps',
+            level: 1,
+            label: 'Mendeleev’s property gaps & predictions',
+            canDo: 'Explain why Mendeleev left blank spaces and how his predictions for undiscovered elements were confirmed.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l13-sc1-mass-to-z',
+            level: 2,
+            label: 'Moseley’s Z ordering & Te/I, Ar/K inversions',
+            canDo: 'Explain how Moseley’s proton-number ordering resolved mass inversions such as Argon/Potassium and Tellurium/Iodine.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-2',
+        label: 'Hydrogen & Helium placement debates',
+        text: 'Evaluate competing arguments for placing Hydrogen (Group 1, Group 17, or floating) and Helium (Group 18 vs. Group 2).',
+        subCriteria: [
+          {
+            id: 'l13-sc2-h-he-positions',
+            level: 1,
+            label: 'Identify Hydrogen & Helium classification traits',
+            canDo: 'State the electron-shell and chemical-property traits that create ambiguity for Hydrogen and Helium.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l13-sc2-h-he-debate',
+            level: 2,
+            label: 'Evaluate Hydrogen & Helium placement arguments',
+            canDo: 'Weigh evidence for and against placing Hydrogen in Group 1 or Group 17 and Helium above Neon or Beryllium.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['written_synthesis'],
+          },
+        ],
+      },
+      {
+        id: 'sc-3',
+        label: 'Alternate Periodic Table designs',
+        text: 'Compare the 18-column Periodic Table with 32-column inline, Janet Left-Step, and spiral designs.',
+        subCriteria: [
+          {
+            id: 'l13-sc3-fblock-cutout',
+            level: 1,
+            label: 'Why the f-block is normally placed below',
+            canDo: 'Explain why lanthanides and actinides are separated below the 18-column chart and where they belong in atomic number order.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes'],
+          },
+          {
+            id: 'l13-sc3-alternate-layouts',
+            level: 2,
+            label: 'Compare 32-column, Left-Step & spiral tables',
+            canDo: 'Compare what 32-column, Janet Left-Step, and spiral layouts highlight compared with the standard 18-column table.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['static_mcq'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-14',
+    status: 'draft',
+    number: 11,
+    title: 'Flame Test Practical: Identifying Metals by Light',
+    summary:
+      'Connect Bohr electron shell jumps and Group 1/2 metals to flame test colours, identify unknown salts, and diagnose contamination and sodium-masking errors.',
+    successCriteria: [
+      {
+        id: 'sc-1',
+        label: 'Electron excitation & emission',
+        text: 'Explain how absorbing heat excites electrons to higher shells and dropping back emits characteristic coloured light.',
+        subCriteria: [
+          {
+            id: 'l14-sc1-excitation-emission',
+            level: 1,
+            label: 'Three-step excitation & photon emission',
+            canDo: 'Sequence heat absorption, electron jump to an excited shell, and photon emission on return to a lower shell.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-2',
+        label: 'Identifying metal ions by flame colour',
+        text: 'Recall characteristic flame colours and identify unknown metal cations while confirming that the metal cation produces the colour.',
+        subCriteria: [
+          {
+            id: 'l14-sc2-flame-colours',
+            level: 1,
+            label: 'Recall characteristic metal flame colours',
+            canDo: 'Match Li⁺, Na⁺, K⁺, Ca²⁺, Cu²⁺, and Ba²⁺ to their characteristic flame test colours.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_auto', 'short_clozes'],
+          },
+          {
+            id: 'l14-sc2-identify-metal-ions',
+            level: 2,
+            label: 'Identify unknown salts & cation causation',
+            canDo: 'Identify unknown metal ions from flame observations and verify that the metal cation (not chloride/nitrate anion) causes the colour.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_auto', 'static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-3',
+        label: 'Practical controls & error diagnosis',
+        text: 'Apply wire-loop/splint cleaning procedures and diagnose sodium masking and mixed-salt limitations.',
+        subCriteria: [
+          {
+            id: 'l14-sc3-safety-cleaning',
+            level: 1,
+            label: 'Loop cleaning & safety controls',
+            canDo: 'Explain why HCl washing and roaring-flame burn-off are required between flame tests.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l14-sc3-controls-and-errors',
+            level: 2,
+            label: 'Diagnose sodium masking & mixed-salt errors',
+            canDo: 'Diagnose sodium contamination masking potassium’s lilac flame and explain how cobalt-blue glass resolves it.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['written_synthesis', 'static_mcq'],
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'lesson-8',
     status: 'published',
     projectionDeck: true,
-    number: 8,
+    number: 12,
     title: 'Chemical Bonding & Basic Formulas',
     href: './chemical-bonding.html',
     planHref: './chemical-bonding-plan.html',
@@ -850,7 +1150,7 @@ export const LESSONS = [
   {
     id: 'lesson-9',
     status: 'draft',
-    number: 9,
+    number: 13,
     title: 'Macro-Scale Properties of Metals & Non-Metals',
     href: './metal-properties.html',
     summary:
@@ -864,14 +1164,149 @@ export const LESSONS = [
       {
         id: 'sc-2',
         label: 'Explaining properties with models',
-        text: 'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 7, and 8.',
+        text: 'Explain these macro-scale properties using atomic structure, periodic trends, and bonding models from Lessons 2, 9, and 12.',
+      },
+    ],
+  },
+  {
+    id: 'lesson-15',
+    status: 'draft',
+    number: 14,
+    title: 'Physical vs. Chemical Change I: Particle Rearrangement & Evidence',
+    summary:
+      'Distinguish physical changes (spacing/state changes) from chemical reactions (bond breaking and atom rearrangement) using particle diagrams, reaction clues, and misconception checks.',
+    successCriteria: [
+      {
+        id: 'sc-1',
+        label: 'Particle-level difference',
+        text: 'Distinguish physical and chemical changes by whether molecules/ions stay intact or break bonds and rearrange into new substances.',
+        subCriteria: [
+          {
+            id: 'l15-sc1-spacing-vs-bonds',
+            level: 1,
+            label: 'Particle spacing vs. bond rearrangement',
+            canDo: 'Contrast changes in particle spacing/motion (physical) with breaking and forming chemical bonds (chemical).',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes'],
+          },
+          {
+            id: 'l15-sc1-particle-rearrangement',
+            level: 2,
+            label: 'Classify before/after particle diagrams',
+            canDo: 'Classify before-and-after particle diagrams as physical or chemical changes and justify using intact vs. rearranged molecules.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['static_mcq', 'short_clozes'],
+          },
+        ],
+      },
+      {
+        id: 'sc-2',
+        label: 'Macroscopic clues & misconceptions',
+        text: 'Use evidence of new-substance formation to classify changes and refute misconceptions about boiling, dissolving, and reversibility.',
+        subCriteria: [
+          {
+            id: 'l15-sc2-evidence-clues',
+            level: 1,
+            label: 'Identify chemical change evidence clues',
+            canDo: 'Recognise gas effervescence, precipitate formation, permanent colour change, and energy release as reaction clues.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l15-sc2-evidence-misconceptions',
+            level: 2,
+            label: 'Test boiling, dissolving & reversibility claims',
+            canDo: 'Distinguish boiling/dissolving/crushing from chemical reactions and critique the claim that physical changes are always reversible.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['static_mcq', 'written_synthesis'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lesson-16',
+    status: 'draft',
+    number: 15,
+    title: 'Physical vs. Chemical Change II: Conservation of Mass & Investigations',
+    summary:
+      'Apply atomic conservation to closed-system mass calculations, explain apparent mass gains or losses in open systems, and design fair-test investigations that trap gases.',
+    successCriteria: [
+      {
+        id: 'sc-1',
+        label: 'Closed-system mass conservation',
+        text: 'Apply the Law of Conservation of Mass using atom conservation to calculate missing reactant or product masses in closed systems.',
+        subCriteria: [
+          {
+            id: 'l16-sc1-atom-conservation',
+            level: 1,
+            label: 'Why atoms & mass stay conserved',
+            canDo: 'Explain that total mass stays constant in reactions because the same atoms simply rearrange.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes'],
+          },
+          {
+            id: 'l16-sc1-closed-mass-calc',
+            level: 2,
+            label: 'Calculate missing mass in sealed systems',
+            canDo: 'Calculate unknown reactant or product masses from closed-system experimental data tables.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_auto', 'static_mcq'],
+          },
+        ],
+      },
+      {
+        id: 'sc-2',
+        label: 'Open vs. closed system mass anomalies',
+        text: 'Explain why apparent mass rises or drops in open-system reactions without violating conservation of mass.',
+        subCriteria: [
+          {
+            id: 'l16-sc2-open-mass-direction',
+            level: 1,
+            label: 'Gas escape vs. oxygen uptake direction',
+            canDo: 'Predict whether an open reaction balance reading increases (metal oxidation) or decreases (escaping gas).',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l16-sc2-open-vs-closed',
+            level: 2,
+            label: 'Explain open-system mass anomalies',
+            canDo: 'Explain apparent mass loss from escaping gas and mass gain from atmospheric oxygen uptake using atom conservation.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['written_synthesis'],
+          },
+        ],
+      },
+      {
+        id: 'sc-3',
+        label: 'Designing fair classification tests',
+        text: 'Design controlled investigations that test for new-substance formation and trap gases to verify conservation of mass.',
+        subCriteria: [
+          {
+            id: 'l16-sc3-select-controls',
+            level: 1,
+            label: 'Select controls & sealing apparatus',
+            canDo: 'Identify variables and sealed apparatus (balloon/stopper) needed to capture escaping gases on a balance.',
+            requiredModes: { spacedPractice: true, formative: true },
+            recommendedFormats: ['short_clozes', 'static_mcq'],
+          },
+          {
+            id: 'l16-sc3-design-fair-test',
+            level: 2,
+            label: 'Design a fair mass & reaction test',
+            canDo: 'Design a fair investigation proving both new-substance formation and total mass conservation.',
+            requiredModes: { spacedPractice: false, formative: true },
+            recommendedFormats: ['written_synthesis'],
+          },
+        ],
       },
     ],
   },
   {
     id: 'lesson-10',
     status: 'draft',
-    number: 10,
+    number: 16,
     title: 'Elements, Compounds, Mixtures & Chemical Reactions',
     href: './chemical-reactions.html',
     summary:
